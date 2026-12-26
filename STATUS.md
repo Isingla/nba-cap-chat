@@ -20,8 +20,8 @@ Updated: 2026-12-26
 - Audit of the old analyzer, all parts. Result: keep the ideas, the August wins formula and the 2026-27 cap
   figures. Rebuild the data, the rules and the grade.
 - Project setup: this file, CLAUDE.md, hooks, the `verify` skill and the checks in `checks/`.
-- Decided 2026-12-26: Claude does the git work, Ishaan merges, and work runs in the cloud. Skills sheet, push check
-  and GitHub check are written, but GitHub hasn't run them yet.
+- Decided 2026-12-26: Claude does the git work, Ishaan merges, and work runs in the cloud. Matt Pocock's skills are on
+  his claude.ai account. The `impeccable` skill waits until the website step.
 
 ## Next
 - Finish the rules list, then bring Ishaan the disagreements and the build now, later or skip choices.
@@ -29,8 +29,6 @@ Updated: 2026-12-26
 
 ## Waiting on Ishaan
 - Is the audit done?
-- Say yes to Claude creating the public GitHub repo from this folder and pushing it.
-- Add the Matt Pocock and impeccable plugins to his claude.ai account, so cloud threads have them.
 - The 26 plan changes the audit suggests: accept, change or refuse.
 - Can a bad player cost more than what is left on his contract?
 

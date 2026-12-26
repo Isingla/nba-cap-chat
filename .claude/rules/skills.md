@@ -22,7 +22,7 @@ This file wins where a skill's own steps disagree with CLAUDE.md or STATUS.md.
 | The change touches keys, user input, limits or the chatbot | `security-review` |
 | Steps only Ishaan can do, such as accounts and keys | `wizard` |
 | Chatbot code, prompts, models or Claude costs | `claude-api` |
-| Anything people see on the site | `impeccable` |
+| Anything people see on the site | `impeccable` (added to this repo at step 6) |
 | A library, API or tool we call | context7 docs |
 | Editing CLAUDE.md, this file or a skill | `writing-for-agents` |
 
