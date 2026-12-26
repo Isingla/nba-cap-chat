@@ -45,9 +45,22 @@ API keys, paid EPM data files, private notes, or anyone else's code or files, in
 - No AI co-author or "Generated with" trailers.
 
 ## Skills
-Which skill to use when is in `.claude/rules/skills.md`. Follow it.
+Which skill to use when is in `.claude/rules/skills.md`. Follow it. The order from starting a step to merging it is in
+`docs/WORKFLOW.md`.
+
+## Agent skills
+
+### Issue tracker
+Specs and tickets are public GitHub issues, reached with `gh api`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+The five default labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+Single-context: one `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Where this runs
 Work happens in cloud threads. They load this file, `.claude/rules/`, skills and agents, but not the hooks in
-`.claude/settings.json`. So in the cloud, run the checks and update STATUS.md yourself. GitHub runs the same checks
-on every pull request. Only a session on Ishaan's Mac can see the private folder.
+`.claude/settings.json`. So in the cloud, run `git config core.hooksPath .githooks` first, which refuses a push while
+a check fails, and update STATUS.md yourself. GitHub runs the same checks on every pull request. Cloud threads have a
+copy of the private folder in the project's shared files. The rule about never copying from it into this repo holds.
