@@ -27,6 +27,8 @@ Updated: 2026-12-26
 - Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` has a rule for all
   38 of Matt Pocock's skills. In the cloud Claude can start 11, only Ishaan can start 14, and 13
   aren't switched on in the plugin (2026-12-26).
+- Decided 2026-12-26: specs and tickets are GitHub issues with the default labels, and there is one `CONTEXT.md`.
+  How to use them is in `docs/agents/`.
 - Decided 2026-12-26: Claude does the git work, Ishaan merges, and work runs in the cloud. The `impeccable` skill waits
   until the website step.
 
@@ -37,7 +39,6 @@ Updated: 2026-12-26
 
 ## Waiting on Ishaan
 - Is the audit done? Nothing gets built before this.
-- Type `/setup-matt-pocock-skills` in a thread. Suggested answers: GitHub issues, the default labels, one `CONTEXT.md`.
 - Look over the contracts, draft pick and team status data.
 - The 26 plan changes the audit suggests: accept, change or refuse.
 - Can a bad player cost more than what is left on his contract?

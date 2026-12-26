@@ -2,8 +2,8 @@
 
 From starting a step to merging it. Which skill fits which job is in `.claude/rules/skills.md`.
 
-**Before the first step:** Ishaan says the audit is done, and types `/setup-matt-pocock-skills` once. That settles
-where tickets live. `/to-spec` and `/to-tickets` need it.
+**Before the first step:** Ishaan says the audit is done. Specs and tickets are GitHub issues, and
+`docs/agents/issue-tracker.md` has the commands.
 
 ## 1. Plan the step: one thread per step
 
@@ -59,7 +59,7 @@ The hooks in `.claude/settings.json` are for the Mac. This is what covers for th
 
 GitHub runs the checks again on every pull request, whatever happened before it.
 
-`gh pr` and `gh issue` don't work in the cloud. Use `gh api repos/...` when a skill says to use them.
+`gh pr` and `gh issue` don't work in the cloud. Use the `gh api` commands in `docs/agents/issue-tracker.md`.
 
 ## Tickets are public
 

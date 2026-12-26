@@ -48,6 +48,17 @@ API keys, paid EPM data files, private notes, or anyone else's code or files, in
 Which skill to use when is in `.claude/rules/skills.md`. Follow it. The order from starting a step to merging it is in
 `docs/WORKFLOW.md`.
 
+## Agent skills
+
+### Issue tracker
+Specs and tickets are public GitHub issues, reached with `gh api`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+The five default labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+Single-context: one `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Where this runs
 Work happens in cloud threads. They load this file, `.claude/rules/`, skills and agents, but not the hooks in
 `.claude/settings.json`. So in the cloud, run `git config core.hooksPath .githooks` first, which refuses a push while

@@ -36,7 +36,6 @@ Claude is refused if it tries. When one fits, give Ishaan the exact line to type
 
 | When | Ishaan types |
 |---|---|
-| Once, before the first spec | `/setup-matt-pocock-skills` |
 | Starting a step from the order of work | `/grill-with-docs`, then `/to-spec`, then `/to-tickets` |
 | Building one ticket | `/implement` and the ticket's link |
 | Steps 3 and 4 are finished, or code is getting hard to change | `/improve-codebase-architecture` |
@@ -46,6 +45,7 @@ Claude is refused if it tries. When one fits, give Ishaan the exact line to type
 | Learning how something works | `/teach`, outside this repo, because it writes lesson files where it runs |
 | The answer is in someone else's head | `/to-questionnaire`, for a person Ishaan names |
 | Not sure which one fits | `/ask-matt` |
+| Moving tickets off GitHub issues | `/setup-matt-pocock-skills`. Already run once, 2026-12-26 |
 
 ## Not used here
 
