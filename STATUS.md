@@ -29,6 +29,8 @@ Updated: 2026-12-26
   aren't switched on in the plugin (2026-12-26).
 - Decided 2026-12-26: specs and tickets are GitHub issues with the default labels, and there is one `CONTEXT.md`.
   How to use them is in `docs/agents/`.
+- Decided 2026-12-26: nothing on GitHub credits or mentions Claude. `checks/credits.py` checks every commit.
+  `main` was rewritten once, the same day, to remove a co-author line. The files didn't change.
 - Decided 2026-12-26: Claude does the git work, Ishaan merges, and work runs in the cloud. The `impeccable` skill waits
   until the website step.
 

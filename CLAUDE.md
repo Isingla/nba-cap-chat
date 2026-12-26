@@ -42,7 +42,9 @@ API keys, paid EPM data files, private notes, or anyone else's code or files, in
 - Explain in short, plain sentences. One decision at a time, with a pick.
 - Ishaan can't hand-check long lists. Check them yourself, then show only disagreements and about five samples.
 - Don't add dependencies without asking. Python uses uv, never pip.
-- No AI co-author or "Generated with" trailers.
+- Nothing on GitHub credits or mentions Claude: commits, pull requests, issues and comments. That means no co-author,
+  session or "Generated with" lines, no "Requested by" line, no claude.ai links. Files that need the name can keep it.
+- Comment on GitHub only when Ishaan asks. Answer Ishaan in the thread.
 
 ## Skills
 Which skill to use when is in `.claude/rules/skills.md`. Follow it. The order from starting a step to merging it is in
@@ -61,6 +63,7 @@ Single-context: one `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Where this runs
 Work happens in cloud threads. They load this file, `.claude/rules/`, skills and agents, but not the hooks in
-`.claude/settings.json`. So in the cloud, run `git config core.hooksPath .githooks` first, which refuses a push while
-a check fails, and update STATUS.md yourself. GitHub runs the same checks on every pull request. Cloud threads have a
-copy of the private folder in the project's shared files. The rule about never copying from it into this repo holds.
+`.claude/settings.json`. So in the cloud, run `sh .githooks/setup.sh` first. It makes commits Ishaan's and refuses a
+push while a check fails. Update STATUS.md yourself. GitHub runs the same checks on every pull request. Cloud threads
+have a copy of the private folder in the project's shared files. The rule about never copying from it into this repo
+holds.

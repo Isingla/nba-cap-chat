@@ -9,6 +9,13 @@
       "commands": [["python3", "checks/leaks.py"]]
     },
     {
+      "id": "credits",
+      "step": 0,
+      "what": "No commit is made by Claude or mentions Claude",
+      "starts_with": [],
+      "commands": [["python3", "checks/credits.py"]]
+    },
+    {
       "id": "status",
       "step": 0,
       "what": "STATUS.md is complete, short and loaded by CLAUDE.md",

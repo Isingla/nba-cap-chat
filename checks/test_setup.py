@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "checks"), str(ROOT / ".claude" / "hooks")]
 
+import credits  # noqa: E402
 import leaks  # noqa: E402
 import run  # noqa: E402
 import status  # noqa: E402
@@ -115,6 +116,36 @@ class LeaksTest(TempProject):
         self.write(".env", "KEY='sk-" + "ant-" + "x" * 30 + "'")
         self.write("data/epm_2027.json", "{}")
         self.assertEqual(leaks.find_leaks(self.root), [])
+
+
+class CreditsTest(TempProject):
+    def commit(self, message="Add a rule", name="Someone", email="someone@example.com") -> list[str]:
+        """Add one commit and return what the check says about it."""
+        who = ["-c", f"user.name={name}", "-c", f"user.email={email}"]
+        subprocess.run(["git", *who, "commit", "-q", "--allow-empty", "-m", message], cwd=self.root, check=True)
+        return credits.find_credits(self.root, "HEAD~1..HEAD")
+
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(["git", *who, "commit", "-qm", "x", "--allow-empty"], cwd=self.root, check=True)
+
+    def test_catches_credits(self):
+        self.assertTrue(self.commit(name="Claude"))
+        self.assertTrue(self.commit(email="noreply@anthropic.com"))
+        self.assertTrue(self.commit("Add a rule\n\nCo-authored-by: Claude <noreply@anthropic.com>"))
+        self.assertTrue(self.commit("Add a rule\n\nGenerated with Claude Code"))
+
+    def test_allows_normal_commits_and_file_names(self):
+        self.assertEqual(self.commit(), [])
+        self.assertEqual(self.commit("Shorten CLAUDE.md and .claude/rules/skills.md"), [])
+
+    def test_fails_when_history_is_missing(self):
+        self.commit()
+        clone = self.root / "clone"
+        subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{self.root}", clone], check=True)
+        self.assertTrue(credits.find_credits(clone))
 
 
 class StatusTest(TempProject):
