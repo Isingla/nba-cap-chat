@@ -1,0 +1,53 @@
+# NBA cap chat (working name)
+
+A public website where people ask about NBA teams, trades and signings in plain English. Our own rules and
+value code works out the answers and an AI explains them. Personal project owned by Ishaan. This repo is public.
+
+Where we are right now, loaded into every session:
+
+@STATUS.md
+
+## Every session
+- Start from "Next" in STATUS.md. If a request changes the plan, say so.
+- Before you stop, update STATUS.md: what finished, what is next, what waits on Ishaan, any decision with its
+  date. Replace old lines instead of adding a log. Git history is the log.
+- If STATUS.md and another note disagree, STATUS.md wins. If it disagrees with the files, fix STATUS.md.
+- On Ishaan's Mac, private background is in `../nba-trade-analyzer-private/START-HERE.md`. Open it only when the
+  task needs it, and never copy from it into this repo. The old version, `../nba-trade-analyzer`, is read-only.
+
+## Check your work
+- `python3 checks/run.py` runs every check that can run today and lists the ones still waiting.
+- Use the `verify` skill before you call a change done. It runs the real thing, not only the tests.
+- A step isn't finished until its end-to-end check in `checks/checks.json` runs and passes. Never weaken or
+  remove a check to get a pass.
+
+## Rules
+- Code works out every rule and dollar amount. The AI only explains the result. The command line and the
+  chatbot call the same code.
+- One value formula. CBA rules and valuation stay in separate modules.
+- Look up cap figures by season. Don't hard-code a season anywhere else.
+- Every CBA number and rule needs a source with a link: the CBA text, the NBA, or cbaguide.com.
+- Every rating or stat carries the season and date it came from.
+- Join players on ids, never on names.
+- Tests use saved data, never live data. New behaviour gets a test.
+- If something isn't checked or the data is old, say so in the answer.
+
+## Never put in this repo
+API keys, paid EPM data files, private notes, or anyone else's code or files, including past employers'.
+
+## Working with Ishaan
+- Claude does the git work: a branch per piece of work, commits, pushes and a pull request. Run
+  `python3 checks/run.py` before every push and never push while it fails. Ishaan decides what gets merged.
+- Ask before anything that can't be undone: force-pushing `main`, deleting a repo or branch with unmerged work.
+- Explain in short, plain sentences. One decision at a time, with a pick.
+- Ishaan can't hand-check long lists. Check them yourself, then show only disagreements and about five samples.
+- Don't add dependencies without asking. Python uses uv, never pip.
+- No AI co-author or "Generated with" trailers.
+
+## Skills
+Which skill to use when is in `.claude/rules/skills.md`. Follow it.
+
+## Where this runs
+Work happens in cloud threads. They load this file, `.claude/rules/`, skills and agents, but not the hooks in
+`.claude/settings.json`. So in the cloud, run the checks and update STATUS.md yourself. GitHub runs the same checks
+on every pull request. Only a session on Ishaan's Mac can see the private folder.

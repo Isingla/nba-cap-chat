@@ -1,0 +1,81 @@
+{
+  "how_it_works": "run.py runs a check once one of its starts_with paths exists. A check with no commands is waiting. It turns into a failure when its paths appear or STATUS.md moves past its step, so no step can finish unchecked. slow checks are skipped by the hook that runs after each turn.",
+  "checks": [
+    {
+      "id": "private-files",
+      "step": 0,
+      "what": "No keys, private notes, home folder paths or paid data in files that would be public",
+      "starts_with": [],
+      "commands": [["python3", "checks/leaks.py"]]
+    },
+    {
+      "id": "status",
+      "step": 0,
+      "what": "STATUS.md is complete, short and loaded by CLAUDE.md",
+      "starts_with": [],
+      "commands": [["python3", "checks/status.py"]]
+    },
+    {
+      "id": "setup-tests",
+      "step": 0,
+      "what": "The hooks and checks catch planted mistakes",
+      "starts_with": [],
+      "commands": [["python3", "-m", "unittest", "discover", "-s", "checks", "-p", "test_*.py"]]
+    },
+    {
+      "id": "rules",
+      "step": 1,
+      "what": "Every rule has a season, exact quote and link. A second pass that can't see the first answer agrees. Only disagreements go to Ishaan",
+      "starts_with": ["rules/*"],
+      "commands": []
+    },
+    {
+      "id": "data",
+      "step": 2,
+      "what": "Every contract and pick has a source and an id. Flags missing players, odd raises, and team totals that don't match reported payrolls",
+      "starts_with": ["contracts/*", "picks/*"],
+      "commands": []
+    },
+    {
+      "id": "code",
+      "step": 3,
+      "what": "Lint, format and unit tests",
+      "starts_with": ["pyproject.toml"],
+      "commands": [
+        ["uv", "run", "ruff", "check", "."],
+        ["uv", "run", "ruff", "format", "--check", "."],
+        ["uv", "run", "pytest", "-q"]
+      ]
+    },
+    {
+      "id": "real-moves",
+      "step": 3,
+      "what": "Through the real command line: trades and signings the NBA approved this season come back legal, made-up illegal ones come back illegal for the right reason, and three team cap sheets match hand-checked answers",
+      "starts_with": ["src/**/*.py"],
+      "commands": []
+    },
+    {
+      "id": "trade-value",
+      "step": 4,
+      "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a grade, and past trades score at least as well as value minus salary",
+      "starts_with": ["src/**/valu*"],
+      "commands": []
+    },
+    {
+      "id": "chatbot",
+      "step": 5,
+      "slow": true,
+      "what": "A fixed list of questions with known answers, including trick ones. Every number in an answer matches what the command line gives",
+      "starts_with": ["src/**/chat*"],
+      "commands": []
+    },
+    {
+      "id": "site",
+      "step": 6,
+      "slow": true,
+      "what": "In a real browser, at desktop and phone size: ask a question, get the same answer as the command line, open the linked team page, hit the daily limit, turn chat off",
+      "starts_with": ["site/*", "web/*"],
+      "commands": []
+    }
+  ]
+}

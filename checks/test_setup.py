@@ -1,0 +1,266 @@
+"""Plant mistakes and confirm the hooks and checks catch them. Runs on temporary folders only."""
+
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "checks"), str(ROOT / ".claude" / "hooks")]
+
+import leaks  # noqa: E402
+import run  # noqa: E402
+import status  # noqa: E402
+
+try:
+    from guard import blocked  # noqa: E402
+except ImportError:  # Ishaan has lifted the git block
+    blocked = None
+
+GOOD_STATUS = "Updated: 2026-12-26\n**Current step: 1**\n" + "\n".join(status.SECTIONS) + "\n"
+
+
+class TempProject(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.root)
+        self.write("STATUS.md", GOOD_STATUS)
+        self.write("CLAUDE.md", "@STATUS.md\n")
+
+    def write(self, name: str, text: str) -> Path:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+
+@unittest.skipIf(blocked is None, "the git block has been lifted")
+class GuardTest(unittest.TestCase):
+    def test_blocks_changes(self):
+        for command in [
+            "git commit -m 'x'",
+            'git commit -m "a \\"quoted\\" word" && git push --force',
+            "git -C ../nba-trade-analyzer checkout main",
+            "cd src && git add .",
+            "ls\ngit stash",
+            "FOO=1 git push",
+            'bash -c "git reset --hard"',
+            "bash <<'E'\ngit push\nE",
+            "cat > a.md <<'E'\nhello\nE\ngit push",
+            "echo $(git tag v1)",
+            "if true; then git merge x; fi",
+            "/usr/bin/git init",
+            "git branch new-thing",
+            "gh repo create nba-cap-chat --public",
+            "gh pr merge 4",
+            "echo it's; git push",
+        ]:
+            with self.subTest(command):
+                self.assertIsNotNone(blocked(command))
+
+    def test_allows_reading(self):
+        for command in [
+            "git status --short",
+            "git log --oneline -20",
+            "git diff HEAD",
+            "git branch",
+            "git branch --show-current",
+            "git stash list",
+            "git remote -v",
+            "gh pr view 4",
+            "echo 'git commit is for Ishaan'",
+            "grep -rn 'git push' docs",
+            "cat > notes.md <<'E'\ngit push\nit's fine\nE",
+            "python3 checks/run.py",
+        ]:
+            with self.subTest(command):
+                self.assertIsNone(blocked(command))
+
+    def test_hook_exit_code(self):
+        for command, code in [("git push", 2), ("git status", 0)]:
+            event = json.dumps({"tool_input": {"command": command}})
+            hook = ROOT / ".claude" / "hooks" / "guard.py"
+            done = subprocess.run([sys.executable, hook], input=event, capture_output=True, text=True)
+            self.assertEqual(done.returncode, code)
+
+
+class LeaksTest(TempProject):
+    def test_catches_planted_leaks(self):
+        self.write(".private-words", "oldemployer\n")
+        # Built from pieces so this file doesn't trip the check itself.
+        for name, text in {
+            "a.py": "key = 'sk-" + "ant-" + "x" * 30 + "'",
+            "b.md": "see /Use" + "rs/someone/notes",
+            "c.md": "from OldEmployer's site",
+            "d.env.example": "postgres" + "://me:hunter2@host/db",
+            "epm_2027.json": "{}",
+        }.items():
+            with self.subTest(name):
+                path = self.write(name, text)
+                found = leaks.find_leaks(self.root)
+                self.assertTrue(found)
+                self.assertTrue(all(line.startswith(name) for line in found), found)
+                self.assertNotIn("hunter2", " ".join(found))
+                path.unlink()
+
+    def test_ignores_files_that_stay_private(self):
+        self.write(".env", "KEY='sk-" + "ant-" + "x" * 30 + "'")
+        self.write("data/epm_2027.json", "{}")
+        self.assertEqual(leaks.find_leaks(self.root), [])
+
+
+class StatusTest(TempProject):
+    def test_good_file_passes(self):
+        self.assertEqual(status.problems(self.root), [])
+
+    def test_catches_broken_files(self):
+        for name, text in {
+            "missing section": GOOD_STATUS.replace("## Next", ""),
+            "no step": GOOD_STATUS.replace("Current step", "Step"),
+            "bad date": GOOD_STATUS.replace("2026-12-26", "2026-13-99"),
+            "too long": GOOD_STATUS + "x\n" * 100,
+        }.items():
+            with self.subTest(name):
+                self.write("STATUS.md", text)
+                self.assertTrue(status.problems(self.root))
+
+    def test_catches_claude_md_not_loading_it(self):
+        self.write("CLAUDE.md", "Read STATUS.md\n")
+        self.assertTrue(status.problems(self.root))
+
+
+class RunTest(TempProject):
+    def judge(self, step_now=1, quick=False, **check):
+        base = {"id": "x", "step": 3, "what": "", "starts_with": ["src/*"], "commands": []}
+        return run.judge({**base, **check}, step_now, self.root, quick)[0]
+
+    def test_waits_until_work_starts(self):
+        self.assertEqual(self.judge(), "WAIT")
+
+    def test_fails_when_work_starts_without_a_check(self):
+        self.write("src/engine.py", "")
+        self.assertEqual(self.judge(), "FAIL")
+
+    def test_fails_when_step_is_finished_without_a_check(self):
+        self.assertEqual(self.judge(step_now=4), "FAIL")
+        self.assertEqual(self.judge(step_now=4, commands=[["true"]]), "FAIL")
+
+    def test_runs_commands(self):
+        self.write("src/engine.py", "")
+        self.assertEqual(self.judge(commands=[["true"]]), "PASS")
+        self.assertEqual(self.judge(commands=[["true"], ["false"]]), "FAIL")
+        self.assertEqual(self.judge(commands=[["no-such-program"]]), "FAIL")
+
+    def test_quick_skips_slow_checks(self):
+        self.write("src/engine.py", "")
+        self.assertEqual(self.judge(quick=True, slow=True, commands=[["false"]]), "SKIP")
+
+    def test_shows_what_needs_a_person(self):
+        check = {
+            "id": "x",
+            "step": 1,
+            "what": "",
+            "starts_with": [],
+            "commands": [[sys.executable, "-c", "print('NEEDS PERSON: two sources disagree')"]],
+        }
+        self.write("checks/checks.json", json.dumps({"checks": [check]}))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(run.main(self.root), 0)
+        self.assertIn("NEEDS PERSON: two sources disagree", output.getvalue())
+
+
+class StopHookTest(TempProject):
+    def setUp(self):
+        super().setUp()
+        for name in ["files.py", "run.py", "status.py"]:
+            self.write(f"checks/{name}", (ROOT / "checks" / name).read_text())
+        check = {"id": "x", "step": 1, "what": "", "starts_with": [], "commands": [["test", "!", "-e", "broken"]]}
+        self.write("checks/checks.json", json.dumps({"checks": [check]}))
+        self.session = str(uuid.uuid4())
+        memo = Path(tempfile.gettempdir()) / f"cap-chat-stop-{self.session}.json"
+        self.addCleanup(memo.unlink, missing_ok=True)
+
+    def stop(self, active=False) -> subprocess.CompletedProcess:
+        event = json.dumps({"session_id": self.session, "stop_hook_active": active})
+        return subprocess.run(
+            [sys.executable, ROOT / ".claude" / "hooks" / "stop_check.py"],
+            input=event,
+            capture_output=True,
+            text=True,
+            env={**os.environ, "CLAUDE_PROJECT_DIR": str(self.root)},
+        )
+
+    def test_blocks_while_a_check_fails_but_never_loops(self):
+        self.assertEqual(self.stop().returncode, 0)
+        self.write("broken", "")
+        self.assertEqual(self.stop().returncode, 2)
+        self.assertEqual(self.stop(active=True).returncode, 0)
+        (self.root / "broken").unlink()
+        self.assertEqual(self.stop().returncode, 0)
+
+    def test_reminds_once_when_status_falls_behind(self):
+        an_hour_ago = time.time() - 3600
+        os.utime(self.root / "STATUS.md", (an_hour_ago, an_hour_ago))
+        first = self.stop()
+        self.assertEqual(first.returncode, 2)
+        self.assertIn("STATUS.md", first.stderr)
+        self.assertEqual(self.stop().returncode, 0)
+
+
+@unittest.skipUnless((ROOT / ".claude" / "allow-git.py").exists(), "already used")
+class AllowGitTest(TempProject):
+    def test_lifts_only_the_git_block(self):
+        shutil.copytree(ROOT / ".claude", self.root / ".claude")
+        self.write(
+            ".claude/settings.local.json",
+            json.dumps({"permissions": {"deny": ["Bash(git push:*)", "Edit(//old/**)"]}}),
+        )
+        subprocess.run([sys.executable, self.root / ".claude" / "allow-git.py"], check=True, capture_output=True)
+        shared = json.loads((self.root / ".claude" / "settings.json").read_text())
+        local = json.loads((self.root / ".claude" / "settings.local.json").read_text())
+        self.assertEqual(shared["permissions"]["deny"], ["Read(./.env)", "Read(./.env.local)"])
+        self.assertEqual(sorted(shared["hooks"]), ["PostToolUse", "Stop"])
+        self.assertEqual(local["permissions"]["deny"], ["Edit(//old/**)"])
+        self.assertFalse((self.root / ".claude" / "hooks" / "guard.py").exists())
+
+
+class PushHookTest(TempProject):
+    def test_failing_checks_stop_a_push(self):
+        remote = self.root / "remote.git"
+        clone = self.root / "clone"
+
+        def git(*args) -> int:
+            who = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=.githooks"]
+            return subprocess.run(["git", *who, *args], cwd=clone, capture_output=True).returncode
+
+        subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", clone], check=True)
+        (clone / ".githooks").mkdir()
+        shutil.copy(ROOT / ".githooks" / "pre-push", clone / ".githooks" / "pre-push")
+        script = self.write("clone/checks/run.py", "raise SystemExit(1)")
+        self.assertEqual(git("add", "."), 0)
+        self.assertEqual(git("commit", "-qm", "x"), 0)
+        self.assertNotEqual(git("push", "-q", str(remote), "main"), 0)
+        script.write_text("raise SystemExit(0)")
+        self.assertEqual(git("push", "-q", str(remote), "main"), 0)
+
+
+class SetupTest(unittest.TestCase):
+    def test_every_hook_in_settings_exists(self):
+        settings = json.loads((ROOT / ".claude" / "settings.json").read_text())
+        for groups in settings["hooks"].values():
+            for hook in (h for group in groups for h in group["hooks"]):
+                script = hook["command"].split("$CLAUDE_PROJECT_DIR/")[1].strip('"')
+                self.assertTrue((ROOT / script).exists(), script)
+
+
+if __name__ == "__main__":
+    unittest.main()
