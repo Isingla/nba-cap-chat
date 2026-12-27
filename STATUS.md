@@ -36,7 +36,8 @@ Updated: 2026-12-27
 - Value math checked by an outside reviewer 2026-12-26. The wins formula holds. The dollar surplus and the trade grade
   aren't ready: ratings came from two model versions, a win is priced too high, and long contracts fade stars too fast.
 - Decided 2026-12-27: the trade forecast uses Actual EPM. It tied with Expected EPM at predicting the next season over
-  330 team-seasons, in our own test only. Neither is used raw, because both exaggerate gaps. Mid-season trades are untested.
+  330 team-seasons and beat DARKO, in our own test. None is used raw, because they exaggerate gaps. The forecast's record on
+  past summer trades holds when DARKO judges it: 69% right, against 68%. Mid-season trades are untested.
 
 ## Next
 - Once the audit is done: finish step 1 by putting the approved list in `rules/` with its check in `checks/checks.json`.
