@@ -2,7 +2,7 @@
 
 The one place that says where the project is. Product decisions are in [docs/PRODUCT.md](docs/PRODUCT.md).
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 **Current step: 1**
 
@@ -34,12 +34,14 @@ Updated: 2026-12-26
 - Decided 2026-12-26: Claude does the git work, Ishaan merges, and work runs in the cloud. The `impeccable` skill waits
   until the website step.
 - Value math checked by an outside reviewer 2026-12-26. The wins formula holds. The dollar surplus and the trade grade
-  aren't ready: ratings come from two model versions, a win is priced too high, and long contracts fade stars too fast.
+  aren't ready: ratings came from two model versions, a win is priced too high, and long contracts fade stars too fast.
+- Decided 2026-12-27: the trade forecast uses Actual EPM. It tied with Expected EPM at predicting the next season over
+  330 team-seasons, in our own test only. Neither is used raw, because both exaggerate gaps. Mid-season trades are untested.
 
 ## Next
 - Once the audit is done: finish step 1 by putting the approved list in `rules/` with its check in `checks/checks.json`.
 - Step 2: decide what data the public repo can hold and where the rest lives, then add its check.
-- Before step 4: pull every EPM season again on one day and refit all the constants together. Score wins and money
+- Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money
   separately. Publish no letter grade until it passes on real past trades.
 - Step 3 then starts at the top of docs/WORKFLOW.md, with `/grill-with-docs`.
 
