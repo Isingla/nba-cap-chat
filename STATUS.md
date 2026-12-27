@@ -37,7 +37,7 @@ Updated: 2026-12-27
   aren't ready: ratings came from two model versions, a win is priced too high, and long contracts fade stars too fast.
 - Decided 2026-12-27: the trade forecast uses Actual EPM. It tied with Expected EPM at predicting the next season over
   330 team-seasons and beat DARKO, in our own test. None is used raw, because they exaggerate gaps. The forecast's record on
-  past summer trades holds when DARKO judges it: 69% right, against 68%. Mid-season trades are untested.
+  138 past summer trades holds when DARKO judges it: 69% right, against 67%. Mid-season trades are untested.
 
 ## Next
 - Once the audit is done: finish step 1 by putting the approved list in `rules/` with its check in `checks/checks.json`.
