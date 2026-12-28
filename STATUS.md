@@ -38,6 +38,9 @@ Updated: 2026-12-28
   aren't ready: ratings came from two model versions, a win is priced too high, and long contracts fade stars too fast.
 - Decided 2026-12-27: the trade forecast uses Actual EPM. It tied with Expected EPM at predicting the next season over
   330 team-seasons, in our own test only. Neither is used raw, because both exaggerate gaps. Mid-season trades are untested.
+- Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
+  season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
+  confirmed by a second source: the exact cuts and the second-round values.
 
 ## Next
 - Once the audit is done: finish step 1 by putting the approved list in `rules/` with its check in `checks/checks.json`.
