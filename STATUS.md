@@ -21,7 +21,9 @@ Updated: 2026-12-28
 - Audit of the old analyzer, all parts. Result: keep the ideas, the August wins formula and the 2026-27 cap
   figures. Rebuild the data, the rules and the grade.
 - Project setup: this file, CLAUDE.md, hooks, the `verify` skill and the checks in `checks/`.
-- CBA rules list, approved by Ishaan 2026-12-26: 43 to build now, 15 later, 13 skipped. Luxury tax moved to now.
+- CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28: 47 to build now, 16 later, 13 skipped. The
+  2026-12-28 change added five missing rules and moved trades with three or more teams to now. One of the five, that each
+  team must deal with two others, is only on cap sites, not in any official text we found.
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. It stays out of this repo until the sources' terms are cleared.
 - Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` has a rule for all
