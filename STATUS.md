@@ -37,7 +37,9 @@ Updated: 2026-12-28
 - Value math checked by an outside reviewer 2026-12-26. The wins formula holds. The dollar surplus and the trade grade
   aren't ready: ratings came from two model versions, a win is priced too high, and long contracts fade stars too fast.
 - Decided 2026-12-27: the trade forecast uses Actual EPM. It tied with Expected EPM at predicting the next season over
-  330 team-seasons, in our own test only. Neither is used raw, because both exaggerate gaps. Mid-season trades are untested.
+  330 team-seasons and beat DARKO, in our own test. None is used raw, because they exaggerate gaps. The forecast's record on
+  138 past summer trades holds when DARKO judges it: 69% right, against 67%. On 147
+  mid-season trades it was right 64% of the time, judged by EPM only.
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
