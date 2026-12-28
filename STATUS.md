@@ -52,9 +52,10 @@ Updated: 2026-12-28
 - Contract value tested 2026-12-28, our own work, not reviewed by Ishaan. A label (underpaid, close to fair, overpaid) was
   right 81% of the time on past contracts when the gap was 3% of the cap or more. It is weak for players just traded who
   look underpaid. A win costs about 3.9% of the cap, not confirmed. Pay stays beside the grade.
-- Points per win tested 2026-12-28, our own work, not reviewed by Ishaan: 36.7 holds for today's scoring, likely range 35 to
-  38.5. It failed on 2013-14 to 2022-23, where about 33 fits, because scoring was lower. Betting lines agree (37.5).
-  Published figures split: Basketball Reference's Win Shares formula gives 36.6, the common 2.7 rule gives about 30.
+- Decided 2026-12-28: points per win stays at 36.7 for today, likely range 35 to 38.5. Past seasons use 0.32 times that
+  season's points a game, because 36.7 failed on 2013-14 to 2022-23. Betting lines agree (37.5). Published figures split: Win
+  Shares gives 36.6, the common 2.7 rule about 30. Our own tests: adjusting moves no past trade to the other side, so the hit
+  rates stay the same. Draft pick values keep 36.7, because they price future seasons.
 
 ## Next
 - Once the audit is done: finish step 1 by putting the approved list in `rules/` with its check in `checks/checks.json`.
