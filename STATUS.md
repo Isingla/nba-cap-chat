@@ -43,6 +43,9 @@ Updated: 2026-12-28
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
+- Contract value tested 2026-12-28, our own work, not reviewed by Ishaan. A label (underpaid, close to fair, overpaid) was
+  right 81% of the time on past contracts when the gap was 3% of the cap or more. It is weak for players just traded who
+  look underpaid. A win costs about 3.9% of the cap, not confirmed. Pay stays beside the grade.
 
 ## Next
 - Once the audit is done: finish step 1 by putting the approved list in `rules/` with its check in `checks/checks.json`.
@@ -55,7 +58,7 @@ Updated: 2026-12-28
 - Is the audit done? Nothing gets built before this.
 - Look over the contracts, draft pick and team status data.
 - The 26 plan changes the audit suggests: accept, change or refuse.
-- Can a bad player cost more than what is left on his contract?
+- Can a bad player cost more than what is left on his contract? Our test says no (2026-12-28).
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.
