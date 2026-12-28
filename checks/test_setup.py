@@ -165,6 +165,14 @@ class FooterTest(unittest.TestCase):
                 self.assertEqual(footer.without_footer(text + end), text)
         self.assertEqual(footer.without_footer(self.LINE), "")
 
+    def test_only_touches_the_owners_posts(self):
+        def post(url, login, body):
+            return {"url": url, "user": login and {"login": login}, "body": body}
+
+        text = f"Hi\n\n---\n{self.LINE}"
+        posts = [post("a", "me", text), post("b", "you", text), post("c", "me", None), post("d", None, text)]
+        self.assertEqual(footer.fixes([*posts, post("e", "me", "Hi")], "me"), [("a", "Hi")])
+
     def test_leaves_other_text_alone(self):
         for text in ["", "Plain\n", "A\n\n---\n", f"{self.LINE}\n\nWritten after it", f"We delete `{self.LINE}`"]:
             with self.subTest(text):
