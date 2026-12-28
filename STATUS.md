@@ -45,6 +45,10 @@ Updated: 2026-12-28
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
+- Decided 2026-12-28: a replacement player stays at -2.0 EPM. It held up on one clean set of ratings, but the true level is
+  probably between -1.5 and -2.3. Our own tests, not confirmed: outside sources use -2.0 to -2.75 on other ratings. Pick
+  values move most: an average first is 3.2 wins at -2.0, 1.9 at -1.5 and 4.1 at -2.3. Changing it means redoing the
+  picks, the price of a win, the contract labels and the trade forecasts.
 - Contract value tested 2026-12-28, our own work, not reviewed by Ishaan. A label (underpaid, close to fair, overpaid) was
   right 81% of the time on past contracts when the gap was 3% of the cap or more. It is weak for players just traded who
   look underpaid. A win costs about 3.9% of the cap, not confirmed. Pay stays beside the grade.
