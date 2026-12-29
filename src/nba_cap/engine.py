@@ -14,7 +14,7 @@ def answer(league: League, *, teams: Sequence[str] = (), players: Sequence[str] 
     teams and players are names as a person typed them. A name that fits several, or none, comes back in "questions".
     """
     questions = []
-    team_names = {team.id: [team.full_name, team.name, team.city] for team in league.teams.values()}
+    team_names = {team.id: [team.full_name, team.name] for team in league.teams.values()}
     player_names = {player.id: [player.name] for player in league.players.values()}
 
     def pick(typed: str, about: str, names: dict[str, list[str]]) -> list[str]:

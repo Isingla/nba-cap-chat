@@ -59,3 +59,17 @@ def test_two_players_with_the_same_name_stay_apart(ask, league):
     assert options(ask("player", "Horace Larkspur", "--data", folder, code=1)) == ["9002", "9034"]
     sheet = ask("sheet", "Foxes", "--data", folder)["cap_sheets"][0]
     assert next(p for p in sheet["players"] if p["player"] == "9034")["cap_hit"] == 40_000_000
+
+
+def test_letters_with_a_stroke_can_be_typed_plainly(ask, league):
+    folder = league("players.csv", "9034,Xander Nightingale", "9034,Xander Đurłø")
+    for typed in ("Xander Durlo", "xander đurłø"):
+        assert ask("player", typed, "--data", folder)["players"][0]["player"]["id"] == "9034"
+
+
+def test_la_and_los_angeles_are_the_same_city(ask, league):
+    league("teams.csv", "HCG,Harbor City,", "HCG,LA,")
+    folder = league("teams.csv", "HCM,Harbor City,", "HCM,Los Angeles,")
+    for typed in ("LA", "Los Angeles", "los angeles"):
+        assert options(ask("sheet", typed, "--data", folder, code=1)) == ["HCG", "HCM"], typed
+    assert ask("sheet", "Los Angeles Gulls", "--data", folder)["cap_sheets"][0]["team"]["id"] == "HCG"

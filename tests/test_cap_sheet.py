@@ -117,7 +117,8 @@ def test_no_lock_and_an_unknown_lock_are_different(ask, league):
 
 
 def test_a_lock_from_another_season_does_not_count(ask, league):
-    folder = league("hard_caps.csv", "HCG,2026-27,first", "HCG,2025-26,first")
+    league("hard_caps.csv", "HCG,2026-27,first", "HCG,2025-26,first")
+    folder = league("hard_caps.csv", ",2026-07-06,", ",2025-07-06,")
     assert ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]["hard_cap"]["status"] == "unknown"
 
 
@@ -147,5 +148,21 @@ def test_the_answer_carries_its_date_and_the_rules_it_rests_on(ask):
     assert answer["rules"]["M4"]["link"].startswith("https://")
 
 
-def test_the_sheet_says_what_it_does_not_count_yet(ask):
-    assert {part["rule"] for part in ask("sheet", "Gulls")["cap_sheets"][0]["not_counted_yet"]} >= {"M5", "M6", "M7"}
+def test_what_a_waived_player_adds_to_the_apron_total_is_shown(ask, words, league):
+    folder = league("salaries.csv", "9016,waived,4000000,0,0,", "9016,waived,4000000,500000,1091658,")
+    sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
+    assert sheet["apron_salary"]["amount"] == 202_683_316  # $201,091,658 + $500,000 + $1,091,658
+    (dead,) = sheet["dead_money"]
+    assert (dead["unlikely_bonus"], dead["min_top_up"]) == (500_000, 1_091_658)
+    assert "$500,000 more in unlikely bonuses, $1,091,658 top-up" in words("sheet", "Gulls", "--data", folder)
+
+
+def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask):
+    parts = {part["rule"]: part["changes"] for part in ask("sheet", "Gulls")["cap_sheets"][0]["not_counted_yet"]}
+    assert parts == {
+        "M5": ["team_salary", "tax_salary"],
+        "M6": ["team_salary", "tax_salary"],
+        "M7": ["team_salary", "tax_salary"],
+        "M8": ["tax_salary"],
+        "M3": ["apron_salary"],
+    }

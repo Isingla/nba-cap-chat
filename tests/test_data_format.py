@@ -31,10 +31,16 @@ import pytest
         ("salaries.csv", "39600000,,,player option,,made up", "39600000,,,player option,,", "source is empty"),
         ("salaries.csv", "39600000,,,player option", "39600000,,,maybe", "option"),
         ("hard_caps.csv", "first apron,S4", "third apron,S4", "hard_caps.csv line 2: hard_cap"),
-        ("hard_caps.csv", "first apron,S4", "first apron,S99", "line 2: rule_id S99 isn't in the rules list"),
+        ("hard_caps.csv", "first apron,S4", "first apron,S99", "line 2: rule S99 doesn't lock a team"),
         ("hard_caps.csv", "first apron,S4", "none,S4", "line 2: a team with no hard cap can't have a rule"),
         ("hard_caps.csv", "RDG,2026-27", "LKF,2026-27", "says LKF has no hard cap"),
         ("hard_caps.csv", ",2026-07-06,", ",07/06/2026,", "hard_caps.csv line 2: date"),
+        ("hard_caps.csv", ",2026-07-06,", ",2026-12-27,", "line 2: date is after the data's own date"),
+        ("hard_caps.csv", ",2026-07-06,", ",2025-06-30,", "line 2: a move on 2025-06-30 can't lock a team in 2026-27"),
+        ("hard_caps.csv", "first apron,S4", "second apron,S4", "line 2: rule S4 locks a team under the first apron"),
+        ("hard_caps.csv", "first apron,S4", "first apron,S6", "line 2: rule S6 doesn't lock a team"),
+        ("salaries.csv", "HCG,2027-28,9001", "LKF,2027-28,9001", "9001 is with LKF in 2027-28 but HCG in 2026-27"),
+        ("salaries.csv", "HCG,2026-27,9016", "HCG,2025-26,9016", "HCG pays waived player 9016 in a later season"),
     ],
 )
 def test_bad_data_is_refused(ask, league, file, old, new, says):
@@ -75,3 +81,9 @@ def test_the_same_waived_row_twice_is_refused_but_two_different_ones_count(ask, 
     assert sheet["dead_money_total"]["amount"] == 4_100_000
     folder = league("salaries.csv", ",waived,100000,", ",waived,4000000,")
     assert "is the same as line" in ask("sheet", "Gulls", "--data", folder, code=1)["problems"][0]
+
+
+def test_seasons_before_the_current_one_are_ignored(ask, league):
+    old = "".join(f"{team},2025-26,9001,active,1000000,0,0,,yes,made up\n" for team in ("HCG", "HCM"))
+    folder = league("salaries.csv", "HCG,2026-27,9001", old + "HCG,2026-27,9001")
+    assert ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]["team_salary"]["amount"] == 198_000_000

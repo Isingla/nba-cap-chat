@@ -5,6 +5,14 @@ from datetime import date
 from functools import cache
 from pathlib import Path
 
+# The line each rule can lock a team under, from rule M4. Two lines means it depends on the move: M4 itself stands for
+# sending cash, T3 depends on how the trade exception was made, and S16 on which exception paid for the claim.
+FIRST, SECOND = "first_apron", "second_apron"
+LOCKS = {
+    **dict.fromkeys(["L4", "S4", "S7", "S13", "T1", "T8"], (FIRST,)),
+    **dict.fromkeys(["P6", "S5", "T4"], (SECOND,)),
+    **dict.fromkeys(["M4", "S16", "T3"], (FIRST, SECOND)),
+}
 RULES = Path(__file__).resolve().parents[2] / "rules"
 
 
@@ -23,17 +31,13 @@ def figures(season: str) -> dict | None:
     return _figures().get(season)
 
 
-def is_rule(rule_id: str) -> bool:
-    return rule_id in _rules()
-
-
 def cite(rule_id: str) -> dict:
     rule = _rules()[rule_id]
     return {"id": rule_id, "name": rule["name"], "kind": rule["kind"], "link": rule["sources"][0]["url"]}
 
 
 def season_of(day: date) -> str:
-    """The league year a day falls in. It runs from July 1 to June 30."""
+    """The league year a day falls in. The CBA (Article I, "Salary Cap Year") runs it from July 1 to June 30."""
     start = day.year if day.month >= 7 else day.year - 1
     return f"{start}-{(start + 1) % 100:02d}"
 

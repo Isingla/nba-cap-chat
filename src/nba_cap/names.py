@@ -4,13 +4,17 @@ import difflib
 import re
 import unicodedata
 
+# Letters that don't split into a plain letter and an accent.
+LETTERS = str.maketrans({"đ": "d", "ð": "d", "ø": "o", "ł": "l", "ı": "i", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th"})
+SHORT = {"la": "los angeles"}  # the league's own names use both, for its two teams there
 SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
 
 
 def _plain(text: str) -> str:
     """Lower case, without accents or punctuation, so "Dončić" and "doncic" are the same."""
     letters = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
-    return " ".join(re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-‐‑–]", " ", letters.lower())).split())
+    letters = re.sub(r"[-‐‑–]", " ", letters.lower().translate(LETTERS))
+    return " ".join(SHORT.get(word, word) for word in re.sub(r"[^a-z0-9 ]", "", letters).split())
 
 
 def _without_suffix(name: str) -> str:

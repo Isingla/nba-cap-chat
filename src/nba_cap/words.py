@@ -11,6 +11,7 @@ TOTAL_NOTES = {
     "tax_salary": "plus top-ups for young minimum players, compared with the tax",
     "apron_salary": "plus bonuses they aren't expected to earn, compared with both aprons",
 }
+LINE_WORDS = {"team_salary": "cap", "tax_salary": "tax", "apron_salary": "apron"}
 FACTS = {"cap_hit": "salary", "unlikely_bonus": "unlikely bonuses", "min_top_up": "minimum top-up"}
 WIDTH = 34
 
@@ -38,8 +39,12 @@ def _terms(contract: dict) -> str:
 def _extras(player: dict) -> str:
     """What he adds to the tax or apron totals on top of his salary, so a reader can follow them."""
     bonus, top_up = player["unlikely_bonus"], player["min_top_up"]
-    parts = [f"{_money(bonus)} more in unlikely bonuses" if bonus else "", f"{_money(top_up)} top-up" if top_up else ""]
-    return ", ".join(part for part in (_terms(player), *parts) if part)
+    said = []
+    if bonus != 0:
+        said.append("unlikely bonuses missing" if bonus is None else f"{_money(bonus)} more in unlikely bonuses")
+    if top_up != 0:
+        said.append("top-up missing" if top_up is None else f"{_money(top_up)} top-up")
+    return ", ".join(said)
 
 
 def _total(name: str, total: dict, note: str) -> str:
@@ -82,9 +87,12 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
     totals = {name: sheet[name] for name in TOTAL_NAMES}
     said = [f"{sheet['team']['name']}, {sheet['season']}", ""]
     said += [f"WARNING: {warning}" for warning in sheet["warnings"]] + [""] * bool(sheet["warnings"])
-    said += ["Players", *(_row(p["name"], _money(p["cap_hit"]), _extras(p)) for p in sheet["players"]), ""]
+    said += ["Players"]
+    for p in sheet["players"]:
+        said.append(_row(p["name"], _money(p["cap_hit"]), ", ".join(filter(None, (_terms(p), _extras(p))))))
+    said += [""]
     said += [_total("Dead money", dead, "waived players who still count").strip()]
-    said += [_row(p["name"], _money(p["cap_hit"])) for p in sheet["dead_money"]] + [""]
+    said += [_row(p["name"], _money(p["cap_hit"]), _extras(p)) for p in sheet["dead_money"]] + [""]
     if sheet["two_way"]:
         said += [f"Two-way players, who don't count: {', '.join(p['name'] for p in sheet['two_way'])}", ""]
     said += ["Totals", *(_total(TOTAL_NAMES[n], totals[n], TOTAL_NOTES[n]) for n in totals)]
@@ -101,7 +109,12 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
         said += [_row(p["name"], _money(p["cap_hit"]), _terms(p)) for p in later["players"]]
         said += [_row(p["name"], _money(p["cap_hit"]), "dead money") for p in later["dead_money"]] + [""]
     said += ["Not counted yet"]
-    return said + [f"  {part['what']} (rule {part['rule']})" for part in sheet["not_counted_yet"]] + [""]
+    for part in sheet["not_counted_yet"]:
+        totals_changed = " and ".join(LINE_WORDS[total] for total in part["changes"])
+        plural = "totals" if len(part["changes"]) > 1 else "total"
+        said.append(f"  {part['what']} (rule {part['rule']}): could change the {totals_changed} {plural}")
+    said.append("The tax total is an estimate until the season ends, because tax is counted at the end.")
+    return said + [f"Not shown yet: {', and '.join(sheet['not_shown_yet'])}.", ""]
 
 
 def _player(player: dict) -> list[str]:
@@ -131,9 +144,7 @@ def _question(question: dict) -> list[str]:
 
 
 def in_words(answer: dict) -> str:
-    if answer["questions"]:
-        return "\n".join(line for question in answer["questions"] for line in _question(question))
-    said = []
+    said = [line for question in answer["questions"] for line in [*_question(question), ""]]
     for sheet in answer["cap_sheets"]:
         said += _sheet(sheet, answer["rules"])
     for player in answer["players"]:

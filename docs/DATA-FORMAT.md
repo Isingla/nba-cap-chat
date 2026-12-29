@@ -44,7 +44,8 @@ One row for each player, team and season. Seasons before the current one are ign
 - `unlikely_bonus` and `min_top_up` only matter for the current season. Leave them empty for later ones.
 - A player has one row a season unless he was waived. A waived player can have several, such as one for each short deal,
   but not two that are exactly the same.
-- A player with a later season also needs a row for the current one, and every team needs at least one salary.
+- A player with a later season also needs a row for the current one with the same team, and so does later dead money.
+  Every team needs at least one salary.
 
 ## hard_caps.csv
 One row for each move that locked a team under an apron, or one row that says the team has no lock.
@@ -54,7 +55,7 @@ One row for each move that locked a team under an apron, or one row that says th
 | `team` | The team's id |
 | `season` | The season the lock covers. A move in June can lock the next one |
 | `hard_cap` | `first apron`, `second apron` or `none` |
-| `rule_id` | The rule in `rules/rules.json` that caused it, such as S4. Empty for `none` |
+| `rule_id` | The rule that caused it, such as S4. It has to be one that can lock a team under that apron: `LOCKS` in `src/nba_cap/facts.py` has the list, from rule M4. Empty for `none` |
 | `cause`, `date` | What the team did and when. Empty for `none` |
 | `source` | Where it comes from. Never empty |
 

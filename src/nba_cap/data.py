@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .facts import is_rule, season_of
+from .facts import LOCKS, season_of
 
 
 @dataclass(frozen=True)
@@ -209,8 +209,9 @@ def _about(folder: Path, problems: list[str]) -> tuple[str, bool, date | None]:
 
 
 def _check_salaries(rows: list[tuple[_Row, Salary]], teams: Collection[str], now: str, problems: list[str]) -> None:
-    """A gap or a double here would quietly change a team's total."""
-    contracts: set[tuple[str, str]] = set()
+    """A gap or a double here would quietly change a team's total. Seasons before now are ignored."""
+    rows = [(row, salary) for row, salary in rows if salary.season >= now]
+    contracts: dict[tuple[str, str], str] = {}  # the team, for each player and season
     lines: dict[tuple, str] = {}
     for row, salary in rows:
         same = lines.setdefault(tuple(row.cells.items()), row.place)
@@ -219,18 +220,25 @@ def _check_salaries(rows: list[tuple[_Row, Salary]], teams: Collection[str], now
         elif salary.status != "waived":
             if (salary.player, salary.season) in contracts:
                 row.bad(f"player {salary.player} already has a contract for {salary.season}")
-            contracts.add((salary.player, salary.season))
-    for player in sorted({s.player for _, s in rows if s.status != "waived" and s.season > now}):
+            contracts[salary.player, salary.season] = salary.team
+    advice = "If the amount isn't known, add the row and leave cap_hit empty"
+    for (player, season), team in contracts.items():
         if (player, now) not in contracts:
+            problems.append(f"salaries.csv: player {player} has a later season but no row for {now}. {advice}")
+        elif contracts[player, now] != team:
+            was = contracts[player, now]
+            problems.append(f"salaries.csv: player {player} is with {team} in {season} but {was} in {now}")
+    waived = {(s.team, s.player, s.season == now) for _, s in rows if s.status == "waived"}
+    for team, player, current in sorted(waived):
+        if not current and (team, player, True) not in waived:
             problems.append(
-                f"salaries.csv: player {player} has a later season but no row for {now}. "
-                "If the amount isn't known, add the row and leave cap_hit empty"
+                f"salaries.csv: {team} pays waived player {player} in a later season but has no row for {now}. {advice}"
             )
     paying = {s.team for _, s in rows if s.season == now and s.status != "two-way"}
     problems += [f"salaries.csv: {team} has no salaries for {now}" for team in teams if team not in paying]
 
 
-def _hard_cap(row: _Row, teams: Collection[str]) -> HardCap:
+def _hard_cap(row: _Row, teams: Collection[str], as_of: date | None) -> HardCap:
     team, season = row.known("team", teams, "teams.csv"), row.season()
     line = HARD_CAPS.get(row.one_of("hard_cap", HARD_CAPS))
     row.text("source")
@@ -238,9 +246,18 @@ def _hard_cap(row: _Row, teams: Collection[str]) -> HardCap:
         if row.cells["rule_id"] or row.cells["cause"] or row.cells["date"]:
             row.bad("a team with no hard cap can't have a rule, cause or date")
         return HardCap(team, season, None, "", "", None)
-    if not is_rule(row.cells["rule_id"]):
-        row.bad(f"rule_id {row.cells['rule_id']} isn't in the rules list")
-    return HardCap(team, season, line, row.cells["rule_id"], row.text("cause"), row.day("date"))
+    rule, day = row.cells["rule_id"], row.day("date")
+    if rule not in LOCKS:
+        row.bad(f"rule {rule} doesn't lock a team under an apron. The ones that do: {', '.join(LOCKS)}")
+    elif line and line not in LOCKS[rule]:
+        row.bad(
+            f"rule {rule} locks a team under the {LOCKS[rule][0].replace('_', ' ')}, not the {row.cells['hard_cap']}"
+        )
+    if day and as_of and day > as_of:
+        row.bad("date is after the data's own date in league.json")
+    elif day and season not in (season_of(day), season_of(day.replace(year=day.year + 1, day=1))):
+        row.bad(f"a move on {day} can't lock a team in {season}")
+    return HardCap(team, season, line, rule, row.text("cause"), day)
 
 
 def load(folder: Path) -> League:
@@ -275,7 +292,7 @@ def load(folder: Path) -> League:
     if as_of:
         _check_salaries(salaries, teams, season_of(as_of), problems)
 
-    hard_caps = [_hard_cap(row, teams) for row in tables["hard_caps.csv"]]
+    hard_caps = [_hard_cap(row, teams, as_of) for row in tables["hard_caps.csv"]]
     locked = {(h.team, h.season) for h in hard_caps if h.line}
     for row, cap in zip(tables["hard_caps.csv"], hard_caps, strict=True):
         if row.cells["hard_cap"] == "none" and (cap.team, cap.season) in locked:
