@@ -254,7 +254,7 @@ def load(folder: Path) -> League:
     _unique(tables["players.csv"], "player_id")
     teams = {r.cells["team"]: Team(r.cells["team"], r.text("city"), r.text("name")) for r in tables["teams.csv"]}
     players = {r.cells["player_id"]: Player(r.cells["player_id"], r.text("name")) for r in tables["players.csv"]}
-    if any(p.startswith(("teams.csv", "players.csv")) for p in problems):
+    if problems and not (teams and players):
         raise BadData(problems)  # the other files point at these two, so checking them now would only add noise
 
     salaries = []
