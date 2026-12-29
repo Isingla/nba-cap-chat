@@ -10,10 +10,22 @@ Decided by Ishaan. Add a date when something changes.
 
 ## Trades and signings
 - Trades come before signings in each step.
-- Each team in a trade gets a letter grade. Both wins and money count, and both teams can do well.
-- The grade depends on the team. Wins now count more for a contender, future value and money for a rebuilding team.
-- The first version checks hard caps, the Stepien rule, frozen picks, trade dates and no-trade clauses.
-- Later: trades with three or more teams, sign-and-trades, cash. The chatbot says when something isn't checked.
+- Each team in a trade gets its own result, in wins, and both teams can do well. What players are paid is shown beside
+  it, not mixed in (2026-12-26).
+- A winner is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too
+  close to call" (2026-12-29).
+- Letter grades were in the first plan and are now an open question. They would have to pass on real past trades first.
+- What a trade is worth depends on the team. Wins now count more for a contender, future value and money for a
+  rebuilding team. The exact rule isn't set.
+- The first version checks hard caps, the Stepien rule, frozen picks, trade dates and no-trade clauses, for trades with
+  any number of teams (2026-12-28).
+
+## Later
+- Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
+- An expected role line for traded players, after launch (2026-12-29). For example: "Expected role on the new team: about
+  24 minutes and 9 shots a game." Only for mid-season trades, only minutes and shots, and shown as a rough range, because
+  our own test missed by about 4 minutes and 2 shots a game. It stays apart from who won, which it doesn't help with.
+  Check it on new trades before showing it.
 
 ## Data
 - Salaries come from our own contracts file with a source link on every row (2026-12-26).

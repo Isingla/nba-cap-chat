@@ -2,7 +2,7 @@
 
 From starting a step to merging it. Which skill fits which job is in `.claude/rules/skills.md`.
 
-**Before the first step:** Ishaan says the audit is done. Specs and tickets are GitHub issues, and
+Every feature goes through all of this, one at a time (Ishaan, 2026-12-29). Specs and tickets are GitHub issues, and
 `docs/agents/issue-tracker.md` has the commands.
 
 ## 1. Plan the step: one thread per step

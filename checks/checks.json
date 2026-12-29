@@ -64,7 +64,7 @@
     {
       "id": "trade-value",
       "step": 4,
-      "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a grade, and past trades score at least as well as value minus salary",
+      "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a result, and past trades are called right at least as often as by naming whoever got the best player",
       "starts_with": ["src/**/valu*"],
       "commands": []
     },
