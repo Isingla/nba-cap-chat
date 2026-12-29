@@ -148,7 +148,8 @@ def _tax_bill(bill: dict | None) -> list[str]:
     if bill["amount"] is None:
         parts = []
         if bill["over_by"] is None:
-            parts += [f"at least {_money(bill['at_least'])}" if bill["at_least"] else "can't tell", "an amount is missing"]
+            parts.append(f"at least {_money(bill['at_least'])}" if bill["at_least"] else "can't tell")
+            parts.append("an amount is missing")
         if bill["rate"] == "unknown" and bill["at_least"]:
             parts.append(
                 f"{_money(bill['if_normal'])} at the normal rate or {_money(bill['if_repeat'])} at the repeat rate, "
