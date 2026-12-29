@@ -98,6 +98,10 @@ Decided by Ishaan. Add a date when something changes.
 - About what a free agent is worth, from his past play and our forecast, shown beside the most a team could offer
   (2026-12-29). It belongs to player value (step 4), not the rules engine. Test it on past signings first, because our
   "underpaid" label was right on only 39 of 66 new free-agent deals.
+- A wins number for each team, when we expand the features (Ishaan, 2026-12-29). We read it as a team's projected win
+  total, such as "on pace for 48 wins", and settle the form when we plan it. It isn't a separate trade number for each
+  team: that failed its tests. The total needs a range, because our preseason ones missed by about 5.6 wins. It has to be
+  worked out game by game, so no team passes 82 wins and the league adds up to 1,230. It needs its own tests first.
 - Suggesting actual players or picks to add that would make a trade legal or fairer, built on top of the size of the gap
   (2026-12-29).
 - Pricing next year's draft picks from the actual draft class, using the prospects' college stats, instead of only our
