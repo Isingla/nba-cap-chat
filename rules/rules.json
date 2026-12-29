@@ -12,33 +12,39 @@
         {
           "text": "the Salary Cap for the 2026-27 season has been set at $164.961 million.",
           "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         },
         {
           "text": "The Tax Level for the 2026-27 season is $200.428 million.",
           "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         },
         {
           "text": "The Minimum Team Salary is $148.465 million;",
           "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         },
         {
           "text": "The First Apron Level is $209.015 million; and",
           "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         },
         {
           "text": "The Second Apron Level is $221.686 million",
           "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         }
       ],
       "sources": [
         {
           "name": "NBA release",
           "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -112,11 +118,15 @@
         {
           "name": "cbaguide",
           "url": "https://cbaguide.com/thresholds/apron/"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-29"
       }
     },
     {
@@ -137,6 +147,12 @@
         {
           "name": "CBA Article VII 2(e)(2) and 2(e)(4)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -186,12 +202,16 @@
         {
           "name": "cbaguide",
           "url": "https://cbaguide.com/thresholds/teamsalary/"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26",
-        "note": "The first answer had the wrong two-way hold. The second one caught it, and it is fixed here"
+        "date": "2026-12-29",
+        "note": "The first answer had the wrong two-way hold. The second one caught it, and it is fixed here. Ishaan approved the fix 2026-12-29"
       }
     },
     {
@@ -212,6 +232,12 @@
         {
           "name": "CBA Article VII 4(e), 4(f)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
         }
       ],
       "second_check": {
@@ -283,11 +309,18 @@
         {
           "name": "cbaguide",
           "url": "https://cbaguide.com/thresholds/luxurytax/"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
+      ],
+      "not_confirmed": [
+        "Until the season ends a tax bill is an estimate, and the answer should say so."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-29"
       }
     },
     {
@@ -326,7 +359,8 @@
       ],
       "not_confirmed": [
         "One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)).",
-        "Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him."
+        "Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him.",
+        "The CBA names \"the Team\" but never says \"after a trade\"."
       ],
       "second_check": {
         "result": "agrees",
@@ -352,6 +386,12 @@
         {
           "name": "CBA Article VII 6(j)(1)(iv)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -429,7 +469,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-29"
       }
     },
     {
@@ -539,6 +579,10 @@
         {
           "name": "Hoops Rumors, original length",
           "url": "https://www.hoopsrumors.com/2025/01/minimum-salary-players-who-cant-be-acquired-using-minimum-salary-exception-3.html"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
         }
       ],
       "not_confirmed": [
@@ -547,7 +591,7 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26",
-        "note": "The two answers differed on which minimum deals qualify. Settled as original deals of one or two years"
+        "note": "The two answers differed on which minimum deals qualify. Settled as original deals of one or two years. Ishaan approved it 2026-12-26"
       }
     },
     {
@@ -641,7 +685,8 @@
         }
       ],
       "not_confirmed": [
-        "Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled."
+        "Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled.",
+        "For an expiring deal, answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
@@ -747,7 +792,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-29"
       }
     },
     {
@@ -780,9 +825,12 @@
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf"
         }
       ],
+      "not_confirmed": [
+        "Only the NBA's own summary names waiver claims."
+      ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-29"
       }
     },
     {
@@ -905,7 +953,8 @@
         }
       ],
       "not_confirmed": [
-        "The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart."
+        "The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart.",
+        "That signing a new regular deal, instead of converting the two-way, starts the same wait rests on the CBA text alone. For a camp deal turned into a two-way, answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
@@ -921,7 +970,8 @@
       "summary": "Trades open again the day after the regular season (T10). But a team in the play-in or the playoffs can’t trade anyone on its postseason roster, up to 15 players, until it is knocked out. It can still trade picks and draft rights. Teams that are out can trade players signed past this season.",
       "figures": "From April 12, 2027 until each team is out",
       "details": [
-        "**Goes with:** T10 (expiring deals) and T20 (what he counts for)."
+        "**Goes with:** T10 (expiring deals) and T20 (what he counts for).",
+        "**Play-in:** the NBA's [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) say \"Postseason\" where our quote says \"Playoffs\". That covers the play-in games and the playoffs."
       ],
       "must_block": "On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match",
       "quotes": [
@@ -951,7 +1001,7 @@
         }
       ],
       "not_confirmed": [
-        "Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Say \"unclear\"."
+        "Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
@@ -1001,7 +1051,7 @@
         {
           "text": "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams.",
           "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         }
       ],
       "sources": [
@@ -1026,7 +1076,7 @@
       ],
       "not_confirmed": [
         "It is not in the CBA or the 2019 by-laws, only on cap sites. It looks like a league office rule.",
-        "Which protected picks count. Only cbaguide covers it. Say \"unclear\" if a team's second link is only a protected pick."
+        "Which protected picks count. Only cbaguide covers it. Answer \"can't tell\" if a team's second link is only a protected pick."
       ],
       "second_check": {
         "result": "agrees",
@@ -1078,7 +1128,7 @@
         {
           "text": "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade.",
           "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         }
       ],
       "sources": [
@@ -1088,7 +1138,8 @@
         }
       ],
       "not_confirmed": [
-        "No official text found. The quote is from cbaguide, and Hoops Rumors agrees."
+        "No official text found. The quote is from cbaguide, and Hoops Rumors agrees.",
+        "The June 2024 by-laws could not be opened to check."
       ],
       "second_check": {
         "result": "agrees",
@@ -1141,7 +1192,7 @@
         {
           "text": "Teams will be unable to attach top-12 through top-15 protections to newly traded draft picks.",
           "url": "https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         }
       ],
       "sources": [
@@ -1175,7 +1226,7 @@
         {
           "text": "the Team must already hold the right to the pick",
           "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         },
         {
           "text": "any Team is required to forfeit one or more draft pick(s) in a particular NBA Draft, the number of players selected in the applicable round of the Draft will be reduced by the number of such forfeitures",
@@ -1244,7 +1295,7 @@
         }
       ],
       "not_confirmed": [
-        "The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as \"its equivalent\", or if a small extra makes the deal legal. Say \"unclear\" for those."
+        "The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as \"its equivalent\", or if a small extra makes the deal legal. Answer \"can't tell\" for those."
       ],
       "second_check": {
         "result": "agrees",
@@ -1330,11 +1381,15 @@
         {
           "name": "NBA’s own summary, 2024-25",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-29"
       }
     },
     {
@@ -1355,6 +1410,12 @@
         {
           "name": "CBA Article VII 6(e)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -1382,6 +1443,12 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        }
+      ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
@@ -1405,6 +1472,12 @@
         {
           "name": "CBA Article VII 6(g)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -1432,6 +1505,12 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        }
+      ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
@@ -1457,6 +1536,12 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
+        }
+      ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
@@ -1480,6 +1565,12 @@
         {
           "name": "CBA Article II 7(a)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -1592,8 +1683,15 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html"
         }
       ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        }
+      ],
       "not_confirmed": [
-        "The CBA says \"signs\". Whether claiming such a player on waivers counts is unclear."
+        "The CBA says \"signs\". Whether claiming such a player on waivers counts is unclear.",
+        "Answer \"can't tell\" for those."
       ],
       "second_check": {
         "result": "agrees",
@@ -1705,10 +1803,19 @@
         {
           "name": "cbaguide",
           "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
         }
       ],
       "not_confirmed": [
-        "Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone."
+        "Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone.",
+        "Until that is known, check it at the claim, and say so."
       ],
       "second_check": {
         "result": "agrees",
@@ -1896,8 +2003,9 @@
       "kind": "extension",
       "status": "later",
       "season": "2026-27",
-      "summary": "Veterans: up to 140% of the last salary or of the league’s estimated average ($21,228,000), 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap.",
+      "summary": "Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap.",
       "why": "A separate feature from trades and signings",
+      "figures": "The estimated average is $15,163,000, and 140% of it is $21,228,200",
       "quotes": [
         {
           "text": "one hundred forty percent (140%) of the Regular Salary in the last Salary Cap Year covered by the original term of the Contract",
@@ -1908,6 +2016,12 @@
         {
           "name": "CBA Article VII 7(a), 7(b)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -1921,8 +2035,8 @@
       "kind": "waiver",
       "status": "later",
       "season": "2026-27",
-      "summary": "A team can spread a waived player’s pay over twice the years left, plus one. Waived pay cannot pass 15% of the cap ($24,744,000).",
-      "why": "Contracts stretched in the past already show up as waived pay. This is for \"what if\" questions",
+      "summary": "A team can spread a waived player’s pay over twice the years left, plus one. Dead money cannot pass 15% of the cap ($24,744,000).",
+      "why": "Contracts stretched in the past already show up as dead money. This is for \"what if\" questions",
       "quotes": [
         {
           "text": "equal to twice the number of Seasons (including any Player Option Year) remaining on the Contract",
@@ -1973,7 +2087,8 @@
         }
       ],
       "not_confirmed": [
-        "Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source."
+        "Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source.",
+        "Check this before building it."
       ],
       "second_check": {
         "result": "agrees",
@@ -2048,6 +2163,12 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        }
+      ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
@@ -2076,7 +2197,7 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26",
-        "note": "The two answers differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as \"room\""
+        "note": "The two answers differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as \"room\". Ishaan approved it 2026-12-26"
       }
     },
     {
@@ -2122,6 +2243,12 @@
         {
           "name": "CBA Article II 9, 11",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, 2026-27 figures",
+          "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         }
       ],
       "second_check": {
@@ -2195,7 +2322,7 @@
       "why": "Rare, and the details would double the extension work",
       "quotes": [
         {
-          "text": "on or after the first day of the 2024-25 Salary Cap Year may cover more than four (4) Seasons",
+          "text": "no such Extension entered into pursuant to this Section 8(e)(2) on or after the first day of the 2024-25 Salary Cap Year may cover more than four (4) Seasons from the date the Extension is signed",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -2305,7 +2432,7 @@
       "status": "skip",
       "season": "2026-27",
       "summary": "When a waived player signs elsewhere, his old team owes him less: half of what he earns above a set amount.",
-      "why": "Our waived-pay numbers already include it",
+      "why": "Our dead money numbers already include it",
       "quotes": [
         {
           "text": "the First Team’s liability for such unearned Base Compensation shall be reduced pro rata by a portion of the compensation earned by the player",
@@ -2335,7 +2462,7 @@
       "kind": "salary cap",
       "status": "skip",
       "season": "2026-27",
-      "summary": "A team that waived a player with a career-ending injury can ask to take his salary off its books, usually a year after his last game. A doctor or panel decides. It comes back if he plays 25 games in a season.",
+      "summary": "A team that waived a player with a career-ending injury can ask to take his salary off its books, usually a year after his last game. A doctor or panel decides. It usually comes back if he plays 25 games in a season.",
       "why": "It depends on a league ruling. We load the result as data",
       "quotes": [
         {
@@ -2506,7 +2633,7 @@
         {
           "text": "Must send and receive at least one of the following:",
           "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "read through a page tool"
+          "unmatched": "taken from a web extract of the page"
         }
       ],
       "sources": [

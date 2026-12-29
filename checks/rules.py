@@ -35,6 +35,7 @@ KINDS = {
 }
 TEXT_FIELDS = ["id", "name", "kind", "status", "season", "summary"]
 RESULTS = {"agrees", "disagrees", "not done"}
+LINK = re.compile(r"https://[\w.-]+\.\w+/\S*")
 RULE_ID = re.compile(r"\b[A-Z]\d{1,2}\b")
 
 
@@ -65,9 +66,9 @@ def is_day(text: str) -> bool:
         return False
 
 
-def rule_problems(rule: dict, ids: set[str], matched: set[str]) -> list[str]:
+def rule_problems(rule: dict, ids: set[str], matched: set[str], copied: set[str]) -> list[str]:
     found = [f"{field} is missing" for field in TEXT_FIELDS if not str(rule.get(field) or "").strip()]
-    if not is_season(rule.get("season") or ""):
+    if not is_season(str(rule.get("season"))):
         found.append("season must look like 2026-27")
     if rule.get("kind") not in KINDS:
         found.append(f"kind must be one of: {', '.join(sorted(KINDS))}")
@@ -79,7 +80,7 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str]) -> list[str]:
     sources = (rule.get("sources") or []) + (rule.get("second_sources") or [])
     if not rule.get("sources"):
         found.append("sources is missing")
-    if not all(s.get("name") and s.get("url", "").startswith("https://") for s in sources):
+    if not all(s.get("name") and LINK.fullmatch(s.get("url") or "") for s in sources):
         found.append("a source has no name or no https link")
 
     quotes = rule.get("quotes") or []
@@ -91,6 +92,8 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str]) -> list[str]:
             found.append("a quote is empty")
         elif quote.get("url") not in [s.get("url") for s in sources]:
             found.append(f'the link of the quote "{text[:50]}" isn\'t in its sources')
+        elif quote.get("unmatched") and quote["url"] in copied:
+            found.append(f'the quote "{text[:50]}" has a saved copy, so it must be matched. Remove "unmatched"')
         elif not quote.get("unmatched") and fingerprint(quote) not in matched:
             found.append(f'the quote "{text[:50]}" was not matched to its source. Run --match')
 
@@ -102,8 +105,7 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str]) -> list[str]:
     elif second["result"] != "not done" and not is_day(second.get("date") or ""):
         found.append("second_check needs a date")
 
-    links = r"https?://[^\s)]+"
-    mentioned = set(RULE_ID.findall(re.sub(links, "", json.dumps({**rule, "quotes": [], "sources": []}))))
+    mentioned = set(RULE_ID.findall(re.sub(r"https?://[^\s)]+", "", json.dumps({**rule, "quotes": [], "sources": []}))))
     found += [f"mentions {other}, which isn't on the list" for other in sorted(mentioned - ids)]
     return [f"{rule.get('id') or rule.get('name') or 'a rule'}: {problem}" for problem in found]
 
@@ -111,16 +113,16 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str]) -> list[str]:
 def problems(root: Path = ROOT) -> list[str]:
     listed = load(root)
     record_path = root / "rules" / "matched.json"
-    matched = set()
-    if record_path.exists():
-        matched = {q for source in json.loads(record_path.read_text())["sources"] for q in source["quotes"]}
+    recorded = json.loads(record_path.read_text())["sources"] if record_path.exists() else []
+    matched = {quote for source in recorded for quote in source["quotes"]}
+    copied = {source["url"] for source in recorded}
     ids = [rule.get("id") for rule in listed]
     found = [f"{i}: this id is used twice" for i in sorted({i for i in ids if i and ids.count(i) > 1})]
     counts = {status: sum(rule.get("status") == status for rule in listed) for status in COUNTS}
     if counts != COUNTS:
         found.append(f"the list has {say_counts(counts)}. It should have {say_counts(COUNTS)}")
     for rule in listed:
-        found += rule_problems(rule, set(ids), matched)
+        found += rule_problems(rule, set(ids), matched, copied)
     page = root / "rules" / "README.md"
     if not found and (not page.exists() or page.read_text() != render(listed)):
         found.append("rules/README.md doesn't match rules.json. Run --page")
@@ -194,6 +196,8 @@ def render(listed: list[dict]) -> str:
         "Quotes from the CBA and the by-laws were compared word for word with a saved copy, ignoring only capitals, "
         'spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours '
         "worked the rule out again.",
+        "The CBA links go to a public web copy of the CBA, not an official site. On 2026-12-29 every quote "
+        "from it but one, a table row in T4, was also found in the official PDF. Some rules come from the 2019 copy of the league's by-laws, the newest we could read.",
         "## Not fully confirmed",
         "\n".join(f"- **{r['id']}. {r['name']}:** {' '.join(r['not_confirmed'])}" for r in unsure) or "None",
     ]

@@ -73,6 +73,9 @@ class RulesTest(unittest.TestCase):
     def test_catches_bad_values(self):
         for change, message in [
             (lambda r: r[0].update(season="2026-28"), "season"),
+            (lambda r: r[0].update(season=2026), "season"),
+            (lambda r: r[0]["sources"][0].update(url="https://"), "link"),
+            (lambda r: r[0]["sources"][0].update(url=None), "link"),
             (lambda r: r[0].update(kind="other"), "kind"),
             (lambda r: r[0].update(status="soon"), "status"),
             (lambda r: r[0]["sources"][0].update(url="cbaguide.com"), "link"),
@@ -118,6 +121,10 @@ class RulesTest(unittest.TestCase):
         listed[0]["quotes"][1]["unmatched"] = "The page can't be saved from here"
         self.save(listed)
         self.assertEqual(rules.problems(self.root), [])
+
+    def test_quote_with_a_saved_copy_cannot_skip_matching(self):
+        made_up = {"text": "a made-up quote", "unmatched": "Couldn't save it"}
+        self.assertIn("saved copy", self.problems_after(lambda r: r[0]["quotes"][0].update(made_up)))
 
     def test_page_must_be_up_to_date(self):
         (self.root / "rules" / "README.md").write_text("old")

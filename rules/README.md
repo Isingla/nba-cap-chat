@@ -6,24 +6,28 @@
 
 Quotes from the CBA and the by-laws were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
+The CBA links go to a public web copy of the CBA, not an official site. On 2026-12-29 every quote from it but one, a table row in T4, was also found in the official PDF. Some rules come from the 2019 copy of the league's by-laws, the newest we could read.
+
 ## Not fully confirmed
 
-- **M9. Bonuses are judged again after a trade:** One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)). Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him.
+- **M8. Luxury tax bill:** Until the season ends a tax bill is an estimate, and the answer should say so.
+- **M9. Bonuses are judged again after a trade:** One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)). Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him. The CBA names "the Team" but never says "after a trade".
 - **T5. Splitting a trade into pieces:** The CBA implies that a trade can be split but never says so. cbaguide states it.
 - **T7. Minimum players need no matching:** The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.
-- **T20. Trades after the regular season:** Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled.
-- **T17. Two-way player moved to a regular deal:** The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart.
-- **T21. Playoff teams can’t trade their playoff roster:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Say "unclear".
+- **T20. Trades after the regular season:** Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled. For an expiring deal, answer "can't tell".
+- **T13. Two-month wait before combining:** Only the NBA's own summary names waiver claims.
+- **T17. Two-way player moved to a regular deal:** The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart. That signing a new regular deal, instead of converting the two-way, starts the same wait rests on the CBA text alone. For a camp deal turned into a two-way, answer "can't tell".
+- **T21. Playoff teams can’t trade their playoff roster:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer "can't tell".
 - **T18. Trades with three or more teams:** No CBA sentence says each team in a trade is checked on its own. cbaguide says so, and the rules are written for "a Team".
-- **T19. Three or more teams: each must "touch" two others:** It is not in the CBA or the 2019 by-laws, only on cap sites. It looks like a league office rule. Which protected picks count. Only cbaguide covers it. Say "unclear" if a team's second link is only a protected pick.
+- **T19. Three or more teams: each must "touch" two others:** It is not in the CBA or the 2019 by-laws, only on cap sites. It looks like a league office rule. Which protected picks count. Only cbaguide covers it. Answer "can't tell" if a team's second link is only a protected pick.
 - **P1. Stepien rule:** It is a league by-law, and the public copy we quote is from 2019. cbaguide says it still applies.
-- **P2. Seven-draft limit:** No official text found. The quote is from cbaguide, and Hoops Rumors agrees.
+- **P2. Seven-draft limit:** No official text found. The quote is from cbaguide, and Hoops Rumors agrees. The June 2024 by-laws could not be opened to check.
 - **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN.
 - **P5. Does the team really own the pick?:** No official text says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team.
-- **P6. A first-round pick can’t be sold for cash:** The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as "its equivalent", or if a small extra makes the deal legal. Say "unclear" for those.
-- **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear.
-- **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone.
-- **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source.
+- **P6. A first-round pick can’t be sold for cash:** The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
+- **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
+- **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone. Until that is known, check it at the claim, and say so.
+- **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source. Check this before building it.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
 - **X8. Hardship roster spots:** The four-player test is only in the 2019 by-laws.
 - **X11. Tampering, circumvention and fines:** The tampering penalties are from the 2019 copy.
@@ -37,12 +41,13 @@ Five dollar lines decide what a team may do. The cap is soft: teams can go over 
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** Cap $164,961,000. Tax $200,428,000. First apron $209,015,000. Second apron $221,686,000. Team minimum $148,465,000.
-- **Quote:** "the Salary Cap for the 2026-27 season has been set at $164.961 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: read through a page tool*
-- **Quote:** "The Tax Level for the 2026-27 season is $200.428 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: read through a page tool*
-- **Quote:** "The Minimum Team Salary is $148.465 million;" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: read through a page tool*
-- **Quote:** "The First Apron Level is $209.015 million; and" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: read through a page tool*
-- **Quote:** "The Second Apron Level is $221.686 million" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: read through a page tool*
+- **Quote:** "the Salary Cap for the 2026-27 season has been set at $164.961 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "The Tax Level for the 2026-27 season is $200.428 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "The Minimum Team Salary is $148.465 million;" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "The First Apron Level is $209.015 million; and" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "The Second Apron Level is $221.686 million" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
 - **Source:** [NBA release](https://www.nba.com/news/nba-salary-cap-2026-27-season)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-28. The CBA formulas give the same minimum, tax and first apron. The second apron comes out $1,000 lower, probably rounding
 
 ### M2. Team salary
@@ -68,8 +73,8 @@ The number compared with the aprons. Start from team salary (M2) and make ten ch
 - **Quote:** "plus, with respect to any Restricted Free Agent, the greater of (A) the Salary plus Unlikely Bonuses called for in any outstanding Qualifying Offer" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote:** "minus the amount of any Salary Cap Exception that is deemed included in Team Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 2(e)(1)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [cbaguide](https://cbaguide.com/thresholds/apron/)
-- **Blind second answer:** agrees. 2026-12-26
+- **Second source:** [cbaguide](https://cbaguide.com/thresholds/apron/); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
+- **Blind second answer:** agrees. 2026-12-29
 
 ### M4. Hard caps
 
@@ -79,6 +84,7 @@ Some moves lock a team under an apron until June 30. It must be at or under the 
 - **Numbers for 2026-27:** First apron $209,015,000, second apron $221,686,000
 - **Quote:** "may not, for the remainder of such Salary Cap Year, have an Apron Team Salary that exceeds the Applicable Apron Level" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 2(e)(2) and 2(e)(4)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### M5. Free-agent holds
@@ -93,8 +99,8 @@ Until a team re-signs or gives up its free agent, a placeholder counts against i
 - **Quote (minimum deals):** "he will be included at the portion of the then-current Minimum Annual Salary applicable to such player that would not be reimbursed out of the League-wide benefits fund" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (two-way):** "the player’s Free Agent Amount will be the Minimum Annual Salary applicable to a player completing a Standard NBA Contract for the zero (0) Years of Service Minimum Annual Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 4(d), 4(a)(2)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [Hoops Rumors, May 2026](https://www.hoopsrumors.com/2026/05/hoops-rumors-glossary-cap-holds-10.html); [cbaguide](https://cbaguide.com/thresholds/teamsalary/)
-- **Blind second answer:** agrees. 2026-12-26. The first answer had the wrong two-way hold. The second one caught it, and it is fixed here
+- **Second source:** [Hoops Rumors, May 2026](https://www.hoopsrumors.com/2026/05/hoops-rumors-glossary-cap-holds-10.html); [cbaguide](https://cbaguide.com/thresholds/teamsalary/); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
+- **Blind second answer:** agrees. 2026-12-29. The first answer had the wrong two-way hold. The second one caught it, and it is fixed here. Ishaan approved the fix 2026-12-29
 
 ### M6. Draft-pick holds and empty spots
 
@@ -104,6 +110,7 @@ An unsigned first-rounder counts at 120% of his scale pay. In the offseason, eac
 - **Numbers for 2026-27:** $1,357,763 per empty spot
 - **Quote:** "at one hundred twenty percent (120%) of his applicable Rookie Scale Amount" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 4(e), 4(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### M7. Exceptions use up cap room
@@ -127,8 +134,9 @@ A team over the tax line pays a rising rate per dollar. Repeat payers (over the 
 - **Quote:** "Team Salary as of the start of its last Regular Season game occurring within such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote:** "minus all Incentive Compensation included in Salary under Section 3(d) below but not actually earned by the player during such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 2(d)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2024/11/hoops-rumors-glossary-luxury-tax-penalties-4.html); [cbaguide](https://cbaguide.com/thresholds/luxurytax/)
-- **Blind second answer:** agrees. 2026-12-26
+- **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2024/11/hoops-rumors-glossary-luxury-tax-penalties-4.html); [cbaguide](https://cbaguide.com/thresholds/luxurytax/); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
+- **Not confirmed:** Until the season ends a tax bill is an estimate, and the answer should say so.
+- **Blind second answer:** agrees. 2026-12-29
 
 ### M9. Bonuses are judged again after a trade
 
@@ -143,6 +151,7 @@ A bonus counts in a player's salary only if he would earn it with last season's 
 - **Second source:** [Bobby Marks, ESPN](https://www.espn.com/nba/story/_/id/50458796/trades-free-agency-draft-apron-cba); [Yossi Gozlan](https://www.thirdapron.com/p/2026-third-apron-front-office-awards)
 - **Not confirmed:** One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)).
 - **Not confirmed:** Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him.
+- **Not confirmed:** The CBA names "the Team" but never says "after a trade".
 - **Blind second answer:** agrees. 2026-12-29. It worked from other sources, because it could not open this part of the CBA. The quote was then checked against the CBA text
 
 ### T1. Bigger matching rule (under the first apron)
@@ -153,6 +162,7 @@ A team can take back more than it sends. Using this sets a hard cap at the first
 - **Numbers for 2026-27:** The greater of A and B. A is the lesser of 200% + $250,000 and 100% + $9,096,000. B is 125% + $250,000. Send $7.5M, get up to $15.25M. $20M gets $29,096,000. $40M gets $50.25M
 - **Quote:** "one hundred twenty-five percent (125%) of the aggregated pre-trade Salaries of the Traded Player(s), plus $250,000" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(j)(1)(iv)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### T2. Plain matching, and no extra above the first apron
@@ -178,7 +188,7 @@ If a team sends one player and takes back less, it keeps the difference for one 
 - **Quote (hard cap):** "after the end of the Regular Season in which such Traded Player Exception arose" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(j)(1)(i), 6(j)(3), 2(e)(4) row F](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html); [cbaguide](https://cbaguide.com/transactions/trades/tpe/)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-29
 
 ### T4. Combining salaries
 
@@ -219,9 +229,9 @@ A player on a minimum contract can be added without sending salary. Only contrac
 - **Numbers for 2026-27:** Minimum by years of service, $1,357,763 to $3,876,529
 - **Quote:** "A Team may sign a player to, or acquire by assignment, a Player Contract, not to exceed two (2) Seasons in length, that provides for a Salary for the first Season equal to the Minimum Player Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(i)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [Hoops Rumors, original length](https://www.hoopsrumors.com/2025/01/minimum-salary-players-who-cant-be-acquired-using-minimum-salary-exception-3.html)
+- **Second source:** [Hoops Rumors, original length](https://www.hoopsrumors.com/2025/01/minimum-salary-players-who-cant-be-acquired-using-minimum-salary-exception-3.html); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
 - **Not confirmed:** The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.
-- **Blind second answer:** agrees. 2026-12-26. The two answers differed on which minimum deals qualify. Settled as original deals of one or two years
+- **Blind second answer:** agrees. 2026-12-26. The two answers differed on which minimum deals qualify. Settled as original deals of one or two years. Ishaan approved it 2026-12-26
 
 ### T8. Trading a player into the mid-level, room or bi-annual exception
 
@@ -257,6 +267,7 @@ From the day after the regular season to June 30, a player being sent counts at 
 - **Source:** [CBA Article VII 6(j)(6)(iii), and 6(j)(1) for the team getting him](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html); [cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)
 - **Not confirmed:** Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled.
+- **Not confirmed:** For an expiring deal, answer "can't tell".
 - **Blind second answer:** agrees. 2026-12-29. It agreed on what the sender counts and left the other side open. The CBA text settled that
 
 ### T10. Trade deadline
@@ -292,7 +303,7 @@ Six months if the extension is bigger than a trade partner could have offered. A
 - **Quote (counting seasons):** "the Season in which the Contract or Extension is signed shall be counted as one (1) full Season covered by the Contract or Extension" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 8(f), 7(a)(3)(iii), 9(a)(1)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [Article IX](https://atlhawksfanatic.github.io/NBA-CBA/length-of-player-contracts.html)
 - **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2024/12/hoops-rumors-glossary-veteran-contract-extension-4.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-29
 
 ### T13. Two-month wait before combining
 
@@ -304,7 +315,8 @@ A player just added by trade or waiver claim can be moved again on his own, but 
 - **Quote:** "if a Team acquires a Player Contract pursuant to an Exception on or before December 16 of a Salary Cap Year, then the foregoing restriction shall not apply" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(j)(4)(i)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf)
-- **Blind second answer:** agrees. 2026-12-26
+- **Not confirmed:** Only the NBA's own summary names waiver claims.
+- **Blind second answer:** agrees. 2026-12-29
 
 ### T14. No-trade clauses and vetoes
 
@@ -349,6 +361,7 @@ He waits like a new signing: three months or December 15, whichever is later. It
 - **Source:** [CBA Article VII 8(d)(ii)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2025/11/special-trade-eligibility-dates-for-2025-26.html)
 - **Not confirmed:** The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart.
+- **Not confirmed:** That signing a new regular deal, instead of converting the two-way, starts the same wait rests on the CBA text alone. For a camp deal turned into a two-way, answer "can't tell".
 - **Blind second answer:** agrees. 2026-12-28
 
 ### T21. Playoff teams can’t trade their playoff roster
@@ -358,11 +371,12 @@ Trades open again the day after the regular season (T10). But a team in the play
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** From April 12, 2027 until each team is out
 - **Goes with:** T10 (expiring deals) and T20 (what he counts for).
+- **Play-in:** the NBA's [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) say "Postseason" where our quote says "Playoffs". That covers the play-in games and the playoffs.
 - **Not legal:** On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match
 - **Quote:** "no Member whose team is participating in the Playoffs may assign the contract of a Player on its Playoff Roster until the team is eliminated from the Playoffs" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
 - **Source:** [League by-laws 4.01(a) (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf); [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2019/06/nba-offseason-trade-restrictions-2.html)
-- **Not confirmed:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Say "unclear".
+- **Not confirmed:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer "can't tell".
 - **Blind second answer:** agrees. 2026-12-29
 
 ### T18. Trades with three or more teams
@@ -383,11 +397,11 @@ In a trade with three or more teams, each team has to send something to, or get 
 - **Kind:** trade. **Season:** 2026-27
 - **Cash amount:** cbaguide and Yahoo both say $1.1M.
 - **Not legal:** A trades with B, B trades with C, nothing between A and C
-- **Quote:** "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams." ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: read through a page tool*
+- **Quote:** "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams." ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Spotrac](https://www.spotrac.com/news/_/id/1700/nba-trade-rules-to-know-as-trade-season-opens); [No Trade Clause](https://notradeclause.com/cap-notes-porzingis-acquired-by-atl-in-3-team-trade-7-7-25/)
 - **Second source:** [Yahoo, on the cash amount](https://sports.yahoo.com/why-does-it-seem-like-there-are-more-multi-team-deals-in-the-nba-because-there-are-141158193.html)
 - **Not confirmed:** It is not in the CBA or the 2019 by-laws, only on cap sites. It looks like a league office rule.
-- **Not confirmed:** Which protected picks count. Only cbaguide covers it. Say "unclear" if a team's second link is only a protected pick.
+- **Not confirmed:** Which protected picks count. Only cbaguide covers it. Answer "can't tell" if a team's second link is only a protected pick.
 - **Blind second answer:** agrees. 2026-12-28
 
 ### P1. Stepien rule
@@ -407,9 +421,10 @@ Picks can only be traded up to seven drafts ahead. The window moves after each d
 
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Latest pick now: 2033
-- **Quote:** "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade." ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: read through a page tool*
+- **Quote:** "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade." ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
 - **Not confirmed:** No official text found. The quote is from cbaguide, and Hoops Rumors agrees.
+- **Not confirmed:** The June 2024 by-laws could not be opened to check.
 - **Blind second answer:** agrees. 2026-12-28
 
 ### P3. Frozen picks
@@ -430,7 +445,7 @@ Teams can no longer put top-12, top-13, top-14 or top-15 protection on a pick th
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Part of the lottery system for the 2027, 2028 and 2029 drafts
 - **New:** the league added this in 2026.
-- **Quote:** "Teams will be unable to attach top-12 through top-15 protections to newly traded draft picks." ([source](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)) *Not compared with a saved copy: read through a page tool*
+- **Quote:** "Teams will be unable to attach top-12 through top-15 protections to newly traded draft picks." ([source](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)) *Not compared with a saved copy: taken from a web extract of the page*
 - **Source:** [NBA release](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)
 - **Not confirmed:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN.
 - **Blind second answer:** agrees. 2026-12-28
@@ -444,7 +459,7 @@ A team can trade a pick only if it already holds the right to it, and only what 
 - **Traded with protection, or someone can swap it:** it can promise only what is left.
 - **Taken away by the league:** the pick no longer exists. Check whose original pick it was, not only which team lost it.
 - **Frozen (P3):** it can't trade the pick, even with conditions.
-- **Quote:** "the Team must already hold the right to the pick" ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: read through a page tool*
+- **Quote:** "the Team must already hold the right to the pick" ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
 - **Quote (picks taken away):** "any Team is required to forfeit one or more draft pick(s) in a particular NBA Draft, the number of players selected in the applicable round of the Draft will be reduced by the number of such forfeitures" ([source](https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html))
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [CBA Article X 3(b)](https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html)
 - **Second source:** [Hoops Rumors, on protected picks](https://hoopsrumors.com/2024/05/hoops-rumors-glossary-ted-stepien-rule-5.html); [RealGM, picks held from other teams](https://basketball.realgm.com/analysis/249279/CBA-Encyclopedia-Stepien-Rule)
@@ -464,7 +479,7 @@ A team can’t give up a first-round pick and get only money for it. Second-roun
 - **Quote:** "No Member may sell its rights to select a player in the first round of any NBA Draft for cash or its equivalent" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
 - **Source:** [League by-laws 7.03 (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf)
 - **Second source:** [Sportico, June 26, 2026](https://sports.yahoo.com/articles/cash-considerations-ruled-nba-draft-130000380.html)
-- **Not confirmed:** The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as "its equivalent", or if a small extra makes the deal legal. Say "unclear" for those.
+- **Not confirmed:** The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
 - **Blind second answer:** agrees. 2026-12-29
 
 ### S1. Cap room
@@ -497,8 +512,8 @@ Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a se
 - **Quote:** "one hundred seventy-five percent (175%) of the Regular Salary for the final Salary Cap Year covered by his prior Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote:** "the new Player Contract must cover at least two (2) Seasons (not including a Season covered by an Option Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(b)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf)
-- **Blind second answer:** agrees. 2026-12-26
+- **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
+- **Blind second answer:** agrees. 2026-12-29
 
 ### S4. Full mid-level
 
@@ -508,6 +523,7 @@ For teams over the cap but able to stay under the first apron. Can be split amon
 - **Numbers for 2026-27:** $15,044,000. Up to 4 years, 5% raises
 - **Quote:** "in the first Salary Cap Year totaling up to 9.12% of the Salary Cap for such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(e)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### S5. Taxpayer mid-level
@@ -518,6 +534,7 @@ A smaller version, only for teams over the first apron after the signing. Sets a
 - **Numbers for 2026-27:** $6,064,000. Up to 2 years, 5% raises
 - **Quote:** "provided that the Team’s Apron Team Salary immediately following the Team’s use of such Exception exceeds the First Apron Level" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### S6. Room exception
@@ -528,6 +545,7 @@ For teams that dropped under the cap and used their room. They lose the other mi
 - **Numbers for 2026-27:** $9,366,000. Up to 3 years, 5% raises
 - **Quote:** "in the first Salary Cap Year totaling up to 5.678% of the Salary Cap for such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(g)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### S7. Bi-annual exception
@@ -538,6 +556,7 @@ A small extra exception, not in back-to-back years. Sets a first-apron hard cap.
 - **Numbers for 2026-27:** $5,477,000. Up to 2 years, 5% raises
 - **Quote:** "in any two (2) consecutive Salary Cap Years" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(d)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### S8. Minimum contracts
@@ -548,6 +567,7 @@ Any team can always sign players for the minimum, up to two years. On a one-year
 - **Numbers for 2026-27:** 10-year veteran: paid $3,876,529, charged $2,449,421
 - **Quote:** "the portion of such Minimum Player Salary that is not reimbursed out of the League-wide benefits fund" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(i), 3(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### S9. Maximum salary
@@ -558,6 +578,7 @@ The most a player can earn in year one, based on years in the league. All-NBA, M
 - **Numbers for 2026-27:** 0-6 years $41,240,250. 7-9 $49,488,300. 10+ $57,736,350
 - **Quote:** "for any player who has completed fewer than seven (7) Years of Service, the greater of (x) twenty-five percent (25%) of the Salary Cap" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
 - **Source:** [CBA Article II 7(a)](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### S10. Contract length and raises
@@ -599,7 +620,9 @@ A team over the first apron cannot sign a player waived this season if his old s
 - **Numbers for 2026-27:** Old salary above $15,044,000. March 1, 11:59 pm ET
 - **Quote:** "prior to such termination, provided for a Salary for the Salary Cap Year encompassing such Regular Season of greater than the amount of the Non-Taxpayer Mid-Level Salary Exception" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 2(e)(4) row D; XXIX 4](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [CBA Article XXIX 4, playoff eligibility](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Not confirmed:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear.
+- **Not confirmed:** Answer "can't tell" for those.
 - **Blind second answer:** agrees. 2026-12-26
 
 ### S14. Restricted free agents
@@ -639,8 +662,9 @@ The new team takes over his whole contract, so his full salary for this season c
 - **Quote (room):** "A Team’s Team Salary may not exceed the Salary Cap at any time unless the Team is using one of the Exceptions set forth in Section 6 below" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (who wins):** "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
 - **Source:** [CBA Article VII 2(b)(1), 2(e)(4), 4(c), 6(c) to 6(j)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 5.05 (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf)
-- **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html); [cbaguide](https://cbaguide.com/transactions/waivers/)
+- **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html); [cbaguide](https://cbaguide.com/transactions/waivers/); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
 - **Not confirmed:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone.
+- **Not confirmed:** Until that is known, check it at the claim, and say so.
 - **Blind second answer:** agrees. 2026-12-29
 
 ## Build later
@@ -717,20 +741,22 @@ If a team declines a rookie option, it can only offer the player the option amou
 
 ### L8. Extensions
 
-Veterans: up to 140% of the last salary or of the league’s estimated average ($21,228,000), 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap.
+Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap.
 
 - **Kind:** extension. **Season:** 2026-27
 - **Why later:** A separate feature from trades and signings
+- **Numbers for 2026-27:** The estimated average is $15,163,000, and 140% of it is $21,228,200
 - **Quote:** "one hundred forty percent (140%) of the Regular Salary in the last Salary Cap Year covered by the original term of the Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 7(a), 7(b)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### L9. Waive and stretch
 
-A team can spread a waived player’s pay over twice the years left, plus one. Waived pay cannot pass 15% of the cap ($24,744,000).
+A team can spread a waived player’s pay over twice the years left, plus one. Dead money cannot pass 15% of the cap ($24,744,000).
 
 - **Kind:** waiver. **Season:** 2026-27
-- **Why later:** Contracts stretched in the past already show up as waived pay. This is for "what if" questions
+- **Why later:** Contracts stretched in the past already show up as dead money. This is for "what if" questions
 - **Quote:** "equal to twice the number of Seasons (including any Player Option Year) remaining on the Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 7(d)(6)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Blind second answer:** agrees. 2026-12-26
@@ -747,6 +773,7 @@ For six months after trading for a player, the new team can't renegotiate his de
 - **Source:** [CBA Article VII 8(f)(i), limits in 7(a)(3)(iii)(B) and 8(e)(2)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2026/02/top-extension-candidates-among-recently-traded-players.html)
 - **Not confirmed:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source.
+- **Not confirmed:** Check this before building it.
 - **Blind second answer:** agrees. 2026-12-28
 
 ### L17. July freeze on trades
@@ -771,6 +798,7 @@ A team can send $8,495,000 and receive $8,495,000 a season. The hard cap from se
 - **Why later:** Amounts are often not reported
 - **Quote:** "up to an aggregate amount equal to 5.15% of the Salary Cap for such Salary Cap Year in cash across all such trades" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 8(a)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### L12. Players just given an extension ("poison pill")
@@ -781,7 +809,7 @@ For the new team, he counts at the average of this season and the whole extensio
 - **Why later:** Rare. Until it is built, the tool should name the player and say it can't check him
 - **Quote:** "shall be deemed to equal the average of the aggregate Salaries for such Salary Cap Year and each Salary Cap Year of the extended term" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 8(g)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Blind second answer:** agrees. 2026-12-26. The two answers differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as "room"
+- **Blind second answer:** agrees. 2026-12-26. The two answers differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as "room". Ishaan approved it 2026-12-26
 
 ### L13. Getting a player back
 
@@ -801,6 +829,7 @@ Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from Janu
 - **Why later:** Two-way players already count as $0 in M2
 - **Quote:** "No Team may sign a player to a Two-Way Contract after March 4 of any Season" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
 - **Source:** [CBA Article II 9, 11](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html)
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### L15. Injured player exception
@@ -832,7 +861,7 @@ A team can extend a player as part of trading him, within tighter limits than a 
 
 - **Kind:** extension. **Season:** 2026-27
 - **Why skip:** Rare, and the details would double the extension work
-- **Quote:** "on or after the first day of the 2024-25 Salary Cap Year may cover more than four (4) Seasons" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "no such Extension entered into pursuant to this Section 8(e)(2) on or after the first day of the 2024-25 Salary Cap Year may cover more than four (4) Seasons from the date the Extension is signed" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 8(e)(2), 7(a)(3), 5(a)(4)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/signandtrade/#extend)
 - **Blind second answer:** agrees. 2026-12-29
@@ -874,7 +903,7 @@ One-season minimum deals for camp. Exhibit 9 limits what the team owes if it cut
 When a waived player signs elsewhere, his old team owes him less: half of what he earns above a set amount.
 
 - **Kind:** waiver. **Season:** 2026-27
-- **Why skip:** Our waived-pay numbers already include it
+- **Why skip:** Our dead money numbers already include it
 - **Quote:** "the First Team’s liability for such unearned Base Compensation shall be reduced pro rata by a portion of the compensation earned by the player" ([source](https://atlhawksfanatic.github.io/NBA-CBA/right-of-set-off.html))
 - **Source:** [CBA Article XXVII 1](https://atlhawksfanatic.github.io/NBA-CBA/right-of-set-off.html)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/waivers/#setoff)
@@ -882,7 +911,7 @@ When a waived player signs elsewhere, his old team owes him less: half of what h
 
 ### X7. Career-ending injury relief
 
-A team that waived a player with a career-ending injury can ask to take his salary off its books, usually a year after his last game. A doctor or panel decides. It comes back if he plays 25 games in a season.
+A team that waived a player with a career-ending injury can ask to take his salary off its books, usually a year after his last game. A doctor or panel decides. It usually comes back if he plays 25 games in a season.
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Why skip:** It depends on a league ruling. We load the result as data
@@ -943,7 +972,7 @@ In a two-team trade each team has to send and receive at least one thing: a play
 
 - **Kind:** trade. **Season:** 2026-27
 - **Why skip:** League office housekeeping
-- **Quote:** "Must send and receive at least one of the following:" ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: read through a page tool*
+- **Quote:** "Must send and receive at least one of the following:" ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
 - **Not confirmed:** Only cbaguide says it. It isn't in the CBA or the by-laws we could read.
 - **Blind second answer:** agrees. 2026-12-29. Found only the same single source
