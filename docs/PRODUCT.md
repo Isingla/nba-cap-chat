@@ -47,6 +47,16 @@ Decided by Ishaan. Add a date when something changes.
 - On the site, most of this is charts and other visuals, not text. It has to be easy to read and never crowd the page. So the rules engine hands over plain numbers that a
   chart can use, not only sentences.
 
+## When the rules engine is done (2026-12-29)
+- Every trade the NBA approved this season, and a mix of signings, never comes back not legal. Can't tell is fine only
+  with a named reason. Each is checked against the teams as they were just before it.
+- At least one illegal move for every rule that can block one comes back not legal, for the right reason.
+- Three teams' cap sheets match numbers worked out separately by hand.
+- Limits hold one dollar and one day on either side of each line.
+- Someone who hasn't seen our code or answers works out a batch of made-up moves from the CBA text, and the engine agrees.
+- Taking away a fact a rule needs gives can't tell, never legal.
+- Listing the teams in another order gives the same answer, and after a move every player and pick is on exactly one team.
+
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
 - An expected role line for traded players, after launch (2026-12-29). For example: "Expected role on the new team: about
