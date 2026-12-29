@@ -6,7 +6,7 @@ Decided by Ishaan. Add a date when something changes.
 - A public site and portfolio piece, so the math has to hold up to questions.
 - The main feature is a chatbot. It explains a team's cap and apron situation, trades and signings.
 - Visitors see the chat first. Answers link to team pages.
-- The site shows off what others do least: checking several moves in a row, and the exact rule with a link (2026-12-29).
+- The site leads with two strengths: checking several moves in a row, and the exact rule with a link (2026-12-29).
 - Our own design and code.
 
 ## Trades and signings
