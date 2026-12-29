@@ -5,6 +5,7 @@ python3 checks/run.py --quick  skip slow checks (used by the hook after each tur
 
 A check can print "NEEDS PERSON: ..." for something only Ishaan can settle, and "NOT CHECKED YET: ..." for a part of its
 job it can't do yet. That line is shown under its result, and the check fails once STATUS.md says its step is finished.
+"NOT RUN HERE: ..." is for a part that needs the private data. If that's all a check says, it's also the result.
 """
 
 import json
@@ -17,9 +18,10 @@ from status import current_step
 
 TIMEOUT_SECONDS = 600
 NOT_YET = "NOT CHECKED YET:"
+NOT_HERE = "NOT RUN HERE:"
 
 
-def lines_starting(start: str, output: str) -> list[str]:
+def lines_starting(start: str | tuple[str, ...], output: str) -> list[str]:
     return [line for line in output.splitlines() if line.startswith(start)]
 
 
@@ -30,14 +32,14 @@ def run_commands(commands: list[list[str]], root: Path) -> tuple[bool, str]:
             done = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
         except (OSError, subprocess.TimeoutExpired) as error:
             return False, f"{output}{' '.join(command)}: {error}"
-        output += done.stdout + done.stderr
+        output += done.stdout
         if done.returncode:
-            return False, output
+            return False, output + done.stderr
     return True, output
 
 
 def judge(check: dict, step_now: int, root: Path, quick: bool) -> tuple[str, str]:
-    """Return PASS, FAIL, WAIT or SKIP, and the detail."""
+    """Return PASS, FAIL, WAIT, SKIP or NOT RUN HERE, and the detail."""
     globs = check["starts_with"]
     started = not globs or any(any(root.glob(g)) for g in globs)
     if check["commands"] and started:
@@ -46,6 +48,8 @@ def judge(check: dict, step_now: int, root: Path, quick: bool) -> tuple[str, str
         ok, output = run_commands(check["commands"], root)
         if ok and check["step"] < step_now and lines_starting(NOT_YET, output):
             return "FAIL", f"Step {check['step']} is marked finished, but part of this check can't run yet\n{output}"
+        if ok and output and lines_starting(NOT_HERE, output) == output.splitlines():
+            return "NOT RUN HERE", output
         return ("PASS" if ok else "FAIL"), output
     if check["step"] < step_now:
         return "FAIL", f"Step {check['step']} is marked finished, but this check doesn't run"
@@ -61,18 +65,23 @@ def main(root: Path = ROOT, quick: bool = False) -> int:
     except (OSError, ValueError) as error:
         print(f"FAIL  status: {error}")
         return 1
-    failed, people = 0, []
+    failed, away, people = 0, 0, []
     for check in checks:
         result, detail = judge(check, step_now, root, quick)
         label = f"step {check['step']}" if check["step"] else "always"
         print(f"{result}  {check['id']} ({label}): {check['what']}")
         people += lines_starting("NEEDS PERSON:", detail)
+        away += len(lines_starting(NOT_HERE, detail))
         if result == "FAIL":
             failed += 1
             print("      " + "\n      ".join(detail.strip().splitlines()[-40:]))
         else:
-            print("".join(f"      {line}\n" for line in lines_starting(NOT_YET, detail)), end="")
+            print("".join(f"      {line}\n" for line in lines_starting((NOT_YET, NOT_HERE), detail)), end="")
     print("\n".join(["", *people]) if people else "")
+    if away:
+        print(
+            f"{away} not run here, because they need the private data. docs/DATA-FORMAT.md says how to switch them on"
+        )
     print(f"{failed} failed" if failed else "Everything that can run today passes")
     return 1 if failed else 0
 

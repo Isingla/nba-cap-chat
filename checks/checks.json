@@ -1,5 +1,5 @@
 {
-  "how_it_works": "run.py runs a check once one of its starts_with paths exists. A check with no commands is waiting. It turns into a failure when its paths appear or STATUS.md moves past its step, so no step can finish unchecked. slow checks are skipped by the hook that runs after each turn.",
+  "how_it_works": "run.py runs a check once one of its starts_with paths exists. A check with no commands is waiting. It turns into a failure when its paths appear or STATUS.md moves past its step, so no step can finish unchecked. The one exception is a check that needs the private data: where that data isn't, it says NOT RUN HERE, never PASS, and doesn't fail. slow checks are skipped by the hook that runs after each turn.",
   "checks": [
     {
       "id": "private-files",
@@ -40,8 +40,8 @@
       "id": "data",
       "step": 2,
       "what": "Every contract and pick has a source and an id. Flags missing players, odd raises, and team totals that don't match reported payrolls",
-      "starts_with": ["contracts/*", "picks/*"],
-      "commands": []
+      "starts_with": [],
+      "commands": [["uv", "run", "python", "checks/data.py"]]
     },
     {
       "id": "code",
@@ -57,9 +57,16 @@
     {
       "id": "real-moves",
       "step": 3,
-      "what": "Through the real command line: trades and signings the NBA approved this season come back legal, made-up illegal ones come back illegal for the right reason, and three team cap sheets match hand-checked answers",
+      "what": "Through the real command line: trades and signings the NBA approved this season come back legal, made-up illegal ones come back illegal for the right reason",
       "starts_with": ["src/**/*.py"],
       "commands": [["python3", "checks/real_moves.py"]]
+    },
+    {
+      "id": "real-teams",
+      "step": 3,
+      "what": "Through the real command line: three real teams' cap sheets match answers worked out by someone who hadn't seen ours",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_teams.py"]]
     },
     {
       "id": "trade-value",

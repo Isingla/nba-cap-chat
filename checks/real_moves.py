@@ -1,14 +1,17 @@
 """Run the real command line and compare it with answers worked out by hand.
 
 So far that is only cap sheets for the made-up league. What it can't check yet is printed, so a pass never looks like
-more than it is. Take a line out of NOT_YET only when the check for it is in here.
+more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in real_teams.py.
 """
 
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 from files import ROOT
+
+MADE_UP_LEAGUE = ROOT / "made-up-league"
 
 # Worked out by hand from made-up-league/ and the lines in rule M1. None is a total that has to stay unknown.
 CAP_SHEETS = {
@@ -38,31 +41,40 @@ CAP_SHEETS = {
     },
 }
 NOT_YET = [
-    "three real teams' cap sheets against hand-checked answers (#18)",
     "real trades and signings the NBA approved this season (#33)",
     "made-up illegal moves, which start with trades (#20)",
 ]
 
 
-def cap_sheet(team: str) -> dict:
-    command = ["uv", "run", "cap", "sheet", team, "--json"]
+def cap_sheet(team: str, league: Path) -> dict:
+    """The parts of a cap sheet that a person works out by hand."""
+    command = ["uv", "run", "cap", "sheet", team, "--json", "--data", str(league)]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
     (sheet,) = json.loads(done.stdout)["cap_sheets"]
     return {
+        "dead_money": sheet["dead_money_total"]["amount"],
         "team_salary": sheet["team_salary"]["amount"],
+        "tax_salary": sheet["tax_salary"]["amount"],
         "apron_salary": sheet["apron_salary"]["amount"],
         "room": {line["line"]: line["room"] for line in sheet["lines"]},
         "locked_under": sheet["hard_cap"]["line"],
     }
 
 
+def compare(answers: dict[str, dict], league: Path) -> list[str]:
+    """What's wrong, one line for each team. Only the parts worked out by hand are compared."""
+    wrong = []
+    for team, by_hand in answers.items():
+        sheet = cap_sheet(team, league)
+        got = {part: sheet[part] for part in by_hand}
+        if got != by_hand:
+            wrong.append(f"{team}: expected {by_hand}, got {got}")
+    return wrong
+
+
 if __name__ == "__main__":
-    wrong = [
-        f"{team}: expected {by_hand}, got {got}"
-        for team, by_hand in CAP_SHEETS.items()
-        if (got := cap_sheet(team)) != by_hand
-    ]
+    wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE)
     print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
     sys.exit(1 if wrong else 0)

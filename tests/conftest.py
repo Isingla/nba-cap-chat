@@ -11,6 +11,12 @@ from nba_cap.cli import main
 LEAGUE = Path(__file__).resolve().parent.parent / "made-up-league"
 
 
+@pytest.fixture(autouse=True)
+def no_data_setting(monkeypatch):
+    """Tests use the made-up league, even on a computer that is set up for the real one."""
+    monkeypatch.delenv("NBA_CAP_DATA", raising=False)
+
+
 @pytest.fixture
 def words(capsys):
     def run(*args, code=0):
