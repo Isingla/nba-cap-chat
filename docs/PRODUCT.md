@@ -105,12 +105,19 @@ Decided by Ishaan. Add a date when something changes.
 - EPM is shown with credit and its date. No league-wide table.
 
 ## How we say what a player is paid (2026-12-29)
-- The same shape for everyone: "Based on this season's performance, we estimate Embiid is overpaid by about $31M. He's
-  paid $58M and playing like a $27M player. That's 35% of the salary cap for 16% worth of play."
-- Others get "underpaid by about $40M" or "paid about right". Dollars are rounded.
+- Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
+  He's paid $58M and playing like a $15M to $40M player." This replaces "overpaid by about $31M" and the cap percentages.
+- **Still open: how it's displayed.** The sentence above isn't final. One idea is the word first, such as "overpaid",
+  with the range smaller below.
+- The range is $10M either way, widened to the nearest $5M and never below $0. It averages about $23M wide, because the
+  player ratings disagree that much.
+- Pay above the range is "overpaid", below it is "underpaid", and inside it is "paid about right".
+- Our own test, one run, on 149 players paid $10M or more: DARKO's own value for a player was inside the range 80% of the
+  time. DARKO agreed on 35 of the 36 we'd call overpaid and 20 of the 21 underpaid. We chose the $10M after seeing these
+  players, and it isn't tested on players paid less. Check both before showing it.
+- The range doesn't cover how the rest of the season could go. The small note below has to say so.
 - For an underpaid player on a maximum deal, add: "He's on a maximum contract, so his team couldn't have paid him more."
 - A small note says missed games lower the number, and that it includes our forecast for the rest of the season.
-- Tapping "salary cap" explains it in one line.
 - These numbers are never added up across players or used to pick a trade winner.
 
 ## Cost
