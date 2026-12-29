@@ -3,7 +3,8 @@
 python3 checks/run.py          everything
 python3 checks/run.py --quick  skip slow checks (used by the hook after each turn)
 
-A check can print "NEEDS PERSON: ..." for something only Ishaan can settle.
+A check can print "NEEDS PERSON: ..." for something only Ishaan can settle, and "NOT CHECKED YET: ..." for a part of its
+job it can't do yet. That line is shown under its result, and the check fails once STATUS.md says its step is finished.
 """
 
 import json
@@ -15,6 +16,11 @@ from files import ROOT
 from status import current_step
 
 TIMEOUT_SECONDS = 600
+NOT_YET = "NOT CHECKED YET:"
+
+
+def lines_starting(start: str, output: str) -> list[str]:
+    return [line for line in output.splitlines() if line.startswith(start)]
 
 
 def run_commands(commands: list[list[str]], root: Path) -> tuple[bool, str]:
@@ -38,6 +44,8 @@ def judge(check: dict, step_now: int, root: Path, quick: bool) -> tuple[str, str
         if quick and check.get("slow"):
             return "SKIP", ""
         ok, output = run_commands(check["commands"], root)
+        if ok and check["step"] < step_now and lines_starting(NOT_YET, output):
+            return "FAIL", f"Step {check['step']} is marked finished, but part of this check can't run yet\n{output}"
         return ("PASS" if ok else "FAIL"), output
     if check["step"] < step_now:
         return "FAIL", f"Step {check['step']} is marked finished, but this check doesn't run"
@@ -58,10 +66,12 @@ def main(root: Path = ROOT, quick: bool = False) -> int:
         result, detail = judge(check, step_now, root, quick)
         label = f"step {check['step']}" if check["step"] else "always"
         print(f"{result}  {check['id']} ({label}): {check['what']}")
-        people += [line for line in detail.splitlines() if line.startswith("NEEDS PERSON:")]
+        people += lines_starting("NEEDS PERSON:", detail)
         if result == "FAIL":
             failed += 1
             print("      " + "\n      ".join(detail.strip().splitlines()[-40:]))
+        else:
+            print("".join(f"      {line}\n" for line in lines_starting(NOT_YET, detail)), end="")
     print("\n".join(["", *people]) if people else "")
     print(f"{failed} failed" if failed else "Everything that can run today passes")
     return 1 if failed else 0

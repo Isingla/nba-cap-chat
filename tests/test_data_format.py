@@ -1,0 +1,89 @@
+"""Bad data stops the answer and says which line to fix."""
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "says"),
+    [
+        ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
+        ("league.json", '"format": 1', '"format": 2', "league.json: format"),
+        ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
+        ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
+        ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),
+        ("players.csv", "9002,Horace Larkspur", "9002,", "players.csv line 3: name is empty"),
+        ("players.csv", "9002,Horace Larkspur", "9002", "players.csv line 3: has 1 cells"),
+        ("players.csv", "9002,Horace", "9001,Horace", "players.csv line 3: player_id 9001 is already on line 2"),
+        ("salaries.csv", ",active,48000000,", ',active,"48,000,000",', "salaries.csv line 2: cap_hit"),
+        ("salaries.csv", ",active,48000000,", ",active,-1,", "salaries.csv line 2: cap_hit"),
+        ("salaries.csv", ",active,48000000,", ",here,48000000,", "salaries.csv line 2: status"),
+        ("salaries.csv", "HCG,2026-27,9001", "XXX,2026-27,9001", "line 2: team XXX isn't in teams.csv"),
+        ("salaries.csv", "HCG,2026-27,9001", "HCG,2026-27,1", "line 2: player_id 1 isn't in players.csv"),
+        ("salaries.csv", "HCG,2026-27,9001", "HCG,2026-28,9001", "salaries.csv line 2: season"),
+        ("salaries.csv", "HCG,2026-27,9001", "HCG,2025-26,9001", "9001 has a later season but no row for 2026-27"),
+        (
+            "salaries.csv",
+            "HCG,2026-27,9002",
+            "HCG,2026-27,9001",
+            "line 4: player 9001 already has a contract for 2026-27",
+        ),
+        ("salaries.csv", "LKF,2026-27,9034", "LKF,2026-27,9001", "9001 already has a contract for 2026-27"),
+        ("salaries.csv", "39600000,,,player option,,made up", "39600000,,,player option,,", "source is empty"),
+        ("salaries.csv", "39600000,,,player option", "39600000,,,maybe", "option"),
+        ("hard_caps.csv", "first apron,S4", "third apron,S4", "hard_caps.csv line 2: hard_cap"),
+        ("hard_caps.csv", "first apron,S4", "first apron,S99", "line 2: rule S99 doesn't lock a team"),
+        ("hard_caps.csv", "first apron,S4", "none,S4", "line 2: a team with no hard cap can't have a rule"),
+        ("hard_caps.csv", "RDG,2026-27", "LKF,2026-27", "says LKF has no hard cap"),
+        ("hard_caps.csv", ",2026-07-06,", ",07/06/2026,", "hard_caps.csv line 2: date"),
+        ("hard_caps.csv", ",2026-07-06,", ",2026-12-27,", "line 2: date is after the data's own date"),
+        ("hard_caps.csv", ",2026-07-06,", ",2025-06-30,", "line 2: a move on 2025-06-30 can't lock a team in 2026-27"),
+        ("hard_caps.csv", "first apron,S4", "second apron,S4", "line 2: rule S4 locks a team under the first apron"),
+        ("hard_caps.csv", "first apron,S4", "first apron,S6", "line 2: rule S6 doesn't lock a team"),
+        ("salaries.csv", "HCG,2027-28,9001", "LKF,2027-28,9001", "9001 is with LKF in 2027-28 but HCG in 2026-27"),
+        ("salaries.csv", "HCG,2026-27,9016", "HCG,2025-26,9016", "HCG pays waived player 9016 in a later season"),
+    ],
+)
+def test_bad_data_is_refused(ask, league, file, old, new, says):
+    if file == "league.json" or (league.folder / file).read_text().count(old) == 1:
+        folder = league(file, old, new)
+    else:  # the text is on several lines, so change the first
+        folder = league.folder
+        (folder / file).write_text((folder / file).read_text().replace(old, new, 1))
+    result = ask("sheet", "Gulls", "--data", folder, code=1)
+    assert any(says in problem for problem in result["problems"]), result["problems"]
+    assert "cap_sheets" not in result
+
+
+def test_every_problem_is_listed_at_once(words, league):
+    league("salaries.csv", ",active,48000000,", ",active,lots,")
+    folder = league("players.csv", "9034,Xander Nightingale", "9034,")
+    said = words("sheet", "Gulls", "--data", folder, code=1)
+    assert "salaries.csv line 2" in said and "players.csv line 35" in said
+
+
+def test_a_missing_file_or_folder_is_named(ask, league):
+    (league.folder / "teams.csv").unlink()
+    assert ask("sheet", "Gulls", "--data", league.folder, code=1)["problems"] == ["teams.csv is missing"]
+    assert ask("sheet", "Gulls", "--data", league.folder / "nope", code=1)["problems"]
+
+
+def test_a_team_with_no_salaries_is_refused_not_shown_as_zero(ask, league):
+    path = league.folder / "salaries.csv"
+    path.write_text("".join(row for row in path.open() if not row.startswith("RDG")))
+    result = ask("sheet", "Goats", "--data", league.folder, code=1)
+    assert result["problems"] == ["salaries.csv: RDG has no salaries for 2026-27"]
+
+
+def test_the_same_waived_row_twice_is_refused_but_two_different_ones_count(ask, league):
+    row = "HCG,2026-27,9016,waived,4000000,0,0,,,made up\n"
+    folder = league("salaries.csv", row, row + row.replace("4000000", "100000"))
+    sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
+    assert sheet["dead_money_total"]["amount"] == 4_100_000
+    folder = league("salaries.csv", ",waived,100000,", ",waived,4000000,")
+    assert "is the same as line" in ask("sheet", "Gulls", "--data", folder, code=1)["problems"][0]
+
+
+def test_seasons_before_the_current_one_are_ignored(ask, league):
+    old = "".join(f"{team},2025-26,9001,active,1000000,0,0,,yes,made up\n" for team in ("HCG", "HCM"))
+    folder = league("salaries.csv", "HCG,2026-27,9001", old + "HCG,2026-27,9001")
+    assert ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]["team_salary"]["amount"] == 198_000_000
