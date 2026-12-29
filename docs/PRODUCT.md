@@ -6,19 +6,29 @@ Decided by Ishaan. Add a date when something changes.
 - A public site and portfolio piece, so the math has to hold up to questions.
 - The main feature is a chatbot. It explains a team's cap and apron situation, trades and signings.
 - Visitors see the chat first. Answers link to team pages.
+- The site leads with two strengths: checking several moves in a row, and the exact rule with a link (2026-12-29).
 - Our own design and code.
 
 ## Trades and signings
 - Trades come before signings in each step.
-- Each team in a trade gets its own result, in wins, and both teams can do well. What players are paid is shown beside
-  it, not mixed in (2026-12-26).
+- Each team in a trade gets its own result, in wins. What players are paid is shown beside it, not mixed in (2026-12-26).
+  In a two-team trade one side's win gain is the other's loss, so the win number never says both teams did well. Picks, pay
+  and each team's reasons can (2026-12-29).
 - A winner is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too
-  close to call" (2026-12-29).
+  close to call" (2026-12-29). Still open: whether to keep the word "winner", because the number only covers through next
+  season.
+- For a trade made during the season, we say so when next season's wins count a player whose contract ends this summer
+  (2026-12-29).
 - When a first-round pick moved, we show two things and still name no winner (2026-12-29):
   - The win gap for the players only, with its 80% range: "Players only: Team A +3 wins (likely between -1 and +7)". It covers
     next season, plus the rest of this one for a mid-season trade. We say a team is ahead only if it also got the best player.
   - What the pick has to become, in words: "Team B comes out ahead if the pick becomes a really good player. About 1 in 3
     picks like this do." The odds are about the pick, never about who wins the trade, and top-three picks get none.
+- A first-round pick swap counts as a first, so we never name a winner there either. If only second-round picks moved, we still
+  name a winner at 2 or more wins and list the seconds beside it (2026-12-29).
+- If a player in the trade has no forecast, or a key player is hurt, we give no win result. We name the player and say it's
+  too hard to tell who comes out ahead. Legality, the cap impact, picks and pay still show (2026-12-29). In our tests a key
+  player was one worth 2 or more wins who had barely played in the last 30 days.
 - Letter grades were in the first plan and are now an open question. They would have to pass on real past trades first.
 - What a trade is worth depends on the team. Wins now count more for a contender, future value and money for a
   rebuilding team. The exact rule isn't set.
@@ -62,6 +72,8 @@ Decided by Ishaan. Add a date when something changes.
 ## When the rules engine is done (2026-12-29)
 - Every trade the NBA approved this season, and a mix of signings, never comes back not legal. Can't tell is fine only
   with a named reason. Each is checked against the teams as they were just before it.
+- There is a limit on how many of those real moves may come back can't tell. We run them first, Ishaan sees how many did and
+  why, then sets the limit. The engine isn't done until it's under it.
 - At least one illegal move for every rule that can block one comes back not legal, for the right reason.
 - Three teams' cap sheets match numbers worked out separately by hand.
 - Limits hold one dollar and one day on either side of each line.
@@ -71,6 +83,9 @@ Decided by Ishaan. Add a date when something changes.
 
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
+- Each team's likely reasons for or against a trade, never a yes or no. It gets its own planning after the rules engine
+  (2026-12-29). The starting idea, to settle then: only facts we can check, such as tax saved, room under the aprons, new
+  trade exceptions, ages, years left and picks, with two or three short reasons each way.
 - An expected role line for traded players, after launch (2026-12-29). For example: "Expected role on the new team: about
   24 minutes and 9 shots a game." Only for mid-season trades, only minutes and shots, and shown as a rough range, because
   our own test missed by about 4 minutes and 2 shots a game. It stays apart from who won, which it doesn't help with.
