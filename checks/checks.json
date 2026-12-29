@@ -34,7 +34,7 @@
       "step": 1,
       "what": "Every rule has a season, exact quote and link. A second pass that can't see the first answer agrees. Only disagreements go to Ishaan",
       "starts_with": ["rules/*"],
-      "commands": []
+      "commands": [["python3", "checks/rules.py"]]
     },
     {
       "id": "data",

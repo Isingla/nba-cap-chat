@@ -4,14 +4,14 @@ The one place that says where the project is. Product decisions are in [docs/PRO
 
 Updated: 2026-12-29
 
-**Current step: 1**
+**Current step: 2**
 
 **The audit of the old analyzer is done. No app code yet.** Ishaan said on 2026-12-29 that it counts as done once the
-missing rules and the small fixes are in, and they are. Next is building the rules engine.
+missing rules and the small fixes are in, and they are. The rules list is in. The rules engine is next.
 
 ## Order of work (agreed 2026-12-26)
-1. CBA rules list: every rule for trades, signings and free agency, marked build now, later or skip. **Approved, not in
-   this repo yet**
+1. CBA rules list: every rule for trades, signings and free agency, marked build now, later or skip. **Done, in
+   [rules/](rules/README.md)**
 2. Data: contracts, draft picks, hard caps, signing dates. **Collected for all 30 teams and checked, private**
 3. Rules engine and command line: cap sheets, then whether a trade or signing is legal and why
 4. Trade evaluation in the command line: wins, dollars and picks. Letter grades are still an open question
@@ -24,11 +24,10 @@ missing rules and the small fixes are in, and they are. Next is building the rul
   number and one faulty test of trades with picks. All are fixed, and the test was redone the same day.
 - Project setup: this file, CLAUDE.md, hooks, the `verify` skill and the checks in `checks/`.
 - CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 and 2026-12-29: 52 to build now, 16 later, 13
-  skipped. Trades with three or more teams are in "now". Added 2026-12-29: bonuses judged again after a trade, what a
-  player counts for in a trade after the season, no selling a first-round pick for cash, claiming a waived player, and
-  no trading players on a playoff roster. Seven summaries were filled in, and what an unsigned two-way player counts was
-  corrected. Every rule but one, who really owns a pick, has a blind second answer. That each team in a big trade must
-  deal with two others is only on cap sites, not in any official text we found.
+  skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
+  81 have a blind second answer. CBA and by-law quotes are matched to saved copies in the private folder's `sources/`.
+  The 10 quotes from NBA.com and cbaguide were only read as web extracts. What isn't confirmed is at the top of the
+  list, such as the rule that each team in a big trade must deal with two others, which is only on cap sites.
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. Contracts and hard caps were checked again 2026-12-29. It stays out of this repo until the
   sources' terms are cleared.
@@ -81,10 +80,11 @@ missing rules and the small fixes are in, and they are. Next is building the rul
 
 ## Next
 - Building the rules engine (step 3). The interview answers are in docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. The
-  spec is issue #15, split into 18 tickets, #16 to #33. First is #16, the rules list: Ishaan types `/implement` and its
-  link in a new thread. #26, trades after the season, is needed by 2027-04-12. Every feature goes through that order.
-- Those tickets also cover what's left of steps 1 and 2: the list goes in `rules/` (#16), and the data goes in a second,
-  private GitHub repo, created when #18 is built (`docs/adr/0001`).
+  spec is issue #15, split into 18 tickets, #16 to #33. #16, the rules list, is done. Next is #17: Ishaan types
+  `/implement` and its link in a new thread. #26, trades after the season, is needed by
+  2027-04-12. Every feature goes through that order.
+- Those tickets also cover what's left of step 2: the data goes in a second, private GitHub repo, created when #18 is
+  built (`docs/adr/0001`).
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades.
 
