@@ -33,6 +33,9 @@ Decided by Ishaan. Add a date when something changes.
   against where the earlier ones left the teams. If one isn't legal, we stop there and say which one (2026-12-29).
 - The first version handles trades between any number of teams, signing a free agent, waiving a player and claiming a
   waived player. For any other move, such as an extension or a sign-and-trade, we say we don't check it yet (2026-12-29).
+- When someone asks about a signing without a salary, we give the most the team could offer (first-year salary, years and
+  the rule that allows it) and any apron it would lock the team under. We don't say if the player would accept
+  (2026-12-29).
 
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
@@ -40,6 +43,9 @@ Decided by Ishaan. Add a date when something changes.
   24 minutes and 9 shots a game." Only for mid-season trades, only minutes and shots, and shown as a rough range, because
   our own test missed by about 4 minutes and 2 shots a game. It stays apart from who won, which it doesn't help with.
   Check it on new trades before showing it.
+- About what a free agent is worth, from his past play and our forecast, shown beside the most a team could offer
+  (2026-12-29). It belongs to player value (step 4), not the rules engine. Test it on past signings first, because our
+  "underpaid" label was right on only 39 of 66 new free-agent deals.
 - Suggesting actual players or picks to add that would make a trade legal or fairer, built on top of the size of the gap
   (2026-12-29).
 - Pricing next year's draft picks from the actual draft class, using the prospects' college stats, instead of only our
