@@ -80,9 +80,10 @@ missing rules and the small fixes are in, and they are. Next is planning the rul
   rates stay the same. Draft pick values keep 36.7, because they price future seasons.
 
 ## Next
-- Ishaan goes through the methodology page once more first (asked 2026-12-29).
-- Plan the rules engine (step 3) in its own thread. Ishaan types `/grill-with-docs` there, then the rest of
-  docs/WORKFLOW.md. Decided 2026-12-29: every feature goes through that whole order, one at a time.
+- Planning the rules engine (step 3). The `/grill-with-docs` interview was done on 2026-12-29: 13 answers, saved in
+  docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. Once Ishaan says the summary is right, Ishaan types `/to-spec` in the
+  same thread, then `/to-tickets`. Every feature goes through that whole order, one at a time (2026-12-29).
+- Data goes in a second, private GitHub repo, created when that ticket is built (2026-12-29, `docs/adr/0001`).
 - That plan has to fit in what's left of steps 1 and 2: put the approved list in `rules/` with its check, and decide what
   data the public repo can hold and where the rest lives, with its check.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and

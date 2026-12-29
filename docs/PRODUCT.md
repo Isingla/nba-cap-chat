@@ -23,6 +23,8 @@ Decided by Ishaan. Add a date when something changes.
 ## What the rules engine answers
 - A move gets one of three answers: legal, not legal or can't tell. One clearly broken rule makes it not legal, even if
   something else is unclear (2026-12-29).
+- If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
+  that condition right beside it. We never guess whether he would (2026-12-29).
 - "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,
   its name, and a link to the source. "Can't tell" also says what is unclear or missing (2026-12-29).
 - "Not legal" also says the size of the gap: how much salary is missing or extra, or the first day the move could happen

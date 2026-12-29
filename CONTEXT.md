@@ -9,7 +9,7 @@ The answer to whether a move is allowed: legal, not legal or can't tell.
 _Avoid_: Grade, result, rating
 
 **Legal**:
-Every rule we check passes.
+Every rule we check passes. It can carry a condition, such as a player agreeing to the trade.
 _Avoid_: Valid, works, approved
 
 **Not legal**:
