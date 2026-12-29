@@ -33,3 +33,13 @@ _Avoid_: Transaction, action
 **Scenario**:
 One or more made-up moves in order, starting from the real rosters.
 _Avoid_: Simulation, chain, session
+
+## Teams
+
+**Cap sheet**:
+One team's salaries, dead money, limits, exceptions and picks at one moment, before or after a scenario.
+_Avoid_: Payroll, books, outlook
+
+**Dead money**:
+Salary that still counts for a team after it waived the player.
+_Avoid_: Dead cap, buried money

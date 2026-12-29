@@ -39,6 +39,14 @@ Decided by Ishaan. Add a date when something changes.
   the rule that allows it) and any apron it would lock the team under. We don't say if the player would accept
   (2026-12-29).
 
+## What a team's cap sheet shows (2026-12-29)
+- Every player's salary, with dead money for waived players on its own line.
+- The team's total and how far it is from the cap, the tax and both aprons.
+- Any apron it's locked under and the move that caused it, the exceptions it has left, and the picks it owns and owes.
+- Later seasons show each contract, but not the distance to those lines, because those caps aren't set.
+- On the site, most of this is charts and other visuals, not text. So the rules engine hands over plain numbers that a
+  chart can use, not only sentences.
+
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
 - An expected role line for traded players, after launch (2026-12-29). For example: "Expected role on the new team: about
