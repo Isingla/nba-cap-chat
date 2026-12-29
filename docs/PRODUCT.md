@@ -15,8 +15,8 @@ Decided by Ishaan. Add a date when something changes.
   In a two-team trade one side's win gain is the other's loss, so the win number never says both teams did well. Picks, pay
   and each team's reasons can (2026-12-29).
 - A winner is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too
-  close to call" (2026-12-29). On screen we don't say "winner". We say "ahead on the players through next season", because
-  that is all the number covers.
+  close to call" (2026-12-29). Still open: whether to keep the word "winner", because the number only covers through next
+  season.
 - For a trade made during the season, we say so when next season's wins count a player whose contract ends this summer
   (2026-12-29).
 - When a first-round pick moved, we show two things and still name no winner (2026-12-29):
