@@ -27,6 +27,8 @@ Decided by Ishaan. Add a date when something changes.
   its name, and a link to the source. "Can't tell" also says what is unclear or missing (2026-12-29).
 - "Not legal" also says the size of the gap: how much salary is missing or extra, or the first day the move could happen
   (2026-12-29).
+- A made-up move is checked on the day it's entered, unless the person names another date up to June 30, 2027. For a
+  later date we assume rosters and contracts stay as they are now, and say so (2026-12-29).
 
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
