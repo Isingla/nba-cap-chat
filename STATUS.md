@@ -7,7 +7,7 @@ Updated: 2026-12-29
 **Current step: 1**
 
 **The audit of the old analyzer is done. No app code yet.** Ishaan said on 2026-12-29 that it counts as done once the
-missing rules and the small fixes are in, and they are. Next is planning the rules engine.
+missing rules and the small fixes are in, and they are. Next is building the rules engine.
 
 ## Order of work (agreed 2026-12-26)
 1. CBA rules list: every rule for trades, signings and free agency, marked build now, later or skip. **Approved, not in
@@ -80,11 +80,11 @@ missing rules and the small fixes are in, and they are. Next is planning the rul
   rates stay the same. Draft pick values keep 36.7, because they price future seasons.
 
 ## Next
-- Ishaan goes through the methodology page once more first (asked 2026-12-29).
-- Plan the rules engine (step 3) in its own thread. Ishaan types `/grill-with-docs` there, then the rest of
-  docs/WORKFLOW.md. Decided 2026-12-29: every feature goes through that whole order, one at a time.
-- That plan has to fit in what's left of steps 1 and 2: put the approved list in `rules/` with its check, and decide what
-  data the public repo can hold and where the rest lives, with its check.
+- Building the rules engine (step 3). The interview answers are in docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. The
+  spec is issue #15, split into 18 tickets, #16 to #33. First is #16, the rules list: Ishaan types `/implement` and its
+  link in a new thread. #26, trades after the season, is needed by 2027-04-12. Every feature goes through that order.
+- Those tickets also cover what's left of steps 1 and 2: the list goes in `rules/` (#16), and the data goes in a second,
+  private GitHub repo, created when #18 is built (`docs/adr/0001`).
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades.
 

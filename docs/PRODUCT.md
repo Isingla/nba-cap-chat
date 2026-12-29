@@ -20,17 +20,68 @@ Decided by Ishaan. Add a date when something changes.
 - The first version checks hard caps, the Stepien rule, frozen picks, trade dates and no-trade clauses, for trades with
   any number of teams (2026-12-28).
 
+## What the rules engine answers
+- A move gets one of three answers: legal, not legal or can't tell. One clearly broken rule makes it not legal, even if
+  something else is unclear (2026-12-29).
+- If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
+  that condition right beside it. We never guess whether he would (2026-12-29).
+- "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,
+  its name, and a link to the source. "Can't tell" also says what is unclear or missing (2026-12-29).
+- If a move breaks several rules, we list them all. If it needs a rule we haven't built yet, we say can't tell and name
+  that rule (2026-12-29).
+- "Not legal" also says the size of the gap: how much salary is missing or extra, or the first day the move could happen
+  (2026-12-29).
+- A made-up move is checked on the day it's entered, unless the person names another date up to June 30, 2027. For a
+  later date we assume rosters and contracts stay as they are now, and say so (2026-12-29).
+- People can line up several moves in a row, such as a rebuild, and see where their team ends up. Each move is checked
+  against where the earlier ones left the teams. If one isn't legal, we stop there and say which one (2026-12-29).
+- The first version handles trades between any number of teams, signing a free agent, waiving a player and claiming a
+  waived player. For any other move, such as an extension or a sign-and-trade, we say we don't check it yet (2026-12-29).
+- Real rosters change only when a move is official. A question about a player in a reported trade starts from his current
+  team, with a note that the trade was reported. People can ask to see the reported trade, and we add it as a made-up move
+  they can build on. We keep a short list of reported trades by hand until daily updates exist (2026-12-29).
+- When a move is legal in more than one way, we show the one that limits the team least and name the rule it used. If every
+  way locks the team under an apron, we say so. The other ways are there if someone asks (2026-12-29).
+- When someone asks about a signing without a salary, we give the most the team could offer (first-year salary, years and
+  the rule that allows it) and any apron it would lock the team under. We don't say if the player would accept
+  (2026-12-29).
+
+## What a team's cap sheet shows (2026-12-29)
+- Every player's salary, with dead money for waived players on its own line.
+- The team's total and how far it is from the cap, the tax and both aprons.
+- Any apron it's locked under and the move that caused it, the exceptions it has left, and the picks it owns and owes.
+- Later seasons show each contract, but not the distance to those lines, because those caps aren't set.
+- On the site, most of this is charts and other visuals, not text. It has to be easy to read and never crowd the page. So the rules engine hands over plain numbers that a
+  chart can use, not only sentences.
+
+## When the rules engine is done (2026-12-29)
+- Every trade the NBA approved this season, and a mix of signings, never comes back not legal. Can't tell is fine only
+  with a named reason. Each is checked against the teams as they were just before it.
+- At least one illegal move for every rule that can block one comes back not legal, for the right reason.
+- Three teams' cap sheets match numbers worked out separately by hand.
+- Limits hold one dollar and one day on either side of each line.
+- Someone who hasn't seen our code or answers works out a batch of made-up moves from the CBA text, and the engine agrees.
+- Taking away a fact a rule needs gives can't tell, never legal.
+- Listing the teams in another order gives the same answer, and after a move every player and pick is on exactly one team.
+
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
 - An expected role line for traded players, after launch (2026-12-29). For example: "Expected role on the new team: about
   24 minutes and 9 shots a game." Only for mid-season trades, only minutes and shots, and shown as a rough range, because
   our own test missed by about 4 minutes and 2 shots a game. It stays apart from who won, which it doesn't help with.
   Check it on new trades before showing it.
+- About what a free agent is worth, from his past play and our forecast, shown beside the most a team could offer
+  (2026-12-29). It belongs to player value (step 4), not the rules engine. Test it on past signings first, because our
+  "underpaid" label was right on only 39 of 66 new free-agent deals.
+- Suggesting actual players or picks to add that would make a trade legal or fairer, built on top of the size of the gap
+  (2026-12-29).
 - Pricing next year's draft picks from the actual draft class, using the prospects' college stats, instead of only our
   average for each group of picks (2026-12-29). Test it on past drafts first.
 
 ## Data
 - Salaries come from our own contracts file with a source link on every row (2026-12-26).
+- Automatic daily updates are their own feature with their own spec, not part of the rules engine. Until then the data is
+  updated by hand after real moves, and every answer says what date it's from (2026-12-29).
 - EPM is shown with credit and its date. No league-wide table.
 
 ## How we say what a player is paid (2026-12-29)
