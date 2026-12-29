@@ -76,6 +76,9 @@ Decided by Ishaan. Add a date when something changes.
 
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
+- Each team's likely reasons for or against a trade, never a yes or no. It gets its own planning after the rules engine
+  (2026-12-29). The starting idea, to settle then: only facts we can check, such as tax saved, room under the aprons, new
+  trade exceptions, ages, years left and picks, with two or three short reasons each way.
 - An expected role line for traded players, after launch (2026-12-29). For example: "Expected role on the new team: about
   24 minutes and 9 shots a game." Only for mid-season trades, only minutes and shots, and shown as a rough range, because
   our own test missed by about 4 minutes and 2 shots a game. It stays apart from who won, which it doesn't help with.
