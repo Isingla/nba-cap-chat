@@ -72,6 +72,7 @@ missing rules and the small fixes are in, and they are. Next is planning the rul
   rates stay the same. Draft pick values keep 36.7, because they price future seasons.
 
 ## Next
+- Ishaan goes through the methodology page once more first (asked 2026-12-29).
 - Plan the rules engine (step 3) in its own thread. Ishaan types `/grill-with-docs` there, then the rest of
   docs/WORKFLOW.md. Decided 2026-12-29: every feature goes through that whole order, one at a time.
 - That plan has to fit in what's left of steps 1 and 2: put the approved list in `rules/` with its check, and decide what

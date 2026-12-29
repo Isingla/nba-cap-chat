@@ -26,6 +26,8 @@ Decided by Ishaan. Add a date when something changes.
   24 minutes and 9 shots a game." Only for mid-season trades, only minutes and shots, and shown as a rough range, because
   our own test missed by about 4 minutes and 2 shots a game. It stays apart from who won, which it doesn't help with.
   Check it on new trades before showing it.
+- Pricing next year's draft picks from the actual draft class, using the prospects' college stats, instead of only our
+  average for each group of picks (2026-12-29). Test it on past drafts first.
 
 ## Data
 - Salaries come from our own contracts file with a source link on every row (2026-12-26).
