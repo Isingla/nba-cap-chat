@@ -29,6 +29,8 @@ Decided by Ishaan. Add a date when something changes.
   (2026-12-29).
 - A made-up move is checked on the day it's entered, unless the person names another date up to June 30, 2027. For a
   later date we assume rosters and contracts stay as they are now, and say so (2026-12-29).
+- People can line up several moves in a row, such as a rebuild, and see where their team ends up. Each move is checked
+  against where the earlier ones left the teams. If one isn't legal, we stop there and say which one (2026-12-29).
 
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.

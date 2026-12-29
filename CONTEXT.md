@@ -23,3 +23,13 @@ _Avoid_: Maybe, unknown, warning
 **Citation**:
 The exact rule behind a verdict: what kind of rule it is, its name and a link to its source.
 _Avoid_: Reference, footnote
+
+## Moves
+
+**Move**:
+One thing a team does that changes its roster, picks or salary, such as a trade or a signing.
+_Avoid_: Transaction, action
+
+**Scenario**:
+One or more made-up moves in order, starting from the real rosters.
+_Avoid_: Simulation, chain, session
