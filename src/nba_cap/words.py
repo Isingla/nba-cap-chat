@@ -7,12 +7,18 @@ from .sheet import LINE_NAMES
 MOST_CHOICES = 10
 TOTAL_NAMES = {"team_salary": "Team salary", "tax_salary": "Tax salary", "apron_salary": "Apron salary"}
 TOTAL_NOTES = {
-    "team_salary": "players and dead money, compared with the cap",
-    "tax_salary": "plus top-ups for young minimum players, compared with the tax",
-    "apron_salary": "plus bonuses they aren't expected to earn, compared with both aprons",
+    "team_salary": "players, dead money and holds, compared with the cap",
+    "tax_salary": "without holds, plus top-ups for young minimum players, compared with the tax",
+    "apron_salary": "tax salary plus bonuses they aren't expected to earn, compared with both aprons",
 }
 LINE_WORDS = {"team_salary": "cap", "tax_salary": "tax", "apron_salary": "apron"}
-FACTS = {"cap_hit": "salary", "unlikely_bonus": "unlikely bonuses", "min_top_up": "minimum top-up"}
+FACTS = {
+    "cap_hit": "salary",
+    "unlikely_bonus": "unlikely bonuses",
+    "min_top_up": "minimum top-up",
+    "hold": "hold",
+    "offer": "offer",
+}
 WIDTH = 34
 
 
@@ -73,6 +79,134 @@ def _hard_cap(hard_cap: dict, rules: dict) -> list[str]:
     return said
 
 
+def _holds(sheet: dict) -> list[str]:
+    listed, spots = sheet["holds"]["list"], sheet["empty_spots"]
+    if not listed and not spots["count"]:
+        return []
+    said = ["Holds, which use up cap room"]
+    said += [_row(h["name"], _money(h["amount"]), f"unsigned, {h['kind']}") for h in listed]
+    if spots["count"]:
+        said.append(_row("Empty roster spots", _money(spots["amount"]), f"{spots['count']} short of 12 players"))
+    return [*said, ""]
+
+
+ROOM_MISSING = {"holds": "whether it holds unsigned players", "exceptions": "which exceptions it has left"}
+
+
+def _cap_room(room: dict) -> str:
+    if room["status"] == "unknown":
+        missing = " or ".join(ROOM_MISSING.get(what, what) for what in room["missing"])
+        return f"Cap room: can't tell. We don't know {missing}."
+    if room["status"] == "room":
+        lost = " That is as much as its unused exceptions or more, so it has lost those." * bool(
+            room["exceptions_count"]
+        )
+        return f"Cap room: {_money(room['amount'])}.{lost}"
+    if room["if_given_up"]:
+        return (
+            f"Cap room: none. It is {_money(room['under_cap_by'])} under the cap, but its unused exceptions "
+            f"add up to {_money(room['exceptions_count'])} and fill that. "
+            f"Giving them up would open {_money(room['if_given_up'])}."
+        )
+    if room["under_cap_by"]:
+        return "Cap room: none. It is under the cap, but its unused exceptions fill the gap."
+    return "Cap room: none."
+
+
+def _exception(exception: dict) -> str:
+    name = "trade exception" if exception["exception"] == "trade" else exception["exception"]
+    if exception["status"] == "used up":
+        return _row(name.capitalize(), "used up")
+    if exception["status"] == "not available":
+        return _row(name.capitalize(), "none", exception["detail"])
+    notes = [f"until {_day(exception['expires'])}"]
+    if exception["status"] == "asked for":
+        notes.append("asked for, not granted")
+    if exception["lost"]:
+        notes.append("lost, because the team has cap room")
+    elif exception["blocked_by"]:
+        notes.append(f"can't be used while over the {LINE_NAMES[exception['blocked_by']]}")
+    elif exception["locks_under"]:
+        notes.append(f"using it locks the team under the {LINE_NAMES[exception['locks_under']]}")
+    text = ", ".join(notes)
+    text += "".join(f". {exception[part].rstrip('.')}" for part in ("detail", "unclear") if exception[part])
+    return _row(name.capitalize(), _money(exception["amount"]), text)
+
+
+def _exceptions(exceptions: dict) -> list[str]:
+    if exceptions["status"] == "unknown":
+        return ["We don't know which exceptions this team has left.", ""]
+    return ["Exceptions", *map(_exception, exceptions["list"]), ""]
+
+
+def _tax_bill(bill: dict | None) -> list[str]:
+    if not bill:
+        return []
+    if bill["amount"] == 0:
+        return ["Luxury tax: none as things stand. This is an estimate until the season ends."]
+    why = f"over the tax in {len(bill['seasons_over'])} of the last 4 seasons"
+    if bill["amount"] is None:
+        parts = []
+        if bill["over_by"] is None:
+            parts += [f"at least {_money(bill['at_least'])}" if bill["at_least"] else "can't tell", "an amount is missing"]
+        if bill["rate"] == "unknown" and bill["at_least"]:
+            parts.append(
+                f"{_money(bill['if_normal'])} at the normal rate or {_money(bill['if_repeat'])} at the repeat rate, "
+                f"because we don't know if it was over the tax in {', '.join(bill['seasons_unknown'])}"
+            )
+        return [f"Luxury tax: {', '.join(parts)}. This is an estimate until the season ends."]
+    return [
+        f"Luxury tax: about {_money(bill['amount'])}, an estimate until the season ends. "
+        f"It is {_money(bill['over_by'])} over the line and pays the {bill['rate']} rate ({why})."
+    ]
+
+
+ROUNDS = {1: "first", 2: "second"}
+
+
+def _pick(pick: dict, team: str) -> str:
+    whose = "own" if pick["from"]["id"] == team else f"{pick['from']['name']}"
+    return f"{whose} {ROUNDS[pick['round']]}{' (frozen, so it can be used but not traded)' * pick['frozen']}"
+
+
+def _by_year(picks: list[dict], say) -> list[str]:
+    years: dict[int, list[str]] = {}
+    for pick in picks:
+        years.setdefault(pick["year"], []).append(say(pick))
+    return [f"  {year}  {', '.join(said)}" for year, said in years.items()]
+
+
+def _picks(picks: dict, team: str) -> list[str]:
+    def owed(pick: dict) -> str:
+        to = pick["owner"]["name"] if pick["owner"] else " or ".join(t["name"] for t in pick["could_go_to"])
+        unclear = f" (unclear which: {pick['why_unclear'].rstrip('.')})" if pick["why_unclear"] else ""
+        return f"{ROUNDS[pick['round']]} to the {to}{unclear}"
+
+    said = []
+    for part, title, say in (
+        ("owns", "Draft picks it owns", lambda pick: _pick(pick, team)),
+        ("owes", "Picks it owes", owed),
+        ("taken_away", "Picks the league took away", lambda pick: _pick(pick, team)),
+    ):
+        if picks[part]:
+            said += [title, *_by_year(picks[part], say), ""]
+    for part, title in (
+        ("depends", "Picks that depend on where they land"),
+        ("unclear", "Picks with an unclear owner"),
+    ):
+        if not picks[part]:
+            continue
+        said.append(title)
+        together: dict[tuple, list[dict]] = {}  # picks in one deal share their terms, so say those once
+        for pick in picks[part]:
+            together.setdefault((pick["year"], pick["terms"], pick["why_unclear"]), []).append(pick)
+        for (year, terms, why), deal in together.items():
+            said.append(f"  {year}  {', '.join(_pick(pick, team) for pick in deal)}: {terms}")
+            said += [f"        Why it's unclear: {why}"] if why else []
+        said.append("")
+    return said
+
+
 def _missing(totals: list[dict]) -> list[str]:
     facts = dict.fromkeys(f"{m['name']}'s {FACTS[m['fact']]}" for total in totals for m in total["missing"])
     return (
@@ -93,6 +227,7 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
     said += [""]
     said += [_total("Dead money", dead, "waived players who still count").strip()]
     said += [_row(p["name"], _money(p["cap_hit"]), _extras(p)) for p in sheet["dead_money"]] + [""]
+    said += _holds(sheet)
     if sheet["two_way"]:
         said += [f"Two-way players, who don't count: {', '.join(p['name'] for p in sheet['two_way'])}", ""]
     said += ["Totals", *(_total(TOTAL_NAMES[n], totals[n], TOTAL_NOTES[n]) for n in totals)]
@@ -103,7 +238,9 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
             distance = _distance(line, totals[line["compared_with"]])
             said.append(_row(line["name"].capitalize(), _money(line["amount"]), distance))
         said += [""]
+    said += [_cap_room(sheet["cap_room"]), *_tax_bill(sheet["tax_bill"])]
     said += [*_hard_cap(sheet["hard_cap"], rules), ""]
+    said += _exceptions(sheet["exceptions"]) + _picks(sheet["picks"], sheet["team"]["id"])
     for later in sheet["later_seasons"]:
         said += [f"Contracts for {later['season']}"]
         said += [_row(p["name"], _money(p["cap_hit"]), _terms(p)) for p in later["players"]]
@@ -113,8 +250,7 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
         totals_changed = " and ".join(LINE_WORDS[total] for total in part["changes"])
         plural = "totals" if len(part["changes"]) > 1 else "total"
         said.append(f"  {part['what']} (rule {part['rule']}): could change the {totals_changed} {plural}")
-    said.append("The tax total is an estimate until the season ends, because tax is counted at the end.")
-    return said + [f"Not shown yet: {', and '.join(sheet['not_shown_yet'])}.", ""]
+    return [*said, ""]
 
 
 def _player(player: dict) -> list[str]:

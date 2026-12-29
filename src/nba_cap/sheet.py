@@ -2,6 +2,9 @@
 
 from .data import League, Salary, Team
 from .facts import figures, last_day
+from .picks import picks
+from .room import cap_room, empty_spots, exceptions, holds, shrinking
+from .tax import tax_bill
 
 # Each line, the total it is compared with, and the rule that says so.
 LINES = {
@@ -13,27 +16,18 @@ LINES = {
 LINE_NAMES = {"cap": "salary cap", "tax": "luxury tax", "first_apron": "first apron", "second_apron": "second apron"}
 
 # What goes into each total. Rule M3 lists more changes for the aprons, and M8 for the tax. See NOT_COUNTED_YET.
+# Holds and empty spots are only in team salary. The tax ignores them, and the aprons count open offers instead.
 TOTALS = {
     "team_salary": ("cap_hit",),
     "tax_salary": ("cap_hit", "min_top_up"),
     "apron_salary": ("cap_hit", "min_top_up", "unlikely_bonus"),
 }
+HOLDS_UNKNOWN = {
+    "rule": "M5",
+    "what": "holds for the team's own unsigned players, because we don't know if it has any",
+    "changes": ["team_salary"],
+}
 NOT_COUNTED_YET = [
-    {
-        "rule": "M5",
-        "what": "holds for the team's own unsigned free agents",
-        "changes": ["team_salary", "tax_salary"],
-    },
-    {
-        "rule": "M6",
-        "what": "holds for unsigned first-round picks, and charges for empty roster spots",
-        "changes": ["team_salary", "tax_salary"],
-    },
-    {
-        "rule": "M7",
-        "what": "unused exceptions, which can use up cap room",
-        "changes": ["team_salary", "tax_salary"],
-    },
     {
         "rule": "M8",
         "what": "bonuses earned or missed by the end of the season, suspensions, and late trade bonuses",
@@ -41,11 +35,10 @@ NOT_COUNTED_YET = [
     },
     {
         "rule": "M3",
-        "what": "disputed pay, and open offers to free agents and draft picks",
+        "what": "disputed pay, and open offers to unsigned draft picks",
         "changes": ["apron_salary"],
     },
 ]
-NOT_SHOWN_YET = ["the exceptions the team has left", "the draft picks it owns and owes"]
 
 
 def by_pay(salaries: list[Salary], league: League) -> list[Salary]:
@@ -76,6 +69,24 @@ def _total(salaries: list[Salary], facts: tuple[str, ...], league: League) -> di
     known = sum(getattr(s, fact) or 0 for s in salaries for fact in facts)
     missing = [_person(s, league) | {"fact": fact} for s in salaries for fact in facts if getattr(s, fact) is None]
     return {"amount": None if missing else known, "at_least": known, "missing": missing}
+
+
+def _plus(total: dict, amount: int, missing: list[dict]) -> dict:
+    known, missing = total["at_least"] + amount, total["missing"] + missing
+    return {"amount": None if missing else known, "at_least": known, "missing": missing}
+
+
+def _with_holds(totals: dict, held: dict, spots: dict) -> dict:
+    def missing(fact: str, key: str) -> list[dict]:
+        rows = [h for h in held["list"] if h[key] is None and (key == "amount" or h["rule"] == "M5")]
+        return [{"player": h["player"], "name": h["name"], "fact": fact} for h in rows]
+
+    amounts = sum(h["amount"] or 0 for h in held["list"])
+    offers = sum(h["offer"] or 0 for h in held["list"])
+    return totals | {
+        "team_salary": _plus(totals["team_salary"], amounts + spots["amount"], missing("hold", "amount")),
+        "apron_salary": _plus(totals["apron_salary"], offers, missing("offer", "offer")),
+    }
 
 
 def _line(line: str, amount: int, total: dict) -> dict:
@@ -132,8 +143,16 @@ def cap_sheet(league: League, team: Team) -> dict:
     dead = [s for s in now if s.status == "waived"]
     totals = {name: _total(players + dead, facts, league) for name, facts in TOTALS.items()}
     amounts = figures(season)
+    held = holds(league, team.id, amounts)
+    spots = empty_spots(league.as_of, len(players) + len(held["list"]), amounts)
+    totals = _with_holds(totals, held, spots)
     lines = [_line(line, amounts[line], totals[LINES[line][0]]) for line in LINES] if amounts else []
     hard_cap = _hard_cap(league, team)
+    room = cap_room(league, team.id, amounts, totals["team_salary"])
+    over = {line["line"] for line in lines if line["side"] == "over"}
+    warnings = _warnings(season, lines, hard_cap)
+    if shrinking(league, team.id, amounts):
+        warnings.append("Some exceptions have shrunk since January 10 (rule S12). These amounts are from before that.")
     return {
         "team": {"id": team.id, "name": team.full_name},
         "season": season,
@@ -142,7 +161,13 @@ def cap_sheet(league: League, team: Team) -> dict:
         "dead_money_total": _total(dead, ("cap_hit",), league),
         "two_way": [_person(s, league) for s in now if s.status == "two-way"],
         **totals,
+        "holds": held,
+        "empty_spots": spots,
         "lines": lines,
+        "cap_room": room,
+        "exceptions": exceptions(league, team.id, over, room),
+        "tax_bill": tax_bill(league, team.id, amounts, totals["tax_salary"]),
+        "picks": picks(league, team.id),
         "hard_cap": hard_cap,
         "later_seasons": [
             {
@@ -152,13 +177,16 @@ def cap_sheet(league: League, team: Team) -> dict:
             }
             for later in sorted({s.season for s in ours if s.season > season and s.status != "two-way"})
         ],
-        "not_counted_yet": NOT_COUNTED_YET,
-        "not_shown_yet": NOT_SHOWN_YET,
-        "warnings": _warnings(season, lines, hard_cap),
+        "not_counted_yet": [HOLDS_UNKNOWN] * (held["status"] == "unknown") + NOT_COUNTED_YET,
+        "warnings": warnings,
     }
 
 
 def rules_used(sheet: dict) -> set[str]:
     rules = {rule for _, rule in LINES.values()} | {sheet["hard_cap"]["rule"]}
     rules |= {rule for line in sheet["lines"] for rule in line["rules"]}
+    rules |= {sheet["cap_room"]["rule"]} | {e["rule"] for e in sheet["exceptions"]["list"]}
+    listed = [pick for part in sheet["picks"].values() for pick in part]
+    rules |= ({"P5"} if listed else set()) | ({"P3"} if any(pick["frozen"] for pick in listed) else set())
+    rules |= {hold["rule"] for hold in sheet["holds"]["list"]} | ({"M6"} if sheet["empty_spots"]["count"] else set())
     return rules | {cause["rule"] for cause in sheet["hard_cap"]["causes"]}

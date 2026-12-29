@@ -64,7 +64,7 @@
     {
       "id": "real-teams",
       "step": 3,
-      "what": "Through the real command line: three real teams' cap sheets match answers worked out by someone who hadn't seen ours",
+      "what": "Through the real command line: at least three real teams' cap sheets match answers worked out by someone who hadn't seen ours",
       "starts_with": [],
       "commands": [["python3", "checks/real_teams.py"]]
     },

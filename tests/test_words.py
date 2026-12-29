@@ -17,9 +17,14 @@ def test_a_cap_sheet_in_words(words):
         "Used the full mid-level to sign a free agent on July 6, 2026 (rule S4, Full mid-level)",
         "Horace Larkspur $39,600,000 player option",
         "Not counted yet",
-        "holds for the team's own unsigned free agents (rule M5): could change the cap and tax totals",
-        "Not shown yet: the exceptions the team has left, and the draft picks it owns and owes.",
-        "The tax total is an estimate until the season ends",
+        "late trade bonuses (rule M8): could change the tax total",
+        "Cap room: none. Luxury tax: none as things stand. This is an estimate until the season ends.",
+        "Bi-annual $5,477,000 until April 11, 2027, using it locks the team under the first apron",
+        "Trade exception $1,200,000 until July 6, 2027. Made by trading Ansel Rookwood. Two reports differ by $200,000",
+        "Full mid-level used up",
+        "Draft picks it owns 2027 own second 2028 own second, Harbor City Miners second",
+        "Picks it owes 2027 first to the Ridgemont Goats",
+        "2028 own first, Lakeport Foxes first: Gulls get the better of the Gulls and Foxes picks",
         "M4 Hard caps (apron) https://",
     ]:
         assert line in " ".join(said.split()), line
@@ -75,3 +80,43 @@ def test_a_contract_in_words(words):
     assert "Data from December 26, 2026." in said
     waived = " ".join(words("player", "Basil Pennyfeather").split())
     assert "2026-27 Harbor City Gulls $4,000,000 waived, dead money" in waived
+
+
+def test_a_tax_bill_and_what_a_team_over_an_apron_cannot_use(words):
+    said = " ".join(words("sheet", "Goats").split())
+    for line in [
+        "Luxury tax: about $91,947,507, an estimate until the season ends. It is $21,258,001 over the line and "
+        "pays the repeat rate (over the tax in 3 of the last 4 seasons).",
+        "Taxpayer mid-level $6,064,000 until April 11, 2027, can't be used while over the second apron",
+        "own first (frozen, so it can be used but not traded)",
+        "Picks with an unclear owner 2028 Pinewood Herons first: One of them gets it.",
+        "Why it's unclear: One report says the Miners get it, another says the Goats",
+        "holds for the team's own unsigned players, because we don't know if it has any (rule M5)",
+    ]:
+        assert line in said, line
+
+
+def test_an_unknown_tax_rate_gives_both_bills(words, league):
+    folder = league("tax_history.csv", "LKF,2024-25,no,made up\n", "")
+    said = words("sheet", "Foxes", "--data", folder)
+    assert "$9,217,750 at the normal rate or $26,391,750 at the repeat rate" in said
+    assert "we don't know if it was over the tax in 2024-25" in said
+
+
+def test_cap_room_says_why(words, league):
+    said = words("sheet", "Herons")
+    assert "Cap room: none. It is $4,000,000 under the cap, but its unused exceptions add up to $4,000,001" in said
+    assert "Giving them up would open $4,000,000." in said
+    assert "first to the Harbor City Miners or Ridgemont Goats (unclear which: One report says" in said
+    folder = league("exceptions.csv", ",1000001,", ",1000000,")
+    said = words("sheet", "Herons", "--data", folder)
+    assert "Cap room: $4,000,000." in said and "lost, because the team has cap room" in said
+    folder = league("holds.csv", "PNH,,none,,,,,made up\n", "")
+    said = words("sheet", "Herons", "--data", folder)
+    assert "Cap room: can't tell. We don't know whether it holds unsigned players." in said
+
+
+def test_holds_are_listed(words, league):
+    folder = league("holds.csv", "PNH,,none,,,,,made up", "PNH,9074,non-bird,8000000,5,0,,made up")
+    said = " ".join(words("sheet", "Herons", "--data", folder).split())
+    assert "Holds, which use up cap room Dexter Coalbrook $9,600,000 unsigned, non-bird" in said

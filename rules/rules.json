@@ -164,7 +164,8 @@
       "summary": "Until a team re-signs or gives up its free agent, a placeholder counts against its cap room. The team can renounce him to clear it, but then loses the right to go over the cap for him. A player coming off a minimum deal is held at the minimum, not at a share of his pay.",
       "figures": "Share of last salary, counting the bonuses he really earned: 3+ years with team 150% (190% if below the league’s estimated average). After a full rookie deal 250% (300%). 2 years 130%. 1 year 120%. Minimum deal: the 2-year minimum, $2,449,421, or his own minimum if he has fewer years. Two-way: the 1-year minimum, $2,185,116. Never above his maximum",
       "details": [
-        "**Restricted free agents:** the biggest of that hold, his qualifying offer (a two-way offer doesn’t count) or the offer his team is matching. He can’t be renounced while he is restricted."
+        "**Restricted free agents:** the biggest of that hold, his qualifying offer (a two-way offer doesn’t count) or the offer his team is matching. He can’t be renounced while he is restricted.",
+        "**\"Below average\"** means last season's estimated average salary, $13,870,000 for 2025-26, because the CBA compares his prior salary with the average for that same season."
       ],
       "example": "a player’s two-way deal ended on June 30, 2026. On July 10 he is still unsigned and his team hasn’t renounced him. He counts $2,185,116, not $1,357,763",
       "quotes": [
@@ -207,7 +208,10 @@
         "result": "agrees",
         "date": "2026-12-29",
         "note": "The first answer had the wrong two-way hold. The second one caught it, and it is fixed here. Ishaan approved the fix 2026-12-29"
-      }
+      },
+      "not_confirmed": [
+        "Last season's estimated average, $13,870,000, is only on Hoops Rumors."
+      ]
     },
     {
       "id": "M6",
@@ -261,8 +265,17 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-29",
+        "note": "Checked again when it was built. The second answer agrees on which exceptions count"
+      },
+      "details": [
+        "**Which ones count:** the full or taxpayer mid-level, the bi-annual, a disabled player exception once it's granted, and trade exceptions. The room mid-level, the minimum and the second-round exception don't.",
+        "**How it works:** if the room is smaller than all of those together, the team has no cap room. It can give exceptions up to open the room. If the room is as big or bigger, the team has the room and loses the exceptions."
+      ],
+      "example": "a team is $4,000,000 under the cap and has a $3,000,000 mid-level and a $1,000,001 bi-annual left. Together they are $1 more than its room, so it has none. By giving them up it opens $4,000,000",
+      "not_confirmed": [
+        "What happens when the room and the exceptions are exactly equal. We read the CBA as: the team has the room. No second source covers it."
+      ]
     },
     {
       "id": "M8",
@@ -273,7 +286,8 @@
       "summary": "A team over the tax line pays a rising rate per dollar. Repeat payers (over the line in 3 of the last 4 years) pay more. The tax has its own payroll count, taken when the team’s last regular-season game starts.",
       "figures": "Bands of $6,064,000. Normal $1, $1.25, $3.50, $4.75. Repeat $3, $3.25, $5.50, $6.75. Then +$0.50 a band. $15M over costs about $23.7M, or $53.7M for a repeat payer",
       "details": [
-        "**What the tax counts:** team salary (M2), plus unlikely bonuses the player did earn, minus likely bonuses he didn’t, plus the same 2-year-minimum top-up as M3, minus half of any pay lost to a league suspension. Trade bonuses and disputed pay added after that game count too."
+        "**What the tax counts:** team salary (M2), plus unlikely bonuses the player did earn, minus likely bonuses he didn’t, plus the same 2-year-minimum top-up as M3, minus half of any pay lost to a league suspension. Trade bonuses and disputed pay added after that game count too.",
+        "**What it doesn't count:** holds for unsigned players, charges for empty roster spots, and unused exceptions. They only matter for cap room."
       ],
       "example": "the team in M3 counts $200,091,658 for tax: $198,000,000 - $1,000,000 + $2,000,000 + $1,091,658. That is just under the line, so no tax",
       "quotes": [
@@ -308,14 +322,20 @@
         {
           "name": "Hoops Rumors, 2026-27 figures",
           "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        },
+        {
+          "name": "Hoops Rumors, August 2026: holds and exceptions are ignored",
+          "url": "https://www.hoopsrumors.com/2026/08/hoops-rumors-glossary-luxury-tax-penalties-5.html"
         }
       ],
       "not_confirmed": [
-        "Until the season ends a tax bill is an estimate, and the answer should say so."
+        "Until the season ends a tax bill is an estimate, and the answer should say so.",
+        "That charges for empty roster spots stay out of the tax is our reading of the CBA. Hoops Rumors names only holds and exceptions."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
+        "date": "2026-12-29",
+        "note": "Our first answer let holds and exceptions count toward the tax. The second one caught it, and it is fixed here"
       }
     },
     {
