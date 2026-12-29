@@ -60,8 +60,8 @@ missing rules and the small fixes are in, and they are. The rules list and all 3
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
 - Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or
-  "+24% of the cap". The exact wording is in docs/PRODUCT.md. Percent of the cap beat percent of the player's own pay on
-  3,525 past contract forecasts (labels right 81% against 78%). Our own test, run once.
+  "+24% of the cap". How he plays is a dollar range, display still open (docs/PRODUCT.md). Percent of the cap beat
+  percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test, run once.
 - Decided 2026-12-29: the player ranking stays as it is. Our top 30 shares 22 names with EPM, 19 with Basketball
   Reference's formula, which we ran ourselves, and 18 with DARKO. It is built from EPM, so that match isn't independent.
 - Decided 2026-12-28: a replacement player stays at -2.0 EPM. It held up on one clean set of ratings, but the true level is
