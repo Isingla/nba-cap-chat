@@ -34,6 +34,14 @@ _Avoid_: Transaction, action
 One or more made-up moves in order, starting from the real rosters.
 _Avoid_: Simulation, chain, session
 
+**Official**:
+Announced by a team or the league, or in the NBA's transaction log. Only official moves change the real rosters.
+_Avoid_: Confirmed, done
+
+**Reported**:
+In the news as agreed, but not official yet.
+_Avoid_: Rumored, pending
+
 ## Teams
 
 **Cap sheet**:
