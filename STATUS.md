@@ -6,8 +6,8 @@ Updated: 2026-12-29
 
 **Current step: 2**
 
-**The audit of the old analyzer is done. No app code yet.** Ishaan said on 2026-12-29 that it counts as done once the
-missing rules and the small fixes are in, and they are. The rules list is in. The rules engine is next.
+**The audit of the old analyzer is done. The first code is in.** Ishaan said on 2026-12-29 that it counts as done once the
+missing rules and the small fixes are in, and they are. The rules list and the first cap sheets are in.
 
 ## Order of work (agreed 2026-12-26)
 1. CBA rules list: every rule for trades, signings and free agency, marked build now, later or skip. **Done, in
@@ -80,9 +80,9 @@ missing rules and the small fixes are in, and they are. The rules list is in. Th
 
 ## Next
 - Building the rules engine (step 3). The interview answers are in docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. The
-  spec is issue #15, split into 18 tickets, #16 to #33. #16, the rules list, is done. Next is #17: Ishaan types
-  `/implement` and its link in a new thread. #26, trades after the season, is needed by
-  2027-04-12. Every feature goes through that order.
+  spec is issue #15, split into 18 tickets, #16 to #33. #16, the rules list, and #17, cap sheets from the
+  command line, are done. Try it: `uv run cap sheet Gulls`. Data format: docs/DATA-FORMAT.md. Next is #18: Ishaan types
+  `/implement` and its link in a new thread. #26, trades after the season, is needed by 2027-04-12.
 - Those tickets also cover what's left of step 2: the data goes in a second, private GitHub repo, created when #18 is
   built (`docs/adr/0001`).
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and

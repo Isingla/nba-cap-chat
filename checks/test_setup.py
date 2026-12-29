@@ -221,6 +221,17 @@ class RunTest(TempProject):
         self.assertEqual(self.judge(commands=[["true"], ["false"]]), "FAIL")
         self.assertEqual(self.judge(commands=[["no-such-program"]]), "FAIL")
 
+    def test_shows_what_a_check_cannot_do_yet_and_blocks_finishing_the_step(self):
+        self.write("src/engine.py", "")
+        not_yet = [[sys.executable, "-c", "print('NOT CHECKED YET: real trades')"]]
+        self.assertEqual(self.judge(step_now=3, commands=not_yet), "PASS")
+        self.assertEqual(self.judge(step_now=4, commands=not_yet), "FAIL")
+        check = {"id": "x", "step": 3, "what": "", "starts_with": [], "commands": not_yet}
+        self.write("checks/checks.json", json.dumps({"checks": [check]}))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(run.main(self.root), 0)
+        self.assertIn("NOT CHECKED YET: real trades", output.getvalue())
+
     def test_quick_skips_slow_checks(self):
         self.write("src/engine.py", "")
         self.assertEqual(self.judge(quick=True, slow=True, commands=[["false"]]), "SKIP")

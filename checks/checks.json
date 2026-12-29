@@ -59,7 +59,7 @@
       "step": 3,
       "what": "Through the real command line: trades and signings the NBA approved this season come back legal, made-up illegal ones come back illegal for the right reason, and three team cap sheets match hand-checked answers",
       "starts_with": ["src/**/*.py"],
-      "commands": []
+      "commands": [["python3", "checks/real_moves.py"]]
     },
     {
       "id": "trade-value",

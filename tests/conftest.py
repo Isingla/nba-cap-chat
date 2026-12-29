@@ -1,0 +1,41 @@
+"""Every test goes through the command line, the way a person or the chatbot would use it."""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from nba_cap.cli import main
+
+LEAGUE = Path(__file__).resolve().parent.parent / "made-up-league"
+
+
+@pytest.fixture
+def words(capsys):
+    def run(*args, code=0):
+        assert main([str(a) for a in args]) == code
+        return capsys.readouterr().out
+
+    return run
+
+
+@pytest.fixture
+def ask(words):
+    return lambda *args, code=0: json.loads(words(*args, "--json", code=code))
+
+
+@pytest.fixture
+def league(tmp_path):
+    """A copy of the made-up league that a test can change. edit() swaps one piece of text for another."""
+    folder = tmp_path / "league"
+    shutil.copytree(LEAGUE, folder)
+
+    def edit(name, old, new):
+        text = (folder / name).read_text()
+        assert text.count(old) == 1, f"{old!r} is in {name} {text.count(old)} times"
+        (folder / name).write_text(text.replace(old, new))
+        return folder
+
+    edit.folder = folder
+    return edit

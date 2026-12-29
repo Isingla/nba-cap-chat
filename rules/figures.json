@@ -1,0 +1,13 @@
+{
+  "2026-27": {
+    "rule": "M1",
+    "cap": 164961000,
+    "tax": 200428000,
+    "first_apron": 209015000,
+    "second_apron": 221686000,
+    "sources": [
+      "https://www.nba.com/news/nba-salary-cap-2026-27-season",
+      "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+    ]
+  }
+}

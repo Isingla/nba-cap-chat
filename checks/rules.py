@@ -4,8 +4,8 @@ python3 checks/rules.py                  check the list
 python3 checks/rules.py --page           rewrite rules/README.md after changing the list
 python3 checks/rules.py --match FOLDER   compare every quote with saved copies of the sources, and record what matched
 
-FOLDER has a copies.json that maps each link to a text file and the day it was saved. The copies aren't ours, so they stay
-out of this repo. rules/matched.json keeps a fingerprint of each quote that was found, so changing a quote without
+FOLDER has a copies.json that maps each link to a text file and the day it was saved. The copies aren't ours, so they
+stay out of this repo. rules/matched.json keeps a fingerprint of each quote that was found, so changing a quote without
 matching it again fails, here and on GitHub.
 """
 
