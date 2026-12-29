@@ -193,11 +193,11 @@ def render(listed: list[dict]) -> str:
         "# The rules we use",
         f"{len(listed)} NBA rules on trades, signings and free agency: {counts}. Each has its source and, where one "
         "exists, the exact words. This is our own summary, not the league's or legal advice.",
-        "Quotes from the CBA and the by-laws were compared word for word with a saved copy, ignoring only capitals, "
+        "Quotes were compared word for word with a saved copy, ignoring only capitals, "
         'spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours '
         "worked the rule out again.",
         "The CBA links go to a public web copy of the CBA, not an official site. On 2026-12-29 every quote "
-        "from it but one, a table row in T4, was also found in the official PDF. Some rules come from the 2019 copy of the league's by-laws, the newest we could read.",
+        "from it but one, a table row in T4, was also found in the official PDF. The by-laws are the June 2024 ones.",
         "## Not fully confirmed",
         "\n".join(f"- **{r['id']}. {r['name']}:** {' '.join(r['not_confirmed'])}" for r in unsure) or "None",
     ]

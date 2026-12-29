@@ -11,28 +11,23 @@
       "quotes": [
         {
           "text": "the Salary Cap for the 2026-27 season has been set at $164.961 million.",
-          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season"
         },
         {
           "text": "The Tax Level for the 2026-27 season is $200.428 million.",
-          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season"
         },
         {
           "text": "The Minimum Team Salary is $148.465 million;",
-          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season"
         },
         {
           "text": "The First Apron Level is $209.015 million; and",
-          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season"
         },
         {
           "text": "The Second Apron Level is $221.686 million",
-          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://www.nba.com/news/nba-salary-cap-2026-27-season"
         }
       ],
       "sources": [
@@ -971,22 +966,18 @@
       "figures": "From April 12, 2027 until each team is out",
       "details": [
         "**Goes with:** T10 (expiring deals) and T20 (what he counts for).",
-        "**Play-in:** the NBA's [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) say \"Postseason\" where our quote says \"Playoffs\". That covers the play-in games and the playoffs."
+        "**Play-in:** the by-laws define \"Postseason\" as the play-in games and the playoffs."
       ],
       "must_block": "On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match",
       "quotes": [
         {
-          "text": "no Member whose team is participating in the Playoffs may assign the contract of a Player on its Playoff Roster until the team is eliminated from the Playoffs",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "text": "no Member whose team is participating in the Postseason may assign the contract of a Player on its Postseason Roster until the team is eliminated from the Postseason",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
         {
-          "name": "League by-laws 4.01(a) (2019 copy)",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
-        },
-        {
-          "name": "June 2024 by-laws",
+          "name": "League by-laws 4.01(a) (June 2024)",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
@@ -1050,8 +1041,7 @@
       "quotes": [
         {
           "text": "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams.",
-          "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
       "sources": [
@@ -1075,7 +1065,7 @@
         }
       ],
       "not_confirmed": [
-        "It is not in the CBA or the 2019 by-laws, only on cap sites. It looks like a league office rule.",
+        "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
         "Which protected picks count. Only cbaguide covers it. Answer \"can't tell\" if a team's second link is only a protected pick."
       ],
       "second_check": {
@@ -1093,13 +1083,13 @@
       "quotes": [
         {
           "text": "if the result of such trade or exchange may be to leave the Member without first-round picks in any two (2) consecutive future NBA Drafts",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
         {
-          "name": "League by-laws 7.03 (2019 copy)",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "name": "League by-laws 7.03 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "second_sources": [
@@ -1107,9 +1097,6 @@
           "name": "cbaguide",
           "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
-      ],
-      "not_confirmed": [
-        "It is a league by-law, and the public copy we quote is from 2019. cbaguide says it still applies."
       ],
       "second_check": {
         "result": "agrees",
@@ -1127,8 +1114,7 @@
       "quotes": [
         {
           "text": "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade.",
-          "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
       "sources": [
@@ -1138,8 +1124,7 @@
         }
       ],
       "not_confirmed": [
-        "No official text found. The quote is from cbaguide, and Hoops Rumors agrees.",
-        "The June 2024 by-laws could not be opened to check."
+        "No official text found: it is not in the CBA or the June 2024 by-laws. The quote is from cbaguide, and Hoops Rumors agrees."
       ],
       "second_check": {
         "result": "agrees",
@@ -1190,12 +1175,15 @@
       ],
       "quotes": [
         {
-          "text": "Teams will be unable to attach top-12 through top-15 protections to newly traded draft picks.",
-          "url": "https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/",
-          "unmatched": "taken from a web extract of the page"
+          "text": "Teams cannot attach top-12 through top-15 protections on newly traded picks.",
+          "url": "https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform"
         }
       ],
       "sources": [
+        {
+          "name": "NBA.com",
+          "url": "https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform"
+        },
         {
           "name": "NBA release",
           "url": "https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/"
@@ -1225,8 +1213,7 @@
       "quotes": [
         {
           "text": "the Team must already hold the right to the pick",
-          "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         },
         {
           "text": "any Team is required to forfeit one or more draft pick(s) in a particular NBA Draft, the number of players selected in the applicable round of the Draft will be reduced by the number of such forfeitures",
@@ -1255,7 +1242,7 @@
         }
       ],
       "not_confirmed": [
-        "No official text says outright that a team must own a pick to trade it. The league's texts only imply it.",
+        "No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.",
         "What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.",
         "Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team."
       ],
@@ -1279,13 +1266,13 @@
       "quotes": [
         {
           "text": "No Member may sell its rights to select a player in the first round of any NBA Draft for cash or its equivalent",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
         {
-          "name": "League by-laws 7.03 (2019 copy)",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "name": "League by-laws 7.03 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "second_sources": [
@@ -1295,7 +1282,7 @@
         }
       ],
       "not_confirmed": [
-        "The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as \"its equivalent\", or if a small extra makes the deal legal. Answer \"can't tell\" for those."
+        "No source says what counts as \"its equivalent\", or if a small extra makes the deal legal. Answer \"can't tell\" for those."
       ],
       "second_check": {
         "result": "agrees",
@@ -1778,7 +1765,7 @@
         {
           "text": "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player",
           "about": "who wins",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
@@ -1787,8 +1774,8 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         },
         {
-          "name": "League by-laws 5.05 (2019 copy)",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "name": "League by-laws 5.05 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "second_sources": [
@@ -2111,13 +2098,13 @@
       "quotes": [
         {
           "text": "no Assignment Transactions may take place during the Moratorium Period",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
         {
-          "name": "League by-laws 4.01(a)(ii) (2019 copy)",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "name": "League by-laws 4.01(a)(ii) (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         },
         {
           "name": "CBA Article I (mm), dates and times",
@@ -2496,7 +2483,7 @@
         },
         {
           "text": "has missed a minimum of three (3) consecutive games due to injury or illness",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
@@ -2505,12 +2492,9 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html"
         },
         {
-          "name": "League by-laws 6.08 (2019 copy)",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "name": "League by-laws 6.08 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
-      ],
-      "not_confirmed": [
-        "The four-player test is only in the 2019 by-laws."
       ],
       "second_check": {
         "result": "agrees",
@@ -2600,7 +2584,7 @@
         {
           "text": "the forfeiture of Draft picks held by the Member employing or otherwise affiliated with the offending person",
           "about": "tampering",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
@@ -2609,12 +2593,9 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html"
         },
         {
-          "name": "League by-laws and constitution, Article 35A (2019 copy)",
-          "url": "https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf"
+          "name": "League by-laws and constitution, Article 35A (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
-      ],
-      "not_confirmed": [
-        "The tampering penalties are from the 2019 copy."
       ],
       "second_check": {
         "result": "agrees",
@@ -2632,8 +2613,7 @@
       "quotes": [
         {
           "text": "Must send and receive at least one of the following:",
-          "url": "https://cbaguide.com/transactions/trades/traderules/",
-          "unmatched": "taken from a web extract of the page"
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
       "sources": [
@@ -2643,7 +2623,7 @@
         }
       ],
       "not_confirmed": [
-        "Only cbaguide says it. It isn't in the CBA or the by-laws we could read."
+        "Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws."
       ],
       "second_check": {
         "result": "agrees",

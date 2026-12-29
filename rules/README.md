@@ -4,9 +4,9 @@
 
 81 NBA rules on trades, signings and free agency: 52 now, 16 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
-Quotes from the CBA and the by-laws were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
+Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
-The CBA links go to a public web copy of the CBA, not an official site. On 2026-12-29 every quote from it but one, a table row in T4, was also found in the official PDF. Some rules come from the 2019 copy of the league's by-laws, the newest we could read.
+The CBA links go to a public web copy of the CBA, not an official site. On 2026-12-29 every quote from it but one, a table row in T4, was also found in the official PDF. The by-laws are the June 2024 ones.
 
 ## Not fully confirmed
 
@@ -19,19 +19,16 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **T17. Two-way player moved to a regular deal:** The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart. That signing a new regular deal, instead of converting the two-way, starts the same wait rests on the CBA text alone. For a camp deal turned into a two-way, answer "can't tell".
 - **T21. Playoff teams can’t trade their playoff roster:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer "can't tell".
 - **T18. Trades with three or more teams:** No CBA sentence says each team in a trade is checked on its own. cbaguide says so, and the rules are written for "a Team".
-- **T19. Three or more teams: each must "touch" two others:** It is not in the CBA or the 2019 by-laws, only on cap sites. It looks like a league office rule. Which protected picks count. Only cbaguide covers it. Answer "can't tell" if a team's second link is only a protected pick.
-- **P1. Stepien rule:** It is a league by-law, and the public copy we quote is from 2019. cbaguide says it still applies.
-- **P2. Seven-draft limit:** No official text found. The quote is from cbaguide, and Hoops Rumors agrees. The June 2024 by-laws could not be opened to check.
+- **T19. Three or more teams: each must "touch" two others:** It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule. Which protected picks count. Only cbaguide covers it. Answer "can't tell" if a team's second link is only a protected pick.
+- **P2. Seven-draft limit:** No official text found: it is not in the CBA or the June 2024 by-laws. The quote is from cbaguide, and Hoops Rumors agrees.
 - **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN.
-- **P5. Does the team really own the pick?:** No official text says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team.
-- **P6. A first-round pick can’t be sold for cash:** The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
+- **P5. Does the team really own the pick?:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team.
+- **P6. A first-round pick can’t be sold for cash:** No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
 - **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
 - **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone. Until that is known, check it at the claim, and say so.
 - **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source. Check this before building it.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
-- **X8. Hardship roster spots:** The four-player test is only in the 2019 by-laws.
-- **X11. Tampering, circumvention and fines:** The tampering penalties are from the 2019 copy.
-- **X12. Each side must send and get something:** Only cbaguide says it. It isn't in the CBA or the by-laws we could read.
+- **X12. Each side must send and get something:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
 
 ## Build now
 
@@ -41,11 +38,11 @@ Five dollar lines decide what a team may do. The cap is soft: teams can go over 
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** Cap $164,961,000. Tax $200,428,000. First apron $209,015,000. Second apron $221,686,000. Team minimum $148,465,000.
-- **Quote:** "the Salary Cap for the 2026-27 season has been set at $164.961 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
-- **Quote:** "The Tax Level for the 2026-27 season is $200.428 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
-- **Quote:** "The Minimum Team Salary is $148.465 million;" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
-- **Quote:** "The First Apron Level is $209.015 million; and" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
-- **Quote:** "The Second Apron Level is $221.686 million" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "the Salary Cap for the 2026-27 season has been set at $164.961 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season))
+- **Quote:** "The Tax Level for the 2026-27 season is $200.428 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season))
+- **Quote:** "The Minimum Team Salary is $148.465 million;" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season))
+- **Quote:** "The First Apron Level is $209.015 million; and" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season))
+- **Quote:** "The Second Apron Level is $221.686 million" ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season))
 - **Source:** [NBA release](https://www.nba.com/news/nba-salary-cap-2026-27-season)
 - **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-28. The CBA formulas give the same minimum, tax and first apron. The second apron comes out $1,000 lower, probably rounding
@@ -371,10 +368,10 @@ Trades open again the day after the regular season (T10). But a team in the play
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** From April 12, 2027 until each team is out
 - **Goes with:** T10 (expiring deals) and T20 (what he counts for).
-- **Play-in:** the NBA's [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) say "Postseason" where our quote says "Playoffs". That covers the play-in games and the playoffs.
+- **Play-in:** the by-laws define "Postseason" as the play-in games and the playoffs.
 - **Not legal:** On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match
-- **Quote:** "no Member whose team is participating in the Playoffs may assign the contract of a Player on its Playoff Roster until the team is eliminated from the Playoffs" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
-- **Source:** [League by-laws 4.01(a) (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf); [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
+- **Quote:** "no Member whose team is participating in the Postseason may assign the contract of a Player on its Postseason Roster until the team is eliminated from the Postseason" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [League by-laws 4.01(a) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2019/06/nba-offseason-trade-restrictions-2.html)
 - **Not confirmed:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer "can't tell".
 - **Blind second answer:** agrees. 2026-12-29
@@ -397,10 +394,10 @@ In a trade with three or more teams, each team has to send something to, or get 
 - **Kind:** trade. **Season:** 2026-27
 - **Cash amount:** cbaguide and Yahoo both say $1.1M.
 - **Not legal:** A trades with B, B trades with C, nothing between A and C
-- **Quote:** "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams." ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams." ([source](https://cbaguide.com/transactions/trades/traderules/))
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Spotrac](https://www.spotrac.com/news/_/id/1700/nba-trade-rules-to-know-as-trade-season-opens); [No Trade Clause](https://notradeclause.com/cap-notes-porzingis-acquired-by-atl-in-3-team-trade-7-7-25/)
 - **Second source:** [Yahoo, on the cash amount](https://sports.yahoo.com/why-does-it-seem-like-there-are-more-multi-team-deals-in-the-nba-because-there-are-141158193.html)
-- **Not confirmed:** It is not in the CBA or the 2019 by-laws, only on cap sites. It looks like a league office rule.
+- **Not confirmed:** It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.
 - **Not confirmed:** Which protected picks count. Only cbaguide covers it. Answer "can't tell" if a team's second link is only a protected pick.
 - **Blind second answer:** agrees. 2026-12-28
 
@@ -409,10 +406,9 @@ In a trade with three or more teams, each team has to send something to, or get 
 A team cannot make a trade that might leave it with no first-round pick in two drafts in a row. Another team’s first counts. Protections matter, because the rule looks at what could happen.
 
 - **Kind:** draft pick. **Season:** 2026-27
-- **Quote:** "if the result of such trade or exchange may be to leave the Member without first-round picks in any two (2) consecutive future NBA Drafts" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
-- **Source:** [League by-laws 7.03 (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf)
+- **Quote:** "if the result of such trade or exchange may be to leave the Member without first-round picks in any two (2) consecutive future NBA Drafts" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [League by-laws 7.03 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
-- **Not confirmed:** It is a league by-law, and the public copy we quote is from 2019. cbaguide says it still applies.
 - **Blind second answer:** agrees. 2026-12-26
 
 ### P2. Seven-draft limit
@@ -421,10 +417,9 @@ Picks can only be traded up to seven drafts ahead. The window moves after each d
 
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Latest pick now: 2033
-- **Quote:** "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade." ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade." ([source](https://cbaguide.com/transactions/trades/traderules/))
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
-- **Not confirmed:** No official text found. The quote is from cbaguide, and Hoops Rumors agrees.
-- **Not confirmed:** The June 2024 by-laws could not be opened to check.
+- **Not confirmed:** No official text found: it is not in the CBA or the June 2024 by-laws. The quote is from cbaguide, and Hoops Rumors agrees.
 - **Blind second answer:** agrees. 2026-12-28
 
 ### P3. Frozen picks
@@ -445,8 +440,8 @@ Teams can no longer put top-12, top-13, top-14 or top-15 protection on a pick th
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Part of the lottery system for the 2027, 2028 and 2029 drafts
 - **New:** the league added this in 2026.
-- **Quote:** "Teams will be unable to attach top-12 through top-15 protections to newly traded draft picks." ([source](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)) *Not compared with a saved copy: taken from a web extract of the page*
-- **Source:** [NBA release](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)
+- **Quote:** "Teams cannot attach top-12 through top-15 protections on newly traded picks." ([source](https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform))
+- **Source:** [NBA.com](https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform); [NBA release](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)
 - **Not confirmed:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN.
 - **Blind second answer:** agrees. 2026-12-28
 
@@ -459,11 +454,11 @@ A team can trade a pick only if it already holds the right to it, and only what 
 - **Traded with protection, or someone can swap it:** it can promise only what is left.
 - **Taken away by the league:** the pick no longer exists. Check whose original pick it was, not only which team lost it.
 - **Frozen (P3):** it can't trade the pick, even with conditions.
-- **Quote:** "the Team must already hold the right to the pick" ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "the Team must already hold the right to the pick" ([source](https://cbaguide.com/transactions/trades/traderules/))
 - **Quote (picks taken away):** "any Team is required to forfeit one or more draft pick(s) in a particular NBA Draft, the number of players selected in the applicable round of the Draft will be reduced by the number of such forfeitures" ([source](https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html))
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [CBA Article X 3(b)](https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html)
 - **Second source:** [Hoops Rumors, on protected picks](https://hoopsrumors.com/2024/05/hoops-rumors-glossary-ted-stepien-rule-5.html); [RealGM, picks held from other teams](https://basketball.realgm.com/analysis/249279/CBA-Encyclopedia-Stepien-Rule)
-- **Not confirmed:** No official text says outright that a team must own a pick to trade it. The league's texts only imply it.
+- **Not confirmed:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.
 - **Not confirmed:** What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.
 - **Not confirmed:** Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team.
 - **Blind second answer:** agrees. 2026-12-29
@@ -476,10 +471,10 @@ A team can’t give up a first-round pick and get only money for it. Second-roun
 - **Numbers for 2026-27:** Covers every first, this year’s and future ones
 - **Players already drafted:** Selling the rights to one for cash looks allowed, because the by-laws list draft rights apart from picks. That is our reading.
 - **Not legal:** On January 20, 2027 a team sends its 2029 first for $5,000,000 and nothing else
-- **Quote:** "No Member may sell its rights to select a player in the first round of any NBA Draft for cash or its equivalent" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
-- **Source:** [League by-laws 7.03 (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf)
+- **Quote:** "No Member may sell its rights to select a player in the first round of any NBA Draft for cash or its equivalent" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [League by-laws 7.03 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [Sportico, June 26, 2026](https://sports.yahoo.com/articles/cash-considerations-ruled-nba-draft-130000380.html)
-- **Not confirmed:** The current wording. The NBA’s [June 2024 by-laws](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf) still list 7.03, but we couldn’t read that page. No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
+- **Not confirmed:** No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
 - **Blind second answer:** agrees. 2026-12-29
 
 ### S1. Cap room
@@ -660,8 +655,8 @@ The new team takes over his whole contract, so his full salary for this season c
 - **Not legal:** On January 15, 2027 a team over the second apron, with only the minimum exception left, claims a player making $5,000,000. The highest minimum salary is $3,876,529
 - **Quote:** "the assignee Team shall, upon assignment, have included in its Team Salary the entire Salary for the then-current Salary Cap Year and for all future Salary Cap Years" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (room):** "A Team’s Team Salary may not exceed the Salary Cap at any time unless the Team is using one of the Exceptions set forth in Section 6 below" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Quote (who wins):** "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
-- **Source:** [CBA Article VII 2(b)(1), 2(e)(4), 4(c), 6(c) to 6(j)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 5.05 (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf)
+- **Quote (who wins):** "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [CBA Article VII 2(b)(1), 2(e)(4), 4(c), 6(c) to 6(j)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 5.05 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html); [cbaguide](https://cbaguide.com/transactions/waivers/); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
 - **Not confirmed:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone.
 - **Not confirmed:** Until that is known, check it at the claim, and say so.
@@ -785,8 +780,8 @@ Teams can agree to a trade from July 1 but can't complete it until after noon ET
 - **Numbers for 2026-27:** Next one is July 1 to July 6, 2027
 - **Not the same as:** the CBA's own freeze section (II 15) covers signings, not trades.
 - **Not legal:** Trade completed July 3
-- **Quote:** "no Assignment Transactions may take place during the Moratorium Period" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
-- **Source:** [League by-laws 4.01(a)(ii) (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf); [CBA Article I (mm), dates and times](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf)
+- **Quote:** "no Assignment Transactions may take place during the Moratorium Period" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [League by-laws 4.01(a)(ii) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [CBA Article I (mm), dates and times](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf)
 - **Second source:** [NBA.com](https://www.nba.com/news/free-agency-explained); [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-july-moratorium-3.html)
 - **Blind second answer:** agrees. 2026-12-28
 
@@ -926,9 +921,8 @@ A team with at least four injured or ill players who have each missed three game
 - **Kind:** roster. **Season:** 2026-27
 - **Why skip:** The league approves these case by case
 - **Quote:** "The NBA authorizing the Team to sign a Player Contract pursuant to the NBA’s hardship rules" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
-- **Quote:** "has missed a minimum of three (3) consecutive games due to injury or illness" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
-- **Source:** [CBA Article XXIX 2(b)](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html); [League by-laws 6.08 (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf)
-- **Not confirmed:** The four-player test is only in the 2019 by-laws.
+- **Quote:** "has missed a minimum of three (3) consecutive games due to injury or illness" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [CBA Article XXIX 2(b)](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html); [League by-laws 6.08 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Blind second answer:** agrees. 2026-12-29
 
 ### X9. Contract disputes, retired players' pay, loans and overseas buyouts
@@ -961,9 +955,8 @@ Teams can't court people under contract elsewhere, or make side deals to get aro
 - **Kind:** league. **Season:** 2026-27
 - **Why skip:** These are league investigations. The chatbot can explain them but can't check them
 - **Quote (circumvention):** "designed to serve the purpose of defeating or circumventing the intention of the parties as reflected by all of the provisions of this Agreement" ([source](https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html))
-- **Quote (tampering):** "the forfeiture of Draft picks held by the Member employing or otherwise affiliated with the offending person" ([source](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf))
-- **Source:** [CBA Article XIII](https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html); [League by-laws and constitution, Article 35A (2019 copy)](https://atlhawksfanatic.github.io/NBA-BY-LAWS/nba-by-laws-2019.pdf)
-- **Not confirmed:** The tampering penalties are from the 2019 copy.
+- **Quote (tampering):** "the forfeiture of Draft picks held by the Member employing or otherwise affiliated with the offending person" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [CBA Article XIII](https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html); [League by-laws and constitution, Article 35A (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Blind second answer:** agrees. 2026-12-29
 
 ### X12. Each side must send and get something
@@ -972,9 +965,9 @@ In a two-team trade each team has to send and receive at least one thing: a play
 
 - **Kind:** trade. **Season:** 2026-27
 - **Why skip:** League office housekeeping
-- **Quote:** "Must send and receive at least one of the following:" ([source](https://cbaguide.com/transactions/trades/traderules/)) *Not compared with a saved copy: taken from a web extract of the page*
+- **Quote:** "Must send and receive at least one of the following:" ([source](https://cbaguide.com/transactions/trades/traderules/))
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
-- **Not confirmed:** Only cbaguide says it. It isn't in the CBA or the by-laws we could read.
+- **Not confirmed:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
 - **Blind second answer:** agrees. 2026-12-29. Found only the same single source
 
 ### X13. How the cap is set, and the split of league income
