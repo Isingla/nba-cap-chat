@@ -25,9 +25,9 @@ missing rules and the small fixes are in, and they are. The rules list is in. Th
 - Project setup: this file, CLAUDE.md, hooks, the `verify` skill and the checks in `checks/`.
 - CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 and 2026-12-29: 52 to build now, 16 later, 13
   skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
-  81 have a blind second answer. CBA and by-law quotes are matched to saved copies in the private folder's `sources/`.
-  The 10 quotes from NBA.com and cbaguide were only read as web extracts. What isn't confirmed is at the top of the
-  list, such as the rule that each team in a big trade must deal with two others, which is only on cap sites.
+  81 have a blind second answer. Every quote is matched to a saved copy in the
+  private folder's `sources/`. What isn't confirmed is at the top of the list, such as the rule that each team in a big
+  trade must deal with two others, which is only on cap sites.
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. Contracts and hard caps were checked again 2026-12-29. It stays out of this repo until the
   sources' terms are cleared.
