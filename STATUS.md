@@ -81,8 +81,8 @@ missing rules and the small fixes are in, and they are. Next is planning the rul
 
 ## Next
 - Planning the rules engine (step 3). The `/grill-with-docs` interview was done on 2026-12-29: 13 answers, saved in
-  docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. Ishaan agreed to the summary. Next Ishaan types `/to-spec` in the
-  same thread, then `/to-tickets`. Every feature goes through that whole order, one at a time (2026-12-29).
+  docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. The spec is issue #15. Next Ishaan types
+  `/to-tickets` in the same thread. Every feature goes through that whole order, one at a time (2026-12-29).
 - That plan also covers what's left of steps 1 and 2: the approved list goes in `rules/` with its check, and the data goes
   in a second, private GitHub repo with its check, created when that ticket is built (`docs/adr/0001`).
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
