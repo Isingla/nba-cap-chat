@@ -19,6 +19,8 @@ Decided by Ishaan. Add a date when something changes.
     next season, plus the rest of this one for a mid-season trade. We say a team is ahead only if it also got the best player.
   - What the pick has to become, in words: "Team B comes out ahead if the pick becomes a really good player. About 1 in 3
     picks like this do." The odds are about the pick, never about who wins the trade, and top-three picks get none.
+- A first-round pick swap counts as a first, so we never name a winner there either. If only second-round picks moved, we still
+  name a winner at 2 or more wins and list the seconds beside it (2026-12-29).
 - If a player in the trade has no forecast, or a key player is hurt, we give no win result. We name the player and say it's
   too hard to tell who comes out ahead. Legality, the cap impact, picks and pay still show (2026-12-29). In our tests a key
   player was one worth 2 or more wins who had barely played in the last 30 days.
