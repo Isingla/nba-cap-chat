@@ -33,6 +33,8 @@ Decided by Ishaan. Add a date when something changes.
   against where the earlier ones left the teams. If one isn't legal, we stop there and say which one (2026-12-29).
 - The first version handles trades between any number of teams, signing a free agent, waiving a player and claiming a
   waived player. For any other move, such as an extension or a sign-and-trade, we say we don't check it yet (2026-12-29).
+- When a move is legal in more than one way, we show the one that limits the team least and name the rule it used. If every
+  way locks the team under an apron, we say so. The other ways are there if someone asks (2026-12-29).
 - When someone asks about a signing without a salary, we give the most the team could offer (first-year salary, years and
   the rule that allows it) and any apron it would lock the team under. We don't say if the player would accept
   (2026-12-29).
