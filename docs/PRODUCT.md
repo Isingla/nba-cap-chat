@@ -44,7 +44,7 @@ Decided by Ishaan. Add a date when something changes.
 - The team's total and how far it is from the cap, the tax and both aprons.
 - Any apron it's locked under and the move that caused it, the exceptions it has left, and the picks it owns and owes.
 - Later seasons show each contract, but not the distance to those lines, because those caps aren't set.
-- On the site, most of this is charts and other visuals, not text. So the rules engine hands over plain numbers that a
+- On the site, most of this is charts and other visuals, not text. It has to be easy to read and never crowd the page. So the rules engine hands over plain numbers that a
   chart can use, not only sentences.
 
 ## Later
