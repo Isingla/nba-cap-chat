@@ -65,6 +65,8 @@ Decided by Ishaan. Add a date when something changes.
 ## When the rules engine is done (2026-12-29)
 - Every trade the NBA approved this season, and a mix of signings, never comes back not legal. Can't tell is fine only
   with a named reason. Each is checked against the teams as they were just before it.
+- There is a limit on how many of those real moves may come back can't tell. We run them first, Ishaan sees how many did and
+  why, then sets the limit. The engine isn't done until it's under it.
 - At least one illegal move for every rule that can block one comes back not legal, for the right reason.
 - Three teams' cap sheets match numbers worked out separately by hand.
 - Limits hold one dollar and one day on either side of each line.
