@@ -20,6 +20,12 @@ Decided by Ishaan. Add a date when something changes.
 - The first version checks hard caps, the Stepien rule, frozen picks, trade dates and no-trade clauses, for trades with
   any number of teams (2026-12-28).
 
+## What the rules engine answers
+- A move gets one of three answers: legal, not legal or can't tell. One clearly broken rule makes it not legal, even if
+  something else is unclear (2026-12-29).
+- "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,
+  its name, and a link to the source. "Can't tell" also says what is unclear or missing (2026-12-29).
+
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
 - An expected role line for traded players, after launch (2026-12-29). For example: "Expected role on the new team: about
