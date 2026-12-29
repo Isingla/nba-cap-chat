@@ -25,6 +25,8 @@ Decided by Ishaan. Add a date when something changes.
   something else is unclear (2026-12-29).
 - "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,
   its name, and a link to the source. "Can't tell" also says what is unclear or missing (2026-12-29).
+- "Not legal" also says the size of the gap: how much salary is missing or extra, or the first day the move could happen
+  (2026-12-29).
 
 ## Later
 - Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
@@ -32,6 +34,8 @@ Decided by Ishaan. Add a date when something changes.
   24 minutes and 9 shots a game." Only for mid-season trades, only minutes and shots, and shown as a rough range, because
   our own test missed by about 4 minutes and 2 shots a game. It stays apart from who won, which it doesn't help with.
   Check it on new trades before showing it.
+- Suggesting actual players or picks to add that would make a trade legal or fairer, built on top of the size of the gap
+  (2026-12-29).
 - Pricing next year's draft picks from the actual draft class, using the prospects' college stats, instead of only our
   average for each group of picks (2026-12-29). Test it on past drafts first.
 
