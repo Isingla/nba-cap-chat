@@ -84,8 +84,8 @@ missing rules and the small fixes are in, and they are. Next is planning the rul
   grades or none (our pick). Not settled as of 2026-12-29.
 - The 26 plan changes the audit suggests: accept, change or refuse.
 - Can a bad player cost more than what is left on his contract? Our test says no (2026-12-28).
-- Data gaps to go through together: money owed to waived players, exceptions and trade dates.
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.
 - The exact rule for contender, middle and rebuilding teams.
+- A few open items in the private data, such as eight draft picks. Each one has a note there saying why.
