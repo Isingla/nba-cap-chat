@@ -45,6 +45,11 @@ Updated: 2026-12-28
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
+- Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or
+  "+24% of the cap". The exact wording is in docs/PRODUCT.md. Percent of the cap beat percent of the player's own pay on
+  3,525 past contract forecasts (labels right 81% against 78%). Our own test, run once.
+- Decided 2026-12-29: the player ranking stays as it is. Our top 30 shares 22 names with EPM, 19 with Basketball
+  Reference's formula, which we ran ourselves, and 18 with DARKO. It is built from EPM, so that match isn't independent.
 - Decided 2026-12-28: a replacement player stays at -2.0 EPM. It held up on one clean set of ratings, but the true level is
   probably between -1.5 and -2.3. Our own tests, not confirmed: outside sources use -2.0 to -2.75 on other ratings. Pick
   values move most: an average first is 3.2 wins at -2.0, 1.9 at -1.5 and 4.1 at -2.3. Changing it means redoing the
