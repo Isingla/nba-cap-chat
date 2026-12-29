@@ -48,7 +48,7 @@ missing rules and the small fixes are in, and they are. The rules list is in. Th
   Reference's published formula. EPM is shown but has no vote, because the forecast is built from it. The forecast named
   the better side in 70% of 137 summer trades and 69% of 145 mid-season ones (67% and 66% by EPM). Naming whoever got
   the best player does as well: 70% and 69%. Our own test, players only.
-- Decided 2026-12-29: we name a winner only at a gap of 2 or more wins, and never when a first-round pick moved. At 2 or
+- Decided 2026-12-29: we name a winner only at a gap of 2 or more wins, and never when a first-round pick or swap moved. At 2 or
   more wins the forecast was right on 84% of 93 past trades, 77% by EPM. The best player rule did the same. By how the
   teams then did, it was right about two times in three. Our own test.
 - Trades with first-round picks retested 2026-12-29, back to June 2015: right on 67% of 87, best player rule 68%, so we name
