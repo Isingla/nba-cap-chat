@@ -53,9 +53,9 @@ missing rules and the small fixes are in, and they are. Next is building the rul
 - Decided 2026-12-29: we name a winner only at a gap of 2 or more wins, and never when a first-round pick moved. At 2 or
   more wins the forecast was right on 84% of 93 past trades, 77% by EPM. The best player rule did the same. By how the
   teams then did, it was right about two times in three. Our own test.
-- Trades with first-round picks retested 2026-12-29 on a corrected list from two sources, 80 trades. A pick can be graded
-  after two full seasons. On the 46 trades that far along we were right on 65%, the best player rule 63%. Where a future
-  first or a swap moved it was 52%, a coin flip, so we still name no winner there. Our own test, run once.
+- Trades with first-round picks retested 2026-12-29, back to June 2015. A pick can be graded after two full seasons. On 87
+  trades we were right on 67%, the best player rule 68%. Where more than a just-drafted player moved it was 59% against
+  63%, so we still name no winner there. Our own test, run once.
 - Decided for the next forecast version: players fade from 28 and draft position counts one more season (2026-12-28),
   mid-season trades use the newer method, and playoff wins stay out of the number (2026-12-29).
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
