@@ -73,6 +73,8 @@ Decided by Ishaan. Add a date when something changes.
 
 ## Data
 - Salaries come from our own contracts file with a source link on every row (2026-12-26).
+- Automatic daily updates are their own feature with their own spec, not part of the rules engine. Until then the data is
+  updated by hand after real moves, and every answer says what date it's from (2026-12-29).
 - EPM is shown with credit and its date. No league-wide table.
 
 ## How we say what a player is paid (2026-12-29)
