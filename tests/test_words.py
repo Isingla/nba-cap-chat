@@ -75,3 +75,7 @@ def test_a_contract_in_words(words):
     assert "Data from December 26, 2026." in said
     waived = " ".join(words("player", "Basil Pennyfeather").split())
     assert "2026-27 Harbor City Gulls $4,000,000 waived, dead money" in waived
+
+
+def test_broken_on_purpose_to_see_github_turn_red():
+    assert "GITHUB_ACTIONS" not in __import__("os").environ
