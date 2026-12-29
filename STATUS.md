@@ -21,7 +21,7 @@ missing rules and the small fixes are in, and they are. Next is planning the rul
 ## Done
 - Audit of the old analyzer, all parts. Result: keep the ideas, the August wins formula and the 2026-27 cap
   figures. Rebuild the data, the rules and the grade. A final review on 2026-12-29 found three missing rules, one wrong
-  number and one faulty test of trades with picks. The rules and the number are fixed. That test isn't quoted any more.
+  number and one faulty test of trades with picks. All are fixed, and the test was redone the same day.
 - Project setup: this file, CLAUDE.md, hooks, the `verify` skill and the checks in `checks/`.
 - CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 and 2026-12-29: 52 to build now, 16 later, 13
   skipped. Trades with three or more teams are in "now". Added 2026-12-29: bonuses judged again after a trade, what a
@@ -53,6 +53,9 @@ missing rules and the small fixes are in, and they are. Next is planning the rul
 - Decided 2026-12-29: we name a winner only at a gap of 2 or more wins, and never when a first-round pick moved. At 2 or
   more wins the forecast was right on 84% of 93 past trades, 77% by EPM. The best player rule did the same. By how the
   teams then did, it was right about two times in three. Our own test.
+- Trades with first-round picks retested 2026-12-29 on a corrected list from two sources, 80 trades. A pick can be graded
+  after two full seasons. On the 46 trades that far along we were right on 65%, the best player rule 63%. Where a future
+  first or a swap moved it was 52%, a coin flip, so we still name no winner there. Our own test, run once.
 - Decided for the next forecast version: players fade from 28 and draft position counts one more season (2026-12-28),
   mid-season trades use the newer method, and playoff wins stay out of the number (2026-12-29).
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
