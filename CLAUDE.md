@@ -65,6 +65,7 @@ Single-context: one `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
 ## Where this runs
 Work happens in cloud threads. They load this file, `.claude/rules/`, skills and agents, but not the hooks in
 `.claude/settings.json`. So in the cloud, run `sh .githooks/setup.sh` first. It makes commits Ishaan's and refuses a
-push while a check fails. Update STATUS.md yourself. GitHub runs the same checks on every pull request. Cloud threads
-have a copy of the private folder in the project's shared files. The rule about never copying from it into this repo
-holds.
+push while a check fails. Update STATUS.md yourself. GitHub runs the same checks on every pull request. Real teams
+are in the private repo `nba-cap-data`. Run `export NBA_CAP_DATA=` its folder first, or the checks that need it only say
+NOT RUN HERE. Cloud threads also have a copy of the private folder in the project's shared files. Never copy from either
+into this repo, its issues or its pull requests.

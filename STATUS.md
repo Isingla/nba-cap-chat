@@ -4,15 +4,15 @@ The one place that says where the project is. Product decisions are in [docs/PRO
 
 Updated: 2026-12-29
 
-**Current step: 2**
+**Current step: 3**
 
 **The audit of the old analyzer is done. The first code is in.** Ishaan said on 2026-12-29 that it counts as done once the
-missing rules and the small fixes are in, and they are. The rules list and the first cap sheets are in.
+missing rules and the small fixes are in, and they are. The rules list and all 30 real teams' cap sheets are in.
 
 ## Order of work (agreed 2026-12-26)
 1. CBA rules list: every rule for trades, signings and free agency, marked build now, later or skip. **Done, in
    [rules/](rules/README.md)**
-2. Data: contracts, draft picks, hard caps, signing dates. **Collected for all 30 teams and checked, private**
+2. Data: contracts, draft picks, hard caps, signing dates. **Done for all 30 teams, in the private repo `nba-cap-data`**
 3. Rules engine and command line: cap sheets, then whether a trade or signing is legal and why
 4. Trade evaluation in the command line: wins, dollars and picks. Letter grades are still an open question
 5. AI chatbot, using the same code as the command line
@@ -25,12 +25,12 @@ missing rules and the small fixes are in, and they are. The rules list and the f
 - Project setup: this file, CLAUDE.md, hooks, the `verify` skill and the checks in `checks/`.
 - CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 and 2026-12-29: 52 to build now, 16 later, 13
   skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
-  81 have a blind second answer. Every quote is matched to a saved copy in the
-  private folder's `sources/`. What isn't confirmed is at the top of the list, such as the rule that each team in a big
-  trade must deal with two others, which is only on cap sites.
+  81 have a blind second answer. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
+  confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
-  dates and no-trade clauses. Contracts and hard caps were checked again 2026-12-29. It stays out of this repo until the
-  sources' terms are cleared.
+  dates and no-trade clauses. Contracts and hard caps were checked again 2026-12-29. It moved to the private repo
+  `nba-cap-data` that day and stays out of this one until the sources' terms are cleared. Rosters are as of 2026-12-26.
+  Three teams' cap sheets match someone who worked them out without seeing ours.
 - Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` has a rule for all
   38 of Matt Pocock's skills. In the cloud Claude can start 11, only Ishaan can start 14, and 13
   aren't switched on in the plugin (2026-12-26).
@@ -79,11 +79,10 @@ missing rules and the small fixes are in, and they are. The rules list and the f
 
 ## Next
 - Building the rules engine (step 3). The interview answers are in docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. The
-  spec is issue #15, split into 18 tickets, #16 to #33. #16, the rules list, and #17, cap sheets from the
-  command line, are done. Try it: `uv run cap sheet Gulls`. Data format: docs/DATA-FORMAT.md. Next is #18: Ishaan types
-  `/implement` and its link in a new thread. #26 is needed by 2027-04-12. Every feature goes through that order.
-- Those tickets also cover what's left of step 2: the data goes in a second, private GitHub repo, created when #18 is
-  built (`docs/adr/0001`).
+  spec is issue #15, split into 18 tickets, #16 to #33. #16 to #18 are done: the rules list, cap sheets, and the private
+  data. Try it: `uv run cap sheet Gulls`, or a real team once `NBA_CAP_DATA` is set (docs/DATA-FORMAT.md). Next is #19:
+  Ishaan types `/implement` and its link in a new thread. #26 is needed by 2027-04-12.
+- The real rosters stop at 2026-12-26, so moves since then aren't in. The private repo's README has the steps.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
   counts as zero wins today: fix that first (docs/PRODUCT.md).
@@ -97,4 +96,5 @@ missing rules and the small fixes are in, and they are. The rules list and the f
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.
 - The exact rule for contender, middle and rebuilding teams.
-- A few open items in the private data, such as eight draft picks. Each one has a note there saying why.
+- A few open items in the private data, such as eight draft picks and whether pay from a waived player's new team lowers
+  his old team's tax total. Each one has a note there saying why.

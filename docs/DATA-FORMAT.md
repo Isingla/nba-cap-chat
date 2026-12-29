@@ -1,10 +1,17 @@
 # The data format
 
 A league is a folder with five files. The made-up league in `made-up-league/` is a full example, and the private data
-will use the same format (#18). Everything is checked when it loads. If anything is wrong, there is no answer, only a
+uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
-`cap sheet "Gulls" --data FOLDER` reads another folder. Without it, the made-up league is used.
+Which folder is read:
+1. `--data FOLDER` in the command, if it's there.
+2. The setting `NBA_CAP_DATA`, if it's there. A wrong folder is an error. It never falls back to the made-up league.
+3. The made-up league.
+
+The real teams are in a second, private repo, `nba-cap-data` (`docs/adr/0001`). To use it, clone it outside this folder
+and set `export NBA_CAP_DATA=/path/to/nba-cap-data`. That also switches on the checks that need it. Without it they say
+NOT RUN HERE, and that is always the case on GitHub. How to update the data after a real move is in that repo's README.
 
 Three rules hold everywhere:
 - Files join on ids, never on names. A name is only there to be read.

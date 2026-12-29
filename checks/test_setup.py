@@ -232,6 +232,25 @@ class RunTest(TempProject):
             self.assertEqual(run.main(self.root), 0)
         self.assertIn("NOT CHECKED YET: real trades", output.getvalue())
 
+    def test_a_check_that_needs_the_private_data_never_says_passed(self):
+        def prints(*lines):
+            return [[sys.executable, "-c", f"print({chr(10).join(lines)!r})"]]
+
+        away = "NOT RUN HERE: real teams"
+        self.assertEqual(self.judge(starts_with=[], commands=prints(away)), "NOT RUN HERE")
+        self.assertEqual(self.judge(starts_with=[], step_now=4, commands=prints(away)), "NOT RUN HERE")
+        self.assertEqual(self.judge(starts_with=[], commands=prints(away, "2 teams match")), "PASS")
+        self.assertEqual(self.judge(starts_with=[], commands=[*prints(away), ["false"]]), "FAIL")
+        # uv talks on the side when it sets itself up, as it does on GitHub.
+        noisy = [[sys.executable, "-c", f"import sys; print({away!r}); print('Installed 7 packages', file=sys.stderr)"]]
+        self.assertEqual(self.judge(starts_with=[], commands=noisy), "NOT RUN HERE")
+        check = {"id": "data", "step": 3, "what": "", "starts_with": [], "commands": prints(away)}
+        self.write("checks/checks.json", json.dumps({"checks": [check]}))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(run.main(self.root), 0)
+        self.assertIn("NOT RUN HERE  data", output.getvalue())
+        self.assertNotIn("PASS", output.getvalue())
+
     def test_quick_skips_slow_checks(self):
         self.write("src/engine.py", "")
         self.assertEqual(self.judge(quick=True, slow=True, commands=[["false"]]), "SKIP")
