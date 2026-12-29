@@ -14,6 +14,11 @@ Decided by Ishaan. Add a date when something changes.
   it, not mixed in (2026-12-26).
 - A winner is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too
   close to call" (2026-12-29).
+- When a first-round pick moved, we show two things and still name no winner (2026-12-29):
+  - The win gap for the players only, with its 80% range: "Players only: Team A +3 wins (likely between -1 and +7)". It covers
+    next season, plus the rest of this one for a mid-season trade. We say a team is ahead only if it also got the best player.
+  - What the pick has to become, in words: "Team B comes out ahead if the pick becomes a really good player. About 1 in 3
+    picks like this do." The odds are about the pick, never about who wins the trade, and top-three picks get none.
 - Letter grades were in the first plan and are now an open question. They would have to pass on real past trades first.
 - What a trade is worth depends on the team. Wins now count more for a contender, future value and money for a
   rebuilding team. The exact rule isn't set.
