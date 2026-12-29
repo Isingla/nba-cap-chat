@@ -14,18 +14,23 @@ Decided by Ishaan. Add a date when something changes.
 - Each team in a trade gets its own result, in wins. What players are paid is shown beside it, not mixed in (2026-12-26).
   In a two-team trade one side's win gain is the other's loss, so the win number never says both teams did well. Picks, pay
   and each team's reasons can (2026-12-29).
-- A winner is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too
-  close to call" (2026-12-29). Still open: whether to keep the word "winner", because the number only covers through next
-  season.
+- A side is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too close
+  to call" (2026-12-29).
+- We never say "winner". We say "Team A likely gets more this season" (Ishaan, 2026-12-29). For a summer trade our number
+  covers the season ahead, so we suggest "Team A likely gets more next season".
+- Our suggestion, not decided: don't show that line until scores on new trades back it up. In our test on last season's
+  mid-season trades it named four sides and got two right.
+- Still open: the 2-win rule was tested on the rest of this season plus next season. A mid-season line that says "this
+  season" has to use this season's wins only, so its cutoff has to be settled before it shows.
 - For a trade made during the season, we say so when next season's wins count a player whose contract ends this summer
   (2026-12-29).
-- When a first-round pick moved, we show two things and still name no winner (2026-12-29):
+- When a first-round pick moved, we show two things and still name no side (2026-12-29):
   - The win gap for the players only, with its 80% range: "Players only: Team A +3 wins (likely between -1 and +7)". It covers
     next season, plus the rest of this one for a mid-season trade. We say a team is ahead only if it also got the best player.
   - What the pick has to become, in words: "Team B comes out ahead if the pick becomes a really good player. About 1 in 3
     picks like this do." The odds are about the pick, never about who wins the trade, and top-three picks get none.
-- A first-round pick swap counts as a first, so we never name a winner there either. If only second-round picks moved, we still
-  name a winner at 2 or more wins and list the seconds beside it (2026-12-29).
+- A first-round pick swap counts as a first, so we never name a side there either. If only second-round picks moved, we still
+  name one at 2 or more wins and list the seconds beside it (2026-12-29).
 - If a player in the trade has no forecast, or a key player is hurt, we give no win result. We name the player and say it's
   too hard to tell who comes out ahead. Legality, the cap impact, picks and pay still show (2026-12-29). In our tests a key
   player was one worth 2 or more wins who had barely played in the last 30 days.
@@ -118,7 +123,7 @@ Decided by Ishaan. Add a date when something changes.
 - The range doesn't cover how the rest of the season could go. The small note below has to say so.
 - For an underpaid player on a maximum deal, add: "He's on a maximum contract, so his team couldn't have paid him more."
 - A small note says missed games lower the number, and that it includes our forecast for the rest of the season.
-- These numbers are never added up across players or used to pick a trade winner.
+- These numbers are never added up across players or used to say who gets more from a trade.
 
 ## Cost
 - Free for visitors, with a daily question limit each and a monthly spending cap, $20 to start.
