@@ -2,6 +2,9 @@
   "moves": [
     {
       "what": "The Herons waived Jocelin Brambleton",
+      "log": [
+        "Waive 1"
+      ],
       "official": [
         "https://log.example/moves"
       ],
@@ -43,6 +46,9 @@
     },
     {
       "what": "The Herons signed Lucian Dunmore to a two-way deal",
+      "log": [
+        "Signing 2"
+      ],
       "official": [
         "https://log.example/moves"
       ],
@@ -71,7 +77,8 @@
             "unlikely_bonus": "",
             "min_top_up": "",
             "option": "",
-            "guaranteed": ""
+            "guaranteed": "",
+            "checking": ""
           },
           "state": "confirmed",
           "sources": [

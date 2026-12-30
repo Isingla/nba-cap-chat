@@ -2,7 +2,7 @@
 
 # The rules we use
 
-81 NBA rules on trades, signings and free agency: 52 now, 16 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+82 NBA rules on trades, signings and free agency: 53 now, 16 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -31,6 +31,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **P6. A first-round pick can’t be sold for cash:** No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
 - **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
 - **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone. Until that is known, check it at the claim, and say so.
+- **S17. What a waived player still counts:** That a one-year minimum deal never counts more than the team was charged. Two real cases show it, both from Hoops Rumors, and cbaguide doesn't mention a limit. A player waived late in the evening can count one more day: Hoops Rumors once counted three days on waivers. The NBA's log has no time of day. When a bonus he was expected to earn comes off. It could be the day he is waived or the end of the season. Whether a player option counts. It depends on the contract's own words.
 - **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source. Check this before building it.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
 - **X12. Each side must send and get something:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
@@ -702,6 +703,32 @@ The new team takes over his whole contract, so his full salary for this season c
 - **Not confirmed:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone.
 - **Not confirmed:** Until that is known, check it at the claim, and say so.
 - **Blind second answer:** agrees. 2026-12-29
+
+### S17. What a waived player still counts
+
+If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers. If he is still under contract on January 10, his whole pay for the season counts.
+
+- **Kind:** waiver. **Season:** 2026-27
+- **Numbers for 2026-27:** 174 days, October 20 to April 11. The last day to waive a player before his pay is guaranteed is January 7
+- **One-year minimum deals:** The days are counted on the player's own minimum, not on the smaller amount his team is charged. The result can't be more than that smaller amount.
+- **Buyout:** He can give up guaranteed pay to be let go, but not pay for days already gone. So a guaranteed deal has a range, and only a report settles it.
+- **Bonuses:** Ones he hasn't earned come off.
+- **Later seasons:** Only the guaranteed part counts. A team option nobody picked up counts nothing.
+- **Goes with:** S16 (if a team claims him, it takes the whole contract), L9 (spreading it over more years).
+- **Example:** A 10-year veteran signs for the rest of the season on November 11, not guaranteed, and is waived on December 7. That is 27 days plus 2 on waivers, so 29 of 174 days of $3,876,529, which is $646,088
+- **Quote (days):** "will represent the same proportionate amount of the annual sum set forth in Exhibit 1, Exhibit 1A, or Exhibit 1B hereto, as applicable, as the number of days of such Regular Season then past bears to the total number of days of such Regular Season" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Quote (January 10):** "during the period from the January 10 of any Season through the end of such Season, the Player shall be entitled to receive his full Base Compensation for said Season" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Quote (days on waivers):** "A Player remains the financial responsibility of the Member placing him on waivers until the waiver period set by the Commissioner or the Commissioner’s designee has expired" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (buyout):** "the aggregate reduction in the player’s protected Compensation, if any, shall be allocated pro rata over the then-current and each remaining Salary Cap Year" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Quote (whichever is bigger):** "If his Earned Compensation is greater than his Protected Compensation for the Current Season, then the Earned Compensation is the Team’s Dead Salary" ([source](https://cbaguide.com/transactions/waivers/))
+- **Quote (one-year minimum deals):** "if he is waived you use the full amount of his Minimum Salary" ([source](https://cbaguide.com/transactions/waivers/))
+- **Source:** [CBA Article VII 4(a)(1) and 7(d)(5), and the player contract, paragraph 16 (PDF)](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf); [League by-laws 5.03 and 5.04 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
+- **Second source:** [cbaguide](https://cbaguide.com/transactions/waivers/); [Hoops Rumors, 12 days plus 2 on waivers](https://www.hoopsrumors.com/2026/12/bulls-waiving-drew-peterson.html); [Hoops Rumors, a guaranteed one-year minimum deal](https://www.hoopsrumors.com/2025/10/hornets-to-waive-spencer-dinwiddie.html); [Hoops Rumors, 2026-27 minimums](https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html)
+- **Not confirmed:** That a one-year minimum deal never counts more than the team was charged. Two real cases show it, both from Hoops Rumors, and cbaguide doesn't mention a limit.
+- **Not confirmed:** A player waived late in the evening can count one more day: Hoops Rumors once counted three days on waivers. The NBA's log has no time of day.
+- **Not confirmed:** When a bonus he was expected to earn comes off. It could be the day he is waived or the end of the season.
+- **Not confirmed:** Whether a player option counts. It depends on the contract's own words.
+- **Blind second answer:** agrees. 2026-12-30. It added the limit on one-year minimum deals, which ours had missed
 
 ## Build later
 

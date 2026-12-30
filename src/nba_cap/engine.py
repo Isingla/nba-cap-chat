@@ -8,7 +8,7 @@ from .data import League
 from .dates import day_in_words, next_open_day
 from .facts import cite, figures, last_day
 from .names import find
-from .sheet import by_pay, cap_sheet, rules_used
+from .sheet import being_checked, by_pay, cap_sheet, rules_used
 from .trade import rules_in, trade
 from .typed import read_trade
 
@@ -130,6 +130,7 @@ def _contracts(league: League, player: str) -> dict:
                 "team": {"id": s.team, "name": league.teams[s.team].full_name},
                 "status": s.status,
                 "cap_hit": s.cap_hit,
+                "being_checked": being_checked(s),
                 "option": s.option or None,
                 "guaranteed": s.guaranteed or None,
             }

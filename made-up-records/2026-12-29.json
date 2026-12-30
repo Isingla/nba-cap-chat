@@ -2,6 +2,9 @@
   "moves": [
     {
       "what": "The Goats traded Cormac Quillfeather to the Gulls for their second-round pick in 2027",
+      "log": [
+        "Trade 3"
+      ],
       "official": [
         "https://log.example/moves"
       ],

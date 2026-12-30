@@ -1,0 +1,295 @@
+"""A saved day goes through the daily job, and the new data and the report come out. Nothing here goes online.
+
+Expected dollars are worked out by hand from rule S17 and the season's figures: a 10-year veteran's minimum is
+$3,876,529, his team is charged $2,449,421, and the season has 174 days from October 20.
+"""
+
+import json
+
+import pytest
+from conftest import LEAGUE
+
+from nba_cap.daily import run
+
+LOG, NEWS, CAPS = "https://log.example/moves", "https://news.example/saltmarsh", "https://caps.example/herons"
+SALTMARSH, WINTERBOURNE, TWO_WAY = "9073", "9070", "9017"  # Herons on the minimum and $3,612,737, and a Gull
+
+
+@pytest.fixture
+def start():
+    """The made-up league on December 26, where Saltmarsh's one-year minimum deal isn't guaranteed."""
+    files = {path.name: path.read_text(encoding="utf-8") for path in LEAGUE.iterdir()}
+    return edited(files, "PNH,2026-27,9073,active,2449421,0,0,,yes", "PNH,2026-27,9073,active,2449421,0,0,,no")
+
+
+def edited(files, old, new, name="salaries.csv"):
+    assert files[name].count(old) == 1
+    return files | {name: files[name].replace(old, new)}
+
+
+def line(id_, day, kind="waive", player=SALTMARSH, team="PNH", text="Pinewood Herons waived him."):
+    return {"id": id_, "day": day, "kind": kind, "team": team, "player_id": player, "text": text}
+
+
+def saved(day, *log, story=None, caps=None, years=10, player=SALTMARSH, team="PNH", season="2026-27", **more):
+    """One saved day. story and caps are the dead money that a news story and Capsheets print."""
+    about = {"player_id": player, "team": team, "season": season, "what": "dead money"}
+    claims = [about | {"amount": story} | more] if story is not None else []
+    rows = [about | {"amount": caps}] if caps is not None else []
+    evidence = {
+        "log": {"link": LOG, "lines": list(log)},
+        "stories": [{"link": NEWS, "claims": claims}] if claims else [],
+        "pages": [{"source": "Capsheets", "link": CAPS, "rows": rows}] if rows else [],
+    }
+    if years is not None:
+        evidence["experience"] = {player: years}
+    return day, evidence
+
+
+def rows(files, player=SALTMARSH):
+    """The player's salary rows, without the source."""
+    return [text.rsplit(",", 1)[0] for text in files["salaries.csv"].splitlines() if text.split(",")[2] == player]
+
+
+WAIVED = line("Waive 7", "2026-12-28")  # October 20 to December 28 is 70 days, and 2 on waivers
+OWED = 1_604_081  # 72 / 174 of $3,876,529
+
+
+def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    assert rows(result.files) == [f"PNH,2026-27,9073,waived,{OWED},0,0,,yes,"]
+    assert "\n9073," not in result.files["trade_facts.csv"]
+    assert json.loads(result.files["league.json"])["as_of"] == "2026-12-28"
+    (move,) = json.loads(result.records["2026-12-28"])["moves"]
+    assert (move["log"], move["official"]) == (["Waive 7"], [LOG])
+    assert move["facts"][0]["sources"] == [NEWS, CAPS] and move["facts"][0]["checked"] == "2026-12-29"
+    (changed,) = result.report["changed"]
+    assert changed["what"] == "The Herons waived Montague Saltmarsh"
+    assert changed["pay"] == [
+        {
+            "season": "2026-27",
+            "was": 2_449_421,
+            "now": OWED,
+            "state": "confirmed",
+            "source": "news story",
+            "at_least": False,
+            "notes": [],
+        }
+    ]
+    assert result.report["needs_owner"] == result.report["failed"] == []
+
+
+def test_the_same_day_twice_changes_nothing_the_second_time(start):
+    day = saved("2026-12-29", WAIVED, story=OWED)
+    first = run(*day, start, {})
+    second = run(*day, start, first.records)
+    assert (second.records, second.files) == (first.records, first.files)
+    assert not any(second.report[part] for part in second.report if part != "day")
+
+
+@pytest.mark.parametrize(
+    ("claims", "pay", "state", "source"),
+    [
+        ({"story": OWED}, OWED, "confirmed", ""),  # the rules allow only that amount
+        ({"caps": OWED}, OWED, "confirmed", ""),
+        ({"caps": 1_500_000}, 1_500_000, "being checked", "Capsheets"),
+        ({"story": 1_500_000, "caps": OWED}, 1_500_000, "being checked", "news story"),
+        ({}, OWED, "being checked", "our estimate"),
+        ({"years": None}, 1_013_554, "being checked", "minimum"),  # 72 / 174 of $2,449,421, the least it can be
+    ],
+)
+def test_the_number_that_shows_when_it_is_not_confirmed(start, claims, pay, state, source):
+    result = run(*saved("2026-12-29", WAIVED, **claims), start, {})
+    assert rows(result.files) == [f"PNH,2026-27,9073,waived,{pay},0,0,,yes,{source}"]
+    fact = result.report["changed"][0]["pay"][0]
+    assert (fact["now"], fact["state"], fact["at_least"]) == (pay, state, source == "minimum")
+
+
+def test_one_source_and_a_rule_name_the_rule(start):
+    result = run(*saved("2026-12-29", WAIVED, story=OWED), start, {})
+    assert json.loads(result.records["2026-12-28"])["moves"][0]["facts"][0]["rule"] == "S17"
+
+
+@pytest.mark.parametrize(
+    ("signed", "waived", "charge", "owed"),
+    [
+        # Worked out from the CBA by someone who hadn't seen this code. A rest-of-season deal from November 11 is
+        # 152 of 174 days, so his team is charged $2,139,724.
+        ("2026-11-11", "2026-12-07", 2_139_724, 646_088),
+        ("2026-11-11", "2027-01-07", 2_139_724, 1_336_734),  # clears waivers on January 9
+        ("2026-11-11", "2027-01-08", 2_139_724, 2_139_724),  # clears on January 10, so all of it counts
+        ("2026-09-08", "2027-01-07", 2_449_421, 1_826_870),  # signed before opening night: 82 days
+        ("2026-09-08", "2027-01-08", 2_449_421, 2_449_421),
+    ],
+)
+def test_the_days_that_count(start, signed, waived, charge, owed):
+    start = edited(on_december_1(start), "9073,active,2449421", f"9073,active,{charge}")
+    log = [line("Signing 5", signed, "signing"), line("Waive 7", waived)]
+    result = run(*saved(waived, *log), start, {"2026-12-01": record_of(log[0])})
+    assert paid(result) == [("2026-27", owed)]
+
+
+def on_december_1(files):
+    """The same league earlier in the season. One of its hard caps hadn't happened yet."""
+    files = edited(files, '"as_of": "2026-12-26"', '"as_of": "2026-12-01"', "league.json")
+    return edited(files, "in a trade,2026-12-15", "in a trade,2026-11-15", "hard_caps.csv")
+
+
+def record_of(*lines):
+    """A record written by hand for moves the job doesn't do itself yet."""
+    move = {"what": "A move", "official": [LOG], "facts": []}
+    return json.dumps({"moves": [move | {"log": [one["id"]]} for one in lines]})
+
+
+def paid(result):
+    return [(fact["season"], fact["now"]) for fact in result.report["changed"][0]["pay"]]
+
+
+def test_an_extension_does_not_start_the_days_again(start):
+    text = "Pinewood Herons re-signed him to a Veteran Extension."
+    signed = line("Signing 5", "2026-12-20", "signing", text=text)
+    assert paid(run(*saved("2026-12-29", signed, WAIVED), start, {})) == [("2026-27", OWED)]
+
+
+GUARANTEED = ("PNH,2026-27,9073,active,2449421,0,0,,no", "PNH,2026-27,9073,active,2449421,0,0,,yes")
+WINTER = "PNH,2026-27,9070,active,3612737,0,0,,yes"  # not a minimum deal. 72 / 174 of it is $1,494,926
+HIM = line("Waive 7", "2026-12-28", player=WINTERBOURNE)
+
+
+@pytest.mark.parametrize(
+    ("terms", "claims", "pay", "state"),
+    [
+        ("yes", {}, 3_612_737, "being checked"),  # all of it, unless he gave some up
+        ("yes", {"caps": 3_612_737}, 3_612_737, "being checked"),
+        ("yes", {"caps": 2_000_000, "story": 2_000_000}, 2_000_000, "confirmed"),  # a buyout
+        ("yes", {"caps": 1_000_000, "story": 1_000_000}, 1_000_000, "being checked"),  # less than he already earned
+        ('"partly, $1,000,000"', {"caps": 1_494_926}, 1_494_926, "confirmed"),  # he has earned more than that
+        ('"partly, $2,000,000, until 2027-01-10"', {}, 2_000_000, "being checked"),
+        ("no", {"caps": 1_494_926}, 1_494_926, "confirmed"),
+        ('"no, until 2026-12-15"', {}, 3_612_737, "being checked"),  # guaranteed since then
+        ("not reported", {}, 3_612_737, "being checked"),
+        ("partly", {"caps": 1_494_926}, 1_494_926, "being checked"),
+    ],
+)
+def test_what_the_contract_guarantees(start, terms, claims, pay, state):
+    start = edited(start, WINTER, WINTER.removesuffix("yes") + terms)
+    fact = run(*saved("2026-12-29", HIM, player=WINTERBOURNE, **claims), start, {}).report["changed"][0]["pay"][0]
+    assert (fact["now"], fact["state"]) == (pay, state)
+
+
+def test_a_guaranteed_minimum_deal_never_costs_more_than_the_team_was_charged(start):
+    result = run(*saved("2026-12-29", WAIVED), edited(start, *GUARANTEED), {})
+    assert paid(result) == [("2026-27", 2_449_421)]
+
+
+def test_unearned_bonuses_come_off_and_a_top_up_shrinks_with_the_pay(start):
+    start = edited(start, WINTER, "PNH,2026-27,9070,active,3612737,500000,174000,,no")
+    start = edited(start, "9070,no,0,", "9070,no,612737,", "trade_facts.csv")
+    result = run(*saved("2026-12-29", HIM, player=WINTERBOURNE), start, {})
+    # 72 / 174 of $3,000,000, and the same share of the $174,000 top-up
+    assert rows(result.files, WINTERBOURNE) == ["PNH,2026-27,9070,waived,1241379,0,72000,,yes,our estimate"]
+
+
+def test_later_seasons_keep_only_what_is_guaranteed(start):
+    later = "".join(
+        f"PNH,{season},9070,active,{pay},,,{option},{sure},,made up\n"
+        for season, pay, option, sure in (
+            ("2027-28", 3_700_000, "", "yes"),
+            ("2028-29", 3_800_000, "team option", "no"),
+            ("2029-30", 3_900_000, "", "no"),
+        )
+    )
+    start = edited(start, WINTER, later + WINTER)
+    result = run(*saved("2026-12-29", HIM, player=WINTERBOURNE), start, {})
+    assert rows(result.files, WINTERBOURNE) == [
+        "PNH,2027-28,9070,waived,3700000,,,,yes,our estimate",
+        "PNH,2026-27,9070,waived,3612737,0,0,,yes,our estimate",
+    ]
+    gone = [fact for fact in result.report["changed"][0]["pay"] if fact["now"] == 0]
+    assert [(fact["season"], fact["state"]) for fact in gone] == [("2028-29", "confirmed"), ("2029-30", "confirmed")]
+
+
+def test_pay_spread_over_later_seasons_gets_a_row_for_each(start):
+    day, evidence = saved("2026-12-29", HIM, player=WINTERBOURNE, caps=3_612_737)
+    evidence["pages"][0]["rows"].append(evidence["pages"][0]["rows"][0] | {"season": "2027-28", "amount": 400_000})
+    result = run(day, evidence, start, {})
+    assert "PNH,2027-28,9070,waived,400000,,,,yes,Capsheets" in rows(result.files, WINTERBOURNE)
+
+
+def test_a_two_way_player_leaves_no_dead_money(start):
+    waived = line("Waive 8", "2026-12-28", player=TWO_WAY, team="HCG")
+    result = run(*saved("2026-12-29", waived, player=TWO_WAY, team="HCG"), start, {})
+    assert rows(result.files, TWO_WAY) == []
+    assert result.report["changed"][0]["pay"] == []
+
+
+def test_a_player_waived_on_a_salary_site_but_not_in_the_log_stays(start):
+    result = run(*saved("2026-12-29", line("Waive 8", "2026-12-28", player=TWO_WAY, team="HCG"), caps=OWED), start, {})
+    assert rows(result.files) == rows(start)
+    assert result.report["ahead_of_the_log"] == ["Capsheets shows dead money for Montague Saltmarsh on the Herons"]
+
+
+def test_a_page_that_still_shows_him_as_active_says_nothing_about_dead_money(start):
+    day, evidence = saved("2026-12-29", WAIVED, caps=2_449_421)
+    evidence["pages"][0]["rows"][0]["what"] = "salary"
+    fact = run(day, evidence, start, {}).report["changed"][0]["pay"][0]
+    assert (fact["now"], fact["source"]) == (OWED, "our estimate")
+
+
+def test_dead_money_from_another_team_is_not_mixed_in(start):
+    day, evidence = saved("2026-12-29", WAIVED, story=OWED, caps=3_333_333)
+    evidence["pages"][0]["rows"][0]["team"] = "RDG"
+    assert paid(run(day, evidence, start, {})) == [("2026-27", OWED)]
+
+
+def test_a_move_it_cannot_do_yet_goes_to_the_owner(start):
+    signed = line("Signing 9", "2026-12-28", "signing", player="9074", team="HCG", text="Gulls signed him.")
+    nobody = line("Waive 8", "2026-12-28", player="1", team="HCG", text="Gulls waived a stranger.")
+    elsewhere = line("Waive 9", "2026-12-28", team="HCG", text="Gulls waived Saltmarsh.")
+    result = run(*saved("2026-12-29", signed, nobody, elsewhere), start, {})
+    assert (result.files, result.records) == (start, {})
+    assert result.report["needs_owner"] == [
+        "Signing 9, 2026-12-28: Gulls signed him. The job doesn't handle this kind of move yet",
+        "Waive 8, 2026-12-28: Gulls waived a stranger. He isn't in players.csv",
+        "Waive 9, 2026-12-28: Gulls waived Saltmarsh. He isn't on that team in our data",
+    ]
+
+
+def test_a_day_that_already_has_a_record_keeps_it(start):
+    records = {"2026-12-28": record_of(line("Signing 1", "2026-12-28"))}
+    result = run(*saved("2026-12-29", WAIVED, story=OWED), start, records)
+    assert [move["log"] for move in json.loads(result.records["2026-12-28"])["moves"]] == [["Signing 1"], ["Waive 7"]]
+
+
+def test_moves_before_the_starting_point_or_after_the_saved_day_are_left_alone(start):
+    old, future = line("Waive 1", "2026-12-20"), line("Waive 9", "2026-12-30")
+    result = run(*saved("2026-12-29", old, future), start, {})
+    assert result.files == start and result.report["needs_owner"] == []
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"log": None}, "the NBA's log wasn't read"),
+        ({"log": {"link": LOG, "lines": []}}, "the NBA's log is empty"),
+        ({"log": {"link": LOG, "lines": [{"id": "Waive 7"}]}}, "log line 1 needs"),
+        ({"log": {"link": LOG, "lines": [WAIVED | {"day": "yesterday"}]}}, "log line 1: day is 'yesterday'"),
+        ({"pages": [{"source": "Spotrac", "link": CAPS, "rows": []}]}, "source is 'Spotrac'"),
+        ({"pages": [{"source": "Capsheets", "link": CAPS, "rows": [{"amount": 1}]}]}, "Capsheets row 1 needs"),
+        ({"stories": [{"link": NEWS, "claims": [{"amount": "lots"}]}]}, "claim 1 needs"),
+        ({"stories": "none"}, "stories has to be a list"),
+        ({"experience": {SALTMARSH: "ten"}}, "experience has to be whole years"),
+    ],
+)
+def test_evidence_that_was_not_read_properly_changes_nothing(start, change, says):
+    day, evidence = saved("2026-12-29", WAIVED, story=OWED)
+    result = run(day, evidence | change, start, {})
+    assert (result.files, result.records) == (start, {})
+    assert says in result.report["failed"][0] and result.report["changed"] == []
+
+
+def test_a_change_that_breaks_the_data_is_not_saved(start):
+    records = {"2026-12-28": record_of(line("Signing 1", "2026-12-28")), "2026-12-30": "{"}
+    result = run(*saved("2026-12-31", WAIVED), start, records)
+    assert result.records == records and result.files is None
+    assert "2026-12-30.json: can't be read" in result.report["failed"][0]
