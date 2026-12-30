@@ -129,7 +129,7 @@ no row is the same as a row of empty cells.
 | `likely_bonus` | The part of his `cap_hit` that is bonuses he is expected to earn. 0 for none |
 | `trade_bonus` | The percent he is paid if he is traded (rule T9), such as 15. 0 for none, or once it has been used |
 | `rookie_extension` | `yes` if he signed an extension of his rookie deal that hasn't started (rule L12) |
-| `tradeable_from` | The first day he can be traded, or `none` if he has no wait |
+| `tradeable_from` | The first day he can be traded, or `none` if he has no wait. After a waiver claim, count it the way rule T16 says |
 | `wait_rule` | The rule behind that day: T11, T12, T16 or T17. Empty when there is no day |
 | `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
 | `can_veto` | `yes` if he can block a trade (rule T14) |

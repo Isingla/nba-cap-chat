@@ -977,8 +977,8 @@
       "kind": "trade date",
       "status": "now",
       "season": "2026-27",
-      "summary": "A player claimed off waivers can't be traded for 30 days. If he was claimed between seasons, the 30 days start on opening night.",
-      "figures": "A claim after January 12 can't be traded by the February 11 deadline",
+      "summary": "A player claimed off waivers can't be traded for 30 days. The day of the claim doesn't count and day 30 is still blocked, so the first day is the 31st day after the claim. If day 30 is a weekend or a holiday, he waits through the next business day too. If he was claimed between seasons, the 30 days start on opening night, and that night counts as day 1.",
+      "figures": "The last claim that can still be traded at the February 11 deadline is January 11. Claimed January 12, he is free February 12, a day too late. Claimed before the season, he was free November 19",
       "details": [
         "**Trap:** The CBA starts a \"Season\" at training camp. The by-laws start it at the first regular-season game, and this is a by-law. Hoops Rumors' date for Jordan Goodwin (claimed July 2025, tradeable in the third week of November) fits opening night."
       ],
@@ -987,12 +987,26 @@
         {
           "text": "may not sell or trade such rights for a period of thirty (30) days after the acquisition thereof",
           "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "about": "the first day. The page ends there, and the next word is \"included\"",
+          "text": "the day of the act, event, or default from which the designated period of time begins to run shall not be",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "about": "weekends and holidays",
+          "text": "if the last day of the designated period falls on a Saturday, Sunday or legal holiday, then the last day of such designated period shall instead be deemed to fall on the following business day",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
         {
           "name": "By-laws 5.06, reprinted in the CBA, Exhibit A, page A-27",
           "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "name": "League constitution, Article 40(b), and by-laws 5.06 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "second_sources": [
@@ -1003,11 +1017,18 @@
         {
           "name": "Hoops Rumors",
           "url": "https://www.hoopsrumors.com/2025/11/special-trade-eligibility-dates-for-2025-26.html"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27",
+          "url": "https://www.hoopsrumors.com/2026/11/special-trade-eligibility-dates-for-2026-27.html"
         }
+      ],
+      "not_confirmed": [
+        "The exact day, for a claim during the season. Hoops Rumors frees a player on day 30 itself: claimed November 6, 2025, free December 6, a Saturday. The league's own text points to a day later, and later still after a weekend. No ruling or real trade we found settles it: in the NBA's log since July 2015, nobody was traded sooner than 59 days after a claim. We use the later day because it is safe either way."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-30"
       }
     },
     {
