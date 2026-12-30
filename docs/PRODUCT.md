@@ -41,8 +41,9 @@ Decided by Ishaan. Add a date when something changes.
   any number of teams (2026-12-28).
 
 ## What the rules engine answers
-- A move gets one of three answers: legal, not legal or can't tell. Two more, likely legal and likely not legal, are
-  coming (see Daily updates, 2026-12-30). One clearly broken rule makes it not legal, even if
+- A move gets one of three answers: legal, not legal or can't tell. Likely legal so far comes up only when a
+  partly published bonus decides it. Likely not legal and the other cases are still to come (see Daily updates,
+  2026-12-30). One clearly broken rule makes it not legal, even if
   something else is unclear (2026-12-29).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
@@ -133,7 +134,7 @@ Decided by Ishaan. Add a date when something changes.
   (2026-12-30). The wording is our suggestion.
 - "Likely legal" and "likely not legal" apply everywhere, not only to daily updates: whenever a fact isn't confirmed but we
   have a best figure for it. "Can't tell" stays for when we have no figure at all or the rule itself is unclear
-  (2026-12-30). The rules engine doesn't do this yet. It gets its own ticket.
+  (2026-12-30). The rules engine does this for partly published bonuses since #23. The rest gets its own ticket.
 - Every "likely" and every "can't tell" names exactly what it's held up on: the fact that is missing or unconfirmed, or the
   rule that is unclear (2026-12-30).
 - The job runs once every morning. It also runs in the evening during the week of the trade deadline (February 11, 2027)

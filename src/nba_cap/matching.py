@@ -15,12 +15,16 @@ from .ways import Case, Found, Limits, Room, Tool, Way, can, search, send_more, 
 
 @dataclass(frozen=True)
 class Doubt:
-    """Why something isn't settled. missing is a fact we don't have. Without it, the rule isn't checked yet."""
+    """Why something isn't settled. missing is a fact we don't have. Without it, the rule isn't checked yet.
+
+    With best_figure, the usual amount is what the facts we do have say, so the answer can rest on it and say so.
+    """
 
     rule: str | None
     what: str
     missing: bool = False
     link: str | None = None
+    best_figure: bool = False
 
 
 @dataclass(frozen=True)
@@ -97,6 +101,16 @@ class Side:
     barred: tuple[tuple[str, Doubt | None], ...] = ()  # outgoing players who can't be combined, or may not be
     minimums: tuple[str, ...] = ()  # outgoing players of whom only one can be combined, with the reason
     minimums_why: Doubt | None = None
+
+    def on_best_figures(self) -> "Side":
+        """The same with every best figure taken as right."""
+
+        def sure(a: Amount) -> Amount:
+            return replace(a, ranges=tuple(r for r in a.ranges if not r.doubt.best_figure))
+
+        has = tuple(replace(h, uses=tuple(a and sure(a) for a in h.uses)) for h in self.has)
+        amounts = {name: tuple(map(sure, getattr(self, name))) for name in ("sent", "got", "free")}
+        return replace(self, **amounts, apron=sure(self.apron), has=has)
 
     def rule_doubts(self) -> list[Doubt]:
         """Doubts about whether a way of matching can be used at all."""
@@ -270,6 +284,11 @@ def _left(side: Side, way: Way) -> list[dict]:
         sure = all(a.known and not a.ranges for a in (side.sent[i], *got))
         left.append({"player": side.sent[i].player, "amount": amount if side.sent[i].known else None, "sure": sure})
     return [e for e in left if e["amount"] is None or e["amount"] > 0]
+
+
+def matches(side: Side) -> bool:
+    """Whether the salaries match for sure. check() says how, or why not."""
+    return search(side.case(side.doubts(), False)).best is not None
 
 
 def check(side: Side, all_ways: bool = False) -> dict:

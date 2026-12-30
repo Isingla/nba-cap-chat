@@ -11,12 +11,13 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 ## Not fully confirmed
 
 - **M8. Luxury tax bill:** Until the season ends a tax bill is an estimate, and the answer should say so.
-- **M9. Bonuses are judged again after a trade:** One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)). Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him. The CBA names "the Team" but never says "after a trade".
+- **M9. Bonuses are judged again after a trade:** Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him. The CBA names "the Team" but never says "after a trade".
 - **T3. Saved trade exceptions:** The $250,000 is one extra for all the players a credit brings in. That is the CBA's wording, "in the aggregate". Sports Business Classroom writes as if each trade gets its own.
 - **T5. Splitting a trade into pieces:** The CBA implies that a trade can be split but never says so. cbaguide and Hoops Rumors both say it. Whether a team can combine salaries (T4) for two separate groups in one trade. No source shows it. Answer "can't tell" if a trade needs that.
 - **T6. Trading into cap room:** Whether a team that starts over the cap can use room that the trade itself opens. Answer "can't tell" if a trade needs that. Whether a team can use cap room and the room mid-level (T8) in the same trade. Answer "can't tell" if a trade needs that.
-- **T7. Minimum players need no matching:** The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original. That a trade bonus rules a minimum deal out comes from [Hoops Rumors](https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-minimum-salary-exception-5.html) alone. Answer "can't tell" for those.
+- **T7. Minimum players need no matching:** The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.
 - **T8. Trading a player into the mid-level, room or bi-annual exception:** That the current season counts as one of the seasons left is our reading of "remaining term".
+- **T9. Trade bonuses:** Sources differ on later seasons that aren't guaranteed. The CBA counts their pay in the size of the bonus, and we follow it. cbaguide describes only guaranteed seasons. Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA text we have is unclear there.
 - **T20. Trades after the regular season:** Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled. For an expiring deal, answer "can't tell".
 - **T13. Two-month wait before combining:** Only the NBA's own summary names waiver claims.
 - **T15. Roster size after the trade:** Whether the waiver can come after the trade call but before the trade is final. "Will have room after the Trade Call is completed" may allow it. The NBA's log has days, not times, so it can't settle it. Waiving first is right either way. That the waived player can't be one the team is getting. Only cbaguide says it outright. By-law 4.05(e) points the same way, because it asks for room for every player a team gets.
@@ -156,15 +157,15 @@ A bonus counts in a player's salary only if he would earn it with last season's 
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Trap:** In 2019 the league ruled that [Nene's likely bonuses didn't count in a trade](https://www.hoopsrumors.com/2019/09/nba-ruling-on-nenes-contract-limits-his-trade-value.html). It reads as a ruling on one contract, under the old CBA. Experts can also change a bonus's status when a deal is signed (3(d)(2)).
+- **Two sides:** in 2023 one player counted for one amount leaving Dallas and a lower one arriving in Brooklyn, because his team bonuses were judged by each team's own last season.
 - **Example:** a $1,000,000 playoff bonus. The old team made the playoffs last season and the new team didn't. The old team sends the $1,000,000 as part of his salary. For the new team it is $0 in salary and matching, but it still counts in apron salary (M3)
 - **Not legal:** A team over the first apron that missed the playoffs last season sends a $20,000,000 player with a $1,000,000 playoff bonus on top, and takes back $20,500,000. It sent only $20,000,000
 - **Quote:** "shall be included in Salary only if such Performance Bonus would be earned if the Team’s or player’s performance were identical to the performance in the immediately preceding Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 3(d)(1)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [Bobby Marks, ESPN](https://www.espn.com/nba/story/_/id/50458796/trades-free-agency-draft-apron-cba); [Yossi Gozlan](https://www.thirdapron.com/p/2026-third-apron-front-office-awards)
-- **Not confirmed:** One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)).
+- **Second source:** [Bobby Marks, ESPN](https://www.espn.com/nba/story/_/id/50458796/trades-free-agency-draft-apron-cba); [Yossi Gozlan](https://www.thirdapron.com/p/2026-third-apron-front-office-awards); [Sports Business Classroom, Dinwiddie on two sides](https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/); [Yahoo Sports, Dillon Brooks](https://sports.yahoo.com/article/sneaky-dillon-brooks-reason-kevin-173139835.html); [cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)
 - **Not confirmed:** Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him.
 - **Not confirmed:** The CBA names "the Team" but never says "after a trade".
-- **Blind second answer:** agrees. 2026-12-29. It worked from other sources, because it could not open this part of the CBA. The quote was then checked against the CBA text
+- **Blind second answer:** agrees. 2026-12-30. It worked from other sources, because it could not open this part of the CBA. The quote was then checked against the CBA text. Asked again about the two sides of a trade
 
 ### T1. Bigger matching rule (under the first apron)
 
@@ -248,10 +249,10 @@ A player on a minimum contract can be added without sending salary. Only contrac
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** Minimum by years of service, $1,357,763 to $3,876,529
 - **Quote:** "A Team may sign a player to, or acquire by assignment, a Player Contract, not to exceed two (2) Seasons in length, that provides for a Salary for the first Season equal to the Minimum Player Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "equal to the Minimum Player Salary applicable to that player (with no bonuses of any kind)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(i)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors, original length](https://www.hoopsrumors.com/2025/01/minimum-salary-players-who-cant-be-acquired-using-minimum-salary-exception-3.html); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395); [Hoops Rumors, trade bonuses](https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-minimum-salary-exception-5.html)
 - **Not confirmed:** The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.
-- **Not confirmed:** That a trade bonus rules a minimum deal out comes from [Hoops Rumors](https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-minimum-salary-exception-5.html) alone. Answer "can't tell" for those.
 - **Blind second answer:** agrees. 2026-12-30. The two answers differed on which minimum deals qualify. Settled as original deals of one or two years. Ishaan approved it 2026-12-26
 
 ### T8. Trading a player into the mid-level, room or bi-annual exception
@@ -271,10 +272,19 @@ These can absorb a traded player, not just sign one. The taxpayer mid-level cann
 Some players earn a bonus when traded. It raises their cap number for the new team, so it can break a match. The player can agree to shrink it. It is cut if it would push him over his maximum.
 
 - **Kind:** salary matching. **Season:** 2026-27
-- **Numbers for 2026-27:** Up to 15% of the pay left on the deal
+- **Numbers for 2026-27:** Up to 15% of the base pay left on the deal, without option years nobody has picked up. This season's part is by days left, counting the day of the trade
+- **How it counts:** the bonus is spread over the seasons left, by how much of each one's pay is guaranteed. It counts only for the team that gets him.
+- **Maximum:** his salary, unlikely bonuses and this season's part can't go over his maximum (25%, 30% or 35% of the cap by years in the league) or 105% of last season's salary, whichever is more. The later parts shrink with it.
+- **Trap:** he can give up all or part of it to make a trade work. We say the least he has to give up, never whether he would.
 - **Quote:** "A trade bonus shall not exceed fifteen percent (15%) of the Base Compensation remaining to be earned by the player pursuant to the Contract at the time of the trade" ([source](https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html))
-- **Source:** [CBA Article XXIV 2(a)](https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Quote:** "cause the player’s Salary plus Unlikely Bonuses for the Salary Cap Year in which such trade occurs to exceed the following amounts" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote:** "in proportion to the percentage of Base Compensation in each such Salary Cap Year that, at the time of allocation, is protected for lack of skill" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "to waive all or any portion of a trade bonus in connection with the trade of a Player Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article XXIV 2(a)](https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html); [CBA Article II 7(f)](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html); [CBA Article VII 3(b)(2) and 7](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/tradebonus/); [Sports Business Classroom, Irving trade](https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/)
+- **Not confirmed:** Sources differ on later seasons that aren't guaranteed. The CBA counts their pay in the size of the bonus, and we follow it. cbaguide describes only guaranteed seasons.
+- **Not confirmed:** Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA text we have is unclear there.
+- **Blind second answer:** agrees. 2026-12-30. Asked again for the size, the spread, the maximum and giving part of it up
 
 ### T20. Trades after the regular season
 
