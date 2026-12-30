@@ -2039,12 +2039,12 @@
       "kind": "waiver",
       "status": "now",
       "season": "2026-27",
-      "summary": "If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers. If he is still under contract on January 10, his whole pay for the season counts.",
+      "summary": "If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers, or three if he is waived after 5 PM ET. If he is still under contract on January 10, his whole pay for the season counts.",
       "figures": "174 days, October 20 to April 11. The last day to waive a player before his pay is guaranteed is January 7",
       "details": [
-        "**One-year minimum deals:** The days are counted on the player's own minimum, not on the smaller amount his team is charged. The result can't be more than that smaller amount.",
+        "**One-year minimum deals:** The days are counted on the player's own minimum, not on the smaller amount his team is charged. The result can't be more than that smaller amount, because the league pays back the rest.",
         "**Buyout:** He can give up guaranteed pay to be let go, but not pay for days already gone. So a guaranteed deal has a range, and only a report settles it.",
-        "**Bonuses:** Ones he hasn't earned come off.",
+        "**Bonuses:** Ones he hasn't earned come off, most likely the day he clears waivers.",
         "**Later seasons:** Only the guaranteed part counts. A team option nobody picked up counts nothing.",
         "**Goes with:** S16 (if a team claims him, it takes the whole contract), L9 (spreading it over more years)."
       ],
@@ -2079,11 +2079,26 @@
           "text": "if he is waived you use the full amount of his Minimum Salary",
           "about": "one-year minimum deals",
           "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "text": "the lesser of (1) such Minimum Player Salary, or (2) the portion of such Minimum Player Salary that is not reimbursed out of the League-wide benefits fund",
+          "about": "the limit on one-year minimum deals",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "two days after his release (or three days later, if he was cut after 4:00 pm CT)",
+          "about": "late waivers",
+          "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html"
+        },
+        {
+          "text": "Unearned/unprotected Base Compensation and any Bonuses are not due to the Player",
+          "about": "bonuses",
+          "url": "https://cbaguide.com/transactions/waivers/"
         }
       ],
       "sources": [
         {
-          "name": "CBA Article VII 4(a)(1) and 7(d)(5), and the player contract, paragraph 16 (PDF)",
+          "name": "CBA Article IV 6(h), Article VII 3(f), 4(a)(1) and 7(d)(5), and the player contract, paragraph 16 (PDF)",
           "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         },
         {
@@ -2107,18 +2122,29 @@
         {
           "name": "Hoops Rumors, 2026-27 minimums",
           "url": "https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html"
+        },
+        {
+          "name": "Hoops Rumors, when a waived player clears",
+          "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html"
+        },
+        {
+          "name": "Hoops Rumors, waived late in the evening, three days on waivers",
+          "url": "https://www.hoopsrumors.com/2026/11/bulls-waive-orlando-robinson.html"
+        },
+        {
+          "name": "CBA 101 by Sports Business Classroom, question 101: waiver requests go out at 5 PM ET",
+          "url": "https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf"
         }
       ],
       "not_confirmed": [
-        "That a one-year minimum deal never counts more than the team was charged. Two real cases show it, both from Hoops Rumors, and cbaguide doesn't mention a limit.",
-        "A player waived late in the evening can count one more day: Hoops Rumors once counted three days on waivers. The NBA's log has no time of day.",
-        "When a bonus he was expected to earn comes off. It could be the day he is waived or the end of the season.",
+        "The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found.",
+        "Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed.",
         "Whether a player option counts. It depends on the contract's own words."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-30",
-        "note": "It added the limit on one-year minimum deals, which ours had missed"
+        "note": "It added the limit on one-year minimum deals, which ours had missed. A second blind pass the same day agreed on the limit, the extra day for late waivers and that unearned bonuses come off"
       }
     },
     {
