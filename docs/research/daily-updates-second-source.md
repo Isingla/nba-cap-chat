@@ -26,8 +26,8 @@ Our own tests, on small samples. The reading of each site's rules is ours, not l
 - **Every active salary this season:** Capsheets is within $1 of ours on 428 of 436. Of the other eight, five are off by $400
   or less, two players had just moved (our file is from Dec 26), and one team's page was an old copy. Of the 192 amounts
   that lean on ESPN, 186 match within $1. The other six are the five small ones and one player who had just been waived.
-- **The 13 minimum deals signed or cut from Oct 29 to Dec 28:** Capsheets has the charge for 12. The 13th was on the old
-  copy, and our file already recorded it from Capsheets. Hoops Rumors printed a charge for 7. For the other 6 the pay scale is the second check.
+- **The 13 minimum deals signed or cut from Oct 29 to Dec 28:** Capsheets has the charge for 12. The 13th was missing from
+  the old copy, and is on the live page. Hoops Rumors printed a charge for 7. For the other 6 the pay scale is the second check.
 - **DeMar DeRozan, waived Dec 28:** Hoops Rumors and Capsheets both print $1,604,081. That is 72 of 174 days of his full
   pay, which matches our own count. JJNBA still showed $2.45M and BALLDONTLIE had dropped him.
 - **Draymond Green, in a trade reported Dec 29:** Capsheets had added his 15% trade bonus, and the amount fits the 104 days
@@ -42,5 +42,5 @@ Our own tests, on small samples. The reading of each site's rules is ours, not l
 - Salary sites run ahead of the league. On Dec 30 three of them had already moved Anthony Davis, while the NBA log had not
   and Hoops Rumors called the trade not yet complete. So the log decides when a move counts.
 - The page reader used here can return saved copies. Portland's Capsheets page was five days old. A daily job has to read
-  the site directly, and that hasn't been tested.
+  the site directly. That worked the same day on three team pages, from the cloud and without an AI in between.
 - How each source handles a big contract signed in July isn't tested.
