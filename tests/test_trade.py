@@ -714,26 +714,18 @@ def test_a_trade_with_many_players_answers_in_a_few_seconds(trade):
 # Moves and names
 
 
-@pytest.mark.parametrize(
-    ("typed", "rules"),
-    [("2029 first", {"P5"}), ("Foxes 2nd round pick", {"P5"}), ("cash", {"M4", "L11"}), ("$1,000,000", {"M4", "L11"})],
-)
-def test_picks_and_cash_are_not_checked_yet(trade, typed, rules):
-    move = trade("Gulls", f"9006, {typed}", "Goats", "9053")
-    assert (move["verdict"], open_rules(move)) == ("can't tell", rules)
-
-
 def test_a_team_that_sends_nothing_gives_cant_tell(trade):
     move = trade("Foxes", "9043", "Goats", "nothing")
     assert move["verdict"] != "legal"
     assert open_rules(move) == {"X12"}
 
 
-def test_the_word_pick_never_means_a_player_called_pickett(trade):
+def test_the_word_pick_never_means_a_player_called_pickett(trade, ask, league):
     edits = [("players.csv", "9006,Jasper Fairweather", "9006,Jalen Pickett")]
-    move = trade("Gulls", "pick, 9010", "Goats", "9055", edits=edits)
-    assert [player["player"] for player in team(move, "HCG")["sends"]] == ["9010"]
-    assert open_rules(move) == {"P5"}
+    gulls = team(trade("Gulls", "2028 second round pick, 9010", "Goats", "9055", edits=edits), "HCG")
+    assert ([p["player"] for p in gulls["sends"]], len(gulls["sends_assets"])) == (["9010"], 1)
+    (question,) = ask("trade", "Gulls", "pick, 9010", "Goats", "9055", "--data", league.folder, code=1)["questions"]
+    assert (question["asked"], question["about"]) == ("pick", "pick")
 
 
 @pytest.mark.parametrize("kind", ["sign", "waive", "claim", "extend", "sign-and-trade"])

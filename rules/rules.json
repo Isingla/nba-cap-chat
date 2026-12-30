@@ -1364,6 +1364,9 @@
           "url": "https://www.yardbarker.com/nba/articles/nba_frozen_draft_pick_tracker/s1_14822_44277250"
         }
       ],
+      "not_confirmed": [
+        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and two cap sites, JJNBA and Over the Apron, read it that way. The league hasn't said so."
+      ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
@@ -1397,7 +1400,7 @@
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN."
+        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges such as 5-14. Answer \"can't tell\" for those. That older deals keep their protections comes from ESPN."
       ],
       "second_check": {
         "result": "agrees",
@@ -1451,7 +1454,8 @@
       "not_confirmed": [
         "No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.",
         "What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.",
-        "Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team."
+        "Whether a freeze reaches a first that came from another team. Answer \"can't tell\".",
+        "Whether a team can add protection of its own to a pick it only gets on terms. cbaguide says no, with an exception. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",

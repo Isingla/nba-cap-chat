@@ -403,7 +403,9 @@ def _limits(check: dict) -> list[str]:
             return []
         over = f"{'at least ' * check['at_least']}{_money(check['over_by'])}"
         line = LINE_NAMES[check["line"]]
-        return [f"NOT LEGAL: it is locked under the {line} and would be {over} over it (rule {check['rule']})."]
+        why = f"it sends cash, so it has to be under the {line}," if check["because_of_cash"] else ""
+        why = why or f"it is locked under the {line}"
+        return [f"NOT LEGAL: {why} and would be {over} over it (rule {check['rule']})."]
     if check["result"] in ("waive first", "broken"):
         kinds = (("too_many", "player"), ("too_many_two_way", "two-way player"))
         extra = " and ".join(f"{check[key]} {kind}{'s' * (check[key] > 1)}" for key, kind in kinds if check[key])
@@ -449,11 +451,30 @@ def _doubt(doubt: dict) -> str:
     return f"Not checked yet: {doubt['what']}{where}."
 
 
-def _players(players: list[dict]) -> str:
-    return (
-        ", ".join(f"{p['name']} {'(two-way)' if p['two_way'] else _money(p['salary'])}" for p in players)
-        or "no players"
-    )
+def _sent(players: list[dict], assets: list[dict]) -> str:
+    said = [f"{p['name']} {'(two-way)' if p['two_way'] else _money(p['salary'])}" for p in players]
+    return ", ".join([*said, *(asset["name"] for asset in assets)]) or "no players"
+
+
+def _picks_and_cash(team: dict) -> list[str]:
+    """The terms on what it sends, the pick rules it breaks, and what sending cash does."""
+    said = []
+    for asset in team["sends_assets"]:
+        said += [
+            f"Its {asset['year']} {ROUNDS[asset['round']]} depends on where it lands: {terms}"
+            for terms in asset.get("terms", ())
+        ]
+        if asset.get("protected"):
+            low, high = asset["protected"]
+            what = "If the pick lands there, nothing moves" if asset["kind"] == "swap" else "Then nothing else is owed"
+            said.append(f"The {asset['year']} {ROUNDS[asset['round']]} stays if it lands {low}-{high}. {what}.")
+    broken = [check for check in team["checks"] if check["about"] == "draft pick" and check["result"] == "broken"]
+    said += [f"NOT LEGAL: {check['what']} (rule {check['rule']})." for check in broken]
+    if lock := team["cash_lock"]:
+        line = f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} for the rest of the season"
+        already = {True: "", False: ". It is already locked under an apron", None: ""}[lock["new"]]
+        said.append(f"{line}{already} (rule {lock['rule']}).")
+    return said
 
 
 def _after(after: dict, roster: dict) -> str:
@@ -603,7 +624,10 @@ def _move(move: dict) -> list[str]:
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
     for team in move["teams"]:
         checks = {check["about"]: check for check in team["checks"]}
-        lines = [f"Sends {_players(team['sends'])}", f"Gets {_players(team['gets'])}"]
+        lines = [
+            f"{verb} {_sent(team[way], team[f'{way}_assets'])}" for verb, way in (("Sends", "sends"), ("Gets", "gets"))
+        ]
+        lines += _picks_and_cash(team)
         lines += _counts(team)
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
         lines += [f"This rests on our best figures. {_doubt(doubt)}" for doubt in team["rests_on"]]

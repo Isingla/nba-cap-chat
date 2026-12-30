@@ -69,6 +69,7 @@ class League:
     exceptions: tuple[assets.CapException, ...]
     holds: tuple[assets.Hold, ...]
     picks: tuple[assets.Pick, ...]
+    linked_firsts: tuple[assets.LinkedFirsts, ...]
     tax_history: dict[tuple[str, str], bool]
     trade_facts: dict[str, assets.TradeFacts]
     bonuses: tuple[assets.Bonus, ...]
@@ -94,7 +95,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 5
+FORMAT = 6
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -232,6 +233,7 @@ def load(folder: Path) -> League:
     exceptions = assets.exceptions(tables["exceptions.csv"], teams)
     holds = assets.holds(tables["holds.csv"], teams, players, signed)
     picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
+    linked = assets.linked_firsts(tables["linked_firsts.csv"], picks)
     tax_history = assets.tax_history(tables["tax_history.csv"], teams)
     trade_facts = assets.trade_facts(tables["trade_facts.csv"], teams, players)
     counted = {(s.player, False): s.unlikely_bonus for _, s in salaries if s.season == now and s.status == "active"}
@@ -245,6 +247,7 @@ def load(folder: Path) -> League:
         exceptions=exceptions,
         holds=holds,
         picks=picks,
+        linked_firsts=linked,
         tax_history=tax_history,
         trade_facts=trade_facts,
         bonuses=bonuses,

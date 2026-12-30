@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with twelve files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with thirteen files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 5. It goes up when this page changes in a way old data can't follow |
+| `format` | 6. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a trade is checked today, or on the day asked for |
@@ -112,6 +112,20 @@ team's pick can be missing. With no rows at all, the sheet says we don't know.
 | `unclear` | Why the owner isn't known, when sources disagree or nobody has published it. Empty if it only depends on where picks land |
 | `source` | Never empty |
 
+## linked_firsts.csv
+The Stepien rule (P1) asks whether a team could be left with no first two years in a row. For firsts that are still
+open, that depends on which of them are settled together: a team that gets the better of two picks always has one. So this
+file lists every way each group can turn out. It has no `source`, because it follows from `terms` in picks.csv.
+
+| Column | What it holds |
+|---|---|
+| `picks` | The picks in one group, such as `HCG-2028 LKF-2028`: whose pick it was at first, and the draft. A pick is in one group at most. Put picks together if one landing somewhere changes who gets another, in the same year or a later one |
+| `ways` | Every way they can turn out, with `\|` between them. Each way has one owner for each pick, in the same order, such as `HCG LKF\|LKF HCG` |
+| `unclear_ways` | The same, for ways that are only there because sources disagree or nobody has published it |
+
+The ways have to give each pick exactly the teams in its `could_go_to`. An open first that isn't in any group is allowed.
+A trade that rests on it is then "can't tell". When a pick moves, change its row here too.
+
 ## tax_history.csv
 `team`, `season`, `over_tax` (`yes` or `no`: was it over the tax line when the season ended) and `source`. The last four
 seasons decide who pays the repeat rate. A missing season is one we don't know, and the bill then shows both rates if it
@@ -158,7 +172,7 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 last season matters. A team with no row is one we don't know, and then a team bonus can't be judged there.
 
 ## Records of moves
-The twelve files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The thirteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -174,7 +188,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the eleven csv files it's in |
+| `file` | Which of the twelve csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |

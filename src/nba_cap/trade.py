@@ -5,13 +5,14 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import dates, matching
+from . import dates, matching, pick_trades
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
 from .data import HardCap, League, Salary
 from .dates import trade_facts_of as _facts
-from .facts import FIRST, figures
+from .facts import FIRST, SECOND, figures
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
+from .pick_trades import Asset, Cash
 from .sheet import DISPUTED_PAY, FACT_NAMES, LINE_NAMES, by_pay, cap_sheet
 from .ways import Room
 
@@ -33,17 +34,19 @@ NEW_EXCEPTIONS = {
 }
 SEND_SOMETHING = Doubt("X12", "each team has to send something. Only one cap site says so, so it isn't confirmed")
 FEW_MINIMUMS = Doubt("L3", "only one player on a minimum deal can be combined at this time of year")
+CASH_LIMIT = Doubt("L11", "whether the cash fits in what a team can send and get in cash in a season")
+CASH_NEXT_SEASON = Doubt("L1", "cash sent after the regular season also locks the team next season")
 ROOM_UNKNOWN = Doubt("M7", "whether it has cap room. A team that does can't match salaries the plain way", missing=True)
 USED_TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out taking back more", missing=True)
 
 
 @dataclass(frozen=True)
 class Sends:
-    """What one team gives the other. assets are picks, cash and the like, which we don't check yet."""
+    """What one team gives the other. assets are picks, swaps, draft rights and cash."""
 
     team: str
     players: tuple[str, ...]
-    assets: tuple[Doubt, ...] = ()
+    assets: tuple[Asset, ...] = ()
 
 
 def move_players(league: League, sends: Sequence[Sends], arrivals: dict[str, Arrival]) -> League:
@@ -250,15 +253,23 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], arrival
     )
 
 
-def _lock_check(before: dict, apron: Amount, amounts: dict) -> dict | None:
-    """A team that is already locked can't end up over its line (rule M4)."""
+def _with_cash_lock(before: dict) -> dict:
+    """The sheet of a team that sends cash. That needs it under the second apron, as if it were locked there already."""
     lock = before["hard_cap"]
+    return before | {"hard_cap": lock | {"line": lock["line"] or SECOND, "sends_cash": True}}
+
+
+def _lock_check(before: dict, apron: Amount, amounts: dict) -> dict | None:
+    """A team that is already locked, or sends cash, can't end up over its line (rule M4)."""
+    lock = before["hard_cap"]
+    cash = lock.get("sends_cash", False) and lock["status"] != "locked"
     check = {"rule": "M4", "about": "hard cap", "line": lock["line"], "over_by": None, "at_least": False, "unclear": []}
+    check["because_of_cash"] = cash
     doubts = [r.doubt for r in apron.ranges]
-    if lock["status"] == "unknown" and apron.high > amounts[FIRST]:
+    if lock["status"] == "unknown" and apron.high > amounts[FIRST] and not (cash and apron.low > amounts[SECOND]):
         unknown = Doubt("M4", "whether it is already locked under an apron", missing=True)
         return check | {"result": "unclear", "unclear": [unknown, *doubts]}
-    if lock["status"] != "locked":
+    if lock["status"] != "locked" and not cash:
         return None
     if apron.low > amounts[lock["line"]]:
         over = int(apron.low) - amounts[lock["line"]]
@@ -342,6 +353,14 @@ def _listed(league: League, salaries: Sequence[Salary]) -> list[dict]:
 def _plain(doubts: Sequence[Doubt]) -> list[dict]:
     kept = dict.fromkeys(doubts)
     return [{"rule": d.rule, "what": d.what, "missing_fact": d.missing, "link": d.link} for d in kept]
+
+
+def _cash_lock(before: dict) -> dict | None:
+    """What sending cash does. new is False if the team is already locked under an apron."""
+    if not before["hard_cap"].get("sends_cash"):
+        return None
+    status = before["hard_cap"]["status"]
+    return {"line": SECOND, "rule": "M4", "new": None if status == "unknown" else status == "not locked"}
 
 
 def _new_lock(before: dict, line: str | None) -> bool:
@@ -527,10 +546,15 @@ def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict]) 
     ]
 
 
-def _team(league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: bool) -> tuple[dict, dict[str, Arrival]]:
+def _team(
+    league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: bool, pick_checks: list[dict]
+) -> tuple[dict, dict[str, Arrival]]:
     """The answer for one team, and the players it gets as they count there."""
     team = league.teams[ours.team]
     before = cap_sheet(league, team)
+    cash = [asset for asset in ours.assets if isinstance(asset, Cash)]
+    if cash:
+        before = _with_cash_lock(before)
     given_up, enough = _give_up(league, before, ours, theirs, amounts)
     deal = _deal(league, before, ours, theirs, amounts, given_up)
     after_league, after, side = deal.after_league, deal.after, deal.side
@@ -545,9 +569,13 @@ def _team(league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: b
     match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
     checks = [match, *filter(None, [_lock_check(before, side.apron, amounts)])]
     checks.append(roster := _roster_check(league, before, after, amounts))
+    checks += pick_checks
     unclear = [doubt for check in checks for doubt in check["unclear"]]
     unclear += dates.player_doubts(league, sent, theirs.team, amounts)
     unclear += dates.after_season_doubts(league, ours.team, sent, amounts)
+    if cash:
+        unclear.append(CASH_LIMIT)
+        unclear += [CASH_NEXT_SEASON] * dates.after_season(league.day, amounts)
     match["depends_on"] = _plain(match["depends_on"])
     checks = [check | {"unclear": _plain(check["unclear"])} for check in checks]
     checks += dates.player_checks(league, sent, theirs.team, amounts)
@@ -562,6 +590,8 @@ def _team(league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: b
         "team": {"id": team.id, "name": team.full_name},
         "sends": _listed(league, sent),
         "gets": _listed(league, got),
+        "sends_assets": [pick_trades.shown(league, ours.team, asset) for asset in ours.assets],
+        "gets_assets": [pick_trades.shown(league, theirs.team, asset, True) for asset in theirs.assets],
         "checks": checks,
         "conditions": [
             *dates.conditions(league, sent, theirs.team),
@@ -575,6 +605,7 @@ def _team(league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: b
         "unclear": _plain(unclear),
         "fix": _fix(checks),
         "locks": lock if line else None,
+        "cash_lock": _cash_lock(before),
         "after": {
             "players": len(after["players"]),
             "two_way": len(after["two_way"]),
@@ -610,10 +641,12 @@ def _settled(league: League, teams: list[dict]) -> League:
     caps, changed, new = [], dict(enumerate(league.exceptions)), []
     for team in teams:
         id_, match = team["team"]["id"], team["checks"][0]
-        names = " and ".join(p["name"] for p in team["gets"])
+        names = " and ".join(p["name"] for p in (*team["gets"], *team["gets_assets"]))
         if lock := team["locks"]:
             cap = HardCap(id_, league.season, lock["line"], lock["rule"], f"Traded for {names}", league.day)
             caps.append(cap)
+        if team["cash_lock"]:
+            caps.append(HardCap(id_, league.season, SECOND, "M4", "Sent cash in a trade", league.day))
         for used in filter(None, (piece["exception"] for piece in match["pieces"])):
             status = "available" if used["left"] else "used up"
             changed[used["key"]] = replace(changed[used["key"]], amount=used["left"], status=status)
@@ -646,9 +679,18 @@ def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tup
     if not amounts:
         no_lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": _plain([no_lines])}, league
-    halves = [_team(league, ours, theirs, amounts, all_ways) for ours, theirs in ((one, two), (two, one))]
-    teams, after = [team for team, _ in halves], move_players(league, (one, two), halves[0][1] | halves[1][1])
-    unclear = [*_date_doubts(league.day), *one.assets, *two.assets]
+    pick_checks, picked = pick_trades.check(
+        league,
+        {s.team: s.assets for s in (one, two)},
+        {one.team: bool(two.players), two.team: bool(one.players)},
+        amounts,
+    )
+    halves = [
+        _team(league, ours, theirs, amounts, all_ways, pick_checks[ours.team])
+        for ours, theirs in ((one, two), (two, one))
+    ]
+    teams, after = [team for team, _ in halves], move_players(picked, (one, two), halves[0][1] | halves[1][1])
+    unclear = _date_doubts(league.day)
     if not all(side.players or side.assets for side in (one, two)):
         unclear.append(SEND_SOMETHING)
     move |= {"teams": teams, "unclear": _plain(unclear), "not_counted_yet": [DISPUTED_PAY]}

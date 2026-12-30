@@ -89,6 +89,18 @@ _Avoid_: Cap hold, placeholder
 A team that was over the tax line in at least three of the last four seasons, so it pays a higher rate.
 _Avoid_: Repeater
 
+**Swap**:
+The right to take another team's pick and give your own for it, in the same draft and round. Used only if it helps.
+_Avoid_: Pick exchange
+
+**Protection**:
+The places in the draft where a traded pick stays with the team that sent it.
+_Avoid_: Restriction, condition
+
+**Linked picks**:
+Picks where one landing somewhere changes who gets another, so they are settled together.
+_Avoid_: Pick chain, conditional group
+
 **Unclear pick**:
 A pick whose owner sources disagree on or haven't published. A pick that only depends on where it lands isn't unclear.
 _Avoid_: Disputed, conditional
