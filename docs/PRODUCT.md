@@ -136,6 +136,10 @@ Decided by Ishaan. Add a date when something changes.
   rule that is unclear (2026-12-30).
 - The job runs once every morning. It also runs in the evening during the week of the trade deadline (February 11, 2027)
   and from June 30 to mid July. Every run looks again at anything still being checked (2026-12-30).
+- The job also keeps the list of reported trades and signings. A deal goes on when a news story says it's agreed and names
+  the reporter. One is enough, because the list never changes real rosters or salaries. It's labelled "reported, not
+  official yet" with the link, and comes off when it's official or reported dead. After two weeks it's flagged to Ishaan.
+  Rumors and talks never go on it (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
