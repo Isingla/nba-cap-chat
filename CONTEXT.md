@@ -5,7 +5,7 @@ What each cap term means in this project. Rules and dollar figures live elsewher
 ## Answers
 
 **Verdict**:
-The answer to whether a move is allowed: legal, not legal or can't tell.
+The answer to whether a move is allowed: legal, likely legal, likely not legal, not legal or can't tell.
 _Avoid_: Grade, result, rating
 
 **Legal**:
@@ -16,8 +16,13 @@ _Avoid_: Valid, works, approved
 At least one rule is clearly broken, even if something else is unclear.
 _Avoid_: Invalid, fails, rejected
 
+**Likely legal**, **likely not legal**:
+The verdict that follows from our best figure for a fact that isn't confirmed, when another figure could change it. It says
+what it rests on.
+_Avoid_: Probably, should be fine
+
 **Can't tell**:
-No rule is clearly broken, but a rule is unclear or a fact is missing.
+No rule is clearly broken, but a rule is unclear or we have no figure at all for a fact it needs.
 _Avoid_: Maybe, unknown, warning
 
 **Citation**:
@@ -41,6 +46,14 @@ _Avoid_: Confirmed, done
 **Reported**:
 In the news as agreed, but not official yet.
 _Avoid_: Rumored, pending
+
+**Confirmed**:
+Two independent sources agree on a fact and our own checks fit it. It describes a fact, such as an amount, not a move.
+_Avoid_: Verified, official
+
+**Being checked**:
+A move is official, but a fact it changed isn't confirmed yet. The old fact is no longer shown as current.
+_Avoid_: Pending, disputed, stale
 
 ## Teams
 

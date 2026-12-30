@@ -41,7 +41,8 @@ Decided by Ishaan. Add a date when something changes.
   any number of teams (2026-12-28).
 
 ## What the rules engine answers
-- A move gets one of three answers: legal, not legal or can't tell. One clearly broken rule makes it not legal, even if
+- A move gets one of three answers: legal, not legal or can't tell. Two more, likely legal and likely not legal, are
+  coming (see Daily updates, 2026-12-30). One clearly broken rule makes it not legal, even if
   something else is unclear (2026-12-29).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
@@ -83,7 +84,8 @@ Decided by Ishaan. Add a date when something changes.
 - Three teams' cap sheets match numbers worked out separately by hand.
 - Limits hold one dollar and one day on either side of each line.
 - Someone who hasn't seen our code or answers works out a batch of made-up moves from the CBA text, and the engine agrees.
-- Taking away a fact a rule needs gives can't tell, never legal.
+- Taking away a fact a rule needs gives can't tell, never legal. An unconfirmed fact with a best figure gives at most
+  likely legal.
 - Listing the teams in another order gives the same answer, and after a move every player and pick is on exactly one team.
 
 ## Later
@@ -112,6 +114,53 @@ Decided by Ishaan. Add a date when something changes.
 - Automatic daily updates are their own feature with their own spec, not part of the rules engine. Until then the data is
   updated by hand after real moves, and every answer says what date it's from (2026-12-29).
 - EPM is shown with credit and its date. No league-wide table.
+
+## Daily updates (interview 2026-12-30)
+- After a two-week trial that changes nothing, a confirmed change saves by itself. Confirmed means the NBA log shows the
+  move, two independent sources agree on the amount, and our checks pass. Ishaan gets one short message, and any day can be
+  undone. Anything else is marked "being checked", and the old number is never shown as current. If the trial gets
+  something wrong, Ishaan approves every change until that's fixed (2026-12-30).
+- When the trial ends, Ishaan gets a message with its results that says saving by itself is starting. Nothing saves by
+  itself before that message goes out (2026-12-30).
+- The job updates everything a move changes: players, pay, dead money, hard caps, exceptions and holds. Each part saves
+  separately once it's confirmed. No site gives a feed for draft picks, so a pick that moves is marked unclear and a check
+  on it opens. It doesn't hold up the rest (2026-12-30).
+- While an amount is being checked, the player shows on the new team and the amount shows with how many sources it has. If
+  the amount can't change the verdict, we give the verdict as usual. If it could, we avoid "can't tell": we give the most
+  likely verdict from what we have and say what it rests on, such as "likely legal, going by $2.4M from one source"
+  (2026-12-30). The wording is our suggestion.
+- "Likely legal" and "likely not legal" apply everywhere, not only to daily updates: whenever a fact isn't confirmed but we
+  have a best figure for it. "Can't tell" stays for when we have no figure at all or the rule itself is unclear
+  (2026-12-30). The rules engine doesn't do this yet. It gets its own ticket.
+- Every "likely" and every "can't tell" names exactly what it's held up on: the fact that is missing or unconfirmed, or the
+  rule that is unclear (2026-12-30).
+- The job runs once every morning. It also runs in the evening during the week of the trade deadline (February 11, 2027)
+  and from June 30 to mid July. Every run looks again at anything still being checked (2026-12-30).
+- The job also keeps the list of reported trades and signings. A deal goes on when a news story says it's agreed and names
+  the reporter. One is enough, because the list never changes real rosters or salaries. It's labelled "reported, not
+  official yet" with the link, and comes off when it's official or reported dead. After two weeks it's flagged to Ishaan.
+  Rumors and talks never go on it (2026-12-30).
+- An amount is confirmed when a news story and Capsheets both print it, or when one of them does and the pay scale or contract
+  rules give exactly the same amount. A story that quotes Capsheets or its owner is the same source as Capsheets.
+  Capsheets plus BALLDONTLIE isn't enough (2026-12-30).
+- When the sources disagree or don't have an amount, we still show one number and say we're still checking sources. We
+  don't show two side by side. It goes to Ishaan only if it's still open after three days (2026-12-30).
+- The number we show is the first of these we have: the exact amount in a news story, Capsheets, BALLDONTLIE, then our own
+  estimate from the pay scale or the contract's reported total. With none, we show the minimum for his experience as "at
+  least". The label always says where it came from (2026-12-30).
+- The job messages Ishaan in the project chat when something changed, needs Ishaan or failed, plus a short Monday summary of
+  runs and what's still being checked. In the trial it messages every day. A separate check looks for a missed run and says
+  so the same day (2026-12-30).
+- To pass the trial, the job never calls a wrong amount or fact confirmed, never misses an official move, and never misses a
+  run without saying so. A separate check works out each move without seeing the job's answer. "Being checked" isn't a
+  failure. It needs at least 10 moves, so a quiet trial runs longer. After a serious mistake we fix the cause and the two
+  weeks start again. If it isn't passed by the February 11 deadline, Ishaan approves each change that day (2026-12-30).
+- Also agreed: moves since 2026-12-26 are added before the trial. All 30 rosters are compared
+  once a week, because the log misses some signings. The job also runs on known dates such as January 10, when contracts
+  become guaranteed. An AI may read news stories, but code checks that the number is in the story and decides what saves.
+  (2026-12-30).
+- Tests replay saved days through the whole job. Three parts also get their own tests: judging a fact, checking a number
+  is in the story, and reading each source's page (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
