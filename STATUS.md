@@ -82,8 +82,7 @@ Updated: 2026-12-30
   --on 2027-01-15`, or real teams once `NBA_CAP_DATA` is set. It needs `nba-cap-data` at format 4. On five days,
   524 real players' waits, vetoes and expiring deals matched the list. A waiver claim blocks trades through day 30 (T16, the
   safe reading). Next is #23: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, has to call expiring deals "not legal".
-- Daily updates (2026-12-30), a separate feature: spec #49, tickets #51 to #62, answers in docs/PRODUCT.md. First is #51. The
-  trial (#59) has to start by about 2027-01-27. Rosters stop at 2026-12-26 until #51 adds the moves since.
+- Daily updates: spec #49, tickets #51 to #62. First is #51. The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
   counts as zero wins today: fix that first (docs/PRODUCT.md).
