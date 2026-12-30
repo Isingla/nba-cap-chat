@@ -80,8 +80,8 @@ Updated: 2026-12-30
   #15, split into tickets #16 to #33. #16 to #22 are done. Since #22 (2026-12-30) a trade is also checked for who can be
   traded that day, with the first day it could happen: `uv run cap trade Gulls "Edmund Nightingale" Herons Winterbourne
   --on 2027-01-15`, or real teams once `NBA_CAP_DATA` is set. It needs `nba-cap-data` at format 4. On five days,
-  524 real players' waits, vetoes and expiring deals matched the private list. Next is #23: Ishaan types `/implement` and
-  its link in a new thread. #26 is needed by 2027-04-12, and needs one change: by the CBA an expiring deal is "not legal".
+  524 real players' waits, vetoes and expiring deals matched the list. A waiver claim blocks trades through day 30 (T16, the
+  safe reading). Next is #23: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, has to call expiring deals "not legal".
 - The real rosters stop at 2026-12-26, so moves since then aren't in. The private repo's README has the steps.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
