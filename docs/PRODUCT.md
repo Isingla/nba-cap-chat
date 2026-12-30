@@ -148,6 +148,9 @@ Decided by Ishaan. Add a date when something changes.
 - The number we show is the first of these we have: the exact amount in a news story, Capsheets, BALLDONTLIE, then our own
   estimate from the pay scale or the contract's reported total. With none, we show the minimum for his experience as "at
   least". The label always says where it came from (2026-12-30).
+- The job messages Ishaan in the project chat when something changed, needs Ishaan or failed, plus a short Monday summary of
+  runs and what's still being checked. In the trial it messages every day. A separate check looks for a missed run and says
+  so the same day (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
