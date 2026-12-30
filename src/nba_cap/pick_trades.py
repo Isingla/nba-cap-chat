@@ -404,7 +404,9 @@ def check(
     for giver, taker, asset in moved:
         found = [_how_far(league, asset, amounts)]
         if found[0]["result"] == "pass":
-            found.append(_owns(league, giver, asset, name_of(league, giver, asset)))
+            found.append(
+                _owns(league, giver, asset, name_of(league, giver, replace(asset, swap=False, protected=None)))
+            )
             found += [_can_swap(league, taker, asset)] if asset.swap else []
         if asset.round == 1:
             found.append(_frozen(league, giver, taker, asset))

@@ -186,6 +186,12 @@ def test_a_team_can_only_send_what_it_has(trade, sends, result, what):
     assert what is None or what in (found["what"] or found["unclear"][0]["what"])
 
 
+def test_a_swap_of_a_pick_it_does_not_have_names_the_pick(trade):
+    move = trade("Gulls", "own 2027 first swap", "Foxes", "2029 second")
+    what = [c["what"] for c in team(move, "HCG")["checks"] if c.get("rule") == "P5" and c["what"]]
+    assert what == ["it doesn't have the 2027 first: it goes to the Goats"]
+
+
 def test_a_pick_nobody_is_sure_about_gives_cant_tell_with_the_reason(trade):
     move = trade("Miners", "2028 first from the Herons", "Gulls", "2029 second")
     assert (move["verdict"], pick_rules(move, "Miners", "unclear") >= {"P5"}) == ("can't tell", True)
