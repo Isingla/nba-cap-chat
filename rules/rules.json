@@ -362,7 +362,8 @@
       "summary": "A bonus counts in a player's salary only if he would earn it with last season's results. When he is traded, a team bonus is checked against each team's own last season. So the same player can count for different amounts on the two sides.",
       "details": [
         "**Trap:** In 2019 the league ruled that [Nene's likely bonuses didn't count in a trade](https://www.hoopsrumors.com/2019/09/nba-ruling-on-nenes-contract-limits-his-trade-value.html). It reads as a ruling on one contract, under the old CBA. Experts can also change a bonus's status when a deal is signed (3(d)(2)).",
-        "**Two sides:** in 2023 one player counted for one amount leaving Dallas and a lower one arriving in Brooklyn, because his team bonuses were judged by each team's own last season."
+        "**Two sides:** in 2023 one player counted for one amount leaving Dallas and a lower one arriving in Brooklyn, because his team bonuses were judged by each team's own last season.",
+        "**His own bonuses:** one that depends only on what the player did himself keeps its status, because his results move with him. In that same trade his bonus for playing 50 games still counted in Brooklyn while his team bonuses stopped counting."
       ],
       "example": "a $1,000,000 playoff bonus. The old team made the playoffs last season and the new team didn't. The old team sends the $1,000,000 as part of his salary. For the new team it is $0 in salary and matching, but it still counts in apron salary (M3)",
       "must_block": "A team over the first apron that missed the playoffs last season sends a $20,000,000 player with a $1,000,000 playoff bonus on top, and takes back $20,500,000. It sent only $20,000,000",
@@ -392,6 +393,10 @@
           "url": "https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/"
         },
         {
+          "name": "Hoops Rumors, his bonus for games played",
+          "url": "https://www.hoopsrumors.com/2023/01/spencer-dinwiddie-earns-bonus-guarantees-2023-24-salary.html"
+        },
+        {
           "name": "Yahoo Sports, Dillon Brooks",
           "url": "https://sports.yahoo.com/article/sneaky-dillon-brooks-reason-kevin-173139835.html"
         },
@@ -401,13 +406,13 @@
         }
       ],
       "not_confirmed": [
-        "Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him.",
+        "The real trade behind \"his own bonuses\" was a bonus for games played. We found none with a statistics or award bonus and both teams' amounts, so those rest on the CBA's wording.",
         "The CBA names \"the Team\" but never says \"after a trade\"."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-30",
-        "note": "It worked from other sources, because it could not open this part of the CBA. The quote was then checked against the CBA text. Asked again about the two sides of a trade"
+        "note": "It worked from other sources, because it could not open this part of the CBA. The quote was then checked against the CBA text. Asked again about the two sides of a trade, and about a bonus for his own play"
       }
     },
     {
@@ -708,6 +713,7 @@
       "figures": "Up to 15% of the base pay left on the deal, without option years nobody has picked up. This season's part is by days left, counting the day of the trade",
       "details": [
         "**How it counts:** the bonus is spread over the seasons left, by how much of each one's pay is guaranteed. It counts only for the team that gets him.",
+        "**Seasons that aren't guaranteed:** their pay counts in the size of the bonus, but they take no share of it. A July 2026 trade, Houston to Charlotte, shows it: the published bonus is the size that counts such a season, twice what guaranteed pay alone gives. cbaguide words it as guaranteed pay only, and that doesn't fit this trade.",
         "**Maximum:** his salary, unlikely bonuses and this season's part can't go over his maximum (25%, 30% or 35% of the cap by years in the league) or 105% of last season's salary, whichever is more. The later parts shrink with it.",
         "**Trap:** he can give up all or part of it to make a trade work. We say the least he has to give up, never whether he would."
       ],
@@ -749,18 +755,29 @@
           "url": "https://cbaguide.com/transactions/trades/tradebonus/"
         },
         {
+          "name": "Hoops Rumors, trade bonus percents before the 2026 trade",
+          "url": "https://www.hoopsrumors.com/2025/08/nba-players-with-trade-kickers-in-2025-26.html"
+        },
+        {
+          "name": "Hoops Rumors, his salary after it",
+          "url": "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-houston-rockets.html"
+        },
+        {
+          "name": "SalarySwish, the same trade to the dollar",
+          "url": "https://www.salaryswish.com/players/dorian-finneysmith"
+        },
+        {
           "name": "Sports Business Classroom, Irving trade",
           "url": "https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/"
         }
       ],
       "not_confirmed": [
-        "Sources differ on later seasons that aren't guaranteed. The CBA counts their pay in the size of the bonus, and we follow it. cbaguide describes only guaranteed seasons.",
-        "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA text we have is unclear there."
+        "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-30",
-        "note": "Asked again for the size, the spread, the maximum and giving part of it up"
+        "note": "Asked again for the size, the spread, the maximum and giving part of it up. It also agrees on seasons that aren't guaranteed"
       }
     },
     {
