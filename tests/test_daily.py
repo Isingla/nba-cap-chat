@@ -1,7 +1,7 @@
 """A saved day goes through the daily job, and the new data and the report come out. Nothing here goes online.
 
-Expected dollars are worked out by hand from rule S17 and the season's figures: a 10-year veteran's minimum is
-$3,876,529, his team is charged $2,449,421, and the season has 174 days from October 20.
+Expected dollars are worked out by hand from rule S17 and the season's figures: a 9-year veteran's minimum is
+$3,524,115 ($3,876,529 from 10 years), his team is charged $2,449,421, and the season has 174 days from October 20.
 """
 
 import json
@@ -31,7 +31,7 @@ def line(id_, day, kind="waive", player=SALTMARSH, team="PNH", text="Pinewood He
     return {"id": id_, "day": day, "kind": kind, "team": team, "player_id": player, "text": text}
 
 
-def saved(day, *log, story=None, caps=None, years=10, player=SALTMARSH, team="PNH", season="2026-27", **more):
+def saved(day, *log, story=None, caps=None, years=9, player=SALTMARSH, team="PNH", season="2026-27", **more):
     """One saved day. story and caps are the dead money that a news story and Capsheets print."""
     about = {"player_id": player, "team": team, "season": season, "what": "dead money"}
     claims = [about | {"amount": story} | more] if story is not None else []
@@ -52,7 +52,7 @@ def rows(files, player=SALTMARSH):
 
 
 WAIVED = line("Waive 7", "2026-12-28")  # October 20 to December 28 is 70 days, and 2 on waivers
-OWED = 1_604_081  # 72 / 174 of $3,876,529
+OWED = 1_458_254  # 72 / 174 of $3,524,115
 
 
 def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
@@ -125,7 +125,7 @@ def test_one_source_and_a_rule_name_the_rule(start):
 def test_the_days_that_count(start, signed, waived, charge, owed):
     start = edited(on_december_1(start), "9073,active,2449421", f"9073,active,{charge}")
     log = [line("Signing 5", signed, "signing"), line("Waive 7", waived)]
-    result = run(*saved(waived, *log), start, {"2026-12-01": record_of(log[0])})
+    result = run(*saved(waived, *log, years=10), start, {"2026-12-01": record_of(log[0])})
     assert paid(result) == [("2026-27", owed)]
 
 
@@ -257,7 +257,7 @@ def test_two_stories_on_one_site_are_not_two_sources(start):
 def test_pay_nobody_knows_shows_the_minimum_for_the_days_so_far(start):
     start = edited(on_december_1(start), "9073,active,2449421", "9073,active,")
     log = [line("Signing 5", "2026-11-11", "signing"), line("Waive 7", "2026-12-07")]
-    result = run(*saved("2026-12-07", *log), start, {"2026-12-01": record_of(log[0])})
+    result = run(*saved("2026-12-07", *log, years=10), start, {"2026-12-01": record_of(log[0])})
     assert paid(result) == [("2026-27", 646_088)]  # 29 of 174 days, the same as when his pay is known
     assert result.report["changed"][0]["pay"][0]["at_least"]
 
