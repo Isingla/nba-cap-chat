@@ -59,7 +59,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal signings, waivers and claims, and trades that break the date, bonus or pick rules (#21 to #30)",
+    "made-up illegal signings, waivers and claims, and trades that break the date, bonus or pick rules (#22 to #30)",
 ]
 
 
@@ -74,20 +74,40 @@ TRADES = [
     (
         ("Goats", "Tobias Larkspur, Abner Whitlock", "Herons", "Greywater"),
         "not legal",
-        {"RDG": (["T2", "T4", "T1"], 3_000_001)},
+        {"RDG": (["T2", "T4", "T1", "T3", "T5"], 3_000_001)},
     ),
     # The Gulls would have 16 players
     (("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Jasper Copperfield"), "not legal", {"HCG": (["T15"], None)}),
 ]
 
+# How the salaries match, worked out by hand: the rules, the new lock, and what each player leaves as a trade exception.
+WAYS = [
+    # $13,000,000 for $9,000,000 leaves $4,000,000. The Herons have $4,000,000 of room and $9,000,000 leaving
+    (
+        ("Goats", "Abner Whitlock", "Herons", "Fennimore"),
+        {"RDG": (["T2"], None, [4_000_000]), "PNH": (["T6"], None, [])},
+    ),
+    (
+        ("Gulls", "Cormac Thistlewood, Quillfeather", "Goats", "Abner Whitlock"),
+        # The Gulls already have the bigger rule's lock, so they use it on the smaller player and keep all $15,000,000
+        {"HCG": (["T1"], None, [15_000_000])},
+    ),
+    # $4,000,000 goes into the $6,500,000 trade exception. The Goats get nobody back, so they keep it all
+    (("Gulls", "nothing", "Goats", "Osgood Thistlewood"), {"HCG": (["T3"], None, []), "RDG": ([], None, [4_000_000])}),
+]
 
-def trade(sides: tuple[str, ...], league: Path) -> tuple[str, dict]:
+
+def run_trade(sides: tuple[str, ...], league: Path) -> dict:
     command = ["uv", "run", "cap", "trade", *sides, "--json", "--data", str(league)]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
     (move,) = json.loads(done.stdout)["moves"]
-    problems = {}
+    return move
+
+
+def trade(sides: tuple[str, ...], league: Path) -> tuple[str, dict]:
+    move, problems = run_trade(sides, league), {}
     for team in move["teams"]:
         broken = [check for check in team["checks"] if check["result"] == "broken"]
         rules = [way["rule"] for check in broken for way in check.get("tried", [check])]
@@ -102,6 +122,14 @@ def wrong_trades(league: Path) -> list[str]:
         got = trade(sides, league)
         if got != (verdict, problems):
             found.append(f"{' / '.join(sides)}: expected {verdict} {problems}, got {got}")
+    for sides, by_hand in WAYS:
+        teams = {team["team"]["id"]: team for team in run_trade(sides, league)["teams"]}
+        for id_, expected in by_hand.items():
+            match, locks = teams[id_]["checks"][0], teams[id_]["locks"]
+            left = sorted(e["amount"] for e in match["new_exceptions"])
+            got = (match["way"], locks["line"] if locks and locks["new"] else None, left)
+            if (match["result"], got) != ("pass", expected):
+                found.append(f"{' / '.join(sides)}, {id_}: expected {expected}, got {match['result']} {got}")
     return found
 
 

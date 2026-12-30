@@ -295,7 +295,11 @@ WAYS = {
     "T1": "the bigger matching rule",
     "T2": "plain matching",
     "T4": "combining salaries",
+    "T3": "a saved trade exception",
     "T5": "splitting the trade",
+    "T6": "cap room",
+    "T7": "taking players on minimum deals, who need no matching",
+    "T8": "an exception",
 }
 
 
@@ -304,9 +308,16 @@ def _tried(way: dict) -> str:
     name = f"{WAYS[way['rule']].capitalize()} (rule {way['rule']})"
     if way["barred_by"]:
         return f"{name}: not allowed after using the taxpayer mid-level (rule {way['barred_by']})."
+    if way["rule"] == "T5":
+        return f"{name}: no split works either."
     if way["most_it_can_take"] is None:
         return f"{name}: no single outgoing player covers each incoming one."
     said = []
+    if way["rule"] in ("T3", "T8"):
+        bonuses = ", counting their unlikely bonuses" * (way["rule"] == "T8")
+        said.append(f"the biggest one can take players paid {_money(way['most_it_can_take'])} in all{bonuses}")
+    if way["too_long"]:
+        said.append("a player here has too many seasons left on his contract for it")
     if way["too_much_by"]:
         said.append(f"the most is {_money(way['most_it_can_take'])}, so this is {_money(way['too_much_by'])} too much")
     if way["over_that_by"]:
@@ -318,7 +329,7 @@ def _tried(way: dict) -> str:
 NOT_KNOWN = "an amount we don't know"
 
 
-def _matching(check: dict) -> list[str]:
+def _matching(check: dict, sends_one: bool) -> list[str]:
     sends, back = (NOT_KNOWN if check[key] is None else _money(check[key]) for key in ("sends", "takes_back"))
     sums = f"It sends {sends} and takes back {back}."
     if check["result"] == "broken":
@@ -326,9 +337,56 @@ def _matching(check: dict) -> list[str]:
     if check["result"] == "unclear":
         return [f"Can't tell if the salaries match. {sums}"]
     if not check["way"]:
-        return ["OK: it takes back no salary, so there is nothing to match."]
-    way = " and ".join(f"{WAYS[rule]} (rule {rule})" for rule in check["way"])
-    return [f"OK: the salaries match by {way}. {sums}"]
+        return ["OK: it takes back no salary, so there is nothing to match.", *_left_over(check)]
+    return [f"OK: the salaries match by {_rules(check['way'])}. {sums}", *_pieces(check, sends_one), *_left_over(check)]
+
+
+def _rules(way: list[str]) -> str:
+    said = [f"{WAYS[rule]} (rule {rule})" for rule in way]
+    return " and ".join(filter(None, [", ".join(said[:-1]), said[-1]]))
+
+
+def _pieces(way: dict, sends_one: bool) -> list[str]:
+    """Who is matched with whom, when that isn't clear from the trade itself."""
+    if len(way["pieces"]) == 1 and not way["pieces"][0]["exception"] and (sends_one or not way["pieces"][0]["sends"]):
+        return []
+    said = []
+    for piece in way["pieces"]:
+        sends, gets = (" and ".join(p["name"] for p in piece[side]) for side in ("sends", "gets"))
+        most = "" if piece["most_it_can_take"] is None else f", which allows up to {_money(piece['most_it_can_take'])}"
+        if used := piece["exception"]:
+            name = "trade exception" if used["exception"] == "trade" else f"{used['exception']} exception"
+            made = f" ({used['detail']})" if used["detail"] else ""
+            left = f"{_money(used['left'])} of it is left" if used["left"] else "nothing is left of it"
+            said.append(f"  {gets}: its {_money(used['had'])} {name}{made}, rule {piece['rule']}. After this {left}.")
+        elif sends:
+            said.append(f"  {gets} for {sends}: {WAYS[piece['rule']]} (rule {piece['rule']}){most}.")
+        else:
+            said.append(f"  {gets}: {WAYS[piece['rule']]} (rule {piece['rule']}){most}.")
+    return said
+
+
+def _left_over(way: dict) -> list[str]:
+    said = []
+    if way["gives_up"]:
+        lost = " and ".join(f"its {_money(e['amount'])} {e['exception']} exception" for e in way["gives_up"])
+        said.append(f"To use cap room it has to give up {lost} (rule M7).")
+    for doubt in way.get("depends_on", ()):
+        said.append(f"We don't know {doubt['what']} (rule {doubt['rule']}). It could match another way, too.")
+    for e in way["new_exceptions"]:
+        about = "about " * (not e["sure"])
+        amount = "of an amount we don't know" if e["amount"] is None else f"of {about}{_money(e['amount'])}"
+        said.append(f"It gets a new trade exception {amount} for {e['name']}, until {_day(e['expires'])} (rule T3).")
+    return said
+
+
+def _other_ways(check: dict, sends_one: bool) -> list[str]:
+    said = []
+    for way in check["other_ways"]:
+        lock = f". It locks the team under the {LINE_NAMES[way['locks_under']]}" if way["new_lock"] else ""
+        said.append(f"Another legal way: {_rules(way['way'])}{lock}.")
+        said += [f"  {line}" for line in [*_pieces(way, sends_one), *_left_over(way)]]
+    return said
 
 
 def _limits(check: dict) -> list[str]:
@@ -354,9 +412,10 @@ def _fix(fix: dict | None) -> list[str]:
         return []
     least = "at least " * fix["at_least"]
     less, more = _money(fix["take_back_less"]), _money(fix["or_send_more"])
-    said = f"To fix the money, take back {least}{less} less, or add a player paid {least}{more}."
+    said = f"To fix the money, take back {least}{less} less"
+    said += "." if fix["or_send_more"] is None else f", or add a player paid {least}{more}."
     if rules := fix["smaller_change_by"]:
-        said += f" A smaller change might do, in a way we don't look for yet (rules: {', '.join(rules)})."
+        said += f" A smaller change might do, but we can't be sure (rules: {', '.join(rules)})."
     return [said]
 
 
@@ -366,7 +425,9 @@ def _lock(locks: dict | None) -> list[str]:
     said = f"This trade locks the team under the {LINE_NAMES[locks['line']]} for the rest of the season (rule M4)."
     if locks["may_be_avoided_by"]:
         rules = ", ".join(locks["may_be_avoided_by"])
-        said += f" There may be a way that avoids it, which we don't check yet (rules: {rules})."
+        said += f" There may be a way that avoids it, but we can't be sure (rules: {rules})."
+    else:
+        said += " Every legal way to match the salaries does."
     return [said]
 
 
@@ -399,8 +460,9 @@ def _move(move: dict) -> list[str]:
     for team in move["teams"]:
         checks = {check["about"]: check for check in team["checks"]}
         lines = [f"Sends {_players(team['sends'])}", f"Gets {_players(team['gets'])}"]
-        lines += _matching(checks["salary matching"])
+        lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
+        lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2)
         lines += _fix(team["fix"]) + _lock(team["locks"])
         lines += [*map(_doubt, team["unclear"]), _after(team["after"])]
         said += [team["team"]["name"], *(f"  {line}" for line in lines), ""]
