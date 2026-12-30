@@ -1,0 +1,108 @@
+{
+  "moves": [
+    {
+      "what": "The Herons waived Jocelin Brambleton",
+      "official": [
+        "https://log.example/moves"
+      ],
+      "facts": [
+        {
+          "file": "salaries.csv",
+          "change": {
+            "player_id": "9072",
+            "season": "2026-27"
+          },
+          "from": {
+            "status": "active",
+            "cap_hit": 2449421
+          },
+          "to": {
+            "status": "waived",
+            "cap_hit": 1200000
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://news.example/brambleton-waived",
+            "https://salaries.example/herons"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "trade_facts.csv",
+          "remove": {
+            "player_id": "9072"
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/brambleton-waived"
+          ],
+          "checked": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "what": "The Herons signed Lucian Dunmore to a two-way deal",
+      "official": [
+        "https://log.example/moves"
+      ],
+      "facts": [
+        {
+          "file": "players.csv",
+          "add": {
+            "player_id": "9075",
+            "name": "Lucian Dunmore"
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/dunmore-signs"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "salaries.csv",
+          "add": {
+            "team": "PNH",
+            "season": "2026-27",
+            "player_id": "9075",
+            "status": "two-way",
+            "cap_hit": "",
+            "unlikely_bonus": "",
+            "min_top_up": "",
+            "option": "",
+            "guaranteed": ""
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/dunmore-signs"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "trade_facts.csv",
+          "add": {
+            "player_id": "9075",
+            "minimum_deal": "no",
+            "likely_bonus": 0,
+            "trade_bonus": 0,
+            "rookie_extension": "no",
+            "tradeable_from": "2027-01-26",
+            "wait_rule": "T11",
+            "combine_from": "none",
+            "can_veto": "no",
+            "cannot_go_to": "none",
+            "traded_away_by": "none"
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/dunmore-signs"
+          ],
+          "checked": "2026-12-30"
+        }
+      ]
+    }
+  ]
+}
