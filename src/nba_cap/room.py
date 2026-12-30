@@ -156,7 +156,7 @@ def cap_room(league: League, team: str, figures: dict | None, salary: dict) -> d
     unsure = ["salaries or holds"] * bool(salary["missing"])
     unsure += ["holds"] * (not _this_season(league.holds, league, team))
     result = {"status": "unknown", "amount": None, "under_cap_by": None, "exceptions_count": None, "if_given_up": None}
-    result |= {"exact_tie": False, "missing": [], "rule": "M7"}
+    result |= {"missing": [], "rule": "M7"}
     if least == most:
         result["exceptions_count"] = least
     if not figures:
@@ -169,4 +169,4 @@ def cap_room(league: League, team: str, figures: dict | None, salary: dict) -> d
         return result | {"status": "no room", "amount": 0, "if_given_up": opens}
     if unsure or most > gap:
         return result | {"missing": unsure + (why if most > gap else [])}
-    return result | {"status": "room", "amount": gap, "exact_tie": gap == most}
+    return result | {"status": "room", "amount": gap}

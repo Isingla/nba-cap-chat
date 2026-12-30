@@ -33,8 +33,8 @@ missing rules and the small fixes are in, and they are. The rules list and all 3
   Four teams' cap sheets match someone who worked them out without seeing ours.
 - Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` has a rule for all
   38 of Matt Pocock's skills. In the cloud Claude can start 11 and only Ishaan can start 14 (2026-12-26).
-- Cap sheets checked on all 30 teams 2026-12-30 (#19). All 13 tax bills are within $14 of JJNBA's, and all 67 trade
-  exceptions match Hoops Rumors. Holds are known for three teams only, one source each. Open points are in M5, M7 and M8.
+- Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's, trade exceptions match Hoops
+  Rumors. M5, M7 and M8 are settled. Holds are in for all 30 teams, but which teams kept their rights rests on one source.
 - Decided 2026-12-26: specs and tickets are GitHub issues with the default labels (`docs/agents/`).
 - Decided 2026-12-26: nothing on GitHub credits or mentions Claude. `checks/credits.py` checks every commit.
   `main` was rewritten twice, the same day, to remove credit lines. The files didn't change.

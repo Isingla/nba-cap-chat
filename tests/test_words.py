@@ -130,7 +130,7 @@ def test_doubts_are_said_out_loud(words, league):
     )
     said = " ".join(words("sheet", "Gulls", "--data", league.folder).split())
     assert "Full mid-level used up Reports disagree" in said
-    assert "M7 Exceptions use up cap room (salary cap, not fully confirmed)" in said
+    assert "M8 Luxury tax bill (luxury tax, not fully confirmed)" in said
     league("tax_history.csv", "LKF,2023-24,yes,made up\n", "")
     said = words("sheet", "Foxes", "--data", league.folder)
     assert "at least 1 of the last 4 seasons, and we don't know about 2023-24" in said
