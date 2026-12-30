@@ -51,3 +51,23 @@ _Avoid_: Payroll, books, outlook
 **Dead money**:
 Salary that still counts for a team after it waived the player.
 _Avoid_: Dead cap, buried money
+
+**Cap room**:
+What a team can spend without an exception, once holds and unused exceptions are counted. Being under the cap isn't enough.
+_Avoid_: Cap space
+
+**Exception**:
+A right to sign or trade for a player while over the cap, up to an amount and a last day.
+_Avoid_: Slot, MLE, TPE
+
+**Hold**:
+The amount that counts against cap room for an unsigned player a team still has rights to.
+_Avoid_: Cap hold, placeholder
+
+**Repeat payer**:
+A team that was over the tax line in at least three of the last four seasons, so it pays a higher rate.
+_Avoid_: Repeater
+
+**Unclear pick**:
+A pick whose owner sources disagree on or haven't published. A pick that only depends on where it lands isn't unclear.
+_Avoid_: Disputed, conditional

@@ -130,7 +130,7 @@ def test_a_team_over_the_line_it_is_locked_under_gets_a_warning(ask, league):
 
 
 def test_a_season_without_cap_figures_gets_no_distances(ask, league):
-    for row in ("HCG", "HCM", "LKF", "RDG"):
+    for row in ("HCG", "HCM", "LKF", "RDG", "PNH"):
         text = (league.folder / "salaries.csv").read_text().replace(f"{row},2026-27", f"{row},2030-31")
         (league.folder / "salaries.csv").write_text(text)
     folder = league("league.json", "2026-12-26", "2030-12-26")
@@ -143,7 +143,7 @@ def test_a_season_without_cap_figures_gets_no_distances(ask, league):
 def test_the_answer_carries_its_date_and_the_rules_it_rests_on(ask):
     answer = ask("sheet", "Gulls")
     assert answer["data"] == {"name": "Made-up league", "made_up": True, "as_of": "2026-12-26"}
-    assert {"M1", "M2", "M3", "M4", "M8", "S4"} == set(answer["rules"])
+    assert {"M1", "M2", "M3", "M4", "M7", "M8", "P5", "S4", "S7", "T3"} == set(answer["rules"])
     assert answer["rules"]["M4"]["kind"] == "apron"
     assert answer["rules"]["M4"]["link"].startswith("https://")
 
@@ -158,11 +158,12 @@ def test_what_a_waived_player_adds_to_the_apron_total_is_shown(ask, words, leagu
 
 
 def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask):
-    parts = {part["rule"]: part["changes"] for part in ask("sheet", "Gulls")["cap_sheets"][0]["not_counted_yet"]}
-    assert parts == {
-        "M5": ["team_salary", "tax_salary"],
-        "M6": ["team_salary", "tax_salary"],
-        "M7": ["team_salary", "tax_salary"],
-        "M8": ["tax_salary"],
-        "M3": ["apron_salary"],
-    }
+    def parts(team):
+        sheet = ask("sheet", team)["cap_sheets"][0]
+        return [(part["rule"], part["changes"]) for part in sheet["not_counted_yet"]]
+
+    assert parts("Gulls") == [("M8", ["tax_salary"]), ("M3", ["apron_salary"])]
+    assert parts("Goats") == [
+        ("M5", ["team_salary", "apron_salary"]),
+        *parts("Gulls"),
+    ]  # nobody has said if they hold any players

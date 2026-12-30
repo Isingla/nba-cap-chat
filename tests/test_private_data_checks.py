@@ -16,7 +16,37 @@ GULLS = {
     "apron_salary": 201_091_658,
     "room": {"cap": -33_039_000, "tax": 1_336_342, "first_apron": 7_923_342, "second_apron": 20_594_342},
     "locked_under": "first_apron",
+    "cap_room": 0,
+    "tax_bill": 0,
+    "exceptions_left": [1_200_000, 5_477_000, 6_500_000],
+    "picks_owned": 3,
 }
+# Two more, so that one is under the cap and one pays tax, as the check asks for.
+HERONS = {
+    "dead_money": 0,
+    "team_salary": 160_961_000,
+    "tax_salary": 160_961_000,
+    "apron_salary": 160_961_000,
+    "room": {"cap": 4_000_000, "tax": 39_467_000, "first_apron": 48_054_000, "second_apron": 60_725_000},
+    "locked_under": None,
+    "cap_room": 0,
+    "tax_bill": 0,
+    "exceptions_left": [1_000_001, 3_000_000],
+    "picks_owned": 3,
+}
+GOATS = {
+    "dead_money": 1_500_000,
+    "team_salary": 221_686_001,
+    "tax_salary": 221_686_001,
+    "apron_salary": 221_686_001,
+    "room": {"cap": -56_725_001, "tax": -21_258_001, "first_apron": -12_671_001, "second_apron": -1},
+    "locked_under": None,
+    "cap_room": 0,
+    "tax_bill": 91_947_507,
+    "exceptions_left": [2_000_000, 6_064_000],
+    "picks_owned": 5,
+}
+TEAMS = {"Gulls": GULLS, "Herons": HERONS, "Goats": GOATS}
 
 
 @pytest.fixture
@@ -42,7 +72,7 @@ def test_the_data_check_refuses_what_is_not_the_private_data(check, league, tmp_
     code, said = check("data.py", CHECKS.parent / "made-up-league")
     assert code == 1 and "inside this public repo" in said
     code, said = check("data.py", league.folder)
-    assert code == 1 and "made-up league" in said and "4 teams, not 30" in said and "no check.py" in said
+    assert code == 1 and "made-up league" in said and "5 teams, not 30" in said and "no check.py" in said
 
 
 def test_the_data_check_fails_when_the_datas_own_check_does(check, league):
@@ -56,9 +86,13 @@ def test_real_cap_sheets_are_compared_with_the_hand_checked_ones(check, league, 
     path = hand_checked / "cap-sheets.json"
     assert "no hand-checked answers" in check("real_teams.py", tmp_path)[1]
     path.write_text(json.dumps({"Gulls": GULLS}))
-    assert "1 teams, not 3" in check("real_teams.py")[1]
-    path.write_text(json.dumps(dict.fromkeys(["Gulls", "gulls", "Harbor City Gulls"], GULLS)))
+    said = check("real_teams.py")[1]
+    assert "1 teams, not 3" in said and "no hand-checked team pays tax" in said
+    assert "no hand-checked team is under the cap" in said
+    path.write_text(json.dumps(TEAMS))
     assert check("real_teams.py")[0] == 0
-    path.write_text(json.dumps(dict.fromkeys(["Gulls", "gulls"], GULLS) | {"GULLS": GULLS | {"tax_salary": 1}}))
+    path.write_text(json.dumps(TEAMS | {"Gulls": GULLS | {"tax_bill": 1}}))
     code, said = check("real_teams.py")
-    assert code == 1 and "GULLS: expected" in said
+    assert code == 1 and "Gulls: expected" in said
+    path.write_text(json.dumps(TEAMS | {"Gulls": {"tax_bill": 0}}))
+    assert "Gulls: needs exactly" in check("real_teams.py")[1]

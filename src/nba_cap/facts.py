@@ -33,13 +33,25 @@ def figures(season: str) -> dict | None:
 
 def cite(rule_id: str) -> dict:
     rule = _rules()[rule_id]
-    return {"id": rule_id, "name": rule["name"], "kind": rule["kind"], "link": rule["sources"][0]["url"]}
+    return {"id": rule_id, "name": rule["name"], "kind": rule["kind"], "link": rule["sources"][0]["url"]} | {
+        "not_confirmed": rule.get("not_confirmed", [])
+    }
 
 
 def season_of(day: date) -> str:
     """The league year a day falls in. The CBA (Article I, "Salary Cap Year") runs it from July 1 to June 30."""
     start = day.year if day.month >= 7 else day.year - 1
     return f"{start}-{(start + 1) % 100:02d}"
+
+
+def draft_year(season: str) -> int:
+    """The next draft, which is held in June at the end of the season."""
+    return int(season[:4]) + 1
+
+
+def seasons_before(season: str, how_many: int) -> list[str]:
+    start = int(season[:4])
+    return [f"{year}-{(year + 1) % 100:02d}" for year in range(start - 1, start - 1 - how_many, -1)]
 
 
 def last_day(season: str) -> date:

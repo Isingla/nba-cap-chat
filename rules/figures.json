@@ -5,9 +5,29 @@
     "tax": 200428000,
     "first_apron": 209015000,
     "second_apron": 221686000,
+    "tax_band": 6064000,
+    "tax_rates": [1, 1.25, 3.5, 4.75],
+    "repeat_tax_rates": [3, 3.25, 5.5, 6.75],
+    "tax_rate_step": 0.5,
+    "minimum_by_years": [1357763, 2185116, 2449421],
+    "maximum_by_years": {
+      "0": 41240250,
+      "7": 49488300,
+      "10": 57736350
+    },
+    "average_salary_last_season": 13870000,
+    "regular_season_starts": "2026-10-20",
+    "trade_deadline": "2027-02-11",
     "sources": [
       "https://www.nba.com/news/nba-salary-cap-2026-27-season",
-      "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+      "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html",
+      "https://www.hoopsrumors.com/2026/08/hoops-rumors-glossary-luxury-tax-penalties-5.html",
+      "https://cbaguide.com/thresholds/luxurytax/",
+      "https://www.hoopsrumors.com/2026/06/nba-maximum-salaries-for-2026-27.html",
+      "https://www.hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26-nba-season.html",
+      "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395",
+      "https://www.nba.com/news/key-dates",
+      "https://www.hoopsrumors.com/2026/10/key-in-season-nba-dates-deadlines-for-2026-27.html"
     ]
   }
 }

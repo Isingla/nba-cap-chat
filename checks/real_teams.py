@@ -1,4 +1,4 @@
-"""Compare three real teams' cap sheets with answers from someone who hadn't seen ours.
+"""Compare a few real teams' cap sheets with answers from someone who hadn't seen ours.
 
 They are in the private data's hand-checked/ folder. The league as it was that day is kept with them, so a later trade
 doesn't make them wrong.
@@ -11,8 +11,10 @@ from pathlib import Path
 from private import folder_or_stop
 from real_moves import compare
 
-TEAMS = 3
-PARTS = {"dead_money", "team_salary", "tax_salary", "apron_salary", "room", "locked_under"}
+TEAMS = 3  # at least
+PARTS = {"dead_money", "team_salary", "tax_salary", "apron_salary", "room", "locked_under"} | {
+    *("cap_room", "tax_bill", "exceptions_left", "picks_owned"),
+}
 
 
 def problems(folder: Path) -> list[str]:
@@ -27,10 +29,14 @@ def problems(folder: Path) -> list[str]:
         found.append("no hand-checked team has dead money")
     if not any(by_hand.get("locked_under") for by_hand in answers.values()):
         found.append("no hand-checked team is locked under an apron")
+    if not any(by_hand.get("tax_bill") for by_hand in answers.values()):
+        found.append("no hand-checked team pays tax")
+    if not any((by_hand.get("room", {}).get("cap") or 0) > 0 for by_hand in answers.values()):
+        found.append("no hand-checked team is under the cap")
     return found or compare(answers, folder)
 
 
 if __name__ == "__main__":
-    found = problems(folder_or_stop("three real teams' cap sheets") / "hand-checked")
-    print("\n".join(found) or "Three real teams match")
+    found = problems(folder_or_stop("real teams' cap sheets") / "hand-checked")
+    print("\n".join(found) or "Every hand-checked real team matches")
     sys.exit(1 if found else 0)

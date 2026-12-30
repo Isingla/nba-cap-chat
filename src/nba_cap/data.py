@@ -1,6 +1,5 @@
 """Load a league from a folder of files. docs/DATA-FORMAT.md describes them."""
 
-import csv
 import json
 import re
 from collections.abc import Collection
@@ -8,7 +7,9 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .facts import LOCKS, season_of
+from . import assets
+from .facts import LOCKS, draft_year, season_of
+from .rows import Row, read_rows, unique
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,10 @@ class League:
     players: dict[str, Player]
     salaries: tuple[Salary, ...]
     hard_caps: tuple[HardCap, ...]
+    exceptions: tuple[assets.CapException, ...]
+    holds: tuple[assets.Hold, ...]
+    picks: tuple[assets.Pick, ...]
+    tax_history: dict[tuple[str, str], bool]
 
     @property
     def season(self) -> str:
@@ -78,12 +83,10 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 1
+FORMAT = 2
 STATUSES = {"active", "waived", "two-way"}
-HARD_CAPS = {"none": None, "first apron": "first_apron", "second apron": "second_apron"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
-SEASON = re.compile(r"\d{4}-\d{2}")
 COLUMNS = {
     "teams.csv": ["team", "city", "name"],
     "players.csv": ["player_id", "name"],
@@ -92,93 +95,8 @@ COLUMNS = {
         *["option", "guaranteed", "source"],
     ],
     "hard_caps.csv": ["team", "season", "hard_cap", "rule_id", "cause", "date", "source"],
+    **assets.COLUMNS,
 }
-
-
-class _Row:
-    """One line of a file. Reading a value that's wrong adds a problem and carries on, so all of them get listed."""
-
-    def __init__(self, cells: dict[str, str], place: str, problems: list[str]):
-        self.cells, self.place, self.problems = cells, place, problems
-
-    def bad(self, what: str) -> None:
-        self.problems.append(f"{self.place}: {what}")
-
-    def text(self, column: str) -> str:
-        if not self.cells[column]:
-            self.bad(f"{column} is empty")
-        return self.cells[column]
-
-    def one_of(self, column: str, allowed: Collection[str]) -> str:
-        value = self.cells[column]
-        if value not in allowed:
-            self.bad(f"{column} is {value!r}. It has to be one of: {', '.join(sorted(allowed))}")
-        return value
-
-    def shaped(self, column: str, shape: re.Pattern) -> str:
-        value = self.cells[column]
-        if not shape.fullmatch(value):
-            self.bad(f"{column} is {value!r}, which isn't one of the forms in docs/DATA-FORMAT.md")
-        return value
-
-    def dollars(self, column: str) -> int | None:
-        value = self.cells[column]
-        if value and not re.fullmatch(r"[0-9]+", value):
-            self.bad(f"{column} is {value!r}. Use whole dollars with no commas, or leave it empty if it isn't known")
-            return None
-        return int(value) if value else None
-
-    def day(self, column: str) -> date | None:
-        try:
-            return date.fromisoformat(self.cells[column])
-        except ValueError:
-            self.bad(f"{column} is {self.cells[column]!r}. Write days like 2026-12-26")
-            return None
-
-    def season(self) -> str:
-        value = self.cells["season"]
-        if not SEASON.fullmatch(value) or season_of(date(int(value[:4]), 7, 1)) != value:
-            self.bad(f"season is {value!r}. Write it as the two years it covers, like the other rows")
-        return value
-
-    def known(self, column: str, ids: Collection[str], file: str) -> str:
-        value = self.cells[column]
-        if value not in ids:
-            self.bad(f"{column} {value} isn't in {file}")
-        return value
-
-
-def _rows(folder: Path, name: str, problems: list[str]) -> list[_Row]:
-    if not (folder / name).is_file():
-        problems.append(f"{name} is missing")
-        return []
-    rows = []
-    try:
-        with (folder / name).open(encoding="utf-8-sig", newline="") as file:
-            reader = csv.reader(file, strict=True)
-            columns = next(reader, [])
-            if sorted(columns) != sorted(COLUMNS[name]):
-                problems.append(f"{name}: needs the columns {', '.join(COLUMNS[name])}. It has {', '.join(columns)}")
-                return []
-            for cells in reader:
-                place = f"{name} line {reader.line_num}"
-                if len(cells) == len(columns):
-                    values = dict(zip(columns, (cell.strip() for cell in cells), strict=True))
-                    rows.append(_Row(values, place, problems))
-                elif cells:
-                    problems.append(f"{place}: has {len(cells)} cells, not {len(columns)}")
-    except (csv.Error, UnicodeDecodeError) as error:
-        problems.append(f"{name}: can't be read. {error}")
-    return rows
-
-
-def _unique(rows: list[_Row], column: str) -> None:
-    seen: dict[str, str] = {}
-    for row in rows:
-        value = row.text(column)
-        if value in seen:
-            row.bad(f"{column} {value} is already on {seen[value]}")
-        seen.setdefault(value, row.place.split(" ", 1)[1])
 
 
 def _about(folder: Path, problems: list[str]) -> tuple[str, bool, date | None]:
@@ -208,7 +126,7 @@ def _about(folder: Path, problems: list[str]) -> tuple[str, bool, date | None]:
     return name, made_up, as_of
 
 
-def _check_salaries(rows: list[tuple[_Row, Salary]], teams: Collection[str], now: str, problems: list[str]) -> None:
+def _check_salaries(rows: list[tuple[Row, Salary]], teams: Collection[str], now: str, problems: list[str]) -> None:
     """A gap or a double here would quietly change a team's total. Seasons before now are ignored."""
     rows = [(row, salary) for row, salary in rows if salary.season >= now]
     contracts: dict[tuple[str, str], str] = {}  # the team, for each player and season
@@ -238,9 +156,9 @@ def _check_salaries(rows: list[tuple[_Row, Salary]], teams: Collection[str], now
     problems += [f"salaries.csv: {team} has no salaries for {now}" for team in teams if team not in paying]
 
 
-def _hard_cap(row: _Row, teams: Collection[str], as_of: date | None) -> HardCap:
+def _hard_cap(row: Row, teams: Collection[str], as_of: date | None) -> HardCap:
     team, season = row.known("team", teams, "teams.csv"), row.season()
-    line = HARD_CAPS.get(row.one_of("hard_cap", HARD_CAPS))
+    line = assets.LOCKED_UNDER.get(row.one_of("hard_cap", assets.LOCKED_UNDER))
     row.text("source")
     if row.cells["hard_cap"] == "none":
         if row.cells["rule_id"] or row.cells["cause"] or row.cells["date"]:
@@ -266,9 +184,9 @@ def load(folder: Path) -> League:
         raise BadData([f"there is no folder {folder}"])
     problems: list[str] = []
     name, made_up, as_of = _about(folder, problems)
-    tables = {file: _rows(folder, file, problems) for file in COLUMNS}
-    _unique(tables["teams.csv"], "team")
-    _unique(tables["players.csv"], "player_id")
+    tables = {file: read_rows(folder, file, columns, problems) for file, columns in COLUMNS.items()}
+    unique(tables["teams.csv"], "team")
+    unique(tables["players.csv"], "player_id")
     teams = {r.cells["team"]: Team(r.cells["team"], r.text("city"), r.text("name")) for r in tables["teams.csv"]}
     players = {r.cells["player_id"]: Player(r.cells["player_id"], r.text("name")) for r in tables["players.csv"]}
     if problems and not (teams and players):
@@ -297,6 +215,19 @@ def load(folder: Path) -> League:
     for row, cap in zip(tables["hard_caps.csv"], hard_caps, strict=True):
         if row.cells["hard_cap"] == "none" and (cap.team, cap.season) in locked:
             row.bad(f"says {cap.team} has no hard cap, but another line gives it one")
+
+    now = season_of(as_of) if as_of else ""
+    signed = {(s.player, s.season) for _, s in salaries if s.status != "waived"}
+    exceptions = assets.exceptions(tables["exceptions.csv"], teams)
+    holds = assets.holds(tables["holds.csv"], teams, players, signed)
+    picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
+    tax_history = assets.tax_history(tables["tax_history.csv"], teams)
     if problems:
         raise BadData(problems)
-    return League(name, made_up, as_of, teams, players, tuple(s for _, s in salaries), tuple(hard_caps))
+    return League(
+        *[name, made_up, as_of, teams, players, tuple(s for _, s in salaries), tuple(hard_caps)],
+        exceptions=exceptions,
+        holds=holds,
+        picks=picks,
+        tax_history=tax_history,
+    )
