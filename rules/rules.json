@@ -361,7 +361,8 @@
       "season": "2026-27",
       "summary": "A bonus counts in a player's salary only if he would earn it with last season's results. When he is traded, a team bonus is checked against each team's own last season. So the same player can count for different amounts on the two sides.",
       "details": [
-        "**Trap:** In 2019 the league ruled that [Nene's likely bonuses didn't count in a trade](https://www.hoopsrumors.com/2019/09/nba-ruling-on-nenes-contract-limits-his-trade-value.html). It reads as a ruling on one contract, under the old CBA. Experts can also change a bonus's status when a deal is signed (3(d)(2))."
+        "**Trap:** In 2019 the league ruled that [Nene's likely bonuses didn't count in a trade](https://www.hoopsrumors.com/2019/09/nba-ruling-on-nenes-contract-limits-his-trade-value.html). It reads as a ruling on one contract, under the old CBA. Experts can also change a bonus's status when a deal is signed (3(d)(2)).",
+        "**Two sides:** in 2023 one player counted for one amount leaving Dallas and a lower one arriving in Brooklyn, because his team bonuses were judged by each team's own last season."
       ],
       "example": "a $1,000,000 playoff bonus. The old team made the playoffs last season and the new team didn't. The old team sends the $1,000,000 as part of his salary. For the new team it is $0 in salary and matching, but it still counts in apron salary (M3)",
       "must_block": "A team over the first apron that missed the playoffs last season sends a $20,000,000 player with a $1,000,000 playoff bonus on top, and takes back $20,500,000. It sent only $20,000,000",
@@ -385,17 +386,28 @@
         {
           "name": "Yossi Gozlan",
           "url": "https://www.thirdapron.com/p/2026-third-apron-front-office-awards"
+        },
+        {
+          "name": "Sports Business Classroom, Dinwiddie on two sides",
+          "url": "https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/"
+        },
+        {
+          "name": "Yahoo Sports, Dillon Brooks",
+          "url": "https://sports.yahoo.com/article/sneaky-dillon-brooks-reason-kevin-173139835.html"
+        },
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/transactions/trades/tradesalary/"
         }
       ],
       "not_confirmed": [
-        "One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)).",
         "Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him.",
         "The CBA names \"the Team\" but never says \"after a trade\"."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29",
-        "note": "It worked from other sources, because it could not open this part of the CBA. The quote was then checked against the CBA text"
+        "date": "2026-12-30",
+        "note": "It worked from other sources, because it could not open this part of the CBA. The quote was then checked against the CBA text. Asked again about the two sides of a trade"
       }
     },
     {
@@ -618,6 +630,10 @@
         {
           "text": "A Team may sign a player to, or acquire by assignment, a Player Contract, not to exceed two (2) Seasons in length, that provides for a Salary for the first Season equal to the Minimum Player Salary",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "equal to the Minimum Player Salary applicable to that player (with no bonuses of any kind)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
@@ -641,8 +657,7 @@
         }
       ],
       "not_confirmed": [
-        "The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.",
-        "That a trade bonus rules a minimum deal out comes from [Hoops Rumors](https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-minimum-salary-exception-5.html) alone. Answer \"can't tell\" for those."
+        "The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original."
       ],
       "second_check": {
         "result": "agrees",
@@ -690,22 +705,62 @@
       "status": "now",
       "season": "2026-27",
       "summary": "Some players earn a bonus when traded. It raises their cap number for the new team, so it can break a match. The player can agree to shrink it. It is cut if it would push him over his maximum.",
-      "figures": "Up to 15% of the pay left on the deal",
+      "figures": "Up to 15% of the base pay left on the deal, without option years nobody has picked up. This season's part is by days left, counting the day of the trade",
+      "details": [
+        "**How it counts:** the bonus is spread over the seasons left, by how much of each one's pay is guaranteed. It counts only for the team that gets him.",
+        "**Maximum:** his salary, unlikely bonuses and this season's part can't go over his maximum (25%, 30% or 35% of the cap by years in the league) or 105% of last season's salary, whichever is more. The later parts shrink with it.",
+        "**Trap:** he can give up all or part of it to make a trade work. We say the least he has to give up, never whether he would."
+      ],
       "quotes": [
         {
           "text": "A trade bonus shall not exceed fifteen percent (15%) of the Base Compensation remaining to be earned by the player pursuant to the Contract at the time of the trade",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
+        },
+        {
+          "text": "cause the player’s Salary plus Unlikely Bonuses for the Salary Cap Year in which such trade occurs to exceed the following amounts",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "in proportion to the percentage of Base Compensation in each such Salary Cap Year that, at the time of allocation, is protected for lack of skill",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "to waive all or any portion of a trade bonus in connection with the trade of a Player Contract",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article XXIV 2(a)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
+        },
+        {
+          "name": "CBA Article II 7(f)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "name": "CBA Article VII 3(b)(2) and 7",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
+      ],
+      "second_sources": [
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/transactions/trades/tradebonus/"
+        },
+        {
+          "name": "Sports Business Classroom, Irving trade",
+          "url": "https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/"
+        }
+      ],
+      "not_confirmed": [
+        "Sources differ on later seasons that aren't guaranteed. The CBA counts their pay in the size of the bonus, and we follow it. cbaguide describes only guaranteed seasons.",
+        "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA text we have is unclear there."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-30",
+        "note": "Asked again for the size, the spread, the maximum and giving part of it up"
       }
     },
     {

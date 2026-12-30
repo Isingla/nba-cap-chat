@@ -6,8 +6,10 @@ real_teams.py.
 """
 
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from files import ROOT
@@ -59,7 +61,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal signings, waivers and claims, and trades that break the bonus or pick rules (#23 to #30)",
+    "made-up illegal signings, waivers and claims, and trades that break the pick rules (#24 to #30)",
 ]
 
 
@@ -124,6 +126,68 @@ DATES = [
     (("Gulls", "9006", "Goats", "9053", "--on", "2027-02-11"), "legal", set(), [], None),
     (("Gulls", "9006", "Goats", "9053", "--on", "2027-02-12"), "not legal", {"T10"}, [], None),
 ]
+
+# Bonuses, worked out by hand from the CBA, Article XXIV 2(a), II 7(f) and VII 3: changes to the league, the trade, the
+# verdict, what each team counts for the players it sends and gets, and how much of a trade bonus has to be given up.
+BONUS_ROW = "9052,2026-27,1000000,{},yes,round 1,yes,His team makes the playoffs,made up\n9002,2026-27,1500000"
+MISSED = ("team_results.csv", "RDG,2025-26,47,round 1", "RDG,2025-26,30,missed")
+SEVENTEEN = ("salaries.csv", "9053,active,13000000", "9053,active,17400000")
+TEN_PERCENT = ("trade_facts.csv", "9053,no,0,0,", "9053,no,0,10,")
+BONUSES = [
+    # The example of an illegal trade in rule M9: $20,000,000 and a $1,000,000 playoff bonus for $20,500,000
+    (
+        [
+            MISSED,
+            ("salaries.csv", "9052,active,19000000,0", "9052,active,20000000,1000000"),
+            ("salaries.csv", "9004,active,20000000", "9004,active,20500000"),
+            ("bonuses.csv", "9002,2026-27,1500000", BONUS_ROW.format("no")),
+        ],
+        ("Goats", "9052", "Gulls", "9004"),
+        ("not legal", {"RDG": (20_000_000, 20_500_000), "HCG": (20_500_000, 21_000_000)}, []),
+    ),
+    # 10% of the 107/174 of $17,400,000 he still has to earn is $1,070,000, and only the Gulls count it
+    (
+        [SEVENTEEN, TEN_PERCENT],
+        ("Gulls", "Fairweather", "Goats", "9053"),
+        ("legal", {"RDG": (17_400_000, 12_000_000), "HCG": (12_000_000, 18_470_000)}, []),
+    ),
+    # The Gulls can take $19,923,342. $20,000,000 is too much with or without the $1,229,885 bonus
+    (
+        [("salaries.csv", "9053,active,13000000", "9053,active,20000000"), TEN_PERCENT],
+        ("Gulls", "Fairweather", "Goats", "9053"),
+        ("not legal", {"RDG": (20_000_000, 12_000_000), "HCG": (12_000_000, 20_000_000)}, []),
+    ),
+    # At $19,000,000 the bonus is $1,168,391 and $923,342 of it fits
+    (
+        [("salaries.csv", "9053,active,13000000", "9053,active,19000000"), TEN_PERCENT],
+        ("Gulls", "Fairweather", "Goats", "9053"),
+        ("legal", {"RDG": (19_000_000, 12_000_000), "HCG": (12_000_000, 19_923_342)}, [245_049]),
+    ),
+]
+
+
+def changed(league: Path, edits: list[tuple[str, str, str]], folder: str) -> Path:
+    copy = Path(folder) / "league"
+    shutil.copytree(league, copy)
+    for name, old, new in edits:
+        text = (copy / name).read_text(encoding="utf-8")
+        if text.count(old) != 1:
+            raise SystemExit(f"{old!r} is in {name} {text.count(old)} times, not once")
+        (copy / name).write_text(text.replace(old, new), encoding="utf-8")
+    return copy
+
+
+def wrong_bonuses(league: Path) -> list[str]:
+    found = []
+    for edits, sides, expected in BONUSES:
+        with tempfile.TemporaryDirectory() as folder:
+            move = run_trade(sides, changed(league, edits, folder))
+        counts = {
+            t["team"]["id"]: tuple(sum(p["salary"] for p in t[way]) for way in ("sends", "gets")) for t in move["teams"]
+        }
+        if (got := (move["verdict"], counts, [c["amount"] for c in move["conditions"]])) != expected:
+            found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
+    return found
 
 
 def run_trade(sides: tuple[str, ...], league: Path) -> dict:
@@ -205,6 +269,6 @@ def compare(answers: dict[str, dict], league: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE)
+    wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE) + wrong_bonuses(MADE_UP_LEAGUE)
     print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
     sys.exit(1 if wrong else 0)

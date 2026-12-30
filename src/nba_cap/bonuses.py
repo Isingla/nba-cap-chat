@@ -1,0 +1,220 @@
+"""What a traded player counts for on his new team: his trade bonus (T9), and his other bonuses judged again (M9)."""
+
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date
+from fractions import Fraction
+from math import inf
+
+from .assets import MOST_TRADE_BONUS, REACHED, Bonus, TeamResult
+from .data import League, Salary
+from .dates import trade_facts_of
+from .facts import seasons_before
+from .matching import Doubt, Range
+
+MOST_RAISE = Fraction(105, 100)  # Article II 7(f): the maximum is never below 105% of last season's pay
+
+
+@dataclass(frozen=True)
+class TradeBonus:
+    """seasons is what it adds to his salary in each one. uncut is this season's part before the maximum cut it."""
+
+    seasons: Mapping[str, int]
+    uncut: int
+    ranges: tuple[Range, ...] = ()
+
+    def less(self, given_up: int, season: str) -> "TradeBonus":
+        """Without the part of this season's share that he gives up. The later seasons shrink with it."""
+        now = self.seasons[season]
+        keeps = Fraction(now - given_up, now)
+        ranges = self.ranges if given_up < now else ()
+        return replace(self, seasons={s: round(share * keeps) for s, share in self.seasons.items()}, ranges=ranges)
+
+
+NO_BONUS = TradeBonus({}, 0)
+
+
+@dataclass(frozen=True)
+class Arrival:
+    """A player on his new team. rows are his seasons there, changes the bonuses that count now or no longer do."""
+
+    rows: tuple[Salary, ...]
+    trade_bonus: TradeBonus = NO_BONUS
+    ranges: tuple[Range, ...] = ()
+    changes: tuple[Bonus, ...] = field(default=())
+
+
+def arrives(league: League, player: str, team: str, amounts: dict, gives_up: int = 0) -> Arrival:
+    """gives_up is how much of this season's share of his trade bonus he agrees to lose."""
+    rows = [s for s in league.salaries if s.player == player and s.season >= league.season and s.status != "waived"]
+    rows.sort(key=lambda s: s.season)
+    now = league.contract(player)
+    if now.status == "two-way":
+        return Arrival(tuple(replace(s, team=team) for s in rows))
+    bonus = _trade_bonus(league, now, rows, amounts)
+    if gives_up:
+        bonus = bonus.less(gives_up, league.season)
+    likely, ranges, changes = _judged_again(league, now, team)
+    moved = []
+    for s in rows:
+        add = bonus.seasons.get(s.season, 0) + likely * (s.season == league.season)
+        moved.append(replace(s, team=team, cap_hit=None if s.cap_hit is None else s.cap_hit + add))
+        if s.season == league.season and s.unlikely_bonus is not None:
+            moved[-1] = replace(moved[-1], unlikely_bonus=s.unlikely_bonus - likely)
+    return Arrival(tuple(moved), bonus, (*bonus.ranges, *ranges), changes)
+
+
+def _protected(row: Salary) -> Fraction | None:
+    """The part of that season's pay that is guaranteed, or None if we don't know."""
+    if known := re.match(r"(yes|no)\b", row.guaranteed):
+        return Fraction(known[1] == "yes")
+    dollars = row.guaranteed.partition("$")[2].replace(",", "")
+    return Fraction(int(dollars), row.cap_hit) if dollars.isdecimal() and row.cap_hit else None
+
+
+def _days_left(day: date, amounts: dict) -> Fraction:
+    """The part of the regular season still to be played. The day of the trade counts as one of those days."""
+    first, last = (date.fromisoformat(amounts[f"regular_season_{end}"]) for end in ("starts", "ends"))
+    left = (last - max(day, first)).days + 1
+    return Fraction(max(0, left), (last - first).days + 1)
+
+
+def _trade_bonus(league: League, now: Salary, rows: Sequence[Salary], amounts: dict) -> TradeBonus:
+    """Article XXIV 2(a): a percent of the base pay still to be earned, without option years nobody has picked up.
+
+    VII 3(b)(2) spreads it over those seasons by how much of each one's pay is guaranteed.
+    """
+    name, facts = league.players[now.player].name, trade_facts_of(league, now.player)
+    if facts.trade_bonus == 0:
+        return NO_BONUS
+    unknown = Doubt("T9", f"whether {name} gets a bonus if he's traded", missing=True)
+    if now.cap_hit is None:
+        return TradeBonus({}, 0, (Range(unknown if facts.trade_bonus is None else _amount(name), up=inf),))
+    covered = []
+    for row in rows:
+        if row.season > now.season and row.option and "picked up" not in row.option:
+            break
+        covered.append(row)
+    base = {row.season: (row.cap_hit or 0) - _counted(league, row) for row in covered}
+    base[now.season] *= _days_left(league.day, amounts)
+    percent = Fraction(MOST_TRADE_BONUS) if facts.trade_bonus is None else facts.trade_bonus
+    total = percent / 100 * sum(base.values())
+    parts = [_protected(row) for row in covered]
+    if league.day >= date.fromisoformat(amounts["full_pay_counts_from"]):  # rule L2: from then on this season's is
+        parts[0] = Fraction(1)
+    even = [Fraction(1) if part is None else part for part in parts]
+    if not sum(even):
+        even[0] = Fraction(1)
+    shares = {row.season: total * part / sum(even) for row, part in zip(covered, even, strict=True)}
+    uncut = share = shares[now.season]
+    doubts, high, all_bonuses = [], share, False
+    if len(covered) > 1 and None in parts:
+        what = f"how much of {name}'s pay is guaranteed, which decides how his trade bonus is spread"
+        doubts.append(Doubt("T9", what, missing=True))
+        high = total
+    if any(row.cap_hit is None for row in covered):
+        what = f"what {name} is paid in later seasons, which his trade bonus depends on"
+        doubts.append(Doubt("T9", what, missing=True))
+        high = inf
+    if facts.likely_bonus is None and not any(b.player == now.player for b in league.bonuses):
+        what = f"how much of {name}'s pay is bonuses, which his trade bonus isn't a percent of"
+        doubts.append(Doubt("T9", what, missing=True))
+        all_bonuses = True
+    room, most_room, doubt = _room_to_maximum(league, now, high, amounts)
+    if doubt and high > room:
+        doubts.append(doubt)
+    low, share, high = (
+        (0 if None in parts or all_bonuses else min(share, room)),
+        min(share, most_room),
+        min(high, most_room),
+    )
+    if uncut:
+        shares = {season: amount * share / uncut for season, amount in shares.items()}
+    if facts.trade_bonus is None:  # it could be anything from nothing to the most the rules allow
+        return TradeBonus({}, 0, (Range(unknown, up=_whole(high)),))
+    ranges = tuple(Range(d, down=_whole(share - low), up=_whole(high - share)) for d in doubts)
+    if len(ranges) > 1:  # they all move the same amount, so together they can't move it further than one would
+        ranges = (Range(_amount(name), ranges[0].down, ranges[0].up),)
+    return TradeBonus({s: round(amount) for s, amount in shares.items()}, round(uncut), ranges)
+
+
+def _whole(amount: Fraction | float) -> float:
+    return amount if amount == inf else round(amount)
+
+
+def _amount(name: str) -> Doubt:
+    return Doubt("T9", f"how big {name}'s trade bonus is", missing=True)
+
+
+def _counted(league: League, row: Salary) -> int:
+    """The bonuses in his salary that season. They aren't base pay."""
+    listed = sum(b.amount for b in league.bonuses if (b.player, b.season) == (row.player, row.season) and b.counts)
+    return listed or (trade_facts_of(league, row.player).likely_bonus or 0) * (row.season == league.season)
+
+
+def _room_to_maximum(
+    league: League, now: Salary, share: Fraction | float, amounts: dict
+) -> tuple[Fraction, Fraction | float, Doubt | None]:
+    """How much a trade bonus can add this season: the least and the most it could be, and what we'd need to know.
+
+    Article II 7(f): his salary and unlikely bonuses can't go over his share of the cap, or 105% of last season's pay.
+    """
+    facts, name = trade_facts_of(league, now.player), league.players[now.player].name
+    paid = now.cap_hit + (now.unlikely_bonus or 0)
+    lowest = min(amounts["maximum_by_years"].values())
+    share_of_cap = Fraction(facts.max_percent * amounts["cap"], 100) if facts.max_percent else lowest
+    least = Fraction(max(0, max(share_of_cap, MOST_RAISE * (facts.pay_last_season or 0)) - paid))
+    if share <= least or (facts.max_percent and facts.pay_last_season is not None):
+        return least, least, None
+    return least, inf, Doubt("T9", f"{name}'s maximum salary, which limits his trade bonus", missing=True)
+
+
+def _reached(result: TeamResult | None, needs: Sequence[str]) -> bool | None:
+    if result is None:
+        return None
+    return all(
+        result.wins >= int(need.split()[0])
+        if need.endswith("wins")
+        else REACHED.index(result.reached) >= REACHED.index(need)
+        for need in needs
+    )
+
+
+def _would_earn(league: League, bonus: Bonus, team: str) -> bool | None:
+    """Rule M9: would he earn it if he and this team did what they did last season? None if we don't know."""
+    if bonus.team_part == ():  # his own results move with him, so it keeps its status
+        return bonus.counts
+    result = league.team_results.get((team, seasons_before(league.season, 1)[0]))
+    team_part = None if bonus.team_part is None else _reached(result, bonus.team_part)
+    if False in (bonus.own_part, team_part):
+        return False
+    return None if None in (bonus.own_part, team_part) else True
+
+
+def _judged_again(league: League, now: Salary, team: str) -> tuple[int, list[Range], tuple[Bonus, ...]]:
+    """How much more of his bonuses counts in his salary on the new team, or less if it's below zero."""
+    name, facts = league.players[now.player].name, trade_facts_of(league, now.player)
+    more, ranges, changes = 0, [], []
+    mine = [b for b in league.bonuses if (b.player, b.season) == (now.player, now.season)]
+    unknown = Doubt("M9", f"what {name}'s bonuses are for, so whether they count on his new team", missing=True)
+    down = up = 0
+    for bonus in mine:
+        earns = _would_earn(league, bonus, team)
+        if earns is False or (earns and bonus.all_known):
+            if earns != bonus.counts:
+                more += bonus.amount if earns else -bonus.amount
+                changes.append(bonus)
+            if not bonus.all_known:
+                what = f"what all of {name}'s bonuses are for. By the ones that are reported, none of this counts"
+                ranges.append(Range(Doubt("M9", what, missing=True, best_figure=True), up=bonus.amount))
+        elif bonus.counts:
+            down += bonus.amount
+        else:
+            up += bonus.amount
+    if not mine:
+        down = (now.cap_hit or 0) if facts.likely_bonus is None else facts.likely_bonus
+        up = inf if now.unlikely_bonus is None else now.unlikely_bonus
+    if down or up:
+        ranges.append(Range(unknown, down, up))
+    return more, ranges, tuple(changes)

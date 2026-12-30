@@ -4,6 +4,7 @@ import re
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
+from fractions import Fraction
 
 from .facts import FIRST, SECOND
 from .rows import Row, unique
@@ -95,8 +96,12 @@ COLUMNS = {
             "tradeable_from",
             "wait_rule",
         ],
-        *["combine_from", "can_veto", "cannot_go_to", "traded_away_by", "source"],
+        *["combine_from", "can_veto", "cannot_go_to", "traded_away_by", "max_percent", "pay_last_season", "source"],
     ],
+    "bonuses.csv": [
+        *["player_id", "season", "amount", "counts", "own_part", "team_part", "all_known", "condition", "source"]
+    ],
+    "team_results.csv": ["team", "season", "wins", "reached", "source"],
 }
 
 
@@ -246,7 +251,9 @@ class TradeFacts:
 
     minimum_deal: bool | None = None
     likely_bonus: int | None = None
-    trade_bonus: bool | None = None
+    trade_bonus: Fraction | None = None  # a percent
+    max_percent: int | None = None  # the share of the cap that sets his maximum
+    pay_last_season: int | None = None
     rookie_extension: bool | None = None
     tradeable_from: date | None = None
     wait_rule: str = ""
@@ -258,6 +265,8 @@ class TradeFacts:
 
 
 WAIT_RULES = ("T11", "T12", "T16", "T17")
+MOST_TRADE_BONUS = 15  # percent, rule T9
+MAX_PERCENTS = ("", *map(str, range(25, 36)))
 PERCENT = re.compile(r"(\d{1,2}(\.\d+)?)?")
 
 
@@ -284,10 +293,14 @@ def _trade_facts(row: Row, teams: Collection[str]) -> TradeFacts:
     if cannot_go_to and row.cells["can_veto"] != "yes":
         row.bad("a player whose team matched an offer can block a trade too, so can_veto has to be yes")
     bonus = row.shaped("trade_bonus", PERCENT)
+    if PERCENT.fullmatch(bonus) and bonus and Fraction(bonus) > MOST_TRADE_BONUS:
+        row.bad(f"trade_bonus is over {MOST_TRADE_BONUS}, the most the rules allow (T9)")
     return TradeFacts(
         minimum_deal=yes_no("minimum_deal"),
         likely_bonus=row.dollars("likely_bonus"),
-        trade_bonus=float(bonus) > 0 if bonus and PERCENT.fullmatch(bonus) else None,
+        trade_bonus=Fraction(bonus) if bonus and PERCENT.fullmatch(bonus) else None,
+        max_percent=int(percent) if (percent := row.one_of("max_percent", MAX_PERCENTS)).isdecimal() else None,
+        pay_last_season=row.dollars("pay_last_season"),
         rookie_extension=yes_no("rookie_extension"),
         tradeable_from=tradeable_from,
         wait_rule=row.cells["wait_rule"],
@@ -303,3 +316,80 @@ def trade_facts(rows: list[Row], teams: Collection[str], players: Collection[str
     """A player who isn't there is one we know nothing about, so a trade with him can't be called legal."""
     unique(rows, "player_id")
     return {row.known("player_id", players, "players.csv"): _trade_facts(row, teams) for row in rows}
+
+
+REACHED = ("missed", "round 1", "round 2", "round 3", "finals", "champion")  # how far a team went, each past the last
+WINS = re.compile(r"\d{1,2} wins")
+
+
+@dataclass(frozen=True)
+class Bonus:
+    """One bonus for one season. None is something we don't know.
+
+    own_part is whether the player did his own part last season. team_part is what his team has to do, and is empty if
+    the bonus doesn't depend on it. all_known is False if part of what it's for isn't published.
+    """
+
+    player: str
+    season: str
+    amount: int
+    counts: bool
+    own_part: bool | None
+    team_part: tuple[str, ...] | None
+    all_known: bool
+    condition: str
+
+
+@dataclass(frozen=True)
+class TeamResult:
+    wins: int
+    reached: str
+
+
+def _bonus(row: Row, players: Collection[str]) -> Bonus:
+    amount = row.dollars("amount")
+    if not amount:
+        row.bad("amount has to be above 0")
+    typed = row.cells["team_part"]
+    parts = tuple(part.strip() for part in typed.split(",")) if typed not in ("", "none") else ()
+    for part in parts:
+        if part not in REACHED[1:] and not WINS.fullmatch(part):
+            row.bad(f"team_part has {part!r}. Use {', '.join(REACHED[1:])}, a number of wins like 49 wins, or none")
+    if typed not in ("", "none") and (row.cells["counts"], row.cells["own_part"]) == ("yes", "no"):
+        row.bad("counts is yes, but own_part is no, so he didn't earn it last season (M9)")
+    row.text("source")
+    return Bonus(
+        player=row.known("player_id", players, "players.csv"),
+        season=row.season(),
+        amount=amount or 0,
+        counts=YES_NO.get(row.one_of("counts", YES_NO), False),
+        own_part=YES_NO.get(row.one_of("own_part", (*YES_NO, ""))),
+        team_part=parts if typed else None,
+        all_known=YES_NO.get(row.one_of("all_known", YES_NO), False),
+        condition=row.cells["condition"],
+    )
+
+
+def bonuses(rows: list[Row], players: Collection[str], now: str, counted: dict[tuple[str, bool], int | None]):
+    """counted is each player's likely and unlikely bonuses this season, from the other files. They have to agree."""
+    found = tuple(_bonus(row, players) for row in rows)
+    for player in dict.fromkeys(b.player for b in found if b.season == now):
+        for kind, name in ((True, "likely_bonus"), (False, "unlikely_bonus")):
+            total = sum(b.amount for b in found if (b.player, b.season, b.counts) == (player, now, kind))
+            known = counted.get((player, kind))
+            if known is not None and known != total:
+                rows[0].problems.append(f"bonuses.csv: player {player}'s add up to {total}, but his {name} is {known}")
+    return found
+
+
+def team_results(rows: list[Row], teams: Collection[str]) -> dict[tuple[str, str], TeamResult]:
+    unique(rows, "team", "season")
+    results = {}
+    for row in rows:
+        row.text("source")
+        team, season = row.known("team", teams, "teams.csv"), row.season()
+        wins = row.number("wins", "Use a whole number")
+        if wins is None or wins > 82:
+            row.bad("wins has to be from 0 to 82")
+        results[team, season] = TeamResult(wins or 0, row.one_of("reached", REACHED))
+    return results
