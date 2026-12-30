@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with nine files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with ten files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 2. It goes up when this page changes in a way old data can't follow |
+| `format` | 3. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data was last checked. It sets the current season, which runs from July 1 to June 30 |
@@ -117,6 +117,25 @@ team's pick can be missing. With no rows at all, the sheet says we don't know.
 seasons decide who pays the repeat rate. A missing season is one we don't know, and the bill then shows both rates if it
 matters.
 
+## trade_facts.csv
+What a trade check needs to know about a player besides his pay: one row for each player with a contract this season.
+An empty cell means we don't know, and then a trade with him in it is "can't tell" where that matters. A player with
+no row is the same as a row of empty cells.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | The player |
+| `minimum_deal` | `yes` if he is on a minimum deal of one or two seasons, which needs no matching (rule T7). Otherwise `no` |
+| `likely_bonus` | The part of his `cap_hit` that is bonuses he is expected to earn. 0 for none |
+| `trade_bonus` | The percent he is paid if he is traded (rule T9), such as 15. 0 for none, or once it has been used |
+| `rookie_extension` | `yes` if he signed an extension of his rookie deal that hasn't started (rule L12) |
+| `tradeable_from` | The first day he can be traded, or `none` if he has no wait |
+| `wait_rule` | The rule behind that day: T11, T12, T16 or T17. Empty when there is no day |
+| `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
+| `can_veto` | `yes` if he can block a trade (rule T14) |
+| `traded_away_by` | The teams that traded him away since July 1, with spaces between them, or `none` (rule L13) |
+| `source` | Never empty |
+
 ## Cap figures
-The cap, tax and apron lines, tax rates, minimums and season dates aren't in these folders. They are in
+The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in
 `rules/figures.json`, by season, and the lines must match the quotes in rule M1. A new season is a new entry there.

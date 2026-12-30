@@ -1,7 +1,8 @@
 """Run the real command line and compare it with answers worked out by hand.
 
-So far that is only cap sheets for the made-up league. What it can't check yet is printed, so a pass never looks like
-more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in real_teams.py.
+So far that is cap sheets and two-team trades for the made-up league. What it can't check yet is printed, so a pass
+never looks like more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in
+real_teams.py.
 """
 
 import json
@@ -58,8 +59,50 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal moves, which start with trades (#20)",
+    "made-up illegal signings, waivers and claims, and trades that break the date, bonus or pick rules (#21 to #30)",
 ]
+
+
+# Made-up trades worked out by hand from the same files and the CBA: the verdict, then for each team with a problem what
+# is broken and how much less it would have to take back.
+TRADES = [
+    (("Gulls", "Fairweather", "Goats", "Abner Whitlock"), "legal", {}),
+    (("Gulls", "Thistlewood", "Foxes", "Vanterpool"), "legal", {}),
+    # $15,000,000 for $17,000,000 the other way would put the Foxes over the line they are on and locked under
+    (("Foxes", "Dov Underbough", "Gulls", "Kettleburn"), "not legal", {"LKF": (["T2", "T1", "M4"], 44_553)}),
+    # Two players for a bigger one, by a team over the second apron
+    (
+        ("Goats", "Tobias Larkspur, Abner Whitlock", "Herons", "Greywater"),
+        "not legal",
+        {"RDG": (["T2", "T4", "T1"], 3_000_001)},
+    ),
+    # The Gulls would have 16 players
+    (("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Jasper Copperfield"), "not legal", {"HCG": (["T15"], None)}),
+]
+
+
+def trade(sides: tuple[str, ...], league: Path) -> tuple[str, dict]:
+    command = ["uv", "run", "cap", "trade", *sides, "--json", "--data", str(league)]
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if done.returncode:
+        raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
+    (move,) = json.loads(done.stdout)["moves"]
+    problems = {}
+    for team in move["teams"]:
+        broken = [check for check in team["checks"] if check["result"] == "broken"]
+        rules = [way["rule"] for check in broken for way in check.get("tried", [check])]
+        if broken:
+            problems[team["team"]["id"]] = rules, team["fix"] and team["fix"]["take_back_less"]
+    return move["verdict"], problems
+
+
+def wrong_trades(league: Path) -> list[str]:
+    found = []
+    for sides, verdict, problems in TRADES:
+        got = trade(sides, league)
+        if got != (verdict, problems):
+            found.append(f"{' / '.join(sides)}: expected {verdict} {problems}, got {got}")
+    return found
 
 
 def cap_sheet(team: str, league: Path) -> dict:
@@ -95,6 +138,6 @@ def compare(answers: dict[str, dict], league: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE)
+    wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE)
     print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
     sys.exit(1 if wrong else 0)

@@ -82,8 +82,9 @@ def test_a_contract_in_words(words):
     assert "2026-27 Harbor City Gulls $4,000,000 waived, dead money" in waived
 
 
-def test_a_tax_bill_and_what_a_team_over_an_apron_cannot_use(words):
-    said = " ".join(words("sheet", "Goats").split())
+def test_a_tax_bill_and_what_a_team_over_an_apron_cannot_use(words, league):
+    folder = league("holds.csv", "RDG,2026-27,,none,,,,,made up\n", "")
+    said = " ".join(words("sheet", "Goats", "--data", folder).split())
     for line in [
         "Luxury tax: about $91,947,507, an estimate until the season ends. It is $21,258,001 over the line and "
         "pays the repeat rate (over the tax in 3 of the last 4 seasons).",

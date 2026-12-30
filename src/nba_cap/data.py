@@ -69,10 +69,18 @@ class League:
     holds: tuple[assets.Hold, ...]
     picks: tuple[assets.Pick, ...]
     tax_history: dict[tuple[str, str], bool]
+    trade_facts: dict[str, assets.TradeFacts]
 
     @property
     def season(self) -> str:
         return season_of(self.as_of)
+
+    def contract(self, player: str) -> Salary | None:
+        """His pay this season from the team he plays for now. A team that waived him doesn't count."""
+        for salary in self.salaries:
+            if salary.player == player and salary.season == self.season and salary.status != "waived":
+                return salary
+        return None
 
 
 class BadData(Exception):
@@ -83,7 +91,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 2
+FORMAT = 3
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -222,6 +230,7 @@ def load(folder: Path) -> League:
     holds = assets.holds(tables["holds.csv"], teams, players, signed)
     picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
     tax_history = assets.tax_history(tables["tax_history.csv"], teams)
+    trade_facts = assets.trade_facts(tables["trade_facts.csv"], teams, players)
     if problems:
         raise BadData(problems)
     return League(
@@ -230,4 +239,5 @@ def load(folder: Path) -> League:
         holds=holds,
         picks=picks,
         tax_history=tax_history,
+        trade_facts=trade_facts,
     )

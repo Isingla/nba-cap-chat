@@ -16,6 +16,11 @@
       "10": 57736350
     },
     "average_salary_last_season": 13870000,
+    "highest_minimum": 3876529,
+    "matching_extra": 250000,
+    "bigger_matching_extra": 9096000,
+    "combining_minimums_opens": "2026-12-15",
+    "full_pay_counts_from": "2027-01-08",
     "regular_season_starts": "2026-10-20",
     "trade_deadline": "2027-02-11",
     "sources": [

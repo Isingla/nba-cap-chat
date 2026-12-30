@@ -14,6 +14,13 @@ LINES = {
     "second_apron": ("apron_salary", "M3"),
 }
 LINE_NAMES = {"cap": "salary cap", "tax": "luxury tax", "first_apron": "first apron", "second_apron": "second apron"}
+FACT_NAMES = {
+    "cap_hit": "salary",
+    "unlikely_bonus": "unlikely bonuses",
+    "min_top_up": "minimum top-up",
+    "hold": "hold",
+    "offer": "offer",
+}
 
 # What goes into each total. Rule M3 lists more changes for the aprons, and M8 for the tax. See NOT_COUNTED_YET.
 # Holds and empty spots are only in team salary. The tax ignores them, and the aprons count open offers instead.
@@ -27,17 +34,18 @@ HOLDS_UNKNOWN = {
     "what": "holds for the team's own unsigned players and open offers to them, because we don't know if it has any",
     "changes": ["team_salary", "apron_salary"],
 }
+DISPUTED_PAY = {
+    "rule": "M3",
+    "what": "disputed pay, and open offers to unsigned draft picks",
+    "changes": ["apron_salary"],
+}
 NOT_COUNTED_YET = [
     {
         "rule": "M8",
         "what": "bonuses earned or missed by the end of the season, suspensions, and late trade bonuses",
         "changes": ["tax_salary"],
     },
-    {
-        "rule": "M3",
-        "what": "disputed pay, and open offers to unsigned draft picks",
-        "changes": ["apron_salary"],
-    },
+    DISPUTED_PAY,
 ]
 
 

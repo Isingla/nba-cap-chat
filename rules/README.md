@@ -341,6 +341,9 @@ A team needs 14 or 15 regular players in season, with short dips to 12 allowed. 
 - **Kind:** roster. **Season:** 2026-27
 - **Numbers for 2026-27:** 15 + 3 two-way. 21 in the offseason
 - **Quote:** "each Team agrees to have either fourteen (14) or fifteen (15) players, in aggregate, on its Active List and Inactive List" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
+- **Quote (having 12 or 13 players):** "for no more than (A) two (2) consecutive weeks at a time, and (B) a total of twenty-eight (28) days" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
+- **Quote (counting those days):** "if the Team had fewer than fourteen (14) players, in aggregate, on its Active List and Inactive List at the end of such day" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
+- **Quote (having more than 15):** "The NBA authorizing the Team to sign a Player Contract pursuant to the NBA’s hardship rules" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
 - **Source:** [CBA Article XXIX 2](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html)
 - **Blind second answer:** agrees. 2026-12-26
 
