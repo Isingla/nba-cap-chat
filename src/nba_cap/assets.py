@@ -85,6 +85,18 @@ COLUMNS = {
     "holds.csv": ["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "source"],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
     "tax_history.csv": ["team", "season", "over_tax", "source"],
+    "trade_facts.csv": [
+        *[
+            "player_id",
+            "minimum_deal",
+            "likely_bonus",
+            "trade_bonus",
+            "rookie_extension",
+            "tradeable_from",
+            "wait_rule",
+        ],
+        *["combine_from", "can_veto", "traded_away_by", "source"],
+    ],
 }
 
 
@@ -220,3 +232,62 @@ def tax_history(rows: list[Row], teams: Collection[str]) -> dict[tuple[str, str]
         team, season = row.known("team", teams, "teams.csv"), row.season()
         history[team, season] = YES_NO.get(row.one_of("over_tax", YES_NO), False)
     return history
+
+
+@dataclass(frozen=True)
+class TradeFacts:
+    """What a trade needs to know about a player besides his pay. None is something we don't know, never a no.
+
+    tradeable_from and combine_from are None when he has no wait, and are then not in unknown.
+    """
+
+    minimum_deal: bool | None = None
+    likely_bonus: int | None = None
+    trade_bonus: bool | None = None
+    rookie_extension: bool | None = None
+    tradeable_from: date | None = None
+    wait_rule: str = ""
+    combine_from: date | None = None
+    can_veto: bool | None = None
+    traded_away_by: tuple[str, ...] = ()
+    unknown: frozenset[str] = frozenset({"tradeable_from", "combine_from", "traded_away_by"})
+
+
+WAIT_RULES = ("T11", "T12", "T16", "T17")
+PERCENT = re.compile(r"(\d{1,2}(\.\d+)?)?")
+
+
+def _trade_facts(row: Row, teams: Collection[str]) -> TradeFacts:
+    def yes_no(column: str) -> bool | None:
+        return YES_NO.get(row.one_of(column, (*YES_NO, "")))
+
+    def wait(column: str) -> date | None:
+        return row.day(column) if row.cells[column] not in ("", "none") else None
+
+    row.text("source")
+    tradeable_from, by = wait("tradeable_from"), row.cells["traded_away_by"]
+    if tradeable_from:
+        row.one_of("wait_rule", WAIT_RULES)
+    else:
+        row.empty(["wait_rule"], "without a day in tradeable_from")
+    if by not in ("", "none") and not set(by.split()) <= set(teams):
+        row.bad("traded_away_by has to list teams from teams.csv, with spaces between them, or say none")
+    bonus = row.shaped("trade_bonus", PERCENT)
+    return TradeFacts(
+        minimum_deal=yes_no("minimum_deal"),
+        likely_bonus=row.dollars("likely_bonus"),
+        trade_bonus=float(bonus) > 0 if bonus and PERCENT.fullmatch(bonus) else None,
+        rookie_extension=yes_no("rookie_extension"),
+        tradeable_from=tradeable_from,
+        wait_rule=row.cells["wait_rule"],
+        combine_from=wait("combine_from"),
+        can_veto=yes_no("can_veto"),
+        traded_away_by=() if by == "none" else tuple(by.split()),
+        unknown=frozenset(c for c in ("tradeable_from", "combine_from", "traded_away_by") if not row.cells[c]),
+    )
+
+
+def trade_facts(rows: list[Row], teams: Collection[str], players: Collection[str]) -> dict[str, TradeFacts]:
+    """A player who isn't there is one we know nothing about, so a trade with him can't be called legal."""
+    unique(rows, "player_id")
+    return {row.known("player_id", players, "players.csv"): _trade_facts(row, teams) for row in rows}

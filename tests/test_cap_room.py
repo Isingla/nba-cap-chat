@@ -269,6 +269,7 @@ def test_last_seasons_exceptions_and_holds_do_not_carry_over(herons):
     assert sheet["cap_room"]["missing"] == ["holds", "exceptions"]
 
 
-def test_unknown_holds_could_also_change_the_apron_total(ask):
-    (unknown, *_) = ask("sheet", "Goats")["cap_sheets"][0]["not_counted_yet"]
+def test_unknown_holds_could_also_change_the_apron_total(ask, league):
+    folder = league("holds.csv", "RDG,2026-27,,none,,,,,made up\n", "")
+    (unknown, *_) = ask("sheet", "Goats", "--data", folder)["cap_sheets"][0]["not_counted_yet"]
     assert unknown["changes"] == ["team_salary", "apron_salary"]

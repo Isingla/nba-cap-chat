@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from .sheet import LINE_NAMES
+from .sheet import FACT_NAMES, LINE_NAMES
 
 MOST_CHOICES = 10
 TOTAL_NAMES = {"team_salary": "Team salary", "tax_salary": "Tax salary", "apron_salary": "Apron salary"}
@@ -12,13 +12,6 @@ TOTAL_NOTES = {
     "apron_salary": "tax salary plus unlikely bonuses and open offers, compared with both aprons",
 }
 LINE_WORDS = {"team_salary": "cap", "tax_salary": "tax", "apron_salary": "apron"}
-FACTS = {
-    "cap_hit": "salary",
-    "unlikely_bonus": "unlikely bonuses",
-    "min_top_up": "minimum top-up",
-    "hold": "hold",
-    "offer": "offer",
-}
 WIDTH = 34
 
 
@@ -222,7 +215,7 @@ def _picks(picks: dict, team: str) -> list[str]:
 
 
 def _missing(totals: list[dict]) -> list[str]:
-    facts = dict.fromkeys(f"{m['name']}'s {FACTS[m['fact']]}" for total in totals for m in total["missing"])
+    facts = dict.fromkeys(f"{m['name']}'s {FACT_NAMES[m['fact']]}" for total in totals for m in total["missing"])
     return (
         [f"Missing: {', '.join(facts)}. Nothing is counted for it above, so the real total can be higher."]
         if facts
@@ -281,6 +274,11 @@ def _question(question: dict) -> list[str]:
     asked, about, options = question["asked"], question["about"], question["options"]
     if question["problem"] == "fits several":
         said = [f'"{asked}" fits more than one {about}. Which one?']
+    elif question["problem"] != "not found":
+        where = options[0].get("team") if options else None
+        return [
+            f'"{asked}": {question["problem"]}.' + (f" {options[0]['name']} plays for the {where}." if where else "")
+        ]
     else:
         said = [f'No {about} is called "{asked}".' + (" Did you mean:" if options else "")]
     for option in options[:MOST_CHOICES]:
@@ -293,17 +291,133 @@ def _question(question: dict) -> list[str]:
     return said
 
 
+WAYS = {
+    "T1": "the bigger matching rule",
+    "T2": "plain matching",
+    "T4": "combining salaries",
+    "T5": "splitting the trade",
+}
+
+
+def _tried(way: dict) -> str:
+    """Why one way of matching doesn't work."""
+    name = f"{WAYS[way['rule']].capitalize()} (rule {way['rule']})"
+    if way["barred_by"]:
+        return f"{name}: not allowed after using the taxpayer mid-level (rule {way['barred_by']})."
+    if way["most_it_can_take"] is None:
+        return f"{name}: no single outgoing player covers each incoming one."
+    said = []
+    if way["too_much_by"]:
+        said.append(f"the most is {_money(way['most_it_can_take'])}, so this is {_money(way['too_much_by'])} too much")
+    if way["over_that_by"]:
+        line = LINE_NAMES[way["needs_to_be_under"]]
+        said.append(f"the team can't end up over the {line}, and it would be {_money(way['over_that_by'])} over")
+    return f"{name}: {', and '.join(said) or 'depends on what is unclear'}."
+
+
+def _matching(check: dict) -> list[str]:
+    sums = f"It sends {_money(check['sends'])} and takes back {_money(check['takes_back'])}."
+    if check["result"] == "broken":
+        return [f"NOT LEGAL: the salaries don't match. {sums}", *(f"  {_tried(way)}" for way in check["tried"])]
+    if check["result"] == "unclear":
+        return [f"Can't tell if the salaries match. {sums}"]
+    if not check["way"]:
+        return ["OK: it takes back no salary, so there is nothing to match."]
+    way = " and ".join(f"{WAYS[rule]} (rule {rule})" for rule in check["way"])
+    return [f"OK: the salaries match by {way}. {sums}"]
+
+
+def _limits(check: dict) -> list[str]:
+    """The hard cap and roster checks. One that passes with nothing to add isn't worth a line."""
+    if check["about"] == "hard cap":
+        if check["result"] != "broken":
+            return []
+        over = f"{'at least ' * check['at_least']}{_money(check['over_by'])}"
+        line = LINE_NAMES[check["line"]]
+        return [f"NOT LEGAL: it is locked under the {line} and would be {over} over it (rule {check['rule']})."]
+    if check["result"] == "broken":
+        extra = [
+            f"{check[key]} too many {kind}"
+            for key, kind in (("too_many", "players"), ("too_many_two_way", "two-way players"))
+            if check[key]
+        ]
+        return [f"NOT LEGAL: it would have {' and '.join(extra)}. It has to open a spot first (rule {check['rule']})."]
+    return [f"Note: {check['note']} (rule {check['rule']})."] if check["note"] else []
+
+
+def _fix(fix: dict | None) -> list[str]:
+    if not fix or fix["take_back_less"] is None:
+        return []
+    least = "at least " * fix["at_least"]
+    less, more = _money(fix["take_back_less"]), _money(fix["or_send_more"])
+    return [f"To fix the money, take back {least}{less} less or send {least}{more} more."]
+
+
+def _lock(locks: dict | None) -> list[str]:
+    if not locks or not locks["new"]:
+        return []
+    said = f"This trade locks the team under the {LINE_NAMES[locks['line']]} for the rest of the season (rule M4)."
+    if locks["may_be_avoided_by"]:
+        rules = ", ".join(locks["may_be_avoided_by"])
+        said += f" There may be a way that avoids it, which we don't look for yet (rules: {rules})."
+    return [said]
+
+
+def _doubt(doubt: dict) -> str:
+    where = f" (rule {doubt['rule']})" if doubt["rule"] else f" {doubt['link']}" if doubt["link"] else ""
+    if doubt["missing_fact"]:
+        return f"We don't know {doubt['what']}{where}."
+    return f"Not checked yet: {doubt['what']}{where}."
+
+
+def _players(players: list[dict]) -> str:
+    return (
+        ", ".join(f"{p['name']} {'(two-way)' if p['two_way'] else _money(p['salary'])}" for p in players)
+        or "no players"
+    )
+
+
+def _after(after: dict) -> str:
+    spare = [
+        f"{line['name'].capitalize()}: {_distance(line, after['apron_salary'])}"
+        for line in after["lines"]
+        if line["compared_with"] == "apron_salary"
+    ]
+    return f"That leaves {after['players']} players and {after['two_way']} two-way. {'. '.join(spare)}."
+
+
+def _move(move: dict) -> list[str]:
+    said = [f"{move['verdict'].upper()}, checked as of {_day(move['day'])}"]
+    said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
+    for team in move["teams"]:
+        checks = {check["about"]: check for check in team["checks"]}
+        lines = [f"Sends {_players(team['sends'])}", f"Gets {_players(team['gets'])}"]
+        lines += _matching(checks["salary matching"])
+        lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
+        lines += _fix(team["fix"]) + _lock(team["locks"])
+        lines += [*map(_doubt, team["unclear"]), _after(team["after"])]
+        said += [team["team"]["name"], *(f"  {line}" for line in lines), ""]
+    if move["teams"]:
+        left_out = "; ".join(f"{part['what']} (rule {part['rule']})" for part in move["not_counted_yet"])
+        said += [f"Not counted yet: {left_out}.", ""]
+    return said
+
+
 def in_words(answer: dict) -> str:
     said = [line for question in answer["questions"] for line in [*_question(question), ""]]
-    for sheet in answer["cap_sheets"]:
+    for move in answer["moves"]:
+        said += _move(move)
+    for sheet in answer["cap_sheets"] if not answer["moves"] else []:  # a move already says where its teams end up
         said += _sheet(sheet, answer["rules"])
     for player in answer["players"]:
         said += _player(player)
-    if answer["rules"]:
+    used = {rule for move in answer["moves"] for rule in move["rules"]} if answer["moves"] else set(answer["rules"])
+    if used:
         said += ["Rules used"]
         said += [
             f"  {r['id']} {r['name']} ({r['kind']}{', not fully confirmed' * bool(r['not_confirmed'])}) {r['link']}"
             for r in answer["rules"].values()
+            if r["id"] in used
         ]
         said += [""]
     data = answer["data"]

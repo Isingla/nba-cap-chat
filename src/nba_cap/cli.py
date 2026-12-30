@@ -6,11 +6,29 @@ import os
 from pathlib import Path
 
 from .data import BadData, load
-from .engine import answer
+from .engine import NOT_CHECKED, answer
 from .words import in_words
 
 MADE_UP_LEAGUE = Path(__file__).resolve().parents[2] / "made-up-league"
 SETTING = "NBA_CAP_DATA"
+TRADE_USAGE = (
+    'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER" [--json] [--data DATA]. Write nothing for a team that sends none'
+)
+
+
+def _asked(args: argparse.Namespace) -> dict:
+    """What was typed, as the front door wants it."""
+    if args.command == "sheet":
+        return {"teams": [args.name]}
+    if args.command == "player":
+        return {"players": [args.name]}
+    if args.command != "trade":
+        return {"moves": [{"kind": args.command}]}
+    sends = []
+    for team, typed in zip(args.sides[::2], args.sides[1::2], strict=True):
+        names = [name.strip() for name in typed.split(",") if name.strip()]
+        sends.append((team, [] if [name.lower() for name in names] == ["nothing"] else names))
+    return {"moves": [{"kind": "trade", "sends": sends}]}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,7 +42,13 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("sheet", parents=[shared], help="show a team's cap sheet").add_argument("name")
     commands.add_parser("player", parents=[shared], help="show a player's contract").add_argument("name")
+    trade = commands.add_parser("trade", parents=[shared], help="check a trade between two teams", usage=TRADE_USAGE)
+    trade.add_argument("sides", nargs="+", metavar="TEAM PLAYERS")
+    for kind, name in NOT_CHECKED.items():
+        commands.add_parser(kind, parents=[shared], help=f"{name}: not checked yet").add_argument("rest", nargs="*")
     args = parser.parse_args(argv)
+    if args.command == "trade" and (len(args.sides) < 4 or len(args.sides) % 2):
+        trade.error("give each team and then what it sends, with commas between players")
     setting = os.environ.get(SETTING)
     try:
         league = load(args.data or Path(setting or MADE_UP_LEAGUE))
@@ -36,6 +60,6 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print("\n".join(["This data can't be used until these are fixed:", *(f"  {p}" for p in error.problems)]))
         return 1
-    result = answer(league, **{"teams" if args.command == "sheet" else "players": [args.name]})
+    result = answer(league, **_asked(args))
     print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else in_words(result))
     return 1 if result["questions"] else 0

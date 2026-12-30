@@ -107,7 +107,7 @@ def test_an_apron_lock_says_why_and_until_when(ask):
 def test_a_team_locked_twice_is_held_to_the_lower_line(ask):
     lock = ask("sheet", "Foxes")["cap_sheets"][0]["hard_cap"]
     assert lock["line"] == "first_apron"
-    assert [cause["rule"] for cause in lock["causes"]] == ["S5", "T1"]
+    assert [cause["rule"] for cause in lock["causes"]] == ["T4", "T1"]
 
 
 def test_no_lock_and_an_unknown_lock_are_different(ask, league):
@@ -157,13 +157,12 @@ def test_what_a_waived_player_adds_to_the_apron_total_is_shown(ask, words, leagu
     assert "$500,000 more in unlikely bonuses, $1,091,658 top-up" in words("sheet", "Gulls", "--data", folder)
 
 
-def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask):
+def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask, league):
     def parts(team):
-        sheet = ask("sheet", team)["cap_sheets"][0]
+        sheet = ask("sheet", team, "--data", league.folder)["cap_sheets"][0]
         return [(part["rule"], part["changes"]) for part in sheet["not_counted_yet"]]
 
     assert parts("Gulls") == [("M8", ["tax_salary"]), ("M3", ["apron_salary"])]
-    assert parts("Goats") == [
-        ("M5", ["team_salary", "apron_salary"]),
-        *parts("Gulls"),
-    ]  # nobody has said if they hold any players
+    assert parts("Goats") == parts("Gulls")
+    league("holds.csv", "RDG,2026-27,,none,,,,,made up\n", "")  # nobody has said if they hold any players
+    assert parts("Goats") == [("M5", ["team_salary", "apron_salary"]), *parts("Gulls")]
