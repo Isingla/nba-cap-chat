@@ -35,6 +35,14 @@ _Avoid_: Reference, footnote
 One thing a team does that changes its roster, picks or salary, such as a trade or a signing.
 _Avoid_: Transaction, action
 
+**Record**:
+An official move as we saved it: each fact it changed, with its sources, its state and the day it was checked.
+_Avoid_: Update, patch, change log
+
+**Starting point**:
+The league we worked out by hand on one day. The league today is the starting point plus every record since.
+_Avoid_: Baseline, snapshot, base data
+
 **Scenario**:
 One or more made-up moves in order, starting from the real rosters.
 _Avoid_: Simulation, chain, session

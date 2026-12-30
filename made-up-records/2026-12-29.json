@@ -1,0 +1,115 @@
+{
+  "moves": [
+    {
+      "what": "The Goats traded Cormac Quillfeather to the Gulls for their second-round pick in 2027",
+      "official": [
+        "https://log.example/moves"
+      ],
+      "note": "The Gulls took him in with their trade exception for Dexter Coalbrook. Nobody else has printed what is left of it",
+      "facts": [
+        {
+          "file": "salaries.csv",
+          "change": {
+            "player_id": "9057",
+            "season": "2026-27"
+          },
+          "to": {
+            "team": "HCG"
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/quillfeather-trade"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "trade_facts.csv",
+          "change": {
+            "player_id": "9057"
+          },
+          "to": {
+            "combine_from": "2027-03-01",
+            "traded_away_by": "RDG"
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/quillfeather-trade"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "exceptions.csv",
+          "change": {
+            "team": "HCG",
+            "detail": "Made by trading Dexter Coalbrook"
+          },
+          "to": {
+            "amount": 3662262,
+            "unclear": "One source. We are still checking"
+          },
+          "state": "being checked",
+          "sources": [
+            "https://salaries.example/trade-exceptions"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "exceptions.csv",
+          "add": {
+            "team": "RDG",
+            "season": "2026-27",
+            "exception": "trade",
+            "status": "available",
+            "amount": 2837738,
+            "expires": "2027-12-29",
+            "locks_under": "none",
+            "detail": "Made by trading Cormac Quillfeather",
+            "unclear": ""
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://news.example/quillfeather-trade",
+            "https://salaries.example/trade-exceptions"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "hard_caps.csv",
+          "add": {
+            "team": "HCG",
+            "season": "2026-27",
+            "hard_cap": "first apron",
+            "rule_id": "T3",
+            "cause": "Used a trade exception from last season",
+            "date": "2026-12-29"
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://news.example/quillfeather-trade",
+            "https://salaries.example/trade-exceptions"
+          ],
+          "checked": "2026-12-30"
+        },
+        {
+          "file": "picks.csv",
+          "change": {
+            "team": "HCG",
+            "year": "2027",
+            "round": "2"
+          },
+          "to": {
+            "owner": "RDG"
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/quillfeather-trade"
+          ],
+          "checked": "2026-12-30"
+        }
+      ]
+    }
+  ]
+}

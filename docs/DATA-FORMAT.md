@@ -137,6 +137,38 @@ no row is the same as a row of empty cells.
 | `traded_away_by` | The teams that traded him away since July 1, with spaces between them, or `none` (rule L13) |
 | `source` | Never empty |
 
+## Records of moves
+The ten files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
+with the made-up league. The real records are in the private repo, in `moves/`.
+
+A record is a file named after the day of its moves in the NBA's log, such as `2026-12-28.json`. It holds
+`{"moves": [...]}`, and `as_of` becomes the day of the last one. An empty list says that nothing moved up to that day.
+
+| In a move | What it holds |
+|---|---|
+| `what` | What happened, in a sentence |
+| `official` | Links that show it's official: the NBA's log, a team or the league |
+| `facts` | Each fact it changed, in order |
+| `note` | Can be left out |
+
+| In a fact | What it holds |
+|---|---|
+| `file` | Which of the nine csv files it's in |
+| `add` | A new row, with every column. Or: |
+| `change` and `to` | Enough columns to find one row, and the new values. Or: |
+| `remove` | Enough columns to find one row to take out |
+| `state` | `confirmed`, which needs links to two different sites, or `being checked`. Whether the two copy each other is for whoever writes the record to check |
+| `sources` | The links. They fill the row's `source`: a new main value, such as `cap_hit` or a pick's `owner`, replaces the old links, and any other change adds to them |
+| `checked` | The day someone last looked at those links |
+| `note` | Can be left out |
+
+- A contract with several seasons has a row for each, so each needs its own fact.
+- The build stops, and says which record is wrong and why, if a player, team or row isn't there, a player ends up on two
+  teams, a change changes nothing, or the files that come out don't follow this page.
+- The state stays in the record. The league files have no place for it yet, so an answer shows a salary that is being
+  checked like any other. For an exception or a pick, say it in `unclear`.
+
 ## Cap figures
 The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in
 `rules/figures.json`, by season, and the lines must match the quotes in rule M1. A new season is a new entry there.
