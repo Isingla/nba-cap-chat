@@ -1,7 +1,7 @@
 """What a waived player still counts on his old team's books. Rule S17."""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 
 from .assets import TradeFacts
@@ -20,18 +20,25 @@ def _share(amount: int, days: int, of: int) -> int:
 
 
 def dead_money(
-    contract: Sequence[Salary], facts: TradeFacts, waived: date, *, signed: date | None = None, years: int | None = None
+    contract: Sequence[Salary],
+    facts: TradeFacts,
+    waived: date,
+    *,
+    signed: date | None = None,
+    years: int | None = None,
+    later_bonuses: Mapping[str, int] | None = None,
 ) -> dict[str, Limits]:
     """What he can count in each season of his contract, if nobody claims him.
 
     contract is his rows, the current season's first. signed is the day his deal began, if that was during the season,
-    and years is how long he has been in the league. A deal that isn't guaranteed usually leaves one amount. A
-    guaranteed one leaves a range, because he may have given some up, and best is then all of it.
+    and years is how long he has been in the league. later_bonuses is the part of each later season's pay that is
+    bonuses he was expected to earn. A deal that isn't guaranteed usually leaves one amount. A guaranteed one leaves a
+    range, because he may have given some up, and best is then all of it.
     Spreading later seasons over more years (rule L9) isn't worked out here.
     """
     now, *later = contract
     return {now.season: _this_season(now, bool(later), facts, waived, signed, years)} | {
-        salary.season: _later(salary, waived) for salary in later
+        salary.season: _later(salary, waived, (later_bonuses or {}).get(salary.season, 0)) for salary in later
     }
 
 
@@ -39,24 +46,32 @@ def _this_season(
     salary: Salary, goes_on: bool, facts: TradeFacts, waived: date, signed: date | None, years: int | None
 ) -> Limits:
     amounts = figures(salary.season)
-    if salary.cap_hit is None or not amounts:
+    if not amounts:
         return Limits()
     opens, ends = (date.fromisoformat(amounts[f"regular_season_{part}"]) for part in ("starts", "ends"))
     begins, clears = max(opens, signed or opens), waived + timedelta(days=DAYS_ON_WAIVERS)
     season, deal = (ends - opens).days + 1, (ends - begins).days + 1
+    if deal <= 0:
+        return Limits()
     past = min(max((clears - begins).days + 1, 0), deal)
+    minimums = amounts["full_minimum_by_years"]
+    if salary.cap_hit is None:  # at least the minimum for his years, for the days so far
+        return Limits(least=_share(minimums[min(years or 0, 10)], past, season))
 
     charge = salary.cap_hit - (facts.likely_bonus or 0)
     lowest = highest = charge  # what he is paid himself
-    minimums = amounts["full_minimum_by_years"]
     two_years = _share(minimums[2], deal, season)
-    if facts.minimum_deal and not goes_on and abs(charge - two_years) <= 1:
+    if facts.minimum_deal is not False and not goes_on and abs(charge - two_years) <= 1:
         # The league pays the part above the two-year minimum, so his own pay depends on his years.
         lowest, highest = (minimums[2], minimums[-1]) if years is None else (minimums[min(max(years, 2), 10)],) * 2
         lowest, highest = (_share(pay, deal, season) for pay in (lowest, highest))
+        if facts.minimum_deal is None:
+            lowest = charge
     least, earned = (min(_share(pay, past, deal), charge) for pay in (lowest, highest))
     sure = _guaranteed(salary, charge, waived, date.fromisoformat(amounts["full_pay_counts_from"]))
     most = max(earned, sure)
+    if facts.likely_bonus is None:  # some of his pay could be bonuses that no longer count
+        return Limits(0, most, most)
     # Without his years, what he has earned is a range, and there is no best figure in it.
     best = most if least == earned or sure >= earned else None
     return Limits(least, most, best, slack=_share(highest, 1, deal))
@@ -83,10 +98,10 @@ def _part(salary: Salary) -> int:
     return int(part[1].replace(",", "")) if part else 0
 
 
-def _later(salary: Salary, waived: date) -> Limits:
+def _later(salary: Salary, waived: date, bonus: int) -> Limits:
     """A later season. The least is 0, because he may have given it up or it may be spread over more years."""
     if salary.option.startswith("team") and "picked up" not in salary.option:
         return Limits(0, 0, 0)
     terms = _terms(salary.guaranteed, waived)
-    sure = {"no": 0, "partly": _part(salary)}.get(terms, salary.cap_hit)
+    sure = {"no": 0, "partly": _part(salary)}.get(terms, None if salary.cap_hit is None else salary.cap_hit - bonus)
     return Limits(0, sure, sure)

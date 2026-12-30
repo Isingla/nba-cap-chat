@@ -237,6 +237,84 @@ def test_a_two_way_player_leaves_no_dead_money(start):
     assert result.report["changed"][0]["pay"] == []
 
 
+def test_a_two_way_deal_of_two_seasons_goes_as_a_whole(start):
+    start = edited(start, "HCG,2026-27,9017,", "HCG,2027-28,9017,two-way,,,,,,,made up\nHCG,2026-27,9017,")
+    waived = line("Waive 8", "2026-12-28", player=TWO_WAY, team="HCG")
+    result = run(*saved("2026-12-29", waived, player=TWO_WAY, team="HCG"), start, {})
+    assert (rows(result.files, TWO_WAY), result.report["failed"]) == ([], [])
+
+
+def test_two_stories_on_one_site_are_not_two_sources(start):
+    day, evidence = saved("2026-12-29", WAIVED, story=OWED)
+    copy = evidence["stories"][0]["claims"][0] | {"credits": ["Capsheets"]}
+    evidence["stories"].append({"link": NEWS + "-again", "claims": [copy]})
+    fact = run(day, evidence, start, {}).report["changed"][0]["pay"][0]
+    assert (fact["now"], fact["state"]) == (OWED, "confirmed")  # by the story and the rule
+    guaranteed = run(day, evidence, edited(start, *GUARANTEED), {}).report["changed"][0]["pay"][0]
+    assert guaranteed["state"] == "being checked"
+
+
+def test_pay_nobody_knows_shows_the_minimum_for_the_days_so_far(start):
+    start = edited(on_december_1(start), "9073,active,2449421", "9073,active,")
+    log = [line("Signing 5", "2026-11-11", "signing"), line("Waive 7", "2026-12-07")]
+    result = run(*saved("2026-12-07", *log), start, {"2026-12-01": record_of(log[0])})
+    assert paid(result) == [("2026-27", 646_088)]  # 29 of 174 days, the same as when his pay is known
+    assert result.report["changed"][0]["pay"][0]["at_least"]
+
+
+def test_without_knowing_if_it_is_a_minimum_deal_no_rule_settles_it(start):
+    start = edited(start, "9073,yes,0,", "9073,,0,", "trade_facts.csv")
+    for amount in (1_013_554, OWED):  # what he is owed on an ordinary deal and on a minimum one
+        fact = run(*saved("2026-12-29", WAIVED, caps=amount), start, {}).report["changed"][0]["pay"][0]
+        assert (fact["now"], fact["state"], fact["notes"]) == (amount, "being checked", [])
+
+
+def test_without_knowing_his_bonuses_no_rule_settles_it(start):
+    start = edited(start, WINTER, WINTER.removesuffix("yes") + "no")
+    start = edited(start, "9070,no,0,", "9070,no,,", "trade_facts.csv")
+    day = saved("2026-12-29", HIM, player=WINTERBOURNE, caps=1_494_926)
+    fact = run(*day, start, {}).report["changed"][0]["pay"][0]
+    assert (fact["now"], fact["state"]) == (1_494_926, "being checked")
+
+
+def test_a_signing_after_the_season_does_not_stop_the_run(start):
+    log = [line("Signing 5", "2027-04-12", "signing"), line("Waive 7", "2027-04-20")]
+    result = run(*saved("2027-04-20", *log), start, {})
+    assert result.report["needs_owner"][0].startswith("Signing 5") and len(result.report["changed"]) == 1
+
+
+def test_a_second_deal_with_the_same_team_goes_to_the_owner(start):
+    start = edited(
+        start, "PNH,2026-27,9073,active", "PNH,2026-27,9073,waived,500000,0,0,,yes,,made up\nPNH,2026-27,9073,active"
+    )
+    result = run(*saved("2026-12-29", WAIVED, caps=500_000), start, {})
+    assert "already have dead money for him" in result.report["needs_owner"][0] and result.files == start
+    # Capsheets is right about the first deal, so it isn't ahead of the log
+    assert result.report["ahead_of_the_log"] == []
+
+
+def test_a_player_another_team_claimed_goes_to_the_owner(start):
+    claimed = line("AwardOnWaivers 9", "2026-12-29", "claim", team="HCG", text="Gulls claimed him.")
+    result = run(*saved("2026-12-29", WAIVED, claimed), start, {})
+    assert result.files == start
+    assert "Another team claimed him" in result.report["needs_owner"][0]
+
+
+def test_a_record_made_before_he_clears_waivers_says_so(start):
+    note = "He is on waivers until 2026-12-30. If a team claims him, his old team owes nothing"
+    for day, says in (("2026-12-29", note), ("2026-12-31", None)):
+        (move,) = json.loads(run(*saved(day, WAIVED), start, {}).records["2026-12-28"])["moves"]
+        assert move.get("note") == says
+
+
+def test_a_bonus_in_a_later_season_comes_off_too(start):
+    start = edited(start, WINTER, "PNH,2027-28,9070,active,3700000,,,,yes,,made up\n" + WINTER)
+    row = "9070,2027-28,500000,yes,yes,round 1,yes,His team makes the playoffs,made up\n"
+    start = edited(start, "9002,2026-27,1500000", row + "9002,2026-27,1500000", "bonuses.csv")
+    result = run(*saved("2026-12-29", HIM, player=WINTERBOURNE), start, {})
+    assert ("2027-28", 3_200_000) in paid(result)
+
+
 def test_a_player_waived_on_a_salary_site_but_not_in_the_log_stays(start):
     result = run(*saved("2026-12-29", line("Waive 8", "2026-12-28", player=TWO_WAY, team="HCG"), caps=OWED), start, {})
     assert rows(result.files) == rows(start)
@@ -288,6 +366,7 @@ def test_moves_before_the_starting_point_or_after_the_saved_day_are_left_alone(s
         ({"log": {"link": LOG, "lines": []}}, "the NBA's log is empty"),
         ({"log": {"link": LOG, "lines": [{"id": "Waive 7"}]}}, "log line 1 needs"),
         ({"log": {"link": LOG, "lines": [WAIVED | {"day": "yesterday"}]}}, "log line 1: day is 'yesterday'"),
+        ({"log": {"link": LOG, "lines": [WAIVED | {"day": "20261228"}]}}, "log line 1: day is '20261228'"),
         ({"pages": [{"source": "Spotrac", "link": CAPS, "rows": []}]}, "source is 'Spotrac'"),
         ({"pages": [{"source": "Capsheets", "link": CAPS, "rows": [{"amount": 1}]}]}, "Capsheets row 1 needs"),
         ({"stories": [{"link": NEWS, "claims": [{"amount": "lots"}]}]}, "claim 1 needs"),

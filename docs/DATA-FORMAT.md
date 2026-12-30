@@ -190,7 +190,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 - The build stops, and says which record is wrong and why, if a player, team or row isn't there, a player ends up on two
   teams, a row is added twice, an old value doesn't match, or the files that come out don't follow this page.
 - It can't see a move that is only half written down, such as a trade that leaves out the new waiting dates.
-- A salary that is being checked needs `checking` in its row, so every answer can say so. An exception or a pick has to say
+- A salary that is being checked needs `checking` in its row, so a cap sheet or a player's contract can say so. A trade's verdict doesn't yet (#61). An exception or a pick has to say
   it in `unclear`.
 
 ## Saved days

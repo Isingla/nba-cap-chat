@@ -4,17 +4,19 @@ and a report. It never goes online and never sends or saves anything. docs/DATA-
 So far it does one kind of move, a waived player. Every other line in the NBA's log goes to the owner.
 """
 
+import csv
+import io
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from .assets import TradeFacts
 from .data import BadData, League, Salary
-from .dead_money import dead_money
-from .facts import figures, season_of
-from .judge import MINIMUM, SITES, STORY, Claim, Judged, Limits, judge
+from .dead_money import DAYS_ON_WAIVERS, dead_money
+from .facts import season_of
+from .judge import MINIMUM, SITES, STORY, Claim, Judged, Limits, judge, site
 from .records import build, league_of
 
 DEAD_MONEY, SALARY = "dead money", "salary"
@@ -96,7 +98,7 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
     new = {line.id: line for line in reversed(seen.lines) if begins <= line.day <= day and line.id not in known}
     for line in sorted(new.values(), key=lambda line: (line.day, line.id)):
         try:
-            move, changed = _move(line, league_of(files), seen, day)
+            move, changed = _move(line, league_of(files), _links_of(files, line.player), seen, day)
             added = records | {line.day: _with(records.get(line.day), move)}
             files, records = build(start, added), added
             report["changed"].append(changed)
@@ -119,7 +121,14 @@ def _contract(league: League, player: str) -> list[Salary]:
     return sorted(rows, key=lambda s: s.season)
 
 
-def _move(line: Line, league: League, seen: Evidence, today: str) -> tuple[dict, dict]:
+def _links_of(files: dict[str, str], player: str) -> dict[str, list[str]]:
+    """Where the pay in each season of his contract comes from."""
+    rows = csv.DictReader(io.StringIO(files["salaries.csv"], newline=""))
+    mine = [row for row in rows if row["player_id"] == player and row["status"] == "active"]
+    return {row["season"]: [link for link in row["source"].split() if site(link)] for row in mine}
+
+
+def _move(line: Line, league: League, links: dict[str, list[str]], seen: Evidence, today: str) -> tuple[dict, dict]:
     """The move for the record, and what the report says about it."""
     if line.kind != "waive":
         raise _AskOwner("The job doesn't handle this kind of move yet")
@@ -130,14 +139,24 @@ def _move(line: Line, league: League, seen: Evidence, today: str) -> tuple[dict,
         raise _AskOwner("He isn't on that team in our data")
     if season_of(date.fromisoformat(line.day)) != league.season:
         raise _AskOwner("It's from another season than our data")
+    if any(s.player == line.player and s.team == line.team and s.status == "waived" for s in league.salaries):
+        raise _AskOwner("They already have dead money for him, and a site can't show which deal a number is for")
+    if any(
+        other.kind == "claim" and other.player == line.player and line.day <= other.day <= today for other in seen.lines
+    ):
+        raise _AskOwner("Another team claimed him, so there is no dead money, and the job doesn't handle claims yet")
     facts, pay = [], []
     checked = {"sources": [seen.log_link], "checked": today}
     if contract[0].status == "two-way":
-        gone = {"team": line.team, "season": league.season, "player_id": line.player, "status": "two-way"}
-        facts.append({"file": "salaries.csv", "remove": gone, "state": "confirmed", "rule": "M2"} | checked)
+        for row in contract:
+            gone = {"team": line.team, "season": row.season, "player_id": line.player, "status": "two-way"}
+            facts.append({"file": "salaries.csv", "remove": gone, "state": "confirmed", "rule": "M2"} | checked)
     else:
         for season, row, judged in _judged(line, contract, league, seen):
-            facts.append(_pay_fact(line, season, row, _top_up(row, judged, league), judged, checked))
+            fact = _pay_fact(line, season, row, _top_up(row, judged, league), judged, checked)
+            if "remove" in fact:  # what the contract says is the other half of why nothing counts
+                fact["sources"] = [*links[season], *(link for link in checked["sources"] if link not in links[season])]
+            facts.append(fact)
             pay.append(_pay_report(season, row, judged))
     if line.player in league.trade_facts:
         gone = {"player_id": line.player}
@@ -147,17 +166,29 @@ def _move(line: Line, league: League, seen: Evidence, today: str) -> tuple[dict,
         facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
     move = {"what": what, "log": [line.id], "official": [seen.log_link], "facts": facts}
+    clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
+    if pay and today <= clears:
+        move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
     return move, about
 
 
 def _judged(line: Line, contract: list[Salary], league: League, seen: Evidence) -> list[tuple]:
     """What he counts in each season: the season, his row, the limits and the judged amount."""
-    years = seen.years.get(line.player)
-    signed = _signed(line, seen.lines)
     trade_facts = league.trade_facts.get(line.player, TradeFacts())
     waived = date.fromisoformat(line.day)
-    limits = dead_money(contract, trade_facts, waived, signed=signed, years=years)
+    later: dict[str, int] = {}
+    for bonus in league.bonuses:
+        if bonus.player == line.player and bonus.counts:
+            later[bonus.season] = later.get(bonus.season, 0) + bonus.amount
+    limits = dead_money(
+        contract,
+        trade_facts,
+        waived,
+        signed=_signed(line, seen.lines),
+        years=seen.years.get(line.player),
+        later_bonuses=later,
+    )
     rows = {salary.season: salary for salary in contract}
     said: dict[str, list[Claim]] = {}
     for one in seen.said:
@@ -166,23 +197,9 @@ def _judged(line: Line, contract: list[Salary], league: League, seen: Evidence) 
     found = []
     for season in sorted(rows.keys() | said.keys()):
         claims, limit = said.get(season, []), limits.get(season, Limits())
-        if season > league.season and limit.only == 0 and not claims:
-            judged = Judged(0, True, "", by_rule=True)  # nothing was guaranteed, so nobody will print it
-        else:
-            least = _least(limit, waived, signed, years, league.season) if season == league.season else None
-            judged = judge(claims, limit, least)
-        found.append((season, rows.get(season), judged))
+        least = limit.least if season == league.season else None
+        found.append((season, rows.get(season), judge(claims, limit, least)))
     return found
-
-
-def _least(limit: Limits, waived: date, signed: date | None, years: int | None, season: str) -> int | None:
-    """The least he can count when nobody has reported it: the minimum for his years, for the days so far."""
-    amounts = figures(season)
-    if limit.least is not None or not amounts:
-        return limit.least
-    minimum = amounts["full_minimum_by_years"][min(years or 0, 10)]
-    lowest = Salary("", season, "", "active", minimum, 0, 0, "", "no")
-    return dead_money([lowest], TradeFacts(minimum_deal=False), waived, signed=signed)[season].least
 
 
 def _signed(line: Line, lines: Sequence[Line]) -> date | None:
@@ -262,12 +279,15 @@ def _pay_report(season: str, row: Salary | None, judged: Judged) -> dict:
 def _ahead(league: League, seen: Evidence) -> list[str]:
     """Players a site shows as waived by a team that the league still has them on. They stay on that team."""
     playing = {(s.player, s.team) for s in league.salaries if s.season == league.season and s.status != "waived"}
+    known = {(s.player, s.team, s.season) for s in league.salaries if s.status == "waived"}
     return list(
         dict.fromkeys(
             f"{one.claim.source} shows dead money for {league.players[one.player].name} "
             f"on the {league.teams[one.team].name}"
             for one in seen.said
-            if one.what == DEAD_MONEY and (one.player, one.team) in playing
+            if one.what == DEAD_MONEY
+            and (one.player, one.team) in playing
+            and (one.player, one.team, one.season) not in known
         )
     )
 
@@ -315,9 +335,11 @@ def _line(one: dict, number: int) -> Line:
     if not isinstance(one, dict) or not all(isinstance(one.get(column), str) and one[column] for column in columns):
         raise _Unusable(f"log line {number} needs {', '.join(columns)}")
     try:
-        date.fromisoformat(one["day"])
+        good = date.fromisoformat(one["day"]).isoformat() == one["day"]
     except ValueError:
-        raise _Unusable(f"log line {number}: day is {one['day']!r}") from None
+        good = False
+    if not good:
+        raise _Unusable(f"log line {number}: day is {one['day']!r}")
     if one["kind"] not in KINDS:
         raise _Unusable(f"log line {number}: kind is {one['kind']!r}")
     return Line(*(one[column] for column in columns))

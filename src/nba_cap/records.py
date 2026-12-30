@@ -7,13 +7,13 @@ record gives back the league without it.
 import csv
 import io
 import json
-import re
 import tempfile
 from datetime import date
 from pathlib import Path
 
 from .data import COLUMNS, BadData, League, load
 from .facts import is_rule
+from .judge import site
 
 STATES = ("confirmed", "being checked")
 # What a row's source is about. A new value here replaces the row's links. Any other change adds its links to them.
@@ -175,14 +175,8 @@ def _is_day(value: object) -> bool:
 
 def _links(thing: dict, name: str) -> None:
     links = thing[name]
-    if not isinstance(links, list) or not links or not all(isinstance(link, str) and _site(link) for link in links):
+    if not isinstance(links, list) or not links or not all(isinstance(link, str) and site(link) for link in links):
         raise _Wrong(f"{name} has to be a list of links that start with https://")
-
-
-def _site(link: str) -> str:
-    """The site a link goes to, so that two parts of one site count once. Empty if it isn't one link."""
-    found = re.fullmatch(r"https?://([A-Za-z0-9.-]+)(/\S*)?", link)
-    return ".".join(found[1].lower().split(".")[-2:]) if found else ""
 
 
 def _apply_fact(tables: Tables, fact: object, day: str) -> str:
@@ -209,9 +203,10 @@ def _apply_fact(tables: Tables, fact: object, day: str) -> str:
         _change(name, row, _cells(tables, fact, "from"), _cells(tables, fact, "to"), links)
     if fact["state"] == "being checked" and row.get("unclear") == "":
         raise _Wrong("is being checked, so unclear has to say why")
-    if fact["state"] == "being checked" and row.get("cap_hit") and row["checking"] == "" and row["status"] != "two-way":
+    says_pay = "cap_hit" in fact.get("to", asked)
+    if fact["state"] == "being checked" and says_pay and row.get("cap_hit") and row["checking"] == "":
         raise _Wrong("is being checked, so checking has to say where the amount comes from")
-    if fact["state"] == "confirmed" and "cap_hit" in fact.get("to", asked) and row.get("checking"):
+    if fact["state"] == "confirmed" and says_pay and row.get("checking"):
         raise _Wrong("is confirmed, so checking has to be empty")
     return name
 
@@ -226,7 +221,7 @@ def _check_fact(fact: object, day: str) -> str:
     _links(fact, "sources")
     if "rule" in fact and not is_rule(fact["rule"]):
         raise _Wrong(f"rule {fact['rule']} isn't on the list in rules/rules.json")
-    if fact["state"] == "confirmed" and "rule" not in fact and len({_site(link) for link in fact["sources"]}) < 2:
+    if fact["state"] == "confirmed" and "rule" not in fact and len({site(link) for link in fact["sources"]}) < 2:
         raise _Wrong(
             "confirmed needs links to two different sites. With one, it's being checked, unless a rule "
             "allows nothing else"

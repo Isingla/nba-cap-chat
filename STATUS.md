@@ -13,13 +13,12 @@ Updated: 2026-12-30
    [rules/](rules/README.md)**
 2. Data: contracts, draft picks, hard caps, signing dates. **Done for all 30 teams, in the private repo `nba-cap-data`**
 3. Rules engine and command line: cap sheets, then whether a trade or signing is legal and why
-4. Trade evaluation in the command line: wins, dollars and picks. Letter grades are still an open question
+4. Trade evaluation in the command line: wins, dollars and picks. No letter grades for now (2026-12-30)
 5. AI chatbot, using the same code as the command line
 6. Public website: chat first, team pages behind it
 
 ## Done
-- Audit of the old analyzer, all parts. Result: keep the ideas, the August wins formula and the 2026-27 cap figures. Rebuild the
-  data, the rules and the grade. The final review's findings are all fixed.
+- Audit of the old analyzer: keep its ideas, wins formula and 2026-27 cap figures. Rebuild the data, rules and grade.
 - CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-30: 53 to build now, 16 later, 13
   skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
   82 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
@@ -70,6 +69,9 @@ Updated: 2026-12-30
 - Decided 2026-12-30: points for awards and rings, one value total per side and playoff chances before and after a trade all
   failed our own tests, so none goes in a trade. Plain playoff chances are saved privately this season and scored in April
   2027 against the standings alone. If they do better we use them, if not we drop them.
+- Decided 2026-12-30: no letter grades for now, but we work towards them. In step 4 a bad player's dollars stop at $0, with a
+  line on how many fewer wins he gave than an average player. For the website: a fan vote on who won, a trade finder, and
+  contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
 - Building the rules engine (step 3). Interview answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. The spec is issue
@@ -88,10 +90,8 @@ Updated: 2026-12-30
   league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 
 ## Waiting on Ishaan
-- What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too. And letter
-  grades or none (our pick). Not settled as of 2026-12-29.
+- What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
 - The 26 plan changes the audit suggests: accept, change or refuse.
-- Can a bad player cost more than what is left on his contract? Our test says no (2026-12-28).
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.

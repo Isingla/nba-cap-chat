@@ -60,7 +60,7 @@ def result(claims, limits=ANY, minimum=None):
         ([story(1_604_081, "Third Apron"), caps(1_604_081)], ANY, 1_604_081, False, "Capsheets"),
         ([story(1_604_081, "Jake Fischer"), caps(1_604_081)], ANY, 1_604_081, True, "news story"),
         ([story(1_604_081, "Spotrac"), caps(1_604_081)], ANY, 1_604_081, False, "Capsheets"),
-        ([story(1_604_081, "Spotrac")], ONLY, 1_604_081, False, "BALLDONTLIE"),
+        ([story(1_604_081, "Spotrac")], ONLY, 1_604_081, False, "news story"),
         ([story(1_604_081, "Capsheets")], ONLY, 1_604_081, True, "Capsheets"),
         # They disagree: the story shows, then Capsheets, then BALLDONTLIE.
         ([caps(1_500_000), story(1_604_081)], ANY, 1_604_081, False, "news story"),
@@ -77,6 +77,8 @@ def result(claims, limits=ANY, minimum=None):
         # Nobody says anything.
         ([], ONLY, 1_604_081, False, "our estimate"),
         ([], Limits(), 900_000, False, "minimum"),
+        # A season with nothing guaranteed. Nobody prints a zero.
+        ([], Limits(0, 0, 0), 0, True, ""),
     ],
 )
 def test_which_number_shows_and_if_it_is_confirmed(claims, limits, amount, confirmed, source):
@@ -87,6 +89,10 @@ def test_a_source_that_disagrees_is_named():
     fact = judge([story(1_604_081), caps(1_604_081), tracker(2_449_421)], ANY)
     assert fact.notes == ("BALLDONTLIE says $2,449,421",)
     assert "The pay rules allow $1,000,000 to $2,000,000" in judge([caps(2_500_000)], ANY).notes
+
+
+def test_a_story_that_rests_on_another_site_says_so():
+    assert "The news story credits Spotrac" in judge([story(1_604_081, "Spotrac")], ONLY).notes
 
 
 def test_the_links_are_the_ones_that_give_the_number():

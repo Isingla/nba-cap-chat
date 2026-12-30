@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import assets
 from .facts import LOCKS, draft_year, season_of
-from .judge import FIGURES
+from .judge import SOURCES
 from .rows import Row, read_rows, unique
 
 
@@ -218,7 +218,7 @@ def load(folder: Path) -> League:
             min_top_up=row.dollars("min_top_up"),
             option=row.shaped("option", OPTION),
             guaranteed=row.shaped("guaranteed", GUARANTEED),
-            checking=row.one_of("checking", ("", *FIGURES)),
+            checking=row.one_of("checking", ("", *SOURCES)),
         )
         if salary.checking and not row.cells["cap_hit"]:
             row.bad("checking says where cap_hit comes from, and cap_hit is empty")

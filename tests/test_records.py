@@ -286,3 +286,10 @@ def test_reading_a_folder_takes_every_file_or_stops(tmp_path):
     (tmp_path / "2026-12-29.jsn").write_text('{"moves": []}')
     with pytest.raises(BadData, match="2026-12-29.jsn"):
         read(tmp_path)
+
+
+def test_something_else_about_his_contract_can_be_checked_while_his_pay_is_confirmed(start):
+    terms = {"change": {"player_id": "9073"}, "from": {"guaranteed": "yes"}, "to": {"guaranteed": "no"}}
+    fact = {"file": "salaries.csv", "state": "being checked", "sources": LINKS[:1], "checked": "2026-12-30"} | terms
+    files = build(start, {"2026-12-28": day(fact)})
+    assert ",9073,active,2449421,0,0,,no,," in files["salaries.csv"]
