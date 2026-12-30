@@ -132,6 +132,8 @@ Decided by Ishaan. Add a date when something changes.
 - "Likely legal" and "likely not legal" apply everywhere, not only to daily updates: whenever a fact isn't confirmed but we
   have a best figure for it. "Can't tell" stays for when we have no figure at all or the rule itself is unclear
   (2026-12-30). The rules engine doesn't do this yet. It gets its own ticket.
+- Every "likely" and every "can't tell" names exactly what it's held up on: the fact that is missing or unconfirmed, or the
+  rule that is unclear (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
