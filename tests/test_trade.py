@@ -232,14 +232,14 @@ def test_a_new_lock_is_named_and_one_the_team_already_has_is_not_new(trade):
 
 @pytest.mark.parametrize(
     ("players", "sends", "extra", "result"),
-    [(15, 1, 0, "pass"), (15, 1, 1, "broken"), (14, 1, 1, "pass"), (13, 2, 0, "pass"), (12, 2, 0, "unclear")],
+    [(15, 1, 0, "pass"), (15, 1, 1, "waive first"), (14, 1, 1, "pass"), (13, 2, 0, "pass"), (12, 2, 0, "unclear")],
 )
 def test_roster_size_after_the_trade(one_side, players, sends, extra, result):
     side = one_side(190 * M, [10 * M] * sends, [10 * M], players=players, extra_players=extra)
     roster = side["checks"][-1]
     assert roster["result"] == result
     assert roster["players"] == players - sends + 1 + extra
-    assert roster["too_many"] == (1 if result == "broken" else 0)
+    assert roster["too_many"] == (1 if result == "waive first" else 0)
     assert bool(roster["note"]) == (roster["players"] in (12, 13))
 
 
@@ -252,16 +252,96 @@ def test_a_fourth_two_way_player_is_one_too_many(trade, league):
 
     assert (with_two_way("9073")["result"], with_two_way("9073")["two_way"]) == ("pass", 3)
     roster = with_two_way("9072", "9073")
-    assert (roster["result"], roster["too_many"], roster["too_many_two_way"]) == ("broken", 0, 1)
+    assert (roster["result"], roster["too_many"], roster["too_many_two_way"]) == ("waive first", 0, 1)
 
 
-def test_too_many_two_way_players_is_not_legal_even_when_it_is_short_of_regular_ones(trade, league):
+def test_too_many_two_way_players_needs_a_waiver_even_when_it_is_short_of_regular_ones(trade, league):
     path = league.folder / "salaries.csv"
     kept = [row for row in path.open() if row.split(",")[2] not in ("9012", "9013", "9014", "9072", "9073")]
     path.write_text("".join(kept + [f"HCG,2026-27,{id_},two-way,,,,,,made up\n" for id_ in ("9072", "9073")]))
     roster = check(trade("Gulls", "9010, 9011", "Goats", "9058, Lionel Vanterpool"), "HCG", "roster")
     assert roster["players"] < 12 and roster["two_way"] == 4
-    assert (roster["result"], roster["too_many_two_way"]) == ("broken", 1)
+    assert (roster["result"], roster["too_many_two_way"]) == ("waive first", 1)
+
+
+# The Gulls have 15 players, and this leaves them with 16. By-laws 4.05(e) and 6.11: the league won't hold the trade
+# call without room for everyone a team gets, and a waived player is off the roster once the league has the request.
+ONE_TOO_MANY = ("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Jasper Copperfield")
+WAIVE = {"rule": "T15", "team": "HCG", "name": "Gulls", "what": "first waives players it isn't trading"}
+WAIVE |= {"players": 1, "two_way": 0}
+
+
+def test_a_trade_that_leaves_16_players_is_legal_if_the_team_first_waives_one(trade, ask, words):
+    move = trade(*ONE_TOO_MANY)
+    assert (move["verdict"], move["conditions"], move["first_day"]) == ("legal", [WAIVE], None)
+    assert "T15" in move["rules"]
+    said = words("trade", *ONE_TOO_MANY)
+    assert "LEGAL, if the Gulls first waive a player they aren't trading (rule T15), checked as of" in said
+    assert "It would have 1 player too many, so it first has to waive one it isn't trading (rule T15)." in said
+    assert "That leaves 16 players and 1 two-way, counting the one it has to waive." in said
+    assert "These still count the pay of anyone it waives." in said
+    assert "NOT LEGAL" not in said
+
+
+def test_a_waiver_does_not_save_a_trade_that_breaks_another_rule(trade, words):
+    sides = ("Foxes", "Vanterpool", "Gulls", "Vernon Inkwell, Silas Kettleburn, 9012")
+    move = trade(*sides)
+    assert (move["verdict"], check(move, "LKF", "roster")["result"]) == ("not legal", "waive first")
+    said = words("trade", *sides)
+    assert "NOT LEGAL, checked as of" in said
+    assert "It would have 1 player too many, so it first has to waive one it isn't trading (rule T15)." in said
+
+
+def test_two_players_too_many_needs_two_waivers(trade, words):
+    sides = ("Gulls", "Quillfeather", "Goats", "9053, 9055, 9056")
+    assert trade(*sides)["conditions"] == [WAIVE | {"players": 2}]
+    said = words("trade", *sides)
+    assert "It would have 2 players too many, so it first has to waive that many it isn't trading (rule T15)." in said
+    assert "That leaves 17 players and 1 two-way, counting the 2 it has to waive." in said
+
+
+def test_the_first_day_a_trade_could_happen_names_the_waiver_too(league, words):
+    league(*facts("9053", tradeable_from="2027-01-15", wait_rule="T11"))
+    said = words("trade", *ONE_TOO_MANY, "--data", league.folder)
+    assert "The first day this trade could happen is January 15, 2027, if the Gulls first waive a player" in said
+
+
+def test_a_team_already_over_the_limit_is_still_unclear_when_only_its_two_way_players_grow(trade, league):
+    """More than 15 is only allowed in special cases, and this trade doesn't change that."""
+    path = league.folder / "salaries.csv"
+    ids = ("9072", "9073", "9074")
+    kept = [row for row in path.open() if row.split(",")[2] not in ids]
+    new = [f"RDG,2026-27,{id_},two-way,,,,,,made up\n" for id_ in ids[:2]]
+    path.write_text("".join([*kept, *new, "HCG,2026-27,9074,active,2449421,0,0,,yes,made up\n"]))
+    move = trade("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Lionel Vanterpool, 9072, 9073")
+    roster = check(move, "HCG", "roster")
+    assert (roster["players"], roster["two_way"], roster["result"]) == (16, 4, "unclear")
+
+
+def test_a_waiver_does_not_settle_something_unclear(trade):
+    move = trade(*ONE_TOO_MANY, edits=[facts("9053", trade_bonus="")])
+    assert (move["verdict"], move["conditions"]) == ("can't tell", [WAIVE])
+
+
+def test_a_player_who_has_to_agree_and_a_waiver_are_both_named(league, words):
+    league(*facts("9053", can_veto="yes"))
+    said = words("trade", *ONE_TOO_MANY, "--data", league.folder)
+    assert "LEGAL, if Abner Whitlock agrees to it (rule T14) and the Gulls first waive a player they aren't" in said
+
+
+def test_a_team_with_nobody_else_to_waive_cannot_make_room(trade, league, words):
+    """One two-way player for four. None is left to waive, and a player it gets can't be the one, by cbaguide."""
+    path = league.folder / "salaries.csv"
+    ids = ("9072", "9073", "9074")
+    kept = [row for row in path.open() if row.split(",")[2] not in ids]
+    path.write_text("".join(kept + [f"RDG,2026-27,{id_},two-way,,,,,,made up\n" for id_ in ids]))
+    sides = ("Gulls", "Ignatius Birdsong", "Goats", "Lionel Vanterpool, 9072, 9073, 9074")
+    move = trade(*sides)
+    roster = check(move, "HCG", "roster")
+    assert (roster["result"], roster["two_way"], roster["too_many_two_way"]) == ("broken", 4, 1)
+    assert (move["verdict"], move["conditions"]) == ("not legal", [])
+    said = words("trade", *sides, "--data", league.folder)
+    assert "NOT LEGAL: it would have 1 two-way player too many, and not enough others to waive (rule T15)." in said
 
 
 def test_a_two_way_player_does_not_count_in_the_matching(trade):
@@ -277,7 +357,8 @@ def test_every_broken_rule_is_listed_even_with_something_unclear(trade):
     edits = [("trade_facts.csv", "9004,no,0,0,no,none,,none,no", "9004,no,0,0,no,none,,none,")]
     move = trade("Foxes", "Vanterpool", "Gulls", "Vernon Inkwell, Silas Kettleburn, 9012", edits=edits)
     assert move["verdict"] == "not legal"
-    assert broken(move, "LKF") == {"salary matching", "hard cap", "roster"}
+    assert broken(move, "LKF") == {"salary matching", "hard cap"}
+    assert check(move, "LKF", "roster")["result"] == "waive first"
     assert open_rules(move, "HCG") == {"T14"}
 
 
