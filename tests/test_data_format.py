@@ -7,7 +7,7 @@ import pytest
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 3', '"format": 2', "league.json: format"),
+        ("league.json", '"format": 4', '"format": 3', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),
@@ -92,10 +92,12 @@ import pytest
         ("trade_facts.csv", "9001,no,0,0,no,none,", "9001,no,0,0,no,none,T11", "line 2: wait_rule has to be empty"),
         (
             "trade_facts.csv",
-            "9001,no,0,0,no,none,,none,no,none",
-            "9001,no,0,0,no,none,,none,no,XYZ",
+            "9001,no,0,0,no,none,,none,no,none,none",
+            "9001,no,0,0,no,none,,none,no,none,XYZ",
             "line 2: traded_away_by",
         ),
+        ("trade_facts.csv", "9001,no,0,0,no,none,,none,no,none", "9001,no,0,0,no,none,,none,yes,X", "cannot_go_to has"),
+        ("trade_facts.csv", "9001,no,0,0,no,none,,none,no,none", "9001,no,0,0,no,none,,none,no,HCG", "can_veto has"),
         ("trade_facts.csv", "9002,no", "9001,no", "line 3: player_id 9001 is already on line 2"),
         ("picks.csv", "HCG,2027,2,HCG,,", "HCG,2027,2,,HCM,if", "line 3: with no owner, could_go_to"),
         ("picks.csv", "HCG,2027,2,HCG,,", "HCG,2027,2,,HCM LKF,", "line 3: terms is empty"),

@@ -5,9 +5,10 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import matching
-from .assets import EXCEPTION_KINDS, CapException, TradeFacts
+from . import dates, matching
+from .assets import EXCEPTION_KINDS, CapException
 from .data import HardCap, League, Salary
+from .dates import trade_facts_of as _facts
 from .facts import FIRST, figures
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
 from .sheet import DISPUTED_PAY, FACT_NAMES, LINE_NAMES, by_pay, cap_sheet
@@ -44,14 +45,6 @@ class Sends:
     assets: tuple[Doubt, ...] = ()
 
 
-def _day(day: date) -> str:
-    return f"{day:%B} {day.day}, {day.year}"
-
-
-def _facts(league: League, player: str) -> TradeFacts:
-    return league.trade_facts.get(player, TradeFacts())
-
-
 def move_players(league: League, sends: Sequence[Sends]) -> League:
     """The league with every player's contract on his new team. Dead money stays where it is."""
     one, two = sends
@@ -66,7 +59,7 @@ def _sent(league: League, salary: Salary, amounts: dict) -> Amount:
     name, ranges = league.players[salary.player].name, []
     if salary.cap_hit is None:
         ranges.append(Range(Doubt("M2", f"{name}'s salary", missing=True), up=inf))
-    elif league.as_of < date.fromisoformat(amounts["full_pay_counts_from"]) and not salary.guaranteed.startswith("yes"):
+    elif league.day < date.fromisoformat(amounts["full_pay_counts_from"]) and not salary.guaranteed.startswith("yes"):
         known = salary.guaranteed and not salary.guaranteed.startswith("not reported")
         what = f"{name} counts for less, because his pay isn't fully guaranteed" if known else _guaranteed(name)
         ranges.append(Range(Doubt("L2", what, missing=not known), down=salary.cap_hit))
@@ -127,7 +120,7 @@ def _exceptions(league: League, team: str) -> list[tuple[int, CapException]]:
     return [
         (i, e)
         for i, e in enumerate(league.exceptions)
-        if e.team == team and e.season == league.season and (e.expires is None or e.expires >= league.as_of)
+        if e.team == team and e.season == league.season and (e.expires is None or e.expires >= league.day)
     ]
 
 
@@ -140,7 +133,7 @@ def _has(
     if not any(e.team == team and e.season == league.season for e in league.exceptions):
         unknown = Doubt("T3", "which exceptions it has left", missing=True)
         return (HeldException(-1, "T3", NO_LIMIT_KNOWN, None, tuple(into), doubt=unknown),)
-    late = league.as_of > date.fromisoformat(amounts["trade_deadline"])
+    late = league.day > dates.deadline(amounts)
     found = []
     for key, e in ours:
         rule = EXCEPTION_RULES.get(e.kind)
@@ -211,17 +204,14 @@ def _rooms(league: League, before: dict, after: dict, got: Sequence[Salary], amo
     return tuple(rooms)
 
 
-def _barred(league: League, sent: Sequence[Salary]) -> tuple[tuple[str, Doubt], ...]:
+def _barred(league: League, sent: Sequence[Salary]) -> tuple[tuple[str, Doubt | None], ...]:
     """Players who may not be added to others, which T4 needs, and T1 for two or more (rule T13)."""
-    barred = []
+    barred = [(player, None) for player in dates.combine_days(league, sent)]
     for salary in sent:
         name, facts = league.players[salary.player].name, _facts(league, salary.player)
         if "combine_from" in facts.unknown:
             what = f"whether {name} joined too recently to be combined with others"
             barred.append((salary.player, Doubt("T13", what, missing=True)))
-        elif facts.combine_from and facts.combine_from > league.as_of:
-            what = f"{name} can't be combined with others until {_day(facts.combine_from)}"
-            barred.append((salary.player, Doubt("T13", what)))
     return tuple(barred)
 
 
@@ -246,7 +236,7 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], got: li
     comes = [s for s in arrives if free[s.player] is not True]
     into = tuple(_got(league, s) for s in comes)
     room_status = before["cap_room"]["status"]
-    opens, closes = (date.fromisoformat(amounts[day]) for day in ("combining_minimums_opens", "trade_deadline"))
+    opens, closes = date.fromisoformat(amounts["combining_minimums_opens"]), dates.deadline(amounts)
     few = [s.player for s in counts if _facts(league, s.player).minimum_deal is not False]
     return matching.Side(
         figures=amounts,
@@ -264,7 +254,7 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], got: li
         maybe_room=ROOM_UNKNOWN if room_status == "unknown" else None,
         barred=_barred(league, counts),
         minimums=tuple(few),
-        minimums_why=None if opens <= league.as_of <= closes else FEW_MINIMUMS,
+        minimums_why=None if opens <= league.day <= closes else FEW_MINIMUMS,
     )
 
 
@@ -287,12 +277,12 @@ def _lock_check(before: dict, apron: Amount, amounts: dict) -> dict | None:
 
 
 def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> dict:
-    """Rule T15. Before the season only the most players matters."""
+    """Rule T15. Before and after the season only the most players matters."""
     was, now = (len(sheet["players"]) for sheet in (before, after))
     two_was, two_now = (len(sheet["two_way"]) for sheet in (before, after))
     check = {"rule": "T15", "about": "roster", "result": "pass", "players": now, "two_way": two_now}
     check |= {"too_many": 0, "too_many_two_way": 0, "note": None, "unclear": []}
-    if league.as_of < date.fromisoformat(amounts["regular_season_starts"]):
+    if not dates.in_season(league.day, amounts):
         too_many, two_too_many = max(0, now + two_now - MOST_BEFORE_SEASON), 0
         grew = two_grew = now + two_now > was + two_was
     else:
@@ -300,6 +290,9 @@ def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> d
         grew, two_grew = now > was, two_now > two_was
         if now < FEWEST_FOR_LONG:
             check["note"] = f"it has to get back to {FEWEST_FOR_LONG} players, within two weeks of dropping below that"
+    if dates.after_season(league.day, amounts) and not too_many and now > MOST_STANDARD and grew:
+        what = f"whether its season is over. Once it is, it can have {MOST_BEFORE_SEASON} players"
+        return check | {"result": "unclear", "unclear": [Doubt("T15", what, missing=True)]}
     if (too_many and grew) or (two_too_many and two_grew):
         return check | {"result": "broken", "too_many": too_many, "too_many_two_way": two_too_many}
     if too_many or two_too_many:
@@ -311,30 +304,7 @@ def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> d
     return check
 
 
-def _player_doubts(league: League, sent: Sequence[Salary], to: str) -> list[Doubt]:
-    """Rules about who can be traded. None of them is checked yet, so one that might apply leaves the answer open."""
-    doubts = []
-    for salary in sent:
-        name, facts = league.players[salary.player].name, _facts(league, salary.player)
-        if "tradeable_from" in facts.unknown:
-            doubts.append(Doubt("T11", f"whether {name} still has to wait before he can be traded", missing=True))
-        elif facts.tradeable_from and facts.tradeable_from > league.as_of:
-            doubts.append(Doubt(facts.wait_rule, f"{name} has to wait until {_day(facts.tradeable_from)} to be traded"))
-        if facts.can_veto is not False:
-            what = f"{name} can block a trade" if facts.can_veto else f"whether {name} can block a trade"
-            doubts.append(Doubt("T14", what, missing=facts.can_veto is None))
-        if "traded_away_by" in facts.unknown:
-            what = f"whether the {league.teams[to].name} already traded {name} away this season"
-            doubts.append(Doubt("L13", what, missing=True))
-        elif to in facts.traded_away_by:
-            what = f"the {league.teams[to].name} traded {name} away this season and may not be able to get him back"
-            doubts.append(Doubt("L13", what))
-    return doubts
-
-
-def _date_doubts(day: date, amounts: dict) -> list[Doubt]:
-    if day > date.fromisoformat(amounts["trade_deadline"]):
-        return [Doubt("T10", "the trade deadline has passed, and we don't check trades after it yet")]
+def _date_doubts(day: date) -> list[Doubt]:
     if day.month == 7 and day.day <= 6:
         return [Doubt("L17", "teams can't complete trades until noon ET on July 6")]
     return []
@@ -387,7 +357,7 @@ def _way(league: League, before: dict, after: dict, way: dict) -> dict:
         }
         for piece in way["pieces"]
     ]
-    day = league.as_of
+    day = league.day
     until = date(day.year + 1, day.month, min(day.day, 28) if day.month == 2 else day.day)
     new = [e | {"name": league.players[e["player"]].name, "expires": until.isoformat()} for e in way["new_exceptions"]]
     into_room = any(piece["rule"] == "T6" for piece in pieces)
@@ -415,6 +385,17 @@ def _under_cap(sheet: dict) -> int | None:
     return next((line["room"] for line in sheet["lines"] if line["line"] == "cap"), None)
 
 
+def _combine_wait(league: League, side: matching.Side, sent: Sequence[Salary]) -> dict | None:
+    """Rule T13: the first day the salaries could match, if they only fail because players can't be combined yet."""
+    days = dates.combine_days(league, sent)
+    for day in sorted(set(days.values())):
+        still = tuple((player, why) for player, why in side.barred if player not in days or days[player] > day)
+        if matching.check(replace(side, barred=still))["result"] != "broken":
+            waiting = [p | {"first_day": days[p["player"]].isoformat()} for p in _names(league, tuple(days))]
+            return {"rule": "T13", "first_day": day.isoformat(), "players": waiting}
+    return None
+
+
 def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: bool) -> dict:
     team = league.teams[ours.team]
     before, after = cap_sheet(league, team), cap_sheet(after_league, team)
@@ -424,11 +405,15 @@ def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amou
     match = _way(
         league, before, after, match | {"other_ways": [_way(league, before, after, w) for w in match["other_ways"]]}
     )
+    match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
     checks = [match, *filter(None, [_lock_check(before, side.apron, amounts)])]
     checks.append(_roster_check(league, before, after, amounts))
-    unclear = [doubt for check in checks for doubt in check["unclear"]] + _player_doubts(league, sent, theirs.team)
+    unclear = [doubt for check in checks for doubt in check["unclear"]]
+    unclear += dates.player_doubts(league, sent, theirs.team, amounts)
+    unclear += dates.after_season_doubts(league, ours.team, sent, amounts)
     match["depends_on"] = _plain(match["depends_on"])
     checks = [check | {"unclear": _plain(check["unclear"])} for check in checks]
+    checks += dates.player_checks(league, sent, theirs.team, amounts)
     line = match["locks_under"]
     lock = {
         "line": line,
@@ -441,6 +426,7 @@ def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amou
         "sends": _listed(league, sent),
         "gets": _listed(league, got),
         "checks": checks,
+        "conditions": dates.conditions(league, sent, theirs.team),
         "broken": any(check["result"] == "broken" for check in checks),
         "unclear": _plain(unclear),
         "fix": _fix(checks),
@@ -457,7 +443,9 @@ def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amou
 
 def _fix(checks: list[dict]) -> dict | None:
     """How much less it would have to take back, or how much more it would have to send, to pass on money."""
-    broken = [check for check in checks if check["result"] == "broken" and check["about"] != "roster"]
+    broken = [
+        check for check in checks if check["result"] == "broken" and check["about"] in ("salary matching", "hard cap")
+    ]
     if not broken:
         return None
 
@@ -480,7 +468,7 @@ def _settled(league: League, teams: list[dict]) -> League:
         id_, match = team["team"]["id"], team["checks"][0]
         names = " and ".join(p["name"] for p in team["gets"])
         if lock := team["locks"]:
-            cap = HardCap(id_, league.season, lock["line"], lock["rule"], f"Traded for {names}", league.as_of)
+            cap = HardCap(id_, league.season, lock["line"], lock["rule"], f"Traded for {names}", league.day)
             caps.append(cap)
         for used in filter(None, (piece["exception"] for piece in match["pieces"])):
             status = "available" if used["left"] else "used up"
@@ -509,29 +497,47 @@ def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tup
     """
     one, two = sorted(sends, key=lambda side: side.team)
     amounts = figures(league.season)
-    move = {"kind": "trade", "day": league.as_of.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
-    move["not_counted_yet"] = []
+    move = {"kind": "trade", "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
+    move |= {"not_counted_yet": [], "checks": [], "conditions": [], "first_day": None, "closes_at": None}
     if not amounts:
         no_lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": _plain([no_lines])}, league
     after = move_players(league, (one, two))
     teams = [_team(league, after, ours, theirs, amounts, all_ways) for ours, theirs in ((one, two), (two, one))]
-    unclear = [*_date_doubts(league.as_of, amounts), *one.assets, *two.assets]
+    unclear = [*_date_doubts(league.day), *one.assets, *two.assets]
     if not all(side.players or side.assets for side in (one, two)):
         unclear.append(SEND_SOMETHING)
     move |= {"teams": teams, "unclear": _plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
     if any(t["checks"][0]["result"] == "unclear" for t in teams):
         move["not_counted_yet"] = [DISPUTED_PAY, NEW_EXCEPTIONS]
-    if any(t["broken"] for t in teams):
-        return move | {"verdict": "not legal"}, league
+    sent = [league.contract(player) for side in (one, two) for player in side.players]
+    move["checks"] = dates.league_checks(league.day, amounts)
+    move["conditions"] = [part for team in teams for part in team.pop("conditions")]
+    move["closes_at"] = dates.closes_at(league.day, amounts)
+    if move["checks"] or any(t["broken"] for t in teams):
+        first = dates.first_day(league, _date_checks(move), sent, amounts)
+        if first and first["day"]:
+            then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), sends)
+            first["verdict"] = then["verdict"]
+            if then["first_day"]:  # another wait only shows up by then, such as when an exception has run out
+                first = then["first_day"]
+        return move | {"verdict": "not legal", "first_day": first}, league
     if not unclear and not any(t["unclear"] for t in teams):
         move["verdict"] = "legal"
     return move, _settled(after, teams)
 
 
+def _date_checks(move: dict) -> list[dict]:
+    """The broken checks that another day could pass, or that no day would."""
+    checks = [*move["checks"], *(check for team in move["teams"] for check in team["checks"])]
+    return [c for c in checks if "first_day" in c] + [c["combine_wait"] for c in checks if c.get("combine_wait")]
+
+
 def rules_in(move: dict) -> set[str]:
     """Every rule the answer rests on."""
-    rules = {doubt["rule"] for doubt in move["unclear"]}
+    rules = {part["rule"] for key in ("unclear", "checks", "conditions") for part in move[key]}
+    rules |= {"T10"} if move["closes_at"] else set()
+    rules |= {move["first_day"]["rule"]} if move["first_day"] else set()
     for team in move["teams"]:
         rules |= {doubt["rule"] for doubt in team["unclear"]}
         for check in team["checks"]:
@@ -543,6 +549,7 @@ def rules_in(move: dict) -> set[str]:
             rules |= {"M4"} if any(way["locks_under"] for way in (check, *check["other_ways"])) else set()
             rules |= {doubt["rule"] for doubt in check["depends_on"]}
             rules |= {"T3"} if check["new_exceptions"] else set()
+            rules |= {"T13"} if check["combine_wait"] or any(way["not_combined"] for way in tried) else set()
             rules |= {"M7"} if check["gives_up"] else set()
             rules |= {rule for way in check["other_ways"] for rule in way["way"]}
             rules |= {*check["lock_may_be_avoided_by"], *check["smaller_change_by"]}

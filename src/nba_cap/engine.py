@@ -1,9 +1,12 @@
 """The one front door. The command line, the chatbot and the website all call answer()."""
 
 from collections.abc import Sequence
+from dataclasses import replace
+from datetime import date, datetime
 
 from .data import League
-from .facts import cite
+from .dates import day_in_words, next_open_day
+from .facts import cite, figures, last_day
 from .names import find
 from .sheet import by_pay, cap_sheet, rules_used
 from .trade import rules_in, trade
@@ -25,6 +28,7 @@ def answer(
     players: Sequence[str] = (),
     moves: Sequence[dict] = (),
     all_ways: bool = False,
+    clock: datetime | None = None,
 ) -> dict:
     """Answer in plain data: dollars are whole numbers, dates are text, and None is something we don't know.
 
@@ -32,6 +36,10 @@ def answer(
     moves is one made-up move for now. A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
     Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
     teams. all_ways adds every other kind of legal way to match a trade's salaries.
+
+    A move is checked today, or on the day in its "day", such as "2027-01-31". clock is the time in New York, where the
+    league keeps its own. After the trade deadline has passed that day, a trade with no day is checked on the next one.
+    Without a clock, and always for a made-up league, today is the day the rosters are from.
     """
     questions = []
     team_names = {team.id: [team.full_name, team.name] for team in league.teams.values()}
@@ -51,12 +59,18 @@ def answer(
     if len(moves) > 1:
         raise ValueError("only one move at a time can be checked so far")
     checked = []
+    now = league.as_of
+    if clock and not league.made_up:
+        now = max(now, next_open_day(clock, figures(league.season)))
     for move in moves:
+        if not (day := _day(league, move.get("day"), now, questions)):
+            continue
+        league = replace(league, day=day)
         if move["kind"] != "trade" or len(move["sends"]) != 2:
-            checked.append(_not_checked(league, move))
+            checked.append(_not_checked(league, move, day > now))
         elif sends := read_trade(league, move["sends"], pick, questions, team_names, player_names):
             result, league = trade(league, sends, all_ways)
-            checked.append(result | {"rules": sorted(rules_in(result))})
+            checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(rules_in(result))})
             teams = [*teams, *(side.team for side in sorted(sends, key=lambda side: side.team))]
     sheets = [cap_sheet(league, league.teams[id_]) for typed in teams for id_ in pick(typed, "team", team_names)]
     found = [_contracts(league, id_) for typed in players for id_ in pick(typed, "player", player_names)]
@@ -71,14 +85,34 @@ def answer(
     }
 
 
-def _not_checked(league: League, move: dict) -> dict:
+def _not_checked(league: League, move: dict, later: bool) -> dict:
     """A kind of move the engine doesn't know yet. It says so, and never guesses."""
     rules, what = [], f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
     if move["kind"] == "trade":
         rules, what = ["T18", "T19"], "we don't check trades with three or more teams yet"
     unclear = [{"rule": rule, "what": what, "missing_fact": False, "link": None} for rule in rules or [None]]
-    about = {"kind": move["kind"], "day": league.as_of.isoformat(), "verdict": "can't tell"}
-    return about | {"teams": [], "unclear": unclear, "rules": rules}
+    about = {"kind": move["kind"], "day": league.day.isoformat(), "verdict": "can't tell"}
+    about |= {"teams": [], "unclear": unclear, "rules": rules, "conditions": [], "checks": [], "first_day": None}
+    return about | {"closes_at": None, "assumes_todays_rosters": later}
+
+
+def _day(league: League, typed: str | None, now: date, questions: list[dict]) -> date | None:
+    """The day to check a move on, or None if we can't. Then questions says why."""
+    last = last_day(league.season)
+    try:
+        day = date.fromisoformat(typed) if typed else now
+    except ValueError:
+        problem = "isn't a day we can read. Write it like 2027-01-31"
+    else:
+        if league.as_of <= day <= last:
+            return day
+        problem = (
+            f"we can only check days up to {day_in_words(last)}. A new season starts after that, with new cap figures"
+            if day > last
+            else f"our rosters are from {day_in_words(league.as_of)}, so we can't check an earlier day"
+        )
+    questions.append({"asked": typed or "today", "about": "day", "problem": problem, "options": []})
+    return None
 
 
 def _team_of(league: League, player: str) -> str | None:

@@ -152,7 +152,7 @@ def cap_sheet(league: League, team: Team) -> dict:
     totals = {name: _total(players + dead, facts, league) for name, facts in TOTALS.items()}
     amounts = figures(season)
     held = holds(league, team.id, amounts)
-    spots = empty_spots(league.as_of, len(players) + len(held["list"]), amounts)
+    spots = empty_spots(league.day, len(players) + len(held["list"]), amounts)
     totals = _with_holds(totals, held, spots)
     lines = [_line(line, amounts[line], totals[LINES[line][0]]) for line in LINES] if amounts else []
     hard_cap = _hard_cap(league, team)

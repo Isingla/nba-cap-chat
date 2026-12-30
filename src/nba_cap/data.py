@@ -60,7 +60,8 @@ class HardCap:
 class League:
     name: str
     made_up: bool
-    as_of: date
+    as_of: date  # the day the rosters are from
+    day: date  # the day being looked at. The same, unless a move is checked on a later one
     teams: dict[str, Team]
     players: dict[str, Player]
     salaries: tuple[Salary, ...]
@@ -73,7 +74,7 @@ class League:
 
     @property
     def season(self) -> str:
-        return season_of(self.as_of)
+        return season_of(self.day)
 
     def contract(self, player: str) -> Salary | None:
         """His pay this season from the team he plays for now. A team that waived him doesn't count."""
@@ -91,7 +92,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 3
+FORMAT = 4
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -234,7 +235,7 @@ def load(folder: Path) -> League:
     if problems:
         raise BadData(problems)
     return League(
-        *[name, made_up, as_of, teams, players, tuple(s for _, s in salaries), tuple(hard_caps)],
+        *[name, made_up, as_of, as_of, teams, players, tuple(s for _, s in salaries), tuple(hard_caps)],
         exceptions=exceptions,
         holds=holds,
         picks=picks,
