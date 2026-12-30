@@ -7,6 +7,7 @@ from math import inf
 
 from . import dates, matching
 from .assets import EXCEPTION_KINDS, CapException
+from .bonuses import Arrival, arrives
 from .data import HardCap, League, Salary
 from .dates import trade_facts_of as _facts
 from .facts import FIRST, figures
@@ -45,14 +46,16 @@ class Sends:
     assets: tuple[Doubt, ...] = ()
 
 
-def move_players(league: League, sends: Sequence[Sends]) -> League:
+def move_players(league: League, sends: Sequence[Sends], arrivals: dict[str, Arrival]) -> League:
     """The league with every player's contract on his new team. Dead money stays where it is."""
-    one, two = sends
-    goes = dict.fromkeys(one.players, two.team) | dict.fromkeys(two.players, one.team)
-    moved = [
-        replace(s, team=goes[s.player]) if s.player in goes and s.status != "waived" else s for s in league.salaries
-    ]
-    return replace(league, salaries=tuple(moved))
+    leaves = sorted(player for side in sends for player in side.players)
+    stays = [s for s in league.salaries if s.player not in leaves or s.status == "waived" or s.season < league.season]
+    moved = [row for player in leaves for row in arrivals[player].rows]
+    return replace(league, salaries=(*stays, *moved))
+
+
+def _arrivals(league: League, side: Sends, to: str, amounts: dict, given_up: dict[str, int]) -> dict[str, Arrival]:
+    return {p: arrives(league, p, to, amounts, given_up.get(p, 0)) for p in side.players}
 
 
 def _sent(league: League, salary: Salary, amounts: dict) -> Amount:
@@ -70,36 +73,19 @@ def _guaranteed(name: str) -> str:
     return f"whether {name}'s pay is guaranteed"
 
 
-def _got(league: League, salary: Salary) -> Amount:
-    """What he counts for on his new team, which can be more than on his old one."""
-    name, facts, ranges = league.players[salary.player].name, _facts(league, salary.player), []
-
-    def add(rule: str, known: str, missing: str, fact: object, down: float = 0, up: float = 0) -> None:
-        if fact is None or fact:
-            what = missing if fact is None else known
-            ranges.append(Range(Doubt(rule, what, missing=fact is None), down, up))
-
-    if salary.cap_hit is None:
+def _got(league: League, arrival: Arrival) -> Amount:
+    """What he counts for on his new team, which can be more or less than on his old one."""
+    now = arrival.rows[0]
+    name, facts, ranges = league.players[now.player].name, _facts(league, now.player), [*arrival.ranges]
+    if now.cap_hit is None:
         ranges.append(Range(Doubt("M2", f"{name}'s salary", missing=True), up=inf))
-    add(
-        *("L12", f"{name} was just given a rookie extension, so he counts for more on his new team"),
-        *(f"whether {name} was just given a rookie extension", facts.rookie_extension),
-        *(salary.cap_hit or 0, inf),
-    )
-    add(
-        *("T9", f"{name} gets a bonus if he's traded, which counts for his new team"),
-        *(f"whether {name} gets a bonus if he's traded", facts.trade_bonus),
-        up=inf,
-    )
-    unlikely, likely = salary.unlikely_bonus, facts.likely_bonus
-    unknown = unlikely is None or likely is None
-    add(
-        *("M9", f"{name}'s bonuses are judged again on his new team"),
-        *(f"{name}'s bonuses", None if unknown else unlikely + likely),
-        down=(salary.cap_hit or 0) if likely is None else likely,
-        up=inf if unlikely is None else unlikely,
-    )
-    return Amount(salary.player, salary.cap_hit or 0, tuple(ranges), salary.cap_hit is not None)
+    if facts.rookie_extension is None:
+        what = f"whether {name} was just given a rookie extension"
+        ranges.append(Range(Doubt("L12", what, missing=True), now.cap_hit or 0, inf))
+    elif facts.rookie_extension:
+        what = f"{name} was just given a rookie extension, so he counts for more on his new team"
+        ranges.append(Range(Doubt("L12", what), now.cap_hit or 0, inf))
+    return Amount(now.player, now.cap_hit or 0, tuple(ranges), now.cap_hit is not None)
 
 
 def _apron(sheet: dict, got: Sequence[Amount]) -> Amount:
@@ -215,8 +201,11 @@ def _barred(league: League, sent: Sequence[Salary]) -> tuple[tuple[str, Doubt | 
     return tuple(barred)
 
 
-def _minimum_deal(league: League, salary: Salary, amounts: dict) -> Doubt | bool:
-    """Rule T7: does he need no matching? A bonus of any kind, such as for being traded, means he does."""
+def _minimum_deal(league: League, salary: Salary, arrival: Arrival, amounts: dict) -> Doubt | bool:
+    """Rule T7: does he need no matching? With a trade bonus he does, unless he gives up all of it.
+
+    The CBA's exception for minimum deals (VII 6(i)) is for ones "with no bonuses of any kind".
+    """
     name, facts = league.players[salary.player].name, _facts(league, salary.player)
     if facts.minimum_deal is False or salary.cap_hit is None or salary.cap_hit > amounts["highest_minimum"]:
         return False
@@ -224,17 +213,20 @@ def _minimum_deal(league: League, salary: Salary, amounts: dict) -> Doubt | bool
         return Doubt("T7", f"whether {name} is on a minimum deal, which needs no matching", missing=True)
     if facts.trade_bonus is None:
         return Doubt("T9", f"whether {name} gets a bonus if he's traded", missing=True)
-    if facts.trade_bonus:
-        return Doubt("T9", f"{name} is on a minimum deal that needs no matching if he gives up his trade bonus")
+    if arrival.trade_bonus.seasons.get(league.season):
+        return False
+    if any(arrival.trade_bonus.seasons.values()):  # none of it counts this season, but he still has it
+        return Doubt("T9", f"whether {name} gives up his trade bonus. Without it he would need no matching")
     return True
 
 
-def _side(league: League, before: dict, after: dict, sent: list[Salary], got: list[Salary], amounts: dict):
+def _side(league: League, before: dict, after: dict, sent: list[Salary], arrivals: Sequence[Arrival], amounts: dict):
     counts = [s for s in sent if s.status != "two-way"]
-    arrives = [s for s in got if s.status != "two-way"]
-    free = {s.player: _minimum_deal(league, s, amounts) for s in arrives}
-    comes = [s for s in arrives if free[s.player] is not True]
-    into = tuple(_got(league, s) for s in comes)
+    paid = {a.rows[0].player: a for a in arrivals if a.rows[0].status != "two-way"}
+    got = {player: _got(league, arrival) for player, arrival in paid.items()}
+    free = {p: _minimum_deal(league, league.contract(p), arrival, amounts) for p, arrival in paid.items()}
+    comes = [arrival.rows[0] for p, arrival in paid.items() if free[p] is not True]
+    into = tuple(got[s.player] for s in comes)
     room_status = before["cap_room"]["status"]
     opens, closes = date.fromisoformat(amounts["combining_minimums_opens"]), dates.deadline(amounts)
     few = [s.player for s in counts if _facts(league, s.player).minimum_deal is not False]
@@ -242,14 +234,14 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], got: li
         figures=amounts,
         sent=tuple(_sent(league, s, amounts) for s in counts),
         got=into,
-        free=tuple(_got(league, s) for s in arrives if free[s.player] is True),
+        free=tuple(amount for p, amount in got.items() if free[p] is True),
         maybe_free=tuple((s.player, free[s.player]) for s in comes if free[s.player]),
-        apron=_apron(after, tuple(_got(league, s) for s in arrives)),
+        apron=_apron(after, tuple(got.values())),
         used_taxpayer=any(cause["rule"] == "S5" for cause in before["hard_cap"]["causes"]),
         maybe_taxpayer=USED_TAXPAYER if before["hard_cap"]["status"] == "unknown" else None,
         locked=before["hard_cap"]["line"],
         has=_has(league, before["team"]["id"], comes, into, amounts),
-        rooms=_rooms(league, before, after, arrives, amounts),
+        rooms=_rooms(league, before, after, [a.rows[0] for a in paid.values()], amounts),
         can_match=room_status != "room",
         maybe_room=ROOM_UNKNOWN if room_status == "unknown" else None,
         barred=_barred(league, counts),
@@ -362,23 +354,23 @@ def _names(league: League, players: Sequence[str]) -> list[dict]:
     return [{"player": p, "name": league.players[p].name} for p in players]
 
 
-def _used(league: League, piece: dict) -> dict:
+def _used(league: League, after_league: League, piece: dict) -> dict:
     """What a piece uses of one of the team's exceptions. Unlikely bonuses count in the ones under rule T8."""
     e = league.exceptions[piece["exception"]]
-    got = [league.contract(player) for player in piece["gets"]]
+    got = [after_league.contract(player) for player in piece["gets"]]
     used = sum((s.cap_hit or 0) + (s.unlikely_bonus or 0) * (piece["rule"] == "T8") for s in got)
     about = {"key": piece["exception"], "exception": e.kind, "detail": e.detail or None, "had": e.amount}
     return about | {"uses": used, "left": max(0, e.amount - used)}
 
 
-def _way(league: League, before: dict, after: dict, way: dict) -> dict:
+def _way(league: League, after_league: League, before: dict, after: dict, way: dict) -> dict:
     """A way with names, what it uses of each exception, and the trade exceptions it leaves."""
     pieces = [
         piece
         | {
             "sends": _names(league, piece["sends"]),
             "gets": _names(league, piece["gets"]),
-            "exception": _used(league, piece) if piece["exception"] is not None else None,
+            "exception": _used(league, after_league, piece) if piece["exception"] is not None else None,
         }
         for piece in way["pieces"]
     ]
@@ -421,15 +413,135 @@ def _combine_wait(league: League, side: matching.Side, sent: Sequence[Salary]) -
     return None
 
 
-def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: bool) -> dict:
+@dataclass(frozen=True)
+class _Deal:
+    """One team's half of the trade, with what each player it gets counts for."""
+
+    after_league: League
+    after: dict
+    side: matching.Side
+    arrivals: dict[str, Arrival]
+
+
+def _deal(league: League, before: dict, ours: Sends, theirs: Sends, amounts: dict, given_up: dict[str, int]) -> _Deal:
+    comes = _arrivals(league, theirs, ours.team, amounts, given_up)
+    after_league = move_players(league, (ours, theirs), comes | _arrivals(league, ours, theirs.team, amounts, {}))
+    after = cap_sheet(after_league, league.teams[ours.team])
+    sent = [league.contract(p) for p in ours.players]
+    return _Deal(after_league, after, _side(league, before, after, sent, list(comes.values()), amounts), comes)
+
+
+def _works(before: dict, deal: _Deal, amounts: dict, *, maybe: bool = False) -> bool:
+    """Whether the money is legal, going by the best figures where we have one. With maybe, whether it could be."""
+    side = deal.side.on_best_figures()
+    lock = _lock_check(before, side.apron, amounts)
+    if maybe:
+        return (not lock or lock["result"] != "broken") and matching.check(side)["result"] != "broken"
+    return (not lock or lock["result"] == "pass") and matching.matches(side)
+
+
+def _give_up(league: League, before: dict, ours: Sends, theirs: Sends, amounts: dict) -> tuple[dict[str, int], bool]:
+    """Rule T9: the least of their trade bonuses the players it gets have to give up. False if even all isn't enough.
+
+    If something else is unclear even without them, it's the least that leaves the trade possible.
+    """
+
+    def deal(given_up: dict[str, int]) -> _Deal:
+        return _deal(league, before, ours, theirs, amounts, given_up)
+
+    full = deal({})
+    everything = {p: a.trade_bonus.seasons.get(league.season, 0) for p, a in full.arrivals.items()}
+    everything = {p: amount for p, amount in everything.items() if amount}
+    if not everything or _works(before, full, amounts):
+        return {}, True
+    maybe = not _works(before, deal(everything), amounts)
+    if maybe and not _works(before, deal(everything), amounts, maybe=True):
+        return everything, False
+    if maybe and _works(before, full, amounts, maybe=True):
+        return {}, True
+    given_up = dict(everything)
+    for player in sorted(everything, key=lambda p: (-everything[p], p)):
+        too_little, enough = -1, everything[player]
+        while enough - too_little > 1:
+            half = (too_little + enough) // 2
+            works = _works(before, deal(given_up | {player: half}), amounts, maybe=maybe)
+            too_little, enough = (too_little, half) if works else (half, enough)
+        given_up[player] = enough
+    return {p: amount for p, amount in given_up.items() if amount}, True
+
+
+def _match(side: matching.Side, all_ways: bool) -> tuple[dict, list[Doubt]]:
+    """How the salaries match, and what that rests on if it's only by our best figures.
+
+    Those figures leave out bonuses that might count, which only helps, so a trade that fails with them fails for sure.
+    """
+    match = matching.check(side, all_ways)
+    if match["result"] != "unclear":
+        return match, []
+    best = matching.check(side.on_best_figures(), all_ways)
+    if best["result"] == "unclear":
+        return match, []
+    guesses = [doubt for doubt in side.doubts() if doubt.best_figure]
+    return best, [doubt for doubt in match["unclear"] if doubt.best_figure] or guesses
+
+
+def _counts(league: League, team: str, arrival: Arrival, uncut: Arrival, gives_up: int) -> dict | None:
+    """Why a player counts for a different amount on his new team. None if he doesn't.
+
+    uncut is him before he gives up any of his trade bonus.
+    """
+    new, old, bonus = arrival.rows[0], league.contract(arrival.rows[0].player), arrival.trade_bonus
+    if not bonus.uncut and not arrival.changes:
+        return None
+    adds = bonus.seasons.get(league.season, 0)
+    changes = [
+        {"rule": "M9", "amount": b.amount, "counts": not b.counts, "condition": b.condition} for b in arrival.changes
+    ]
+    trade_bonus = {"rule": "T9", "adds": adds, "gives_up": gives_up, "before_maximum": bonus.uncut}
+    trade_bonus["unclear"] = _plain([r.doubt for r in uncut.trade_bonus.ranges])
+    return {
+        "player": new.player,
+        "name": league.players[new.player].name,
+        "on_old_team": old.cap_hit,
+        "on_new_team": new.cap_hit,
+        "trade_bonus": trade_bonus if bonus.uncut else None,
+        "bonuses": changes,
+        "new_team": league.teams[team].name,
+    }
+
+
+def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict]) -> list[dict]:
+    of = {c["player"]: c["trade_bonus"] for c in counts if c["trade_bonus"]}
+    kept = {c["player"]: c for c in counts if c["trade_bonus"]}
+    return [
+        {
+            "rule": "T9",
+            "player": player,
+            "name": league.players[player].name,
+            "what": "gives up some of his trade bonus",
+            "amount": amount,
+            "whole": not of[player]["adds"],
+            "or_shared_with": [c["name"] for p, c in kept.items() if p != player and of[p]["adds"]],
+        }
+        for player, amount in given_up.items()
+    ]
+
+
+def _team(league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: bool) -> tuple[dict, dict[str, Arrival]]:
+    """The answer for one team, and the players it gets as they count there."""
     team = league.teams[ours.team]
-    before, after = cap_sheet(league, team), cap_sheet(after_league, team)
-    sent, got = ([league.contract(p) for p in side.players] for side in (ours, theirs))
-    side = _side(league, before, after, sent, got, amounts)
-    match = {"about": "salary matching", **matching.check(side, all_ways)}
-    match = _way(
-        league, before, after, match | {"other_ways": [_way(league, before, after, w) for w in match["other_ways"]]}
-    )
+    before = cap_sheet(league, team)
+    given_up, enough = _give_up(league, before, ours, theirs, amounts)
+    deal = _deal(league, before, ours, theirs, amounts, given_up)
+    after_league, after, side = deal.after_league, deal.after, deal.side
+    sent = [league.contract(p) for p in ours.players]
+    got = [arrival.rows[0] for arrival in deal.arrivals.values()]
+    uncut = _arrivals(league, theirs, ours.team, amounts, {})
+    counts = [_counts(league, ours.team, a, uncut[p], given_up.get(p, 0)) for p, a in deal.arrivals.items()]
+    counts = [c for c in counts if c]
+    match, rests_on = _match(side, all_ways)
+    ways = [_way(league, after_league, before, after, w) for w in match["other_ways"]]
+    match = _way(league, after_league, before, after, {"about": "salary matching", **match} | {"other_ways": ways})
     match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
     checks = [match, *filter(None, [_lock_check(before, side.apron, amounts)])]
     checks.append(roster := _roster_check(league, before, after, amounts))
@@ -451,7 +563,14 @@ def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amou
         "sends": _listed(league, sent),
         "gets": _listed(league, got),
         "checks": checks,
-        "conditions": dates.conditions(league, sent, theirs.team) + _waive_first(league, team.id, roster),
+        "conditions": [
+            *dates.conditions(league, sent, theirs.team),
+            *(_gives_up(league, given_up, counts) if enough else ()),
+            *_waive_first(league, team.id, roster),
+        ],
+        "counts": counts,
+        "without_trade_bonuses": [] if enough else _names(league, tuple(given_up)),
+        "rests_on": _plain(rests_on),
         "broken": any(check["result"] == "broken" for check in checks),
         "unclear": _plain(unclear),
         "fix": _fix(checks),
@@ -463,7 +582,7 @@ def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amou
             "apron_salary": after["apron_salary"],
             "lines": after["lines"],
         },
-    }
+    }, deal.arrivals
 
 
 def _fix(checks: list[dict]) -> dict | None:
@@ -527,8 +646,8 @@ def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tup
     if not amounts:
         no_lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": _plain([no_lines])}, league
-    after = move_players(league, (one, two))
-    teams = [_team(league, after, ours, theirs, amounts, all_ways) for ours, theirs in ((one, two), (two, one))]
+    halves = [_team(league, ours, theirs, amounts, all_ways) for ours, theirs in ((one, two), (two, one))]
+    teams, after = [team for team, _ in halves], move_players(league, (one, two), halves[0][1] | halves[1][1])
     unclear = [*_date_doubts(league.day), *one.assets, *two.assets]
     if not all(side.players or side.assets for side in (one, two)):
         unclear.append(SEND_SOMETHING)
@@ -551,7 +670,7 @@ def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tup
                 first = then["first_day"]
         return move | {"verdict": "not legal", "first_day": first}, league
     if not unclear and not any(t["unclear"] for t in teams):
-        move["verdict"] = "legal"
+        move["verdict"] = "likely legal" if any(t["rests_on"] for t in teams) else "legal"
     return move, _settled(after, teams)
 
 
@@ -568,7 +687,9 @@ def rules_in(move: dict) -> set[str]:
     if first := move["first_day"]:
         rules |= {first["rule"], *(part["rule"] for part in first["conditions"])}
     for team in move["teams"]:
-        rules |= {doubt["rule"] for doubt in team["unclear"]}
+        rules |= {doubt["rule"] for doubt in (*team["unclear"], *team["rests_on"])}
+        rules |= {"T9"} if any(c["trade_bonus"] for c in team["counts"]) else set()
+        rules |= {"M9"} if any(c["bonuses"] for c in team["counts"]) else set()
         for check in team["checks"]:
             if check["about"] != "salary matching":
                 rules.add(check["rule"])

@@ -45,3 +45,16 @@ def league(tmp_path):
 
     edit.folder = folder
     return edit
+
+
+@pytest.fixture
+def trade(ask, league):
+    """Check a trade in the made-up league after some changes to it."""
+
+    def run(*sides, edits=()):
+        for edit in edits:
+            league(*edit)
+        (move,) = ask("trade", *sides, "--data", league.folder)["moves"]
+        return move
+
+    return run

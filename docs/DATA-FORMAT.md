@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with ten files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with twelve files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 4. It goes up when this page changes in a way old data can't follow |
+| `format` | 6. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a trade is checked today, or on the day asked for |
@@ -46,6 +46,7 @@ One row for each player, team and season. Seasons before the current one are ign
 | `min_top_up` | The extra amount that counts for the tax and the aprons when a free agent with under two years in the league signs for the minimum |
 | `option` | Empty, or starts with `player option`, `team option` or `mutual option`. Add `, picked up` once it is: until then his deal could end the season before, and rule T10 stops a trade after the deadline |
 | `guaranteed` | Empty, or starts with `yes`, `no`, `partly` or `not reported` |
+| `checking` | Empty when the amount is confirmed or unknown. If not, whose number it is: `news story`, `Capsheets`, `BALLDONTLIE`, `our estimate`, or `minimum` for the least it can be, which shows as "at least" |
 | `source` | Where the amount comes from. Never empty |
 
 - `unlikely_bonus` and `min_top_up` only matter for the current season. Leave them empty for later ones.
@@ -125,7 +126,7 @@ no row is the same as a row of empty cells.
 | Column | What it holds |
 |---|---|
 | `player_id` | The player |
-| `minimum_deal` | `yes` if he is on a minimum deal of one or two seasons, which needs no matching (rule T7). Otherwise `no` |
+| `minimum_deal` | `yes` if he is on a minimum deal of one or two seasons, with no bonuses other than a trade bonus, which needs no matching (rule T7). Otherwise `no` |
 | `likely_bonus` | The part of his `cap_hit` that is bonuses he is expected to earn. 0 for none |
 | `trade_bonus` | The percent he is paid if he is traded (rule T9), such as 15. 0 for none, or once it has been used |
 | `rookie_extension` | `yes` if he signed an extension of his rookie deal that hasn't started (rule L12) |
@@ -135,10 +136,30 @@ no row is the same as a row of empty cells.
 | `can_veto` | `yes` if he can block a trade (rule T14) |
 | `cannot_go_to` | The team whose offer his own team matched within the last year. More than one goes with spaces between them. He can't be traded there even if he agrees (rule T14). `none` for everyone else. There is no column for the day the year ends, so if that is before June 30, leave this and `can_veto` empty |
 | `traded_away_by` | The teams that traded him away since July 1, with spaces between them, or `none` (rule L13) |
+| `max_percent` | For a player with a trade bonus, the percent of the cap that sets his maximum: 25, 30 or 35 by years in the league, or anything from 25 to 35 if his deal has a higher maximum (rule T9). Only matters near the maximum |
+| `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9). Only matters near the maximum |
 | `source` | Never empty |
 
+## bonuses.csv
+What each bonus is for, so it can be judged again on a new team (rule M9). One row for each bonus and season. A player
+with bonuses but no row here is one whose bonuses we know nothing about.
+
+| Column | What it holds |
+|---|---|
+| `player_id`, `season`, `amount` | Whose bonus, when, and how much. Later seasons only matter for a player with a trade bonus, because it isn't base pay. With no row for a later season, all his pay then is base pay |
+| `counts` | `yes` if it counts in his `cap_hit` now, or `no` if it is in `unlikely_bonus`. This season's rows have to add up to `likely_bonus` and `unlikely_bonus` |
+| `own_part` | Did the player do his own part last season: `yes` or `no`. `yes` too if there is nothing for him to do. Empty if we don't know |
+| `team_part` | What his team has to do: `round 1` (make the playoffs), `round 2`, `round 3`, `finals`, `champion` or a number like `49 wins`, with commas between them if it's more than one. `none` if it doesn't depend on the team. Empty if we don't know |
+| `all_known` | `no` if part of what it's for isn't published. If what is known already fails, the answer goes by that and says what it rests on. If not, it's can't tell |
+| `condition` | What it's for, in words. Empty if nobody has published it |
+| `source` | Never empty |
+
+## team_results.csv
+`team`, `season`, `wins`, `reached` (`missed`, `round 1`, `round 2`, `round 3`, `finals` or `champion`) and `source`. Only
+last season matters. A team with no row is one we don't know, and then a team bonus can't be judged there.
+
 ## Records of moves
-The ten files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The twelve files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -150,16 +171,18 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 | `what` | What happened, in a sentence |
 | `official` | Links that show it's official: the NBA's log, a team's or the league's announcement, or a story about one |
 | `facts` | Each fact it changed, in order |
+| `log` | The league's own names for the move in its log, such as `Waive 9`. The daily job skips a move that has one here. Can be left out |
 | `note` | Can be left out |
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the nine csv files it's in |
+| `file` | Which of the eleven csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
-| `state` | `confirmed`, which needs links to two different sites, or `being checked`. Whether the two copy each other is for whoever writes the record to check |
+| `state` | `confirmed`, which needs links to two different sites or one and a `rule`, or `being checked`. Whether the two copy each other is for whoever writes the record to check |
 | `sources` | The links. They fill the row's `source`: a new main value, such as `cap_hit` or a pick's `owner`, replaces the old links, and any other change adds to them |
+| `rule` | The rule in `rules/rules.json` that allows only this, such as S17. Can be left out |
 | `checked` | The day someone last looked at those links |
 | `note` | Can be left out |
 
@@ -167,8 +190,27 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 - The build stops, and says which record is wrong and why, if a player, team or row isn't there, a player ends up on two
   teams, a row is added twice, an old value doesn't match, or the files that come out don't follow this page.
 - It can't see a move that is only half written down, such as a trade that leaves out the new waiting dates.
-- The state stays in the record. The league files have no place for it yet, so an answer shows a salary that is being
-  checked like any other. An exception or a pick has to say it in `unclear`.
+- A salary that is being checked needs `checking` in its row, so every answer can say so. An exception or a pick has to say
+  it in `unclear`.
+
+## Saved days
+What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
+starting point's files and the records so far. It gives back the records, the league files and a report, and it never goes
+online. `made-up-days/` has an example, and the real ones are in the private repo, in `saved-days/`.
+
+| Name | What it holds |
+|---|---|
+| `log` | `link`, and `lines` from the NBA's log. Each has `id` (the league's name for the move), `day`, `kind` (`waive`, `claim`, `signing`, `trade` or `conversion`), `team`, `player_id` and `text`. Include older signings: a deal signed during the season is counted from that day |
+| `stories` | A list. Each has a `link` and its `claims` |
+| `pages` | A list. Each has a `source` (`Capsheets` or `BALLDONTLIE`), a `link` and its `rows` |
+| `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
+
+A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
+playing there. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says
+it got the amount from. If anything is missing or can't be read, or the log is empty, the run changes nothing and says why.
+
+The report has `changed`, `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
+doesn't, so he stays) and `failed`.
 
 ## Cap figures
 The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in

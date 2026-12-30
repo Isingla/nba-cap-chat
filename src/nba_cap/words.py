@@ -501,8 +501,18 @@ def _list(names: list[str]) -> str:
 
 
 def _agrees(conditions: list[dict]) -> list[dict]:
-    """The players who have to agree."""
-    return [condition for condition in conditions if "player" in condition]
+    """The players who have to agree to the trade."""
+    return [condition for condition in conditions if condition["rule"] == "T14"]
+
+
+def _lose_bonus(conditions: list[dict]) -> str:
+    """Who has to give up some of a trade bonus, such as "Ann gives up at least $1 of his trade bonus (rule T9)"."""
+    said = []
+    for one in (condition for condition in conditions if condition["rule"] == "T9"):
+        some = "his whole trade bonus" if one["whole"] else f"at least {_money(one['amount'])} of his trade bonus"
+        others = f", or shares that with {_list(one['or_shared_with'])}" if one["or_shared_with"] else ""
+        said.append(f"{one['name']} gives up {some}{others} (rule T9)")
+    return _list(said) if said else ""
 
 
 def _waives(conditions: list[dict]) -> list[dict]:
@@ -516,6 +526,7 @@ def _condition(conditions: list[dict]) -> str:
     if agree:
         verb = "agree" if len(agree) > 1 else "agrees"
         said.append(f"{_list([one['name'] for one in agree])} {verb} to it (rule {agree[0]['rule']})")
+    said += filter(None, [_lose_bonus(conditions)])
     for team in _waives(conditions):
         kinds = ((team["players"], "player"), (team["two_way"], "two-way player"))
         who = _list([f"{'a' if n == 1 else n} {kind}{'s' * (n > 1)}" for n, kind in kinds if n])
@@ -538,9 +549,12 @@ def _when(move: dict) -> list[str]:
     for check in move["checks"]:
         day = _day(check["first_day"])
         said.append(f"NOT LEGAL: the trade deadline has passed, and trades open again on {day} (rule {check['rule']}).")
-    if move["verdict"] != "legal" and (agree := _agrees(move["conditions"])):
-        names = _list([condition["name"] for condition in agree])
-        said.append(f"{names} would also have to agree to it (rule {agree[0]['rule']}).")
+    if not _is_legal(move["verdict"]):
+        if agree := _agrees(move["conditions"]):
+            names = _list([condition["name"] for condition in agree])
+            said.append(f"{names} would also have to agree to it (rule {agree[0]['rule']}).")
+        if lose := _lose_bonus(move["conditions"]):
+            said.append(f"The money only works if {lose}.")
     if not (first := move["first_day"]):
         return said
     if first["because"]:
@@ -549,10 +563,11 @@ def _when(move: dict) -> list[str]:
         said.append(f"It can't happen this season, because {names} {deals} with it (rule {first['rule']}).")
     elif not first["day"]:
         said.append("No day this season would do.")
-    elif first["verdict"] == "legal":
-        waives = _waives(first["conditions"])
-        legal_if = f", if {_condition(waives)}" if waives else ""
-        said.append(f"The first day this trade could happen is {_day(first['day'])}{legal_if}.")
+    elif _is_legal(first["verdict"]):
+        needs = [condition for condition in first["conditions"] if condition["rule"] != "T14"]
+        legal_if = f", if {_condition(needs)}" if needs else ""
+        likely = "is likely" if first["verdict"] == "likely legal" else "is"
+        said.append(f"The first day this trade could happen {likely} {_day(first['day'])}{legal_if}.")
     else:
         but = "it still wouldn't be" if first["verdict"] == "not legal" else "we can't tell if it would be"
         closed = f" Trades are closed from the deadline until then (rule {first['rule']})." if first["rule"] else ""
@@ -570,15 +585,55 @@ def _trade_date(check: dict) -> str:
     return f"NOT LEGAL: {name} can't go there for a year, because {offer} {rule}."
 
 
+def _is_legal(verdict: str) -> bool:
+    return verdict in ("legal", "likely legal")
+
+
+def _counts(team: dict) -> list[str]:
+    """Why a player counts for a different amount here than on his old team."""
+    said, given_up = [], {player["player"] for player in team["without_trade_bonuses"]}
+    for player in team["counts"]:
+        name, here = player["name"], player["new_team"]
+        if bonus := player["trade_bonus"]:
+            most, uncut = bonus["adds"] + bonus["gives_up"], _money(bonus["before_maximum"])
+            if not most:
+                line = (
+                    f"{name}'s trade bonus would be {uncut} this season, but he is at his maximum, so it adds nothing"
+                )
+            elif player["player"] in given_up:
+                line = f"{name}'s trade bonus would add {_money(most)} on the {here}. The amounts below leave it out, "
+                line += "because the trade doesn't work even if he gives it up"
+            else:
+                adds = _money(bonus["adds"]) if bonus["adds"] else "nothing"
+                line = f"{name}'s trade bonus adds {adds} to his salary this season, only on the {here}"
+                if most < bonus["before_maximum"]:
+                    line += f". It is cut from {uncut} to {_money(most)} by his maximum salary"
+                if bonus["gives_up"]:
+                    line += f". This is after giving up {_money(bonus['gives_up'])}"
+            said.append(f"{line} (rule T9).")
+            if bonus["unclear"] and most:
+                said.append(f"The size of that bonus is our best figure. {' '.join(map(_doubt, bonus['unclear']))}")
+        for part in player["bonuses"]:
+            would, does = ("would", "counts") if part["counts"] else ("wouldn't", "doesn't count")
+            said.append(
+                f"{name}'s {_money(part['amount'])} bonus {does} in his salary on the {here}, because it {would} have "
+                f"been earned by their last season (rule M9)."
+                + (f" What it's for: {part['condition'].rstrip('.')}." if part["condition"] else "")
+            )
+    return said
+
+
 def _move(move: dict) -> list[str]:
-    legal_if = f", if {_condition(move['conditions'])}" if move["verdict"] == "legal" and move["conditions"] else ""
+    legal_if = f", if {_condition(move['conditions'])}" if _is_legal(move["verdict"]) and move["conditions"] else ""
     said = [f"{move['verdict'].upper()}{legal_if}, checked as of {_day(move['day'])}"]
     said += [f"  {line}" for line in _when(move)]
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
     for team in move["teams"]:
         checks = {check["about"]: check for check in team["checks"]}
         lines = [f"Sends {_players(team['sends'])}", f"Gets {_players(team['gets'])}"]
+        lines += _counts(team)
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
+        lines += [f"This rests on our best figures. {_doubt(doubt)}" for doubt in team["rests_on"]]
         lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
         lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2)

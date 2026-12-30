@@ -8,6 +8,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 from .assets import TradeFacts
 from .data import BadData, League, Salary
@@ -67,6 +68,15 @@ class _Unusable(Exception):
 
 class _AskOwner(Exception):
     """A line of the log that the job can't turn into a change by itself."""
+
+
+def read_day(path: Path) -> dict:
+    """A saved day from its file. One that can't be read comes back empty, and run then says so and changes nothing."""
+    try:
+        evidence = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return evidence if isinstance(evidence, dict) else {}
 
 
 def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]) -> Outcome:
@@ -132,6 +142,9 @@ def _move(line: Line, league: League, seen: Evidence, today: str) -> tuple[dict,
     if line.player in league.trade_facts:
         gone = {"player_id": line.player}
         facts.append({"file": "trade_facts.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
+    for bonus in (bonus for bonus in league.bonuses if bonus.player == line.player):
+        gone = {"player_id": line.player, "season": bonus.season, "amount": bonus.amount, "condition": bonus.condition}
+        facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
     move = {"what": what, "log": [line.id], "official": [seen.log_link], "facts": facts}
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}

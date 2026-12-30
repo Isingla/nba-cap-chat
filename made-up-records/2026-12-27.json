@@ -100,7 +100,9 @@
             "combine_from": "none",
             "can_veto": "no",
             "cannot_go_to": "none",
-            "traded_away_by": "none"
+            "traded_away_by": "none",
+            "max_percent": "",
+            "pay_last_season": ""
           },
           "state": "confirmed",
           "sources": [

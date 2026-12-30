@@ -13,19 +13,6 @@ FIRST, SECOND = "first_apron", "second_apron"
 CURRENT = "2026-27"
 
 
-@pytest.fixture
-def trade(ask, league):
-    """Check a trade in the made-up league after some changes to it."""
-
-    def run(*sides, edits=()):
-        for edit in edits:
-            league(*edit)
-        (move,) = ask("trade", *sides, "--data", league.folder)["moves"]
-        return move
-
-    return run
-
-
 def team(move, id_):
     (found,) = [t for t in move["teams"] if t["team"]["id"] == id_]
     return found
@@ -63,7 +50,7 @@ def one_side(ask, league):
         path.write_text("".join([*kept, *goats, *herons]))
         facts = league.folder / "trade_facts.csv"
         lines = [row for row in facts.open() if not "9048" <= row[:4] <= "9074"]
-        lines += [f"{id_},no,0,0,no,none,,none,no,none,none,made up\n" for id_ in range(9048, 9075)]
+        lines += [f"{id_},no,0,0,no,none,,none,no,none,none,,,made up\n" for id_ in range(9048, 9075)]
         facts.write_text("".join(lines))
         spent = league.folder / "exceptions.csv"
         spent.write_text("".join(row for row in spent.open() if not row.startswith("RDG")))
@@ -319,7 +306,7 @@ def test_a_team_already_over_the_limit_is_still_unclear_when_only_its_two_way_pl
 
 
 def test_a_waiver_does_not_settle_something_unclear(trade):
-    move = trade(*ONE_TOO_MANY, edits=[facts("9053", trade_bonus="")])
+    move = trade(*ONE_TOO_MANY, edits=[facts("9053", can_veto="")])
     assert (move["verdict"], move["conditions"]) == ("can't tell", [WAIVE])
 
 
@@ -398,11 +385,13 @@ def test_the_order_of_the_teams_changes_nothing(ask, one, two):
 # Things we don't know, and rules we don't check yet. Each has to stop a legal trade from being called legal.
 SWAP = ("Gulls", "9006", "Goats", "9053")  # $12,000,000 for $13,000,000, and legal
 FACTS = "minimum_deal likely_bonus trade_bonus rookie_extension tradeable_from wait_rule combine_from can_veto "
-FACTS += "cannot_go_to traded_away_by"
+FACTS += "cannot_go_to traded_away_by max_percent pay_last_season"
 
 
 def facts(player, **changed):
-    usual = dict(zip(FACTS.split(), ["no", "0", "0", "no", "none", "", "none", "no", "none", "none"], strict=True))
+    usual = dict(
+        zip(FACTS.split(), ["no", "0", "0", "no", "none", "", "none", "no", "none", "none", "", ""], strict=True)
+    )
     row = [usual | changed][0]
     return ("trade_facts.csv", *(f"{player},{','.join(r[c] for c in FACTS.split())},made up" for r in (usual, row)))
 
@@ -410,7 +399,6 @@ def facts(player, **changed):
 @pytest.mark.parametrize(
     ("edit", "rule", "says"),
     [
-        (facts("9053", trade_bonus=""), "T9", "whether Abner Whitlock gets a bonus if he's traded"),
         (facts("9053", rookie_extension=""), "L12", "whether Abner Whitlock was just given a rookie extension"),
         (facts("9053", tradeable_from=""), "T11", "whether Abner Whitlock still has to wait"),
         (facts("9053", can_veto=""), "T14", "whether Abner Whitlock can block a trade"),
@@ -434,7 +422,12 @@ def test_a_player_with_no_trade_facts_gives_cant_tell(trade):
     (name, was, _) = facts("9053")
     move = trade(*SWAP, edits=[(name, was + "\n", "")])
     assert move["verdict"] == "can't tell"
-    assert open_rules(move, "HCG") | open_rules(move, "RDG") == {"L12", "L13", "T9", "T11", "T14"}
+    assert open_rules(move, "HCG") | open_rules(move, "RDG") == {
+        "L12",
+        "L13",
+        "T11",
+        "T14",
+    }  # and no trade bonus is big enough to matter
 
 
 def test_not_knowing_if_a_team_is_locked_matters_only_over_the_first_apron(trade):
@@ -450,7 +443,6 @@ def test_not_knowing_if_a_team_is_locked_matters_only_over_the_first_apron(trade
     ("edit", "rule"),
     [
         (facts("9053", rookie_extension="yes"), "L12"),
-        (facts("9053", trade_bonus="7.5"), "T9"),
         (facts("9053", traded_away_by="LKF HCG"), "L13"),
         (("salaries.csv", "9006,active,12000000,0,0,,yes", "9006,active,12000000,0,0,,partly"), "L2"),
     ],
@@ -661,8 +653,11 @@ def test_a_minimum_player_needs_no_matching_unless_he_has_a_trade_bonus(trade):
     sides = ("Foxes", "nothing", "Goats", "9058")
     move = trade(*sides)
     assert (check(move, "LKF")["result"], check(move, "LKF")["way"]) == ("pass", ["T7"])
-    move = trade(*sides, edits=[("trade_facts.csv", "9058,yes,0,0,", "9058,yes,0,15,")])
-    assert check(move, "LKF")["result"] == "unclear" and "T9" in open_rules(move, "LKF")
+    edits = [("trade_facts.csv", "9058,yes,0,0,", "9058,yes,0,15,"), *NO_EXCEPTIONS]
+    move = trade("Gulls", "nothing", "Goats", "9058", edits=edits)
+    condition = move["conditions"][0]  # with it he counts, and the Gulls have nothing to match him with
+    assert (condition["player"], condition["rule"], condition["whole"]) == ("9058", "T9", True)
+    assert check(move, "HCG")["way"] == ["T7"]
 
 
 ROOM = ("Herons", "9068", "Goats", "9053")  # $9,000,000 for $13,000,000
@@ -812,10 +807,10 @@ def test_a_trade_that_is_not_legal_in_words(words):
 
 
 def test_cant_tell_in_words_says_what_is_missing_and_what_is_not_checked(words, league):
-    folder = league(*facts("9053", trade_bonus="15", can_veto=""))
+    folder = league(*facts("9053", rookie_extension="yes", can_veto=""))
     said = words("trade", *SWAP, "--data", folder)
     assert "CAN'T TELL, checked" in said
-    assert "Not checked yet: Abner Whitlock gets a bonus if he's traded" in said
+    assert "Not checked yet: Abner Whitlock was just given a rookie extension" in said
     assert "We don't know whether Abner Whitlock can block a trade (rule T14)." in said
 
 

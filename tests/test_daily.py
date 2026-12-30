@@ -190,6 +190,20 @@ def test_unearned_bonuses_come_off_and_a_top_up_shrinks_with_the_pay(start):
     assert rows(result.files, WINTERBOURNE) == ["PNH,2026-27,9070,waived,1241379,0,72000,,yes,our estimate"]
 
 
+def test_what_his_bonuses_were_for_goes_too(start):
+    start = edited(start, WINTER, "PNH,2026-27,9070,active,3612737,500000,0,,yes")
+    row = "9070,2026-27,500000,no,yes,round 1,yes,His team makes the playoffs,made up\n"
+    start = edited(start, "9002,2026-27,1500000", row + "9002,2026-27,1500000", "bonuses.csv")
+    start = edited(
+        start,
+        "9002,2026-27,1500000",
+        row.replace("2026", "2027").replace("-27", "-28") + "9002,2026-27,1500000",
+        "bonuses.csv",
+    )
+    result = run(*saved("2026-12-29", HIM, player=WINTERBOURNE), start, {})
+    assert result.report["failed"] == [] and "9070" not in result.files["bonuses.csv"]
+
+
 def test_later_seasons_keep_only_what_is_guaranteed(start):
     later = "".join(
         f"PNH,{season},9070,active,{pay},,,{option},{sure},,made up\n"

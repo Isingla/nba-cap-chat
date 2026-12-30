@@ -1,0 +1,3 @@
+player_id,season,amount,counts,own_part,team_part,all_known,condition,source
+9002,2026-27,1500000,no,yes,finals,yes,His team reaches the Finals,made up
+9002,2026-27,500000,no,no,none,yes,All-Defense,made up

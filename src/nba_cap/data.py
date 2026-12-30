@@ -73,6 +73,8 @@ class League:
     picks: tuple[assets.Pick, ...]
     tax_history: dict[tuple[str, str], bool]
     trade_facts: dict[str, assets.TradeFacts]
+    bonuses: tuple[assets.Bonus, ...]
+    team_results: dict[tuple[str, str], assets.TeamResult]
 
     @property
     def season(self) -> str:
@@ -94,7 +96,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 5
+FORMAT = 6
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -237,6 +239,10 @@ def load(folder: Path) -> League:
     picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
     tax_history = assets.tax_history(tables["tax_history.csv"], teams)
     trade_facts = assets.trade_facts(tables["trade_facts.csv"], teams, players)
+    counted = {(s.player, False): s.unlikely_bonus for _, s in salaries if s.season == now and s.status == "active"}
+    counted |= {(player, True): facts.likely_bonus for player, facts in trade_facts.items()}
+    bonuses = assets.bonuses(tables["bonuses.csv"], players, now, counted)
+    team_results = assets.team_results(tables["team_results.csv"], teams)
     if problems:
         raise BadData(problems)
     return League(
@@ -246,4 +252,6 @@ def load(folder: Path) -> League:
         picks=picks,
         tax_history=tax_history,
         trade_facts=trade_facts,
+        bonuses=bonuses,
+        team_results=team_results,
     )
