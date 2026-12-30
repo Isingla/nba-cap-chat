@@ -404,13 +404,17 @@ def _limits(check: dict) -> list[str]:
         over = f"{'at least ' * check['at_least']}{_money(check['over_by'])}"
         line = LINE_NAMES[check["line"]]
         return [f"NOT LEGAL: it is locked under the {line} and would be {over} over it (rule {check['rule']})."]
-    if check["result"] == "broken":
-        extra = [
-            f"{check[key]} too many {kind}"
-            for key, kind in (("too_many", "players"), ("too_many_two_way", "two-way players"))
-            if check[key]
+    if check["result"] in ("waive first", "broken"):
+        kinds = (("too_many", "player"), ("too_many_two_way", "two-way player"))
+        extra = " and ".join(f"{check[key]} {kind}{'s' * (check[key] > 1)}" for key, kind in kinds if check[key])
+        if check["result"] == "broken":
+            return [
+                f"NOT LEGAL: it would have {extra} too many, and not enough others to waive (rule {check['rule']})."
+            ]
+        who = "one" if check["too_many"] + check["too_many_two_way"] == 1 else "that many"
+        return [
+            f"It would have {extra} too many, so it first has to waive {who} it isn't trading (rule {check['rule']})."
         ]
-        return [f"NOT LEGAL: it would have {' and '.join(extra)}. It has to open a spot first (rule {check['rule']})."]
     return [f"Note: {check['note']} (rule {check['rule']})."] if check["note"] else []
 
 
@@ -452,23 +456,44 @@ def _players(players: list[dict]) -> str:
     )
 
 
-def _after(after: dict) -> str:
+def _after(after: dict, roster: dict) -> str:
     spare = [
         f"{line['name'].capitalize()}: {_distance(line, after['apron_salary'])}"
         for line in after["lines"]
         if line["compared_with"] == "apron_salary"
     ]
-    return f"That leaves {after['players']} players and {after['two_way']} two-way. {'. '.join(spare)}."
+    waive = roster["too_many"] + roster["too_many_two_way"] if roster["result"] == "waive first" else 0
+    counted = f", counting the {'one' if waive == 1 else waive} it has to waive" * bool(waive)
+    if waive and roster["too_many"]:  # a two-way player's pay never counts
+        spare.append("These still count the pay of anyone it waives")
+    return f"That leaves {after['players']} players and {after['two_way']} two-way{counted}. {'. '.join(spare)}."
 
 
 def _list(names: list[str]) -> str:
     return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
 
 
+def _agrees(conditions: list[dict]) -> list[dict]:
+    """The players who have to agree."""
+    return [condition for condition in conditions if "player" in condition]
+
+
+def _waives(conditions: list[dict]) -> list[dict]:
+    """The teams that first have to waive someone."""
+    return [condition for condition in conditions if "team" in condition]
+
+
 def _condition(conditions: list[dict]) -> str:
-    """Who has to agree, such as "Ann and Bob agree to it (rule T14)"."""
-    names = [condition["name"] for condition in conditions]
-    return f"{_list(names)} {'agree' if len(names) > 1 else 'agrees'} to it (rule {conditions[0]['rule']})"
+    """What has to happen, such as "Ann and Bob agree to it (rule T14)"."""
+    said, agree = [], _agrees(conditions)
+    if agree:
+        verb = "agree" if len(agree) > 1 else "agrees"
+        said.append(f"{_list([one['name'] for one in agree])} {verb} to it (rule {agree[0]['rule']})")
+    for team in _waives(conditions):
+        kinds = ((team["players"], "player"), (team["two_way"], "two-way player"))
+        who = _list([f"{'a' if n == 1 else n} {kind}{'s' * (n > 1)}" for n, kind in kinds if n])
+        said.append(f"the {team['name']} first waive {who} they aren't trading (rule {team['rule']})")
+    return _list(said)
 
 
 def _hour(text: str) -> str:
@@ -486,9 +511,9 @@ def _when(move: dict) -> list[str]:
     for check in move["checks"]:
         day = _day(check["first_day"])
         said.append(f"NOT LEGAL: the trade deadline has passed, and trades open again on {day} (rule {check['rule']}).")
-    if move["verdict"] != "legal" and move["conditions"]:
-        names = _list([condition["name"] for condition in move["conditions"]])
-        said.append(f"{names} would also have to agree to it (rule {move['conditions'][0]['rule']}).")
+    if move["verdict"] != "legal" and (agree := _agrees(move["conditions"])):
+        names = _list([condition["name"] for condition in agree])
+        said.append(f"{names} would also have to agree to it (rule {agree[0]['rule']}).")
     if not (first := move["first_day"]):
         return said
     if first["because"]:
@@ -498,7 +523,9 @@ def _when(move: dict) -> list[str]:
     elif not first["day"]:
         said.append("No day this season would do.")
     elif first["verdict"] == "legal":
-        said.append(f"The first day this trade could happen is {_day(first['day'])}.")
+        waives = _waives(first["conditions"])
+        legal_if = f", if {_condition(waives)}" if waives else ""
+        said.append(f"The first day this trade could happen is {_day(first['day'])}{legal_if}.")
     else:
         but = "it still wouldn't be" if first["verdict"] == "not legal" else "we can't tell if it would be"
         closed = f" Trades are closed from the deadline until then (rule {first['rule']})." if first["rule"] else ""
@@ -529,7 +556,7 @@ def _move(move: dict) -> list[str]:
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
         lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2)
         lines += _fix(team["fix"]) + _lock(team["locks"])
-        lines += [*map(_doubt, team["unclear"]), _after(team["after"])]
+        lines += [*map(_doubt, team["unclear"]), _after(team["after"], checks["roster"])]
         said += [team["team"]["name"], *(f"  {line}" for line in lines), ""]
     if move["teams"]:
         left_out = "; ".join(f"{part['what']} (rule {part['rule']})" for part in move["not_counted_yet"])

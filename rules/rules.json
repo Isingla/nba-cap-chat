@@ -937,7 +937,7 @@
       "kind": "roster",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team needs 14 or 15 regular players in season, with short dips to 12 allowed. If it gets more players than it sends, it must open spots first. Two-way players are extra, up to three.",
+      "summary": "A team needs 14 or 15 regular players in season, with short dips to 12 allowed. If a trade would leave it with more than 15, it first has to waive players it isn't trading. A waived player is off the roster as soon as the league has the request, so the trade can happen the same day. There is no grace period for being over. Two-way players are extra, up to three.",
       "figures": "15 + 3 two-way. 21 in the offseason",
       "quotes": [
         {
@@ -958,18 +958,55 @@
           "text": "The NBA authorizing the Team to sign a Player Contract pursuant to the NBA’s hardship rules",
           "about": "having more than 15",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html"
+        },
+        {
+          "text": "The Association Office will not conduct a Trade Call unless and until each party thereto has room on its Active List, Inactive List, or Two-Way List (or will have room after the Trade Call is completed) for the Player(s) whose contract(s) it is receiving in the transaction",
+          "about": "room before a trade",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "will be removed, immediately upon receipt of such request by the Commissioner or the Commissioner’s designee, from the Member’s Player Lists",
+          "about": "a waived player",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "There must still be an open Roster Spot for the Player to first place him on the Roster prior to waiving him",
+          "about": "waiving a player the team is getting",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
       "sources": [
         {
           "name": "CBA Article XXIX 2",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html"
+        },
+        {
+          "name": "League by-laws 4.05(e), 6.03 and 6.11 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-30",
+        "note": "The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text"
+      },
+      "details": [
+        "**Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal."
+      ],
+      "second_sources": [
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
+        },
+        {
+          "name": "Hoops Rumors, the Pistons waiving Isaac Jones",
+          "url": "https://www.hoopsrumors.com/2026/02/pistons-waive-isaac-jones.html"
+        }
+      ],
+      "not_confirmed": [
+        "Whether the waiver can come after the trade call but before the trade is final. \"Will have room after the Trade Call is completed\" may allow it. The NBA's log has days, not times, so it can't settle it. Waiving first is right either way.",
+        "That the waived player can't be one the team is getting. Only cbaguide says it outright. By-law 4.05(e) points the same way, because it asks for room for every player a team gets."
+      ]
     },
     {
       "id": "T16",

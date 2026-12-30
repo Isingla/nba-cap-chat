@@ -277,7 +277,12 @@ def _lock_check(before: dict, apron: Amount, amounts: dict) -> dict | None:
 
 
 def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> dict:
-    """Rule T15. Before and after the season only the most players matters."""
+    """Rule T15. Before and after the season only the most players matters.
+
+    A waived player is off the roster as soon as the league has the request (by-laws 6.11), so a team with too many can
+    make room itself: "waive first". Only one without enough others to waive breaks the rule, because a player it is
+    getting can't be the one.
+    """
     was, now = (len(sheet["players"]) for sheet in (before, after))
     two_was, two_now = (len(sheet["two_way"]) for sheet in (before, after))
     check = {"rule": "T15", "about": "roster", "result": "pass", "players": now, "two_way": two_now}
@@ -293,15 +298,35 @@ def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> d
     if dates.after_season(league.day, amounts) and not too_many and now > MOST_STANDARD and grew:
         what = f"whether its season is over. Once it is, it can have {MOST_BEFORE_SEASON} players"
         return check | {"result": "unclear", "unclear": [Doubt("T15", what, missing=True)]}
-    if (too_many and grew) or (two_too_many and two_grew):
-        return check | {"result": "broken", "too_many": too_many, "too_many_two_way": two_too_many}
-    if too_many or two_too_many:
+    already_over = (too_many and not grew) or (two_too_many and not two_grew)
+    if (too_many or two_too_many) and not already_over:
+        stay, two_stay = (
+            len({p["player"] for p in before[kind]} & {p["player"] for p in after[kind]})
+            for kind in ("players", "two_way")
+        )
+        if not dates.in_season(league.day, amounts):  # one limit for both kinds, so either can be waived
+            stay += two_stay
+        result = "waive first" if too_many <= stay and two_too_many <= two_stay else "broken"
+        return check | {"result": result, "too_many": too_many, "too_many_two_way": two_too_many}
+    if already_over:
         what = "it already has more players than the limit, which is only allowed in special cases"
         return check | {"result": "unclear", "unclear": [Doubt("T15", what)]}
     if check["note"] and now < FEWEST and now < was:
         what = f"it would have {now} players, and it has to be back to {FEWEST} by the end of the day"
         return check | {"result": "unclear", "note": None, "unclear": [Doubt("T15", what)]}
     return check
+
+
+def _waive_first(league: League, team: str, roster: dict) -> list[dict]:
+    if roster["result"] != "waive first":
+        return []
+    what = {
+        "rule": "T15",
+        "team": team,
+        "name": league.teams[team].name,
+        "what": "first waives players it isn't trading",
+    }
+    return [what | {"players": roster["too_many"], "two_way": roster["too_many_two_way"]}]
 
 
 def _date_doubts(day: date) -> list[Doubt]:
@@ -407,7 +432,7 @@ def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amou
     )
     match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
     checks = [match, *filter(None, [_lock_check(before, side.apron, amounts)])]
-    checks.append(_roster_check(league, before, after, amounts))
+    checks.append(roster := _roster_check(league, before, after, amounts))
     unclear = [doubt for check in checks for doubt in check["unclear"]]
     unclear += dates.player_doubts(league, sent, theirs.team, amounts)
     unclear += dates.after_season_doubts(league, ours.team, sent, amounts)
@@ -426,7 +451,7 @@ def _team(league: League, after_league: League, ours: Sends, theirs: Sends, amou
         "sends": _listed(league, sent),
         "gets": _listed(league, got),
         "checks": checks,
-        "conditions": dates.conditions(league, sent, theirs.team),
+        "conditions": dates.conditions(league, sent, theirs.team) + _waive_first(league, team.id, roster),
         "broken": any(check["result"] == "broken" for check in checks),
         "unclear": _plain(unclear),
         "fix": _fix(checks),
@@ -518,7 +543,10 @@ def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tup
         first = dates.first_day(league, _date_checks(move), sent, amounts)
         if first and first["day"]:
             then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), sends)
-            first["verdict"] = then["verdict"]
+            first |= {
+                "verdict": then["verdict"],
+                "conditions": then["conditions"],
+            }  # the roster limit can differ by then
             if then["first_day"]:  # another wait only shows up by then, such as when an exception has run out
                 first = then["first_day"]
         return move | {"verdict": "not legal", "first_day": first}, league
@@ -537,7 +565,8 @@ def rules_in(move: dict) -> set[str]:
     """Every rule the answer rests on."""
     rules = {part["rule"] for key in ("unclear", "checks", "conditions") for part in move[key]}
     rules |= {"T10"} if move["closes_at"] else set()
-    rules |= {move["first_day"]["rule"]} if move["first_day"] else set()
+    if first := move["first_day"]:
+        rules |= {first["rule"], *(part["rule"] for part in first["conditions"])}
     for team in move["teams"]:
         rules |= {doubt["rule"] for doubt in team["unclear"]}
         for check in team["checks"]:

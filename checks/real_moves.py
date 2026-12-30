@@ -76,8 +76,6 @@ TRADES = [
         "not legal",
         {"RDG": (["T2", "T4", "T1", "T3", "T5"], 3_000_001)},
     ),
-    # The Gulls would have 16 players
-    (("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Jasper Copperfield"), "not legal", {"HCG": (["T15"], None)}),
 ]
 
 # How the salaries match, worked out by hand: the rules, the new lock, and what each player leaves as a trade exception.
@@ -97,7 +95,8 @@ WAYS = [
 ]
 
 # Who can be traded and when, worked out by hand from the CBA, Article VII 6(j)(4) and 8, and the by-laws, 4.01: the
-# verdict, the rules broken, who has to agree, and the first day it could happen.
+# verdict, the rules broken, who has to agree or first waive a
+# player, and the first day it could happen.
 DATES = [
     # Nightingale waits until January 15. Pennyfeather waits until March 1, when nobody can trade, and his deal ends
     (("Gulls", "Edmund Nightingale", "Foxes", "Ulric Pennyfeather"), "not legal", {"T11", "T17"}, [], None),
@@ -113,6 +112,10 @@ DATES = [
     # $26,000,000 and $13,000,000 for $35,000,000. The Goats have to combine, and Applewhite can't be until February 3
     (("Goats", "9051, 9053", "Herons", "9064"), "not legal", {"T2", "T4", "T1", "T3", "T5"}, [], "2027-02-03"),
     (("Goats", "9051, 9053", "Herons", "9064", "--on", "2027-02-03"), "legal", set(), [], None),
+    # The Gulls would have 16 players. The league won't hold the trade call until they have room (by-laws 4.05(e))
+    (("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Jasper Copperfield"), "legal", set(), ["HCG"], None),
+    # The Foxes would have 16, and the money breaks two rules too, so a waiver wouldn't save it
+    (("Foxes", "Vanterpool", "Gulls", "9004, 9010, 9012"), "not legal", {"T2", "T1", "M4"}, ["LKF"], None),
     # Eventide can block a trade
     (("Foxes", "Nestor Eventide", "Herons", "Ashgrove"), "legal", set(), ["9040"], None),
     # The Gulls made Oakenfold the offer that the Miners matched
@@ -152,7 +155,10 @@ def wrong_trades(league: Path) -> list[str]:
         move = run_trade(sides, league)
         checks = [*move["checks"], *(check for team in move["teams"] for check in team["checks"])]
         rules = {way["rule"] for c in checks if c["result"] == "broken" for way in c.get("tried", [c])}
-        agree, first = [c["player"] for c in move["conditions"]], move["first_day"] and move["first_day"]["day"]
+        agree, first = (
+            [c.get("player") or c["team"] for c in move["conditions"]],
+            move["first_day"] and move["first_day"]["day"],
+        )
         if (got := [move["verdict"], rules, agree, first]) != expected:
             found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
     for sides, by_hand in WAYS:

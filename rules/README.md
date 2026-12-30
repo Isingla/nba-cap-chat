@@ -19,6 +19,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **T8. Trading a player into the mid-level, room or bi-annual exception:** That the current season counts as one of the seasons left is our reading of "remaining term".
 - **T20. Trades after the regular season:** Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled. For an expiring deal, answer "can't tell".
 - **T13. Two-month wait before combining:** Only the NBA's own summary names waiver claims.
+- **T15. Roster size after the trade:** Whether the waiver can come after the trade call but before the trade is final. "Will have room after the Trade Call is completed" may allow it. The NBA's log has days, not times, so it can't settle it. Waiving first is right either way. That the waived player can't be one the team is getting. Only cbaguide says it outright. By-law 4.05(e) points the same way, because it asks for room for every player a team gets.
 - **T16. Waiting time after a waiver claim:** The exact day, for a claim during the season. Hoops Rumors frees a player on day 30 itself: claimed November 6, 2025, free December 6, a Saturday. The league's own text points to a day later, and later still after a weekend. No ruling or real trade we found settles it: in the NBA's log since July 2015, nobody was traded sooner than 59 days after a claim. We use the later day because it is safe either way.
 - **T17. Two-way player moved to a regular deal:** The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart. That signing a new regular deal, instead of converting the two-way, starts the same wait rests on the CBA text alone. For a camp deal turned into a two-way, answer "can't tell".
 - **T21. Playoff teams can’t trade their playoff roster:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer "can't tell".
@@ -353,16 +354,23 @@ A few players can block a trade. Written clauses need 8 years in the league and 
 
 ### T15. Roster size after the trade
 
-A team needs 14 or 15 regular players in season, with short dips to 12 allowed. If it gets more players than it sends, it must open spots first. Two-way players are extra, up to three.
+A team needs 14 or 15 regular players in season, with short dips to 12 allowed. If a trade would leave it with more than 15, it first has to waive players it isn't trading. A waived player is off the roster as soon as the league has the request, so the trade can happen the same day. There is no grace period for being over. Two-way players are extra, up to three.
 
 - **Kind:** roster. **Season:** 2026-27
 - **Numbers for 2026-27:** 15 + 3 two-way. 21 in the offseason
+- **Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal.
 - **Quote:** "each Team agrees to have either fourteen (14) or fifteen (15) players, in aggregate, on its Active List and Inactive List" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
 - **Quote (having 12 or 13 players):** "for no more than (A) two (2) consecutive weeks at a time, and (B) a total of twenty-eight (28) days" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
 - **Quote (counting those days):** "if the Team had fewer than fourteen (14) players, in aggregate, on its Active List and Inactive List at the end of such day" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
 - **Quote (having more than 15):** "The NBA authorizing the Team to sign a Player Contract pursuant to the NBA’s hardship rules" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
-- **Source:** [CBA Article XXIX 2](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Quote (room before a trade):** "The Association Office will not conduct a Trade Call unless and until each party thereto has room on its Active List, Inactive List, or Two-Way List (or will have room after the Trade Call is completed) for the Player(s) whose contract(s) it is receiving in the transaction" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (a waived player):** "will be removed, immediately upon receipt of such request by the Commissioner or the Commissioner’s designee, from the Member’s Player Lists" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (waiving a player the team is getting):** "There must still be an open Roster Spot for the Player to first place him on the Roster prior to waiving him" ([source](https://cbaguide.com/transactions/trades/traderules/))
+- **Source:** [CBA Article XXIX 2](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html); [League by-laws 4.05(e), 6.03 and 6.11 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
+- **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors, the Pistons waiving Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-waive-isaac-jones.html)
+- **Not confirmed:** Whether the waiver can come after the trade call but before the trade is final. "Will have room after the Trade Call is completed" may allow it. The NBA's log has days, not times, so it can't settle it. Waiving first is right either way.
+- **Not confirmed:** That the waived player can't be one the team is getting. Only cbaguide says it outright. By-law 4.05(e) points the same way, because it asks for room for every player a team gets.
+- **Blind second answer:** agrees. 2026-12-30. The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text
 
 ### T16. Waiting time after a waiver claim
 

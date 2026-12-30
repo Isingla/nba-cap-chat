@@ -148,7 +148,7 @@ def first_day(league: League, checks: Sequence[dict], sent: Iterable[Salary], am
     """
     if not checks:
         return None
-    nothing = {"day": None, "verdict": None, "because": [], "rule": None}
+    nothing = {"day": None, "verdict": None, "because": [], "rule": None, "conditions": []}
     ends = [{"player": s.player, "name": league.players[s.player].name} for s in sent if _could_end(league, s.player)]
     if any(check["first_day"] is None and check["rule"] != "T10" for check in checks):
         return nothing

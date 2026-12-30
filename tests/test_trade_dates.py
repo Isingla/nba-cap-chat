@@ -126,7 +126,7 @@ def test_a_player_who_has_to_wait_cannot_be_traded_until_that_day(trade, rule, f
         assert waits(move, "RDG") == ({} if allowed else {"9053": (rule, first)})
         assert (rule in move["rules"]) is not allowed
         assert move["first_day"] == (
-            None if allowed else {"day": first, "verdict": "legal", "because": [], "rule": None}
+            None if allowed else {"day": first, "verdict": "legal", "because": [], "rule": None, "conditions": []}
         )
 
 
@@ -160,7 +160,13 @@ def test_no_trades_from_the_deadline_until_the_season_ends(trade, day, verdict):
     closed = [c["first_day"] for c in move["checks"] if c["rule"] == "T10" and c["result"] == "broken"]
     assert closed == (["2027-04-12"] if verdict == "not legal" else [])
     if verdict == "not legal":
-        assert move["first_day"] == {"day": "2027-04-12", "verdict": "can't tell", "because": [], "rule": None}
+        assert move["first_day"] == {
+            "day": "2027-04-12",
+            "verdict": "can't tell",
+            "because": [],
+            "rule": None,
+            "conditions": [],
+        }
     assert move["closes_at"] == ("15:00" if day == "2027-02-11" else None)
     if verdict == "can't tell":  # what #26 will check
         assert open_rules(move) | open_rules(move, "HCG") | open_rules(move, "RDG") == {"L1", "T20", "T21"}
@@ -185,7 +191,13 @@ def test_a_deal_that_could_end_this_season_cannot_be_traded_after_the_deadline(t
         if ends:
             assert move["verdict"] == "not legal"
             because = [{"player": "9053", "name": "Abner Whitlock"}]
-            assert move["first_day"] == {"day": None, "verdict": None, "because": because, "rule": "T10"}
+            assert move["first_day"] == {
+                "day": None,
+                "verdict": None,
+                "because": because,
+                "rule": "T10",
+                "conditions": [],
+            }
     assert (move["verdict"] == "can't tell") is not ends
 
 
@@ -204,7 +216,7 @@ def test_a_wait_past_june_30_gives_no_day_we_can_check(trade):
     edits = [facts("9053", tradeable_from="2027-07-08", wait_rule="T12"), *NEXT_SEASON]
     move = trade(*SWAP, edits=edits)
     assert waits(move, "RDG") == {"9053": ("T12", "2027-07-08")}
-    assert move["first_day"] == {"day": None, "verdict": None, "because": [], "rule": None}
+    assert move["first_day"] == {"day": None, "verdict": None, "because": [], "rule": None, "conditions": []}
 
 
 def test_how_long_a_two_way_deal_runs_is_not_known(trade):
@@ -248,7 +260,13 @@ def test_a_recent_arrival_cannot_be_combined_until_his_day(trade):
                 "first_day": "2027-02-03",
                 "players": [{"player": "9052", "name": "Tobias Larkspur", "first_day": "2027-02-03"}],
             }
-            assert move["first_day"] == {"day": "2027-02-03", "verdict": "legal", "because": [], "rule": None}
+            assert move["first_day"] == {
+                "day": "2027-02-03",
+                "verdict": "legal",
+                "because": [],
+                "rule": None,
+                "conditions": [],
+            }
             assert "T13" in move["rules"]
 
 
@@ -308,7 +326,10 @@ def test_after_a_matched_offer_he_cannot_go_to_the_team_that_made_it_even_if_he_
     edits = [facts("9053", can_veto="yes", cannot_go_to="HCG")]
     move = trade(*SWAP, edits=edits)
     assert (move["verdict"], waits(move, "RDG")) == ("not legal", {"9053": ("T14", None)})
-    assert move["first_day"] == {"day": None, "verdict": None, "because": [], "rule": None} and not move["conditions"]
+    assert (
+        move["first_day"] == {"day": None, "verdict": None, "because": [], "rule": None, "conditions": []}
+        and not move["conditions"]
+    )
     move = trade("Herons", "9068", "Goats", "9053")
     assert (move["verdict"], len(move["conditions"])) == ("legal", 1)
 
@@ -325,13 +346,26 @@ def test_a_second_wait_that_only_matters_later_moves_the_first_day(trade):
     both = facts("9052", tradeable_from="2027-01-15", wait_rule="T11", combine_from="2027-02-03")
     move = trade(*COMBINE, edits=[*ROOM, ("exceptions.csv", row, row + big), both])
     assert check(move, "RDG")["result"] == "pass" and move["verdict"] == "not legal"
-    assert move["first_day"] == {"day": "2027-02-03", "verdict": "legal", "because": [], "rule": None}
+    assert move["first_day"] == {"day": "2027-02-03", "verdict": "legal", "because": [], "rule": None, "conditions": []}
 
 
-@pytest.mark.parametrize(("day", "result"), [("2027-04-11", "broken"), ("2027-04-12", "unclear")])
+@pytest.mark.parametrize(("day", "result"), [("2027-04-11", "waive first"), ("2027-04-12", "unclear")])
 def test_after_the_season_a_team_can_have_more_players(trade, day, result):
     move = trade("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Jasper Copperfield", on=day)
     assert check(move, "HCG", "roster")["result"] == result
+
+
+def test_the_first_day_has_its_own_roster_limit(trade, words, league):
+    """In October a team can have 21 players. By the first day this could happen, the most is 15."""
+    edits = [("hard_caps.csv", "2026-12-15", "2026-09-15"), ("league.json", "2026-12-26", "2026-10-01")]
+    edits.append(facts("9053", tradeable_from="2026-12-15", wait_rule="T11"))
+    sides = ("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Jasper Copperfield")
+    move = trade(*sides, edits=edits)
+    assert (move["conditions"], move["first_day"]["day"], move["first_day"]["verdict"]) == ([], "2026-12-15", "legal")
+    assert [(c["team"], c["players"]) for c in move["first_day"]["conditions"]] == [("HCG", 1)]
+    assert "T15" in move["rules"]
+    said = words("trade", *sides, "--data", league.folder)
+    assert "December 15, 2026, if the Gulls first waive a player they aren't trading (rule T15)." in said
 
 
 # In words

@@ -46,6 +46,8 @@ Decided by Ishaan. Add a date when something changes.
   something else is unclear (2026-12-29).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
+- If the only thing wrong with a trade is too many players, the answer is legal if the team first waives enough players it
+  isn't trading. We don't pick who (2026-12-30, agreed by merging it).
 - "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,
   its name, and a link to the source. "Can't tell" also says what is unclear or missing (2026-12-29).
 - If a move breaks several rules, we list them all. If it needs a rule we haven't built yet, we say can't tell and name
