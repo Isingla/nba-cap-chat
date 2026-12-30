@@ -113,6 +113,12 @@ Decided by Ishaan. Add a date when something changes.
   updated by hand after real moves, and every answer says what date it's from (2026-12-29).
 - EPM is shown with credit and its date. No league-wide table.
 
+## Daily updates (interview started 2026-12-30)
+- After a two-week trial that changes nothing, a confirmed change saves by itself. Confirmed means the NBA log shows the
+  move, two independent sources agree on the amount, and our checks pass. Ishaan gets one short message, and any day can be
+  undone. Anything else is marked "being checked", and the old number is never shown as current. If the trial gets
+  something wrong, Ishaan approves every change until that's fixed (2026-12-30).
+
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
   He's paid $58M and playing like a $15M to $40M player." This replaces "overpaid by about $31M" and the cap percentages.
