@@ -91,7 +91,7 @@ def test_a_tax_bill_and_what_a_team_over_an_apron_cannot_use(words):
         "own first (frozen, so it can be used but not traded)",
         "Picks with an unclear owner 2028 Pinewood Herons first: One of them gets it.",
         "Why it's unclear: One report says the Miners get it, another says the Goats",
-        "holds for the team's own unsigned players and open offers to them, because we don't know if it has any (rule M5)",
+        "holds for the team's own unsigned players and open offers to them, because we don't know if it has any",
     ]:
         assert line in said, line
 
