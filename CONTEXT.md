@@ -42,6 +42,14 @@ _Avoid_: Confirmed, done
 In the news as agreed, but not official yet.
 _Avoid_: Rumored, pending
 
+**Confirmed**:
+Two independent sources agree on a fact and our own checks fit it. It describes a fact, such as an amount, not a move.
+_Avoid_: Verified, official
+
+**Being checked**:
+A move is official, but a fact it changed isn't confirmed yet. The old fact is no longer shown as current.
+_Avoid_: Pending, disputed, stale
+
 ## Teams
 
 **Cap sheet**:
