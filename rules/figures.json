@@ -22,7 +22,9 @@
     "combining_minimums_opens": "2026-12-15",
     "full_pay_counts_from": "2027-01-08",
     "regular_season_starts": "2026-10-20",
+    "regular_season_ends": "2027-04-11",
     "trade_deadline": "2027-02-11",
+    "trade_deadline_time": "15:00",
     "sources": [
       "https://www.nba.com/news/nba-salary-cap-2026-27-season",
       "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html",

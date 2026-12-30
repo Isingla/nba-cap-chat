@@ -63,7 +63,7 @@ def one_side(ask, league):
         path.write_text("".join([*kept, *goats, *herons]))
         facts = league.folder / "trade_facts.csv"
         lines = [row for row in facts.open() if not "9048" <= row[:4] <= "9074"]
-        lines += [f"{id_},no,0,0,no,none,,none,no,none,made up\n" for id_ in range(9048, 9075)]
+        lines += [f"{id_},no,0,0,no,none,,none,no,none,none,made up\n" for id_ in range(9048, 9075)]
         facts.write_text("".join(lines))
         spent = league.folder / "exceptions.csv"
         spent.write_text("".join(row for row in spent.open() if not row.startswith("RDG")))
@@ -274,7 +274,7 @@ def test_a_two_way_player_does_not_count_in_the_matching(trade):
 
 
 def test_every_broken_rule_is_listed_even_with_something_unclear(trade):
-    edits = [("trade_facts.csv", "9004,no,0,0,no,none,,none,no", "9004,no,0,0,no,none,,none,yes")]
+    edits = [("trade_facts.csv", "9004,no,0,0,no,none,,none,no", "9004,no,0,0,no,none,,none,")]
     move = trade("Foxes", "Vanterpool", "Gulls", "Vernon Inkwell, Silas Kettleburn, 9012", edits=edits)
     assert move["verdict"] == "not legal"
     assert broken(move, "LKF") == {"salary matching", "hard cap", "roster"}
@@ -317,11 +317,11 @@ def test_the_order_of_the_teams_changes_nothing(ask, one, two):
 # Things we don't know, and rules we don't check yet. Each has to stop a legal trade from being called legal.
 SWAP = ("Gulls", "9006", "Goats", "9053")  # $12,000,000 for $13,000,000, and legal
 FACTS = "minimum_deal likely_bonus trade_bonus rookie_extension tradeable_from wait_rule combine_from can_veto "
-FACTS += "traded_away_by"
+FACTS += "cannot_go_to traded_away_by"
 
 
 def facts(player, **changed):
-    usual = dict(zip(FACTS.split(), ["no", "0", "0", "no", "none", "", "none", "no", "none"], strict=True))
+    usual = dict(zip(FACTS.split(), ["no", "0", "0", "no", "none", "", "none", "no", "none", "none"], strict=True))
     row = [usual | changed][0]
     return ("trade_facts.csv", *(f"{player},{','.join(r[c] for c in FACTS.split())},made up" for r in (usual, row)))
 
@@ -370,12 +370,8 @@ def test_not_knowing_if_a_team_is_locked_matters_only_over_the_first_apron(trade
     [
         (facts("9053", rookie_extension="yes"), "L12"),
         (facts("9053", trade_bonus="7.5"), "T9"),
-        (facts("9053", tradeable_from="2027-01-15", wait_rule="T11"), "T11"),
-        (facts("9053", tradeable_from="2027-01-15", wait_rule="T12"), "T12"),
-        (facts("9053", can_veto="yes"), "T14"),
         (facts("9053", traded_away_by="LKF HCG"), "L13"),
         (("salaries.csv", "9006,active,12000000,0,0,,yes", "9006,active,12000000,0,0,,partly"), "L2"),
-        (("league.json", "2026-12-26", "2027-02-12"), "T10"),
     ],
 )
 def test_a_rule_we_do_not_check_yet_gives_cant_tell_and_is_named(trade, edit, rule):
@@ -426,7 +422,7 @@ def test_a_recent_arrival_can_be_swapped_but_not_combined(trade):
     move = trade(*COMBINE, edits=[room])
     assert (check(move, "RDG")["way"], team(move, "RDG")["locks"]["line"]) == (["T4"], SECOND)
     move = trade(*COMBINE, edits=[facts("9052", combine_from="2027-02-03")])
-    assert open_rules(move, "RDG") == {"T13"}
+    assert (check(move, "RDG")["result"], move["verdict"]) == ("broken", "not legal")
     alone = trade("Goats", "9052", "Foxes", "9037")
     assert open_rules(alone, "RDG") == set()
 

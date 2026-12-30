@@ -765,20 +765,30 @@
       "status": "now",
       "season": "2026-27",
       "summary": "No trades from the deadline until the regular season ends. After that, players on expiring deals still cannot be traded, including deals that could expire through an option.",
-      "figures": "February 11, 2027",
+      "figures": "February 11, 2027, 3 p.m. ET. Open again from April 12",
       "details": [
-        "**Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for)."
+        "**Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).",
+        "**Covers picks too:** the by-laws close trades of players, draft rights and picks."
       ],
       "quotes": [
         {
           "text": "A Team cannot trade any player after the NBA trade deadline occurring in the last Season of the player’s Contract",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "Transactions are permitted after 3 p.m. (eastern time) on the second Thursday prior to that Season’s All-Star Game and until the day following the last Regular Season Game",
+          "about": "when trades are closed",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 8(c)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "League by-laws 4.01(a) (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         },
         {
           "name": "NBA key dates",

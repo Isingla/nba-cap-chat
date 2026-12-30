@@ -23,10 +23,10 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 3. It goes up when this page changes in a way old data can't follow |
+| `format` | 4. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
-| `as_of` | The day the data was last checked. It sets the current season, which runs from July 1 to June 30 |
+| `as_of` | The day the data was last checked. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a trade is checked today, or on the day asked for |
 
 ## teams.csv
 `team` is the id, such as PHX. `city` and `name` make the full name.
@@ -44,7 +44,7 @@ One row for each player, team and season. Seasons before the current one are ign
 | `cap_hit` | What counts in team salary, with the bonuses he is expected to earn |
 | `unlikely_bonus` | Bonuses he isn't expected to earn. They count only toward the aprons |
 | `min_top_up` | The extra amount that counts for the tax and the aprons when a free agent with under two years in the league signs for the minimum |
-| `option` | Empty, or starts with `player option`, `team option` or `mutual option` |
+| `option` | Empty, or starts with `player option`, `team option` or `mutual option`. Add `, picked up` once it is: until then his deal could end the season before, and rule T10 stops a trade after the deadline |
 | `guaranteed` | Empty, or starts with `yes`, `no`, `partly` or `not reported` |
 | `source` | Where the amount comes from. Never empty |
 
@@ -133,6 +133,7 @@ no row is the same as a row of empty cells.
 | `wait_rule` | The rule behind that day: T11, T12, T16 or T17. Empty when there is no day |
 | `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
 | `can_veto` | `yes` if he can block a trade (rule T14) |
+| `cannot_go_to` | The team whose offer his own team matched within the last year. More than one goes with spaces between them. He can't be traded there even if he agrees (rule T14). `none` for everyone else. There is no column for the day the year ends, so if that is before June 30, leave this and `can_veto` empty |
 | `traded_away_by` | The teams that traded him away since July 1, with spaces between them, or `none` (rule L13) |
 | `source` | Never empty |
 

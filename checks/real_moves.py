@@ -59,7 +59,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal signings, waivers and claims, and trades that break the date, bonus or pick rules (#22 to #30)",
+    "made-up illegal signings, waivers and claims, and trades that break the bonus or pick rules (#23 to #30)",
 ]
 
 
@@ -96,6 +96,32 @@ WAYS = [
     (("Gulls", "nothing", "Goats", "Osgood Thistlewood"), {"HCG": (["T3"], None, []), "RDG": ([], None, [4_000_000])}),
 ]
 
+# Who can be traded and when, worked out by hand from the CBA, Article VII 6(j)(4) and 8, and the by-laws, 4.01: the
+# verdict, the rules broken, who has to agree, and the first day it could happen.
+DATES = [
+    # Nightingale waits until January 15. Pennyfeather waits until March 1, when nobody can trade, and his deal ends
+    (("Gulls", "Edmund Nightingale", "Foxes", "Ulric Pennyfeather"), "not legal", {"T11", "T17"}, [], None),
+    (("Gulls", "Edmund Nightingale", "Herons", "Winterbourne"), "not legal", {"T11"}, [], "2027-01-15"),
+    (
+        ("Gulls", "Edmund Nightingale", "Herons", "Winterbourne", "--on", "2027-01-14"),
+        "not legal",
+        {"T11"},
+        [],
+        "2027-01-15",
+    ),
+    (("Gulls", "Edmund Nightingale", "Herons", "Winterbourne", "--on", "2027-01-15"), "legal", set(), [], None),
+    # $26,000,000 and $13,000,000 for $35,000,000. The Goats have to combine, and Applewhite can't be until February 3
+    (("Goats", "9051, 9053", "Herons", "9064"), "not legal", {"T2", "T4", "T1", "T3", "T5"}, [], "2027-02-03"),
+    (("Goats", "9051, 9053", "Herons", "9064", "--on", "2027-02-03"), "legal", set(), [], None),
+    # Eventide can block a trade
+    (("Foxes", "Nestor Eventide", "Herons", "Ashgrove"), "legal", set(), ["9040"], None),
+    # The Gulls made Oakenfold the offer that the Miners matched
+    (("Miners", "Magnus Oakenfold", "Gulls", "9010"), "not legal", {"T14"}, [], None),
+    # The day of the deadline and the day after. Both deals end this season
+    (("Gulls", "9006", "Goats", "9053", "--on", "2027-02-11"), "legal", set(), [], None),
+    (("Gulls", "9006", "Goats", "9053", "--on", "2027-02-12"), "not legal", {"T10"}, [], None),
+]
+
 
 def run_trade(sides: tuple[str, ...], league: Path) -> dict:
     command = ["uv", "run", "cap", "trade", *sides, "--json", "--data", str(league)]
@@ -122,6 +148,13 @@ def wrong_trades(league: Path) -> list[str]:
         got = trade(sides, league)
         if got != (verdict, problems):
             found.append(f"{' / '.join(sides)}: expected {verdict} {problems}, got {got}")
+    for sides, *expected in DATES:
+        move = run_trade(sides, league)
+        checks = [*move["checks"], *(check for team in move["teams"] for check in team["checks"])]
+        rules = {way["rule"] for c in checks if c["result"] == "broken" for way in c.get("tried", [c])}
+        agree, first = [c["player"] for c in move["conditions"]], move["first_day"] and move["first_day"]["day"]
+        if (got := [move["verdict"], rules, agree, first]) != expected:
+            found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
     for sides, by_hand in WAYS:
         teams = {team["team"]["id"]: team for team in run_trade(sides, league)["teams"]}
         for id_, expected in by_hand.items():

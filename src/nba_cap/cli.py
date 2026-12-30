@@ -4,7 +4,9 @@ import argparse
 import json
 import os
 import re
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from .data import BadData, load
 from .engine import NOT_CHECKED, answer
@@ -14,9 +16,14 @@ MADE_UP_LEAGUE = Path(__file__).resolve().parents[2] / "made-up-league"
 SETTING = "NBA_CAP_DATA"
 ONE_NAME = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end a name
 TRADE_USAGE = (
-    'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER" [--all-ways] [--json] [--data DATA]. '
+    'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER" [--on DAY] [--all-ways] [--json] [--data DATA]. '
     "Write nothing for a team that sends none"
 )
+
+
+def clock() -> datetime:
+    """The time in New York, where the league keeps its own."""
+    return datetime.now(ZoneInfo("America/New_York"))
 
 
 def _asked(args: argparse.Namespace) -> dict:
@@ -31,7 +38,7 @@ def _asked(args: argparse.Namespace) -> dict:
     for team, typed in zip(args.sides[::2], args.sides[1::2], strict=True):
         names = [name.strip() for name in ONE_NAME.findall(typed) if name.strip()]
         sends.append((team, [] if [name.lower() for name in names] == ["nothing"] else names))
-    return {"moves": [{"kind": "trade", "sends": sends}], "all_ways": args.all_ways}
+    return {"moves": [{"kind": "trade", "sends": sends, "day": args.on}], "all_ways": args.all_ways}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -48,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     trade = commands.add_parser("trade", parents=[shared], help="check a trade between two teams", usage=TRADE_USAGE)
     trade.add_argument("sides", nargs="+", metavar="TEAM PLAYERS")
     trade.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
+    trade.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
     for kind, name in NOT_CHECKED.items():
         commands.add_parser(kind, parents=[shared], help=f"{name}: not checked yet").add_argument("rest", nargs="*")
     args = parser.parse_args(argv)
@@ -64,6 +72,6 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print("\n".join(["This data can't be used until these are fixed:", *(f"  {p}" for p in error.problems)]))
         return 1
-    result = answer(league, **_asked(args))
+    result = answer(league, **_asked(args), clock=clock())
     print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else in_words(result))
     return 1 if result["questions"] else 0

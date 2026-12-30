@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from .dates import day_in_words
 from .sheet import FACT_NAMES, LINE_NAMES
 
 MOST_CHOICES = 10
@@ -16,8 +17,7 @@ WIDTH = 34
 
 
 def _day(text: str) -> str:
-    day = date.fromisoformat(text)
-    return f"{day:%B} {day.day}, {day.year}"
+    return day_in_words(date.fromisoformat(text))
 
 
 def _money(amount: int | None) -> str:
@@ -320,6 +320,8 @@ def _tried(way: dict) -> str:
         said.append("a player here has too many seasons left on his contract for it")
     if way["too_much_by"]:
         said.append(f"the most is {_money(way['most_it_can_take'])}, so this is {_money(way['too_much_by'])} too much")
+    if way["not_combined"]:
+        said.append("a player here can't be combined with others yet (rule T13)")
     if way["over_that_by"]:
         line = LINE_NAMES[way["needs_to_be_under"]]
         said.append(f"the team can't end up over the {line}, and it would be {_money(way['over_that_by'])} over")
@@ -333,7 +335,12 @@ def _matching(check: dict, sends_one: bool) -> list[str]:
     sends, back = (NOT_KNOWN if check[key] is None else _money(check[key]) for key in ("sends", "takes_back"))
     sums = f"It sends {sends} and takes back {back}."
     if check["result"] == "broken":
-        return [f"NOT LEGAL: the salaries don't match. {sums}", *(f"  {_tried(way)}" for way in check["tried"])]
+        wait = check["combine_wait"]
+        waiting = [
+            f"  {p['name']} can't be combined with other players until {_day(p['first_day'])} (rule {wait['rule']})."
+            for p in (wait["players"] if wait else ())
+        ]
+        return [f"NOT LEGAL: the salaries don't match. {sums}", *waiting, *(f"  {_tried(w)}" for w in check["tried"])]
     if check["result"] == "unclear":
         return [f"Can't tell if the salaries match. {sums}"]
     if not check["way"]:
@@ -454,13 +461,71 @@ def _after(after: dict) -> str:
     return f"That leaves {after['players']} players and {after['two_way']} two-way. {'. '.join(spare)}."
 
 
+def _list(names: list[str]) -> str:
+    return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+
+
+def _condition(conditions: list[dict]) -> str:
+    """Who has to agree, such as "Ann and Bob agree to it (rule T14)"."""
+    names = [condition["name"] for condition in conditions]
+    return f"{_list(names)} {'agree' if len(names) > 1 else 'agrees'} to it (rule {conditions[0]['rule']})"
+
+
+def _hour(text: str) -> str:
+    hour, minutes = map(int, text.split(":"))
+    return f"{hour % 12 or 12}{f':{minutes:02d}' * bool(minutes)} {'p.m.' if hour >= 12 else 'a.m.'} ET"
+
+
+def _when(move: dict) -> list[str]:
+    """The day it was checked on, and the first day it could happen."""
+    said = []
+    if move["assumes_todays_rosters"]:
+        said.append("This assumes today's rosters and contracts stay as they are until then.")
+    if move["closes_at"]:
+        said.append(f"Trades close at {_hour(move['closes_at'])} that day (rule T10).")
+    for check in move["checks"]:
+        day = _day(check["first_day"])
+        said.append(f"NOT LEGAL: the trade deadline has passed, and trades open again on {day} (rule {check['rule']}).")
+    if move["verdict"] != "legal" and move["conditions"]:
+        names = _list([condition["name"] for condition in move["conditions"]])
+        said.append(f"{names} would also have to agree to it (rule {move['conditions'][0]['rule']}).")
+    if not (first := move["first_day"]):
+        return said
+    if first["because"]:
+        names = _list([f"{p['name']}'s" for p in first["because"]])
+        deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
+        said.append(f"It can't happen this season, because {names} {deals} with it (rule {first['rule']}).")
+    elif not first["day"]:
+        said.append("No day this season would do.")
+    elif first["verdict"] == "legal":
+        said.append(f"The first day this trade could happen is {_day(first['day'])}.")
+    else:
+        but = "it still wouldn't be" if first["verdict"] == "not legal" else "we can't tell if it would be"
+        closed = f" Trades are closed from the deadline until then (rule {first['rule']})." if first["rule"] else ""
+        said.append(f"The dates allow it from {_day(first['day'])}, but {but} legal then.{closed}")
+    return said
+
+
+def _trade_date(check: dict) -> str:
+    name, rule = check["name"], f"(rule {check['rule']})"
+    if check["why"] == "has to wait":
+        return f"NOT LEGAL: {name} can't be traded until {_day(check['first_day'])} {rule}."
+    if check["why"] == "deal could end":
+        return f"NOT LEGAL: {name}'s deal ends this season or could, so he can't be traded after the deadline {rule}."
+    offer = f"his team matched an offer the {check['offer_from']} made him"
+    return f"NOT LEGAL: {name} can't go there for a year, because {offer} {rule}."
+
+
 def _move(move: dict) -> list[str]:
-    said = [f"{move['verdict'].upper()}, checked as of {_day(move['day'])}"]
+    legal_if = f", if {_condition(move['conditions'])}" if move["verdict"] == "legal" and move["conditions"] else ""
+    said = [f"{move['verdict'].upper()}{legal_if}, checked as of {_day(move['day'])}"]
+    said += [f"  {line}" for line in _when(move)]
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
     for team in move["teams"]:
         checks = {check["about"]: check for check in team["checks"]}
         lines = [f"Sends {_players(team['sends'])}", f"Gets {_players(team['gets'])}"]
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
+        lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
         lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2)
         lines += _fix(team["fix"]) + _lock(team["locks"])

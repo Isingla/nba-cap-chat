@@ -95,7 +95,7 @@ COLUMNS = {
             "tradeable_from",
             "wait_rule",
         ],
-        *["combine_from", "can_veto", "traded_away_by", "source"],
+        *["combine_from", "can_veto", "cannot_go_to", "traded_away_by", "source"],
     ],
 }
 
@@ -234,6 +234,9 @@ def tax_history(rows: list[Row], teams: Collection[str]) -> dict[tuple[str, str]
     return history
 
 
+CAN_BE_UNKNOWN = ("tradeable_from", "combine_from", "cannot_go_to", "traded_away_by")
+
+
 @dataclass(frozen=True)
 class TradeFacts:
     """What a trade needs to know about a player besides his pay. None is something we don't know, never a no.
@@ -249,8 +252,9 @@ class TradeFacts:
     wait_rule: str = ""
     combine_from: date | None = None
     can_veto: bool | None = None
+    cannot_go_to: tuple[str, ...] = ()
     traded_away_by: tuple[str, ...] = ()
-    unknown: frozenset[str] = frozenset({"tradeable_from", "combine_from", "traded_away_by"})
+    unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
 
 
 WAIT_RULES = ("T11", "T12", "T16", "T17")
@@ -265,13 +269,20 @@ def _trade_facts(row: Row, teams: Collection[str]) -> TradeFacts:
         return row.day(column) if row.cells[column] not in ("", "none") else None
 
     row.text("source")
-    tradeable_from, by = wait("tradeable_from"), row.cells["traded_away_by"]
+
+    def listed(column: str) -> tuple[str, ...]:
+        found = () if row.cells[column] == "none" else tuple(row.cells[column].split())
+        if not set(found) <= set(teams):
+            row.bad(f"{column} has to list teams from teams.csv, with spaces between them, or say none")
+        return found
+
+    tradeable_from, cannot_go_to = wait("tradeable_from"), listed("cannot_go_to")
     if tradeable_from:
         row.one_of("wait_rule", WAIT_RULES)
     else:
         row.empty(["wait_rule"], "without a day in tradeable_from")
-    if by not in ("", "none") and not set(by.split()) <= set(teams):
-        row.bad("traded_away_by has to list teams from teams.csv, with spaces between them, or say none")
+    if cannot_go_to and row.cells["can_veto"] != "yes":
+        row.bad("a player whose team matched an offer can block a trade too, so can_veto has to be yes")
     bonus = row.shaped("trade_bonus", PERCENT)
     return TradeFacts(
         minimum_deal=yes_no("minimum_deal"),
@@ -282,8 +293,9 @@ def _trade_facts(row: Row, teams: Collection[str]) -> TradeFacts:
         wait_rule=row.cells["wait_rule"],
         combine_from=wait("combine_from"),
         can_veto=yes_no("can_veto"),
-        traded_away_by=() if by == "none" else tuple(by.split()),
-        unknown=frozenset(c for c in ("tradeable_from", "combine_from", "traded_away_by") if not row.cells[c]),
+        cannot_go_to=cannot_go_to,
+        traded_away_by=listed("traded_away_by"),
+        unknown=frozenset(c for c in CAN_BE_UNKNOWN if not row.cells[c]),
     )
 
 
