@@ -155,9 +155,12 @@ Decided by Ishaan. Add a date when something changes.
   run without saying so. A separate check works out each move without seeing the job's answer. "Being checked" isn't a
   failure. It needs at least 10 moves, so a quiet trial runs longer. After a serious mistake we fix the cause and the two
   weeks start again. If it isn't passed by the February 11 deadline, Ishaan approves each change that day (2026-12-30).
-- Our suggestions, for Ishaan's final yes: moves since 2026-12-26 are added before the trial. All 30 rosters are compared
+- Also agreed: moves since 2026-12-26 are added before the trial. All 30 rosters are compared
   once a week, because the log misses some signings. The job also runs on known dates such as January 10, when contracts
   become guaranteed. An AI may read news stories, but code checks that the number is in the story and decides what saves.
+  (2026-12-30).
+- Tests replay saved days through the whole job. Three parts also get their own tests: judging a fact, checking a number
+  is in the story, and reading each source's page (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
