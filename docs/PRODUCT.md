@@ -41,7 +41,8 @@ Decided by Ishaan. Add a date when something changes.
   any number of teams (2026-12-28).
 
 ## What the rules engine answers
-- A move gets one of three answers: legal, not legal or can't tell. One clearly broken rule makes it not legal, even if
+- A move gets one of three answers: legal, not legal or can't tell. Two more, likely legal and likely not legal, are
+  coming (see Daily updates, 2026-12-30). One clearly broken rule makes it not legal, even if
   something else is unclear (2026-12-29).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
@@ -83,7 +84,8 @@ Decided by Ishaan. Add a date when something changes.
 - Three teams' cap sheets match numbers worked out separately by hand.
 - Limits hold one dollar and one day on either side of each line.
 - Someone who hasn't seen our code or answers works out a batch of made-up moves from the CBA text, and the engine agrees.
-- Taking away a fact a rule needs gives can't tell, never legal.
+- Taking away a fact a rule needs gives can't tell, never legal. An unconfirmed fact with a best figure gives at most
+  likely legal.
 - Listing the teams in another order gives the same answer, and after a move every player and pick is on exactly one team.
 
 ## Later
@@ -126,8 +128,10 @@ Decided by Ishaan. Add a date when something changes.
 - While an amount is being checked, the player shows on the new team and the amount shows with how many sources it has. If
   the amount can't change the verdict, we give the verdict as usual. If it could, we avoid "can't tell": we give the most
   likely verdict from what we have and say what it rests on, such as "likely legal, going by $2.4M from one source"
-  (2026-12-30). The wording is our suggestion. The rules engine doesn't do this yet, and whether it goes beyond amounts
-  being checked is still open.
+  (2026-12-30). The wording is our suggestion.
+- "Likely legal" and "likely not legal" apply everywhere, not only to daily updates: whenever a fact isn't confirmed but we
+  have a best figure for it. "Can't tell" stays for when we have no figure at all or the rule itself is unclear
+  (2026-12-30). The rules engine doesn't do this yet. It gets its own ticket.
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
