@@ -118,6 +118,8 @@ Decided by Ishaan. Add a date when something changes.
   move, two independent sources agree on the amount, and our checks pass. Ishaan gets one short message, and any day can be
   undone. Anything else is marked "being checked", and the old number is never shown as current. If the trial gets
   something wrong, Ishaan approves every change until that's fixed (2026-12-30).
+- When the trial ends, Ishaan gets a message with its results that says saving by itself is starting. Nothing saves by
+  itself before that message goes out (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
