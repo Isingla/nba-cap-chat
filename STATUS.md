@@ -82,7 +82,7 @@ Updated: 2026-12-30
   real teams once `NBA_CAP_DATA` is set. Four real trades, undone and rechecked: two legal, two can't tell, and three
   teams' new trade exceptions match the cap sites. What stays "can't tell" is in rules T5 and T6, or belongs to a later
   ticket. Next is #22: Ishaan types `/implement` and its link in a new thread. #26 is needed by 2027-04-12.
-- Daily updates, a separate feature: Capsheets is the pick to replace ESPN (`docs/research/`). Next is `/grill-with-docs`.
+- Daily updates, a separate feature: interview done 2026-12-30 (docs/PRODUCT.md, `docs/research/`). Next is `/to-spec`.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
   counts as zero wins today: fix that first (docs/PRODUCT.md).

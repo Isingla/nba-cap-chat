@@ -115,7 +115,7 @@ Decided by Ishaan. Add a date when something changes.
   updated by hand after real moves, and every answer says what date it's from (2026-12-29).
 - EPM is shown with credit and its date. No league-wide table.
 
-## Daily updates (interview started 2026-12-30)
+## Daily updates (interview 2026-12-30)
 - After a two-week trial that changes nothing, a confirmed change saves by itself. Confirmed means the NBA log shows the
   move, two independent sources agree on the amount, and our checks pass. Ishaan gets one short message, and any day can be
   undone. Anything else is marked "being checked", and the old number is never shown as current. If the trial gets
@@ -151,6 +151,13 @@ Decided by Ishaan. Add a date when something changes.
 - The job messages Ishaan in the project chat when something changed, needs Ishaan or failed, plus a short Monday summary of
   runs and what's still being checked. In the trial it messages every day. A separate check looks for a missed run and says
   so the same day (2026-12-30).
+- To pass the trial, the job never calls a wrong amount or fact confirmed, never misses an official move, and never misses a
+  run without saying so. A separate check works out each move without seeing the job's answer. "Being checked" isn't a
+  failure. It needs at least 10 moves, so a quiet trial runs longer. After a serious mistake we fix the cause and the two
+  weeks start again. If it isn't passed by the February 11 deadline, Ishaan approves each change that day (2026-12-30).
+- Our suggestions, for Ishaan's final yes: moves since 2026-12-26 are added before the trial. All 30 rosters are compared
+  once a week, because the log misses some signings. The job also runs on known dates such as January 10, when contracts
+  become guaranteed. An AI may read news stories, but code checks that the number is in the story and decides what saves.
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
