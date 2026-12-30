@@ -5,6 +5,7 @@ from datetime import date
 
 from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, CapException, Hold
 from .data import League
+from .dates import deadline
 from .facts import FIRST, SECOND
 
 FULL_ROSTER = 12  # rule M6: with fewer players than this before the season, each empty spot counts
@@ -89,7 +90,7 @@ def _blocked_by(exception: CapException, over: set[str]) -> str | None:
 def exceptions(league: League, team: str, over: set[str], room: dict, figures: dict | None) -> dict:
     """over is the aprons the team is certainly over. shrunk means some amounts are too high (rule S12)."""
     rows = _this_season(league.exceptions, league, team)
-    current = [e for e in rows if e.expires is None or e.expires >= league.as_of]
+    current = [e for e in rows if e.expires is None or e.expires >= league.day]
     kinds = list(EXCEPTION_KINDS)
     current.sort(key=lambda e: (EXCEPTION_STATUSES.index(e.status), kinds.index(e.kind), -(e.amount or 0)))
     late = _deadline_passed(league, figures)
@@ -116,7 +117,7 @@ def exceptions(league: League, team: str, over: set[str], room: dict, figures: d
 
 def _deadline_passed(league: League, figures: dict | None) -> bool:
     """After the trade deadline, rule S12 has cut what is left of some exceptions. We can't work that out yet."""
-    return bool(figures) and league.as_of > date.fromisoformat(figures["trade_deadline"])
+    return bool(figures) and league.day > deadline(figures)
 
 
 def _filling(league: League, team: str, figures: dict | None) -> tuple[int, float, list[str]]:
@@ -128,7 +129,7 @@ def _filling(league: League, team: str, figures: dict | None) -> tuple[int, floa
     late = _deadline_passed(league, figures)
     for e in rows:
         kind = EXCEPTION_KINDS[e.kind]
-        if not kind.uses_room or (e.expires and e.expires < league.as_of):
+        if not kind.uses_room or (e.expires and e.expires < league.day):
             continue
         if e.unclear:  # nobody agrees on the amount, or on whether it's there at all
             most = math.inf

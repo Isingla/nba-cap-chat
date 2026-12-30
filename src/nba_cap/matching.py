@@ -94,7 +94,7 @@ class Side:
     rooms: tuple[MaybeRoom, ...] = ()
     can_match: bool = True  # False for a team with cap room
     maybe_room: Doubt | None = None  # when we don't know if it has cap room
-    barred: tuple[tuple[str, Doubt], ...] = ()  # outgoing players who may not be combined
+    barred: tuple[tuple[str, Doubt | None], ...] = ()  # outgoing players who can't be combined, or may not be
     minimums: tuple[str, ...] = ()  # outgoing players of whom only one can be combined, with the reason
     minimums_why: Doubt | None = None
 
@@ -128,7 +128,7 @@ class Side:
 
         out, into = (up, down) if kind else (down, up)
         stays = [i for i, a in enumerate(self.got) if not any(p == a.player and sure(d) for p, d in self.maybe_free)]
-        stopped = {player for player, doubt in self.barred if not sure(doubt)}
+        stopped = {player for player, doubt in self.barred if doubt is None or not sure(doubt)}
         few = () if self.minimums_why is None or sure(self.minimums_why) else self.minimums
         return Case(
             limits=limits(self.figures),
@@ -199,6 +199,7 @@ def _tried(side: Side) -> list[dict]:
             "needs_to_be_under": line,
             "over_that_by": whole(max(0, case.apron - case.limits.line(line))) if line else 0,
             "too_long": False,
+            "not_combined": rule in ("T1", "T4") and len(case.sent) > 1 and any(why is None for _, why in side.barred),
             "barred_by": "S5" if line == FIRST and case.no_big_rule else None,
         }
 
