@@ -315,8 +315,12 @@ def _tried(way: dict) -> str:
     return f"{name}: {', and '.join(said) or 'depends on what is unclear'}."
 
 
+NOT_KNOWN = "an amount we don't know"
+
+
 def _matching(check: dict) -> list[str]:
-    sums = f"It sends {_money(check['sends'])} and takes back {_money(check['takes_back'])}."
+    sends, back = (NOT_KNOWN if check[key] is None else _money(check[key]) for key in ("sends", "takes_back"))
+    sums = f"It sends {sends} and takes back {back}."
     if check["result"] == "broken":
         return [f"NOT LEGAL: the salaries don't match. {sums}", *(f"  {_tried(way)}" for way in check["tried"])]
     if check["result"] == "unclear":
@@ -350,7 +354,10 @@ def _fix(fix: dict | None) -> list[str]:
         return []
     least = "at least " * fix["at_least"]
     less, more = _money(fix["take_back_less"]), _money(fix["or_send_more"])
-    return [f"To fix the money, take back {least}{less} less or send {least}{more} more."]
+    said = f"To fix the money, take back {least}{less} less, or add a player paid {least}{more}."
+    if rules := fix["smaller_change_by"]:
+        said += f" A smaller change might do, in a way we don't look for yet (rules: {', '.join(rules)})."
+    return [said]
 
 
 def _lock(locks: dict | None) -> list[str]:
@@ -359,7 +366,7 @@ def _lock(locks: dict | None) -> list[str]:
     said = f"This trade locks the team under the {LINE_NAMES[locks['line']]} for the rest of the season (rule M4)."
     if locks["may_be_avoided_by"]:
         rules = ", ".join(locks["may_be_avoided_by"])
-        said += f" There may be a way that avoids it, which we don't look for yet (rules: {rules})."
+        said += f" There may be a way that avoids it, which we don't check yet (rules: {rules})."
     return [said]
 
 

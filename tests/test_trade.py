@@ -84,6 +84,8 @@ LEGAL = [  # apron salary before, what it sends, what it gets, the lock it bring
     (190 * M, [20 * M], [29_096_000], FIRST),
     (205 * M, [20 * M], [24_015_000], FIRST),  # ends exactly on the first apron
     (208 * M, [20 * M], [20_250_000], None),
+    (208_765_000, [20 * M], [20_250_000], None),  # ends exactly on the first apron, so it keeps the extra $250,000
+    (215 * M, [20 * M], [20 * M], None),
     (221_686_001, [12 * M, 8 * M], [19_999_999], SECOND),  # ends exactly on the second apron
     (230 * M, [12 * M, 8 * M], [11 * M, 8 * M], None),  # each on his own, so being over the second apron is fine
     (190 * M, [4 * M], [8_250_000], FIRST),
@@ -93,6 +95,13 @@ NOT_LEGAL = [  # apron salary before, what it sends, what it gets, how far off i
     (190 * M, [20 * M], [29_096_001], 1),
     (205 * M, [20 * M], [24_015_001], 1),
     (215 * M, [20 * M], [20_250_000], 250_000),  # over the first apron, so no extra $250,000
+    (
+        208_765_001,
+        [20 * M],
+        [20_250_000],
+        1,
+    ),  # ends $1 over the first apron. A dollar less and it's on it, with the extra
+    (215 * M, [20 * M], [20_000_001], 1),
     (221_686_001, [12 * M, 8 * M], [20 * M], 1),
     (230 * M, [12 * M, 8 * M], [9 * M, 9 * M], 1 * M),
     (190 * M, [10 * M, 10 * M], [36 * M], None),
@@ -116,7 +125,7 @@ def test_salaries_that_do_not_match_and_how_far_off(one_side, before, sends, get
     if off_by is None:
         assert side["fix"]["take_back_less"] == 6_904_000
     else:
-        assert side["fix"] == {"take_back_less": off_by, "or_send_more": off_by, "at_least": False}
+        assert (side["fix"]["take_back_less"], side["fix"]["at_least"]) == (off_by, False)
 
 
 @pytest.mark.parametrize(
@@ -135,7 +144,8 @@ def test_taking_back_that_much_less_or_sending_that_much_more_makes_it_pass(one_
     less, more = fix["take_back_less"], fix["or_send_more"]
     assert one_side(before, [sends], [gets - less])["checks"][0]["result"] == "pass"
     assert one_side(before, [sends], [gets - less + 1])["checks"][0]["result"] == "broken"
-    assert one_side(before, [sends + more], [gets])["checks"][0]["result"] == "pass"
+    assert one_side(before, [sends, more], [gets])["checks"][0]["result"] == "pass"
+    assert one_side(before, [sends, more - 1], [gets])["checks"][0]["result"] != "pass"
 
 
 def test_the_taxpayer_mid_level_rules_out_the_bigger_matching_rule(one_side):
@@ -152,6 +162,51 @@ def test_a_team_locked_under_the_first_apron_cannot_go_a_dollar_over(one_side):
     assert (cap["result"], cap["over_by"], cap["rule"]) == ("broken", 1, "M4")
     side = one_side(209_015_000, [10 * M], [10 * M], lock="first apron,S4,Used the full mid-level,2026-07-08")
     assert not side["broken"]
+
+
+def test_a_team_locked_under_the_second_apron_cannot_go_a_dollar_over(one_side):
+    lock = "second apron,T4,Combined two players in one trade,2026-07-08"
+    side = one_side(221_686_000, [8 * M, 6 * M], [8 * M, 6_000_001], lock=lock)
+    (cap,) = [c for c in side["checks"] if c["about"] == "hard cap"]
+    assert (cap["result"], cap["over_by"]) == ("broken", 1)
+    assert not one_side(221_686_000, [8 * M, 6 * M], [8 * M, 6 * M], lock=lock)["broken"]
+
+
+def test_adding_a_player_has_to_leave_the_team_able_to_combine(trade):
+    """$4M for $8M is $4M short. But one more $4M player still leaves the Goats $1 over the second apron, where salaries
+    can't be combined, so he has to be paid $1 more."""
+    fix = team(trade("Goats", "9055", "Miners", "9024"), "RDG")["fix"]
+    assert (fix["take_back_less"], fix["or_send_more"]) == (4 * M, 4_000_001)
+    assert trade("Goats", "9055, 9056", "Miners", "9024")["verdict"] == "not legal"
+
+
+def test_not_knowing_about_the_taxpayer_mid_level_leaves_the_bigger_matching_rule_open(trade):
+    """The bigger rule is the only way $9M brings back $13M, and S5 bars it for a team that used that mid-level."""
+    row = "PNH,2026-27,none,,,,made up\n"
+    move = trade("Herons", "9068", "Goats", "9053", edits=[("hard_caps.csv", row, "")])
+    assert move["verdict"] != "legal"
+    assert "S5" in open_rules(move, "PNH")
+
+
+def test_a_lock_that_depends_on_bonuses_is_not_stated_as_certain(trade):
+    """At his plain $12,100,000 he fits by plain matching, which brings no lock. His bonuses might push him past it."""
+    edits = [("salaries.csv", "9053,active,13000000,0,0", "9053,active,12100000,1000000,0")]
+    side = team(trade("Gulls", "9006", "Goats", "9053", edits=edits), "HCG")
+    assert side["locks"]["line"] == FIRST
+    assert "M9" in side["checks"][0]["lock_may_be_avoided_by"]
+
+
+def test_a_player_who_cannot_be_combined_can_still_go_along_for_nothing(trade):
+    """$12M alone can bring back up to $21,096,000, so the $3.3M player's wait to be combined doesn't matter."""
+    move = trade("Gulls", "9006, 9010", "Goats", "9053", edits=[facts("9010", combine_from="2027-02-03")])
+    assert (check(move, "HCG")["result"], check(move, "HCG")["way"]) == ("pass", ["T1"])
+
+
+def test_an_unknown_salary_is_not_added_up_as_zero(trade):
+    edits = [("salaries.csv", "9053,active,13000000", "9053,active,")]
+    move = trade("Gulls", "9006", "Goats", "9053", edits=edits)
+    assert (check(move, "HCG")["sends"], check(move, "HCG")["takes_back"]) == (12 * M, None)
+    assert (check(move, "RDG")["sends"], check(move, "RDG")["takes_back"]) == (None, 12 * M)
 
 
 def test_a_split_we_do_not_look_for_yet_is_unclear(one_side):
@@ -199,6 +254,15 @@ def test_a_fourth_two_way_player_is_one_too_many(trade, league):
     assert (with_two_way("9073")["result"], with_two_way("9073")["two_way"]) == ("pass", 3)
     roster = with_two_way("9072", "9073")
     assert (roster["result"], roster["too_many"], roster["too_many_two_way"]) == ("broken", 0, 1)
+
+
+def test_too_many_two_way_players_is_not_legal_even_when_it_is_short_of_regular_ones(trade, league):
+    path = league.folder / "salaries.csv"
+    kept = [row for row in path.open() if row.split(",")[2] not in ("9012", "9013", "9014", "9072", "9073")]
+    path.write_text("".join(kept + [f"HCG,2026-27,{id_},two-way,,,,,,made up\n" for id_ in ("9072", "9073")]))
+    roster = check(trade("Gulls", "9010, 9011", "Goats", "9058, Lionel Vanterpool"), "HCG", "roster")
+    assert roster["players"] < 12 and roster["two_way"] == 4
+    assert (roster["result"], roster["too_many_two_way"]) == ("broken", 1)
 
 
 def test_a_two_way_player_does_not_count_in_the_matching(trade):
@@ -299,7 +363,7 @@ def test_not_knowing_if_a_team_is_locked_matters_only_over_the_first_apron(trade
     assert (move["verdict"], open_rules(move, "RDG")) == ("can't tell", {"M4"})
     was = "HCG,2026-27,first apron,S4,Used the full mid-level to sign a free agent,2026-07-06,made up\n"
     move = trade(*SWAP, edits=[("hard_caps.csv", was, "")])
-    assert open_rules(move, "HCG") == set()
+    assert open_rules(move, "HCG") == {"S5"}  # under the first apron, so only what it already used matters
 
 
 @pytest.mark.parametrize(
@@ -390,7 +454,10 @@ def test_no_exception_can_help_with_a_player_who_is_too_expensive(trade):
     """The Herons' exceptions hold $3,000,000 and $1,000,001, and they are $4,000,000 under the cap."""
     move = trade("Herons", "nothing", "Goats", "9054")  # $9,000,000
     assert check(move, "PNH")["result"] == "broken"
-    assert team(move, "PNH")["fix"] == {"take_back_less": 9 * M, "or_send_more": 4_375_000, "at_least": False}
+    assert team(move, "PNH")["fix"] == {
+        **{"take_back_less": 9 * M, "or_send_more": 4_375_000, "at_least": False},
+        "smaller_change_by": ["T6", "T8"],  # they could cover part of it
+    }
     move = trade("Herons", "nothing", "Goats", "9056")  # $4,000,000
     assert open_rules(move, "PNH") >= {"T6"}
 
@@ -400,7 +467,7 @@ def test_no_exception_can_help_with_a_player_who_is_too_expensive(trade):
 
 @pytest.mark.parametrize(
     ("typed", "rules"),
-    [("2029 first", {"P5"}), ("Foxes 2nd round pick", {"P5"}), ("cash", {"M4", "L11"}), ("$1000000", {"M4", "L11"})],
+    [("2029 first", {"P5"}), ("Foxes 2nd round pick", {"P5"}), ("cash", {"M4", "L11"}), ("$1,000,000", {"M4", "L11"})],
 )
 def test_picks_and_cash_are_not_checked_yet(trade, typed, rules):
     move = trade("Gulls", f"9006, {typed}", "Goats", "9053")
@@ -410,7 +477,14 @@ def test_picks_and_cash_are_not_checked_yet(trade, typed, rules):
 def test_a_team_that_sends_nothing_gives_cant_tell(trade):
     move = trade("Foxes", "9043", "Goats", "nothing")
     assert move["verdict"] != "legal"
-    assert [doubt["link"] for doubt in move["unclear"]] == ["https://cbaguide.com/transactions/trades/traderules/"]
+    assert open_rules(move) == {"X12"}
+
+
+def test_the_word_pick_never_means_a_player_called_pickett(trade):
+    edits = [("players.csv", "9006,Jasper Fairweather", "9006,Jalen Pickett")]
+    move = trade("Gulls", "pick, 9010", "Goats", "9055", edits=edits)
+    assert [player["player"] for player in team(move, "HCG")["sends"]] == ["9010"]
+    assert open_rules(move) == {"P5"}
 
 
 @pytest.mark.parametrize("kind", ["sign", "waive", "claim", "extend", "sign-and-trade"])
@@ -478,7 +552,7 @@ def test_a_trade_that_is_not_legal_in_words(words):
         "Plain matching (rule T2): the most is $17,000,000, so this is $3,000,000 too much.",
         "bigger matching rule (rule T1): the team can't end up over the first apron, and it would be $3,000,000 over.",
         "NOT LEGAL: it is locked under the first apron and would be $3,000,000 over it (rule M4).",
-        "To fix the money, take back $3,000,000 less or send $3,000,000 more.",
+        "To fix the money, take back $3,000,000 less, or add a player paid $3,000,000.",
     ]:
         assert line in said, line
 

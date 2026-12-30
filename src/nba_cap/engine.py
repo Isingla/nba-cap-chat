@@ -76,11 +76,8 @@ def _not_checked(league: League, move: dict) -> dict:
 
 
 def _team_of(league: League, player: str) -> str | None:
-    """The team he plays for now. A team that waived him doesn't count."""
-    for salary in league.salaries:
-        if salary.player == player and salary.season == league.season and salary.status != "waived":
-            return league.teams[salary.team].full_name
-    return None
+    salary = league.contract(player)
+    return league.teams[salary.team].full_name if salary else None
 
 
 def _contracts(league: League, player: str) -> dict:

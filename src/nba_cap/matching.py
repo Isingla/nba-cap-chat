@@ -36,11 +36,12 @@ class Range:
 
 @dataclass(frozen=True)
 class Amount:
-    """What one player counts for. usual is his plain salary, before any doubt."""
+    """What one player counts for. usual is his plain salary, before any doubt. With no salary known, it is 0."""
 
     player: str
     usual: int
     ranges: tuple[Range, ...] = ()
+    known: bool = True
 
     @property
     def low(self) -> float:
@@ -73,24 +74,26 @@ class Side:
     saved: tuple[Saved, ...] = ()
     cap_room: float = 0  # the most it could have once it has sent its players (T6)
     combining: tuple[Doubt, ...] = ()  # reasons these players may not be combined
+    maybe_taxpayer: Doubt | None = None  # when we don't know if it used the taxpayer mid-level
 
     def worst(self) -> "Numbers":
-        return self._numbers(lambda a: a.low, lambda a: a.high)
+        return self._numbers(lambda a: a.low, lambda a: a.high, self.used_taxpayer or bool(self.maybe_taxpayer))
 
     def best(self) -> "Numbers":
-        return self._numbers(lambda a: a.high, lambda a: a.low)
+        return self._numbers(lambda a: a.high, lambda a: a.low, self.used_taxpayer)
 
-    def _numbers(self, out: Callable, into: Callable) -> "Numbers":
+    def _numbers(self, out: Callable, into: Callable, used_taxpayer: bool) -> "Numbers":
         return Numbers(
             tuple(out(a) for a in self.sent),
             tuple(into(a) for a in self.got),
             into(self.apron),
             self.figures,
-            self.used_taxpayer,
+            used_taxpayer,
         )
 
     def doubts(self) -> list[Doubt]:
-        return list(dict.fromkeys(r.doubt for a in (*self.sent, *self.got, self.apron) for r in a.ranges))
+        found = [r.doubt for a in (*self.sent, *self.got, self.apron) for r in a.ranges]
+        return list(dict.fromkeys([*found, *[self.maybe_taxpayer] * bool(self.maybe_taxpayer)]))
 
     def with_only(self, doubt: Doubt | None) -> "Side":
         """The same side with every other doubt settled at the plain salaries."""
@@ -98,7 +101,13 @@ class Side:
         def keep(a: Amount) -> Amount:
             return replace(a, ranges=tuple(r for r in a.ranges if r.doubt == doubt))
 
-        return replace(self, sent=tuple(map(keep, self.sent)), got=tuple(map(keep, self.got)), apron=keep(self.apron))
+        return replace(
+            self,
+            sent=tuple(map(keep, self.sent)),
+            got=tuple(map(keep, self.got)),
+            apron=keep(self.apron),
+            maybe_taxpayer=self.maybe_taxpayer if doubt and self.maybe_taxpayer == doubt else None,
+        )
 
 
 @lru_cache(maxsize=4096)
@@ -172,18 +181,21 @@ def _way(side: Side) -> tuple[str, str | None] | None:
     """The least limiting way that works whatever the unsettled amounts turn out to be, and the lock it brings."""
     numbers = side.worst()
     for rule, works, lock in WAYS:
-        combines = rule != "T2" and len(side.sent) > 1
-        if works(numbers) and not (combines and side.combining):
+        if works(numbers) and (rule == "T2" or not side.combining):
             return rule, lock
+    # Players who can't be combined can still go along for nothing, if one of them matches on his own.
+    if side.combining and any(replace(numbers, sent=(pay,)).with_bigger() for pay in numbers.sent):
+        return "T1", FIRST
     return None
 
 
-def _helpers(side: Side, lock: str | None) -> list[str]:
-    """Rules we don't check yet that could make it match, or with lock, make it match with a lighter lock or none.
+def _helpers(side: Side, lock: str | None, cut: int = 0) -> list[str]:
+    """Rules we don't settle yet that could make it match, or with lock, make it match with a lighter lock or none.
 
-    Every guess here is on the generous side, so an empty list is certain.
+    cut is an amount taken off what comes in. Every guess here is on the generous side, so an empty list is certain.
     """
     best, figures, extra = side.best(), side.figures, side.figures["matching_extra"]
+    best = replace(best, apron=best.apron - cut)
     lines = {None: (FIRST, SECOND), FIRST: (SECOND,), SECOND: ()}[lock]  # the locks that are still worth finding
     lines = [line for line in lines if best.apron <= figures[line]]
     saved = [s for s in side.saved if s.locks_under is None or s.locks_under in lines]
@@ -191,13 +203,13 @@ def _helpers(side: Side, lock: str | None) -> list[str]:
     def could(rules: set[str]) -> bool:
         use = [s for s in saved if s.rule in rules]
         left = [a.low for a in side.got if not ("T7" in rules and a.player in side.maybe_minimum)]
-        stay = tuple(pay for pay in left if not any(pay <= s.limit + extra for s in use))
-        total = max(sum(stay), sum(left) - sum(s.limit + extra for s in use))
+        stay = tuple(pay for pay in left if not any(pay - cut <= s.limit + extra for s in use))
+        total = max(sum(stay), sum(left) - sum(s.limit + extra for s in use)) - cut
         if "T6" in rules and total <= side.cap_room + extra:
             return True
         groups = min(len(best.sent), len(left)) if "T5" in rules else 1  # each incoming player goes with one group
         if total <= best.out + len(best.sent) * best.extra and (
-            "T5" in rules if len(stay) > MOST_TO_SPLIT else _left_over(best.sent, stay, best.extra) == 0
+            "T5" in rules if len(stay) > MOST_TO_SPLIT else _left_over(best.sent, stay, best.extra) <= cut
         ):
             return True
         if SECOND in lines and len(best.sent) > 1 and total <= best.out + groups * best.extra:
@@ -207,7 +219,10 @@ def _helpers(side: Side, lock: str | None) -> list[str]:
         return False
 
     if could(set()):
-        return []
+        if not lock:
+            return []
+        doubts = [doubt for doubt in side.doubts() if _way(side.with_only(doubt)) == _way(side)] or side.doubts()
+        return sorted({doubt.rule for doubt in (*doubts, *side.combining)})
     rules = [*dict.fromkeys(s.rule for s in saved), "T5", "T6", *["T7"] * bool(side.maybe_minimum)]
     alone = [rule for rule in rules if could({rule})]
     return sorted(alone or (rules if could(set(rules)) else []))
@@ -226,23 +241,25 @@ def _gaps(numbers: Numbers) -> tuple[int | None, int | None]:
     """The least it has to take back less, or send more, to match. Everything else in the trade stays the same."""
     if inf in (numbers.into, numbers.out, numbers.apron):
         return None, None
-    n, first = numbers, numbers.figures[FIRST]
+    n = numbers
 
-    def together(less: int, more: int) -> bool:
-        if not n.sent and not more:
-            return less >= n.into
-        changed = replace(n, sent=(n.out + more,), got=(n.into - less,), apron=n.apron - less - more)
-        combined = changed.into <= changed.out + changed.extra
-        combines = len(n.sent) + bool(more) > 1
-        return (combined and (not combines or changed.apron <= n.figures[SECOND])) or changed.with_bigger()
+    def takes_less(less: int) -> bool:
+        changed = replace(n, got=(n.into - less,), apron=n.apron - less)
+        if less >= n.into or changed.combined() or changed.with_bigger():
+            return True
+        return len(n.got) <= MOST_TO_SPLIT and _left_over(n.sent, n.got, changed.extra) <= less
 
-    ways = [_least(lambda x: together(x, 0), n.into)], [_least(lambda x: together(0, x), n.into)]
-    if n.sent and len(n.got) <= MOST_TO_SPLIT:
-        plain = int(_left_over(n.sent, n.got, 0))
-        with_extra = int(max(_left_over(n.sent, n.got, n.figures["matching_extra"]), n.apron - first))
-        for way in ways:
-            way.append(min(plain, with_extra))
-    return min(ways[0]), min(ways[1])
+    def sends_more(more: int) -> bool:
+        """Sending more means one more player paid that much, so he can only be added to the others by combining."""
+        return replace(n, sent=(*n.sent, more), apron=n.apron - more).matches()
+
+    return _least(takes_less, n.into), _least(sends_more, n.into)
+
+
+def _smaller_change(side: Side, less: int | None, more: int | None) -> list[str]:
+    """Rules we don't check yet that could make it match with a smaller change than these."""
+    amounts = [amount - 1 for amount in (less, more) if amount]
+    return sorted({rule for amount in amounts for rule in _helpers(side, None, amount)})
 
 
 def _tried(numbers: Numbers) -> list[dict]:
@@ -281,14 +298,15 @@ def check(side: Side) -> dict:
     usual = side.with_only(None).best()
     result = {
         "result": "pass",
-        "sends": int(usual.out),
-        "takes_back": int(usual.into),
+        "sends": int(usual.out) if all(a.known for a in side.sent) else None,
+        "takes_back": int(usual.into) if all(a.known for a in side.got) else None,
         "way": [],
         "locks_under": None,
         "lock_may_be_avoided_by": [],
         "take_back_less": None,
         "or_send_more": None,
         "at_least": False,
+        "smaller_change_by": [],
         "tried": [],
         "unclear": [],
     }
@@ -302,6 +320,7 @@ def check(side: Side) -> dict:
             "locks_under": lock,
             "lock_may_be_avoided_by": _helpers(side, lock) if lock else [],
         }
+    tried = _tried(usual) if None not in (result["sends"], result["takes_back"]) else []
     best = side.best()
     if not best.matches() and not _helpers(side, None):
         less, more = _gaps(best)
@@ -309,10 +328,11 @@ def check(side: Side) -> dict:
             "result": "broken",
             "take_back_less": less,
             "or_send_more": more,
-            "at_least": bool(side.doubts()),
-            "tried": _tried(usual),
+            "at_least": bool(side.doubts() or side.combining),
+            "smaller_change_by": _smaller_change(side, less, more),
+            "tried": tried,
         }
-    return result | {"result": "unclear", "tried": _tried(usual), "unclear": _why_unclear(side)}
+    return result | {"result": "unclear", "tried": tried, "unclear": _why_unclear(side)}
 
 
 def _why_unclear(side: Side) -> list[Doubt]:

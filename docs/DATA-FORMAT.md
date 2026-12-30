@@ -137,5 +137,5 @@ no row is the same as a row of empty cells.
 | `source` | Never empty |
 
 ## Cap figures
-The cap, tax and apron lines, tax rates, minimums and season dates aren't in these folders. They are in
+The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in
 `rules/figures.json`, by season, and the lines must match the quotes in rule M1. A new season is a new entry there.

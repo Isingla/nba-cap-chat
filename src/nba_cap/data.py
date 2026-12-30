@@ -75,6 +75,13 @@ class League:
     def season(self) -> str:
         return season_of(self.as_of)
 
+    def contract(self, player: str) -> Salary | None:
+        """His pay this season from the team he plays for now. A team that waived him doesn't count."""
+        for salary in self.salaries:
+            if salary.player == player and salary.season == self.season and salary.status != "waived":
+                return salary
+        return None
+
 
 class BadData(Exception):
     """The folder can't be used. problems says why, one line each."""

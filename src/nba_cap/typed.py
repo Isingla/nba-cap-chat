@@ -11,6 +11,11 @@ from .trade import Sends
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
 PICK = re.compile(r"\b(picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights)\b", re.IGNORECASE)
 
+# Only words for a pick or cash, such as "2028 first round pick". A player's name never wins over these.
+ONLY_ASSET = re.compile(
+    r"((a|the|an|\d{4}|picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights|cash)\b\s*)+", re.I
+)
+
 
 def _asset(typed: str) -> list[Doubt] | None:
     """A pick, a swap, draft rights or cash. None if it's none of those."""
@@ -39,14 +44,15 @@ def read_trade(
         questions.append({"asked": typed[1][0], "about": "team", "problem": "same team twice", "options": []})
         return None
     asked = len(questions)
-    plays_for = {s.player: s.team for s in league.salaries if s.season == league.season and s.status != "waived"}
+    plays_for = {id_: salary.team for id_ in player_names if (salary := league.contract(id_))}
     sides = []
     for team, (_, names) in zip(teams, typed, strict=True):
         players, assets = [], []
         ours = {id_: names_ for id_, names_ in player_names.items() if plays_for.get(id_) == team}
         for name in names:
-            fits, _ = find(name, ours)
-            if not fits and not find(name, player_names)[0] and (asset := _asset(name)):
+            words_only = ONLY_ASSET.fullmatch(name) and not name.isdigit()
+            fits = () if words_only else find(name, ours)[0]
+            if not fits and (words_only or not find(name, player_names)[0]) and (asset := _asset(name)):
                 assets += asset
             elif found := pick(name, "player", ours if fits else player_names):
                 if fits:
