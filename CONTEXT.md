@@ -36,7 +36,7 @@ One thing a team does that changes its roster, picks or salary, such as a trade 
 _Avoid_: Transaction, action
 
 **Record**:
-An official move as we saved it: each fact it changed, with its sources, its state and the day it was checked.
+One day's official moves as we saved them: each fact they changed, with its sources, its state and the day it was checked.
 _Avoid_: Update, patch, change log
 
 **Starting point**:

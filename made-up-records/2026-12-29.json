@@ -13,6 +13,9 @@
             "player_id": "9057",
             "season": "2026-27"
           },
+          "from": {
+            "team": "RDG"
+          },
           "to": {
             "team": "HCG"
           },
@@ -27,6 +30,10 @@
           "file": "trade_facts.csv",
           "change": {
             "player_id": "9057"
+          },
+          "from": {
+            "combine_from": "none",
+            "traded_away_by": "none"
           },
           "to": {
             "combine_from": "2027-03-01",
@@ -44,6 +51,10 @@
           "change": {
             "team": "HCG",
             "detail": "Made by trading Dexter Coalbrook"
+          },
+          "from": {
+            "amount": 6500000,
+            "unclear": ""
           },
           "to": {
             "amount": 3662262,
@@ -98,6 +109,9 @@
             "team": "HCG",
             "year": "2027",
             "round": "2"
+          },
+          "from": {
+            "owner": "HCG"
           },
           "to": {
             "owner": "RDG"

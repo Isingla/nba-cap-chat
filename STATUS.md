@@ -28,8 +28,7 @@ Updated: 2026-12-30
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. Contracts and hard caps were checked again 2026-12-29. It moved to the private repo
-  `nba-cap-data` that day and stays out of this one until the sources' terms are cleared. Rosters are as of 2026-12-28.
-  Four teams' cap sheets match someone who worked them out without seeing ours.
+  `nba-cap-data` that day and stays out of this one until the sources' terms are cleared. As of 2026-12-28. Four match a blind check.
 - Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` has a rule for all
   38 of Matt Pocock's skills. In the cloud Claude can start 11 and only Ishaan can start 14 (2026-12-26).
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's, trade exceptions match Hoops
@@ -82,9 +81,8 @@ Updated: 2026-12-30
   --on 2027-01-15`, or real teams once `NBA_CAP_DATA` is set. It needs `nba-cap-data` at format 4. On five days,
   524 real players' waits, vetoes and expiring deals matched the list. A waiver claim blocks trades through day 30 (T16, the
   safe reading). Next is #23: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, has to call expiring deals "not legal".
-- Daily updates: spec #49, tickets #51 to #62. #51 is done (2026-12-30): each official move is a dated record, and the
-  league files are the 2026-12-26 starting point plus those records ("Records of moves" in docs/DATA-FORMAT.md). Next is
-  #52: Ishaan types `/implement` and its link. The trial (#59) has to start by about 2027-01-27.
+- Daily updates: spec #49, tickets #51 to #62. Since #51 (2026-12-30) each official move is a dated record on top of the
+  2026-12-26 starting point (docs/DATA-FORMAT.md). Next is #52. The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
   counts as zero wins today: fix that first (docs/PRODUCT.md).

@@ -44,7 +44,9 @@ def problems(start, records):
     return "\n".join(error.value.problems)
 
 
-TO_HERONS = fact("salaries.csv", change={"player_id": "9057", "season": "2026-27"}, to={"team": "PNH"})
+TO_HERONS = fact(
+    "salaries.csv", change={"player_id": "9057", "season": "2026-27"}, **{"from": {"team": "RDG"}}, to={"team": "PNH"}
+)
 
 
 def test_with_no_records_nothing_changes(start):
@@ -80,7 +82,12 @@ def test_a_hold_can_start_and_pay_can_change(start, sheet):
         "2026-12-28": day(
             fact("holds.csv", remove=goats | {"hold": "none"}),
             fact("holds.csv", add=hold | {"declined_rookie_option": ""}),
-            fact("salaries.csv", change={"player_id": "9054"}, to={"cap_hit": 9_500_000}),
+            fact(
+                "salaries.csv",
+                change={"player_id": "9054"},
+                **{"from": {"cap_hit": 9_000_000}},
+                to={"cap_hit": 9_500_000},
+            ),
         )
     }
     files = build(start, records)
@@ -115,19 +122,21 @@ def test_a_day_with_no_moves_only_moves_the_date(start):
 
 
 def test_a_new_amount_replaces_its_links_and_any_other_change_adds_to_them(start):
-    waived = fact("salaries.csv", change={"player_id": "9072"}, to={"status": "waived", "cap_hit": 1_200_000})
+    old, new = {"status": "active", "cap_hit": 2_449_421}, {"status": "waived", "cap_hit": 1_200_000}
+    waived = fact("salaries.csv", change={"player_id": "9072"}, **{"from": old}, to=new)
     files = build(start, {"2026-12-28": day(waived, TO_HERONS)})
     assert f"PNH,2026-27,9072,waived,1200000,0,0,,yes,{' '.join(LINKS)}\n" in files["salaries.csv"]
     assert f"PNH,2026-27,9057,active,2837738,0,0,,yes,{' '.join(LINKS)} made up\n" in files["salaries.csv"]
 
 
 def test_an_unknown_player_or_team_stops_the_build(start):
-    nobody = fact("salaries.csv", change={"player_id": "1"}, to={"team": "PNH"})
+    nobody = TO_HERONS | {"change": {"player_id": "1"}}
     said = problems(start, {"2026-12-28": day(TO_HERONS, nobody)})
     assert said == "2026-12-28.json move 1 fact 2: player_id 1 isn't in players.csv"
-    nowhere = fact("salaries.csv", change={"player_id": "9057"}, to={"team": "XYZ"})
+    nowhere = TO_HERONS | {"to": {"team": "XYZ"}}
     assert "move 1 fact 1: team XYZ isn't in teams.csv" in problems(start, {"2026-12-28": day(nowhere)})
-    pick = fact("picks.csv", change={"team": "HCG", "year": 2027, "round": 2}, to={"owner": "XYZ"})
+    pick = fact("picks.csv", change={"team": "HCG", "year": 2027, "round": 2}, **{"from": {"owner": "HCG"}})
+    pick["to"] = {"owner": "XYZ"}
     assert "owner XYZ isn't in teams.csv" in problems(start, {"2026-12-28": day(pick)})
 
 
@@ -139,7 +148,7 @@ def test_a_player_left_on_two_teams_stops_the_build(start):
 
 
 def test_moving_only_part_of_a_contract_stops_the_build(start):
-    one_season = fact("salaries.csv", change={"player_id": "9048", "season": "2026-27"}, to={"team": "PNH"})
+    one_season = TO_HERONS | {"change": {"player_id": "9048", "season": "2026-27"}}
     said = problems(start, {"2026-12-27": '{"moves": []}', "2026-12-28": day(one_season)})
     assert "After 2026-12-28.json: " in said and "9048 is with RDG in 2027-28 but PNH in 2026-27" in said
 
@@ -160,14 +169,19 @@ def test_a_broken_starting_point_is_not_blamed_on_a_record(start):
         ({"sources": ["https://news.example/a", "https://www.news.example/b"]}, "two different sites"),
         ({"checked": "today"}, "checked is 'today'"),
         ({"checked": "2026-12-27"}, "checked is before the move"),
-        ({"to": {"team": "RDG"}}, "salaries.csv already says that"),
+        ({"to": {"team": "RDG"}}, "from and to are the same for team"),
+        ({"from": {"team": "HCG"}}, "from doesn't match salaries.csv, which has team RDG"),
+        ({"from": {"cap_hit": 1}}, "from and to need the same columns"),
+        ({"file": ["salaries.csv"]}, "file is ['salaries.csv']"),
+        ({"sources": ["https://[news", LINKS[0]]}, "sources has to be a list of links"),
+        ({"sources": ["https://a.news.example/a", "https://news.example/b"]}, "two different sites"),
         ({"to": {"club": "PNH"}}, "salaries.csv has no column club"),
         ({"to": {"source": "x"}}, "source is filled in from sources"),
         ({"to": {"cap_hit": 1.5}}, "cap_hit has to be text or a whole number"),
         ({"to": {}}, "to has to be a set of columns and values"),
         ({"to": None}, "to has to be a set of columns and values"),
         ({"change": {"player_id": "9057", "season": "2025-26"}}, "no row in salaries.csv fits"),
-        ({"change": {"team": "RDG"}}, "rows in salaries.csv fit. Say more"),
+        ({"change": {"team": "RDG"}}, "20 rows in salaries.csv fit team RDG. It has to be exactly one"),
         ({"remove": {"player_id": "9057"}}, "needs one of add, change or remove"),
         ({"sorces": []}, "doesn't know sorces"),
     ],
@@ -175,6 +189,34 @@ def test_a_broken_starting_point_is_not_blamed_on_a_record(start):
 def test_a_fact_that_is_written_wrong_stops_the_build(start, changes, says):
     said = problems(start, {"2026-12-28": day(TO_HERONS | changes)})
     assert said.startswith("2026-12-28.json move 1 fact 1: ") and says in said
+
+
+def test_a_move_that_rests_on_a_day_taken_out_stops_the_build(start):
+    def spent(old, new):
+        row = {"team": "HCG", "detail": "Made by trading Dexter Coalbrook"}
+        return day(fact("exceptions.csv", change=row, **{"from": {"amount": old}}, to={"amount": new}))
+
+    records = {"2026-12-27": spent(6_500_000, 4_000_000), "2026-12-28": spent(4_000_000, 1_000_000)}
+    assert ",available,1000000," in build(start, records)["exceptions.csv"]
+    del records["2026-12-27"]
+    assert "from doesn't match exceptions.csv, which has amount 6500000" in problems(start, records)
+
+
+def test_the_same_move_twice_stops_the_build(start):
+    records = read(RECORDS)
+    records["2026-12-30"] = records["2026-12-29"].replace('"2026-12-29"', '"2026-12-30"')
+    said = problems(start, records)
+    assert "2026-12-30.json move 1 fact 1: from doesn't match" in said
+    exception = next(f for f in json.loads(records["2026-12-29"])["moves"][0]["facts"] if "add" in f)
+    said = problems(start, {"2026-12-29": day(exception, exception)})
+    assert "fact 2: exceptions.csv already has that row" in said
+
+
+def test_an_exception_being_checked_has_to_say_why(start):
+    row = {"team": "HCG", "exception": "bi-annual"}
+    used = fact("exceptions.csv", change=row, **{"from": {"amount": 5_477_000}}, to={"amount": 2_000_000})
+    said = problems(start, {"2026-12-28": day(used | {"state": "being checked", "sources": LINKS[:1]})})
+    assert "is being checked, so unclear has to say why" in said
 
 
 def test_a_new_row_needs_every_column(start):
@@ -186,6 +228,7 @@ def test_a_new_row_needs_every_column(start):
     ("name", "text", "says"),
     [
         ("2026-12-28", "{", "2026-12-28.json: can't be read"),
+        ("2026-12-28", '{"moves": [], "moves": []}', "moves is there twice"),
         ("2026-12-28", "[]", "2026-12-28.json: has to be"),
         ("2026-12-28", '{"moves": [1]}', "2026-12-28.json move 1: has to be"),
         ("2026-12-28", day(what=""), "move 1: what is empty"),

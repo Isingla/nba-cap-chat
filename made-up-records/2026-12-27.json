@@ -12,6 +12,10 @@
             "player_id": "9072",
             "season": "2026-27"
           },
+          "from": {
+            "status": "active",
+            "cap_hit": 2449421
+          },
           "to": {
             "status": "waived",
             "cap_hit": 1200000
