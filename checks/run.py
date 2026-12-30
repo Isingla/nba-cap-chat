@@ -9,8 +9,10 @@ job it can't do yet. That line is shown under its result, and the check fails on
 """
 
 import json
+import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from files import ROOT
@@ -66,8 +68,10 @@ def main(root: Path = ROOT, quick: bool = False) -> int:
         print(f"FAIL  status: {error}")
         return 1
     failed, away, people = 0, 0, []
-    for check in checks:
-        result, detail = judge(check, step_now, root, quick)
+    # The checks don't depend on each other, so they run side by side. Results still print in the order of checks.json.
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as side_by_side:
+        judged = list(side_by_side.map(lambda check: judge(check, step_now, root, quick), checks))
+    for check, (result, detail) in zip(checks, judged, strict=True):
         label = f"step {check['step']}" if check["step"] else "always"
         print(f"{result}  {check['id']} ({label}): {check['what']}")
         people += lines_starting("NEEDS PERSON:", detail)

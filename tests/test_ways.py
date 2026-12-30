@@ -57,6 +57,8 @@ def slow(case):
             found.append((0, room.gives_up))
     m, tools = len(case.sent), [t for t in case.tools if allowed(case, t.lock) and (case.can_match or t.with_room)]
     for groups in product(range(m), repeat=m):
+        if any(group > len(set(groups[:i])) for i, group in enumerate(groups)):
+            continue  # the same groups with their numbers swapped, which can't give a different answer
         for spots in product(range(m + len(tools)), repeat=len(case.got)):
             limit, used, fits = 0, 0, True
             for k, tool in enumerate(tools):
