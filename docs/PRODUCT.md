@@ -140,6 +140,11 @@ Decided by Ishaan. Add a date when something changes.
   the reporter. One is enough, because the list never changes real rosters or salaries. It's labelled "reported, not
   official yet" with the link, and comes off when it's official or reported dead. After two weeks it's flagged to Ishaan.
   Rumors and talks never go on it (2026-12-30).
+- An amount is confirmed when a news story and Capsheets both print it, or when one of them does and the pay scale or contract
+  rules give exactly the same amount. A story that quotes Capsheets or its owner is the same source as Capsheets.
+  Capsheets plus BALLDONTLIE isn't enough (2026-12-30).
+- When the sources disagree or don't have an amount, we still show one number and say we're still checking sources. We
+  don't show two side by side. It goes to Ishaan only if it's still open after three days (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
