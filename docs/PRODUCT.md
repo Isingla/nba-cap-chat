@@ -14,18 +14,23 @@ Decided by Ishaan. Add a date when something changes.
 - Each team in a trade gets its own result, in wins. What players are paid is shown beside it, not mixed in (2026-12-26).
   In a two-team trade one side's win gain is the other's loss, so the win number never says both teams did well. Picks, pay
   and each team's reasons can (2026-12-29).
-- A winner is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too
-  close to call" (2026-12-29). Still open: whether to keep the word "winner", because the number only covers through next
-  season.
+- A side is named only at a gap of 2 or more wins, and never when a first-round pick moved. Closer trades are "too close
+  to call" (2026-12-29).
+- We never say "winner". We say "Team A likely gets more this season" (Ishaan, 2026-12-29). For a summer trade our number
+  covers the season ahead, so we suggest "Team A likely gets more next season".
+- Our suggestion, not decided: don't show that line until scores on new trades back it up. In our test on last season's
+  mid-season trades it named four sides and got two right.
+- Still open: the 2-win rule was tested on the rest of this season plus next season. A mid-season line that says "this
+  season" has to use this season's wins only, so its cutoff has to be settled before it shows.
 - For a trade made during the season, we say so when next season's wins count a player whose contract ends this summer
   (2026-12-29).
-- When a first-round pick moved, we show two things and still name no winner (2026-12-29):
+- When a first-round pick moved, we show two things and still name no side (2026-12-29):
   - The win gap for the players only, with its 80% range: "Players only: Team A +3 wins (likely between -1 and +7)". It covers
     next season, plus the rest of this one for a mid-season trade. We say a team is ahead only if it also got the best player.
   - What the pick has to become, in words: "Team B comes out ahead if the pick becomes a really good player. About 1 in 3
     picks like this do." The odds are about the pick, never about who wins the trade, and top-three picks get none.
-- A first-round pick swap counts as a first, so we never name a winner there either. If only second-round picks moved, we still
-  name a winner at 2 or more wins and list the seconds beside it (2026-12-29).
+- A first-round pick swap counts as a first, so we never name a side there either. If only second-round picks moved, we still
+  name one at 2 or more wins and list the seconds beside it (2026-12-29).
 - If a player in the trade has no forecast, or a key player is hurt, we give no win result. We name the player and say it's
   too hard to tell who comes out ahead. Legality, the cap impact, picks and pay still show (2026-12-29). In our tests a key
   player was one worth 2 or more wins who had barely played in the last 30 days.
@@ -93,6 +98,10 @@ Decided by Ishaan. Add a date when something changes.
 - About what a free agent is worth, from his past play and our forecast, shown beside the most a team could offer
   (2026-12-29). It belongs to player value (step 4), not the rules engine. Test it on past signings first, because our
   "underpaid" label was right on only 39 of 66 new free-agent deals.
+- A wins number for each team, when we expand the features (Ishaan, 2026-12-29). We read it as a team's projected win
+  total, such as "on pace for 48 wins", and settle the form when we plan it. It isn't a separate trade number for each
+  team: that failed its tests. The total needs a range, because our preseason ones missed by about 5.6 wins. It has to be
+  worked out game by game, so no team passes 82 wins and the league adds up to 1,230. It needs its own tests first.
 - Suggesting actual players or picks to add that would make a trade legal or fairer, built on top of the size of the gap
   (2026-12-29).
 - Pricing next year's draft picks from the actual draft class, using the prospects' college stats, instead of only our
@@ -105,13 +114,20 @@ Decided by Ishaan. Add a date when something changes.
 - EPM is shown with credit and its date. No league-wide table.
 
 ## How we say what a player is paid (2026-12-29)
-- The same shape for everyone: "Based on this season's performance, we estimate Embiid is overpaid by about $31M. He's
-  paid $58M and playing like a $27M player. That's 35% of the salary cap for 16% worth of play."
-- Others get "underpaid by about $40M" or "paid about right". Dollars are rounded.
+- Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
+  He's paid $58M and playing like a $15M to $40M player." This replaces "overpaid by about $31M" and the cap percentages.
+- **Still open: how it's displayed.** The sentence above isn't final. One idea is the word first, such as "overpaid",
+  with the range smaller below.
+- The range is $10M either way, widened to the nearest $5M and never below $0. It averages about $23M wide, because the
+  player ratings disagree that much.
+- Pay above the range is "overpaid", below it is "underpaid", and inside it is "paid about right".
+- Our own test, one run, on 149 players paid $10M or more: DARKO's own value for a player was inside the range 80% of the
+  time. DARKO agreed on 35 of the 36 we'd call overpaid and 20 of the 21 underpaid. We chose the $10M after seeing these
+  players, and it isn't tested on players paid less. Check both before showing it.
+- The range doesn't cover how the rest of the season could go. The small note below has to say so.
 - For an underpaid player on a maximum deal, add: "He's on a maximum contract, so his team couldn't have paid him more."
 - A small note says missed games lower the number, and that it includes our forecast for the rest of the season.
-- Tapping "salary cap" explains it in one line.
-- These numbers are never added up across players or used to pick a trade winner.
+- These numbers are never added up across players or used to say who gets more from a trade.
 
 ## Cost
 - Free for visitors, with a daily question limit each and a monthly spending cap, $20 to start.
