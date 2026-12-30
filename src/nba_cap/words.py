@@ -3,6 +3,7 @@
 from datetime import date
 
 from .dates import day_in_words
+from .pick_trades import ROUNDS
 from .sheet import FACT_NAMES, LINE_NAMES
 
 MOST_CHOICES = 10
@@ -164,9 +165,6 @@ def _tax_bill(bill: dict | None) -> list[str]:
         f"Luxury tax: about {_money(bill['amount'])}, an estimate until the season ends. "
         f"It is {_money(bill['over_by'])} over the line and pays the {bill['rate']} rate ({why})."
     ]
-
-
-ROUNDS = {1: "first", 2: "second"}
 
 
 def _pick(pick: dict, team: str) -> str:
@@ -464,6 +462,9 @@ def _picks_and_cash(team: dict) -> list[str]:
             f"Its {asset['year']} {ROUNDS[asset['round']]} depends on where it lands: {terms}"
             for terms in asset.get("terms", ())
         ]
+        if asset.get("swaps_for"):
+            whose = _list([team["name"] for team in asset["swaps_for"]]).replace(" and ", " or ")
+            said.append(f"The swap is for the {asset['year']} {ROUNDS[asset['round']]} from the {whose}.")
         if asset.get("protected"):
             low, high = asset["protected"]
             what = "If the pick lands there, nothing moves" if asset["kind"] == "swap" else "Then nothing else is owed"

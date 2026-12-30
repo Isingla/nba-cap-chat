@@ -72,7 +72,7 @@ def _protection(text: str, round_: int) -> tuple[tuple[int, int] | None, str]:
     return found, text
 
 
-def _whose(league: League, team: str, year: int, round_: int) -> tuple[str, ...]:
+def _means(league: League, team: str, year: int, round_: int) -> tuple[str, ...]:
     """Whose pick a team means by "2028 first": its own if it can still get that, or else the only other one it has.
 
     When it gets exactly one of some linked picks, it means whichever one that turns out to be.
@@ -102,6 +102,18 @@ def _whose(league: League, team: str, year: int, round_: int) -> tuple[str, ...]
     raise _Unread("fits several", options)
 
 
+def _without_taker(text: str, other: str, team_names: dict[str, list[str]]) -> str:
+    """The text without "to the Gulls" or "with the Gulls". That says who gets the pick, not whose it is."""
+    for found in re.finditer(r"\b(?:to|with|for)\b(.*?)(?=\b(?:from|via)\b|$)", text):
+        name = " ".join(SMALL_WORDS.sub(" ", found[1]).split())
+        if not name:
+            continue
+        if other not in find(name, team_names)[0]:
+            raise _Unread(f'has "{name}" in it, which isn\'t the other team. {HOW}')
+        return text[: found.start()] + " " + text[found.end() :]
+    return text
+
+
 def _pick(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> PickSent:
     text = re.sub(r"['’]s?\b", " ", typed.lower())
     years = re.findall(r"\b20\d\d\b", text)
@@ -119,6 +131,7 @@ def _pick(league: League, team: str, other: str, typed: str, team_names: dict[st
     own = bool(re.search(r"\bown\b", text))
     text = re.sub(r"\b20\d\d\b|\b(firsts?|1st|seconds?|2nd|round [12]|swaps?)\b", " ", text)
     protected, text = _protection(text, round_)
+    text = _without_taker(text, other, team_names)
     left = " ".join(re.sub(r"[()–-]", " ", SMALL_WORDS.sub(" ", text)).split())
     if left:
         fits, _ = find(left, team_names)
@@ -127,11 +140,15 @@ def _pick(league: League, team: str, other: str, typed: str, team_names: dict[st
             raise _Unread(f'has "{left}" in it, which {why}. {HOW}')
         of = (fits[0],)
     else:
-        of = (team,) if own else _whose(league, team, year, round_)
+        try:
+            of = (team,) if own else _means(league, team, year, round_)
+        except _Unread as why:
+            rest = (f" protected {protected[0]}-{protected[1]}" if protected else "") + " swap" * swap
+            raise _Unread(why.problem, [{k: v + rest for k, v in option.items()} for option in why.options]) from None
     theirs: tuple[str, ...] | None = ()
     if swap:
         try:
-            theirs = _whose(league, other, year, round_)
+            theirs = _means(league, other, year, round_)
         except _Unread:
             theirs = None
         else:
@@ -147,13 +164,14 @@ def _asset(league: League, team: str, other: str, typed: str, team_names: dict[s
         return _cash(typed)
     if not PICK.search(typed):
         return None
-    if re.search(r"\brights\b", typed, re.IGNORECASE) and not re.search(r"\bswaps?\b", typed, re.IGNORECASE):
+    if re.search(r"\brights\b", typed, re.IGNORECASE) and not re.search(r"\bswaps?\b|\b20\d\d\b", typed, re.IGNORECASE):
         return Rights(" ".join(re.sub(r"\b(the|draft|rights|to|of|for)\b", " ", typed, flags=re.IGNORECASE).split()))
     return _pick(league, team, other, typed, team_names)
 
 
 def _twice(assets: Sequence[Asset]) -> bool:
-    keys = [key for a in assets if isinstance(a, PickSent) for key in a.keys() + a.keys(theirs=True)]
+    # A swap between two teams whose picks are linked has the same picks on both sides, so each asset counts once
+    keys = [key for a in assets if isinstance(a, PickSent) for key in {*a.keys(), *a.keys(theirs=True)}]
     return len(keys) != len(set(keys))
 
 

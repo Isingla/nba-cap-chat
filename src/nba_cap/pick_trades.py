@@ -15,11 +15,9 @@ from .facts import draft_year
 from .matching import Doubt
 
 DRAFTS_AHEAD = 7  # rule P2
-# The league hasn't set the day of the 2027 draft. Every draft from 2022 to 2026 was after June 20, so this is early.
-DRAFT_COULD_BE = (6, 15)
 ROUNDS = {1: "first", 2: "second"}
 FIRST_PLACES = (1, 31)  # where each round starts
-NOT_LINKED = "how the picks it could still get are linked"
+NOT_LINKED = Doubt("P5", "how the picks it could still get are linked", missing=True)
 Key = tuple[str, int, int]  # the team whose pick it was at first, the draft and the round
 
 
@@ -76,8 +74,9 @@ def find_pick(league: League, key: Key) -> Pick | None:
     return next((p for p in league.picks if (p.team, p.year, p.round) == key), None)
 
 
-def draft_may_be_over(day: date) -> bool:
-    return (day.month, day.day) >= DRAFT_COULD_BE and day.month == DRAFT_COULD_BE[0]
+def draft_may_be_over(day: date, amounts: dict) -> bool:
+    """The league hasn't set the day of the next draft, so the figures have our own guess: a week before last year's."""
+    return day.isoformat() >= amounts["draft_not_before"]
 
 
 def _and(names: Sequence[str], word: str = "and") -> str:
@@ -125,6 +124,7 @@ def shown(league: League, team: str, asset: Asset, for_other: bool = False) -> d
         "round": asset.round,
         "from": [{"id": t, "name": league.teams[t].full_name} for t in asset.of],
         "protected": list(asset.protected) if asset.protected else None,
+        "swaps_for": [{"id": t, "name": league.teams[t].full_name} for t in asset.theirs or ()],
         "terms": list(dict.fromkeys(p.terms for p in found if p.terms and team in p.could_go_to)),
     }
 
@@ -149,7 +149,7 @@ def _groups(league: League) -> list[_Group]:
         key = (pick.team, pick.year, pick.round)
         if key not in linked:
             settled = pick.owner or pick.taken_away
-            doubt = None if settled else Doubt("P5", NOT_LINKED, missing=True)
+            doubt = None if settled else NOT_LINKED
             owners = [pick.owner or ""] if settled else pick.could_go_to
             groups.append(_Group([_Way({key: owner}, {key: owner}, doubt) for owner in owners]))
     return groups
@@ -233,7 +233,7 @@ def _settle(league: League, groups: list[_Group], moved: list[tuple[str, str, Pi
                 still_open.append(key)
                 terms = _new_terms(league, pick, moved)
                 changed[key] = replace(pick, owner=None, could_go_to=tuple(owners), terms=terms)
-        unlinked = any(way.doubt and way.doubt.what == NOT_LINKED for way in group.ways)
+        unlinked = any(way.doubt == NOT_LINKED for way in group.ways)
         if still_open and still_open[0][2] == 1 and not unlinked:
             ends: dict[tuple[str, ...], bool] = {}
             for way in group.ways:
@@ -258,7 +258,7 @@ def _result(rule: str, what: str | None = None, result: str = "pass", unclear: S
     }
 
 
-def _stepien(league: League, groups: list[_Group], team: str) -> dict:
+def _stepien(league: League, groups: list[_Group], team: str, amounts: dict) -> dict:
     """Rule P1. It asks about the result of this trade, so a gap that was already there isn't held against it."""
     broken, doubts = [], []
     next_draft = draft_year(league.season)
@@ -279,7 +279,7 @@ def _stepien(league: League, groups: list[_Group], team: str) -> dict:
             caused_for_sure = caused_for_sure or any(not way.doubt for way in lost)
             whys += [way.doubt for way in ([] if settled else without) + lost if way.doubt]
         else:
-            if sure and caused_for_sure and year == next_draft and draft_may_be_over(league.day):
+            if sure and caused_for_sure and year == next_draft and draft_may_be_over(league.day, amounts):
                 doubts.append(_draft_day(year, "P1"))
             elif sure and caused_for_sure:
                 broken.append([year, year + 1])
@@ -340,16 +340,16 @@ def _frozen(league: League, team: str, taker: str, asset: PickSent) -> dict:
         if who != pick.team:
             doubts.append(Doubt("P3", f"whether the freeze on the {name} still counts on another team", missing=True))
         else:
-            how = ". A swap counts as trading it" if asset.swap else ""
+            how = ". By the CBA's wording and a cap site, a swap counts as trading it" if asset.swap else ""
             return _result("P3", f"the {name} is frozen, so it can't be traded{how}", "broken")
     return _result("P3", unclear=doubts)
 
 
-def _how_far(league: League, asset: PickSent) -> dict:
+def _how_far(league: League, asset: PickSent, amounts: dict) -> dict:
     """Rule P2."""
     next_draft = draft_year(league.season)
     last = next_draft + DRAFTS_AHEAD - 1
-    if asset.year == last + 1 and draft_may_be_over(league.day):
+    if asset.year == last + 1 and draft_may_be_over(league.day, amounts):
         return _result("P2", unclear=[_draft_day(next_draft, "P2")])
     if asset.year > last:
         what = f"a {asset.year} pick is too far away. The last draft a team can trade now is {last}"
@@ -361,12 +361,13 @@ def _protection(asset: PickSent, amounts: dict) -> dict:
     """Rule P4."""
     low, high = asset.protected
     ban = amounts["no_new_protection"]
+    banned = f"top-{min(ban['top'])} to top-{max(ban['top'])}"
     if low > max(ban["top"]) or high < min(ban["top"]) or (low == 1 and high > max(ban["top"])):
         return _result("P4")
     if low > 1:
-        what = f"whether {low}-{high} protection is allowed. The league only names top-12 to top-15"
+        what = f"whether {low}-{high} protection is allowed. The league only names {banned}"
     elif asset.swap:
-        what = "whether the ban on top-12 to top-15 protection covers swaps"
+        what = f"whether the ban on {banned} protection covers swaps"
     elif asset.year not in ban["drafts"]:
         what = f"whether the ban on top-{high} protection covers {asset.year}. The league's release doesn't say"
     else:
@@ -401,19 +402,19 @@ def check(
         _move(groups, asset, giver, taker)
     checks: dict[str, list[dict]] = {team: [] for team in teams}
     for giver, taker, asset in moved:
-        found = [_how_far(league, asset)]
+        found = [_how_far(league, asset, amounts)]
         if found[0]["result"] == "pass":
             found.append(_owns(league, giver, asset, name_of(league, giver, asset)))
             found += [_can_swap(league, taker, asset)] if asset.swap else []
         if asset.round == 1:
             found.append(_frozen(league, giver, taker, asset))
             found += [_protection(asset, amounts)] if asset.protected else []
-        if asset.year == draft_year(league.season) and draft_may_be_over(league.day):
+        if asset.year == draft_year(league.season) and draft_may_be_over(league.day, amounts):
             found.append(_result("P5", unclear=[_draft_day(asset.year, "P5")]))
         checks[giver] += found
     for i, team in enumerate(teams):
         if any(giver == team and asset.round == 1 for giver, _, asset in moved):
-            checks[team].append(_stepien(league, groups, team))
+            checks[team].append(_stepien(league, groups, team, amounts))
         if sold := _sold(assets[team], gets_players[team], assets[teams[1 - i]]):
             checks[team].append(sold)
         for asset in assets[team]:

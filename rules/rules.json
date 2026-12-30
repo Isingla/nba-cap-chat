@@ -1362,14 +1362,18 @@
         {
           "name": "Frozen pick tracker",
           "url": "https://www.yardbarker.com/nba/articles/nba_frozen_draft_pick_tracker/s1_14822_44277250"
+        },
+        {
+          "name": "JJNBA, frozen picks",
+          "url": "https://jjnba.com/frozen-picks/"
         }
       ],
       "not_confirmed": [
-        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and two cap sites, JJNBA and Over the Apron, read it that way. The league hasn't said so."
+        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-30"
       }
     },
     {
@@ -1404,7 +1408,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-30"
       }
     },
     {
@@ -1459,7 +1463,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
+        "date": "2026-12-30"
       }
     },
     {

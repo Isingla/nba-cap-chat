@@ -292,6 +292,10 @@ def test_draft_rights_give_cant_tell(trade):
         ("unprotected 2029 first", "2029 first"),
         ("2029 pick swap first", "the right to swap 2029 firsts"),
         ("right to swap 2029 firsts", "the right to swap 2029 firsts"),
+        ("2029 first to the Herons", "2029 first"),
+        ("2029 first swap with the Herons", "the right to swap 2029 firsts"),
+        ("2027 first to the Herons from the Miners", "2027 first from the Miners"),
+        ("rights to 2029 first", "2029 first"),
         ("$1.5 million", "$1,500,000 in cash"),
         ("$500k cash", "$500,000 in cash"),
         ("$1,000,000", "$1,000,000 in cash"),
@@ -314,6 +318,7 @@ def test_the_ways_to_write_a_pick_or_cash(trade, typed, name):
         ("2029 first top-4 protected then 2030", "has to be one pick"),
         ("2029 first top-4 protected rolls over", "isn't something we can read"),
         ("2029 first from the Harbor City", "fits more than one team"),
+        ("2029 first to the Gulls", "isn't the other team"),
         ("2029 first from the Moon", "isn't something we can read"),
         ("$0", "isn't an amount"),
         ("lots of cash", "isn't an amount"),
@@ -336,6 +341,29 @@ def test_a_year_with_two_picks_and_not_its_own_asks_which(ask, words, league):
     assert "2027 first from the Harbor City Gulls (HCG 2027 first)" in words("trade", *sides, code=1)
 
 
+def test_the_choices_keep_the_protection_and_the_swap(ask, league):
+    league("picks.csv", "RDG,2027,1,RDG", "RDG,2027,1,HCM")
+    league("picks.csv", "PNH,2027,1,PNH", "PNH,2027,1,RDG")
+    sides = lambda typed: ("Goats", typed, "Herons", "9063", "--data", league.folder)  # noqa: E731
+    (question,) = ask("trade", *sides("2027 first top-4 protected swap"), code=1)["questions"]
+    (move,) = ask("trade", *sides(question["options"][1]["id"]))["moves"]
+    (sent,) = team(move, "RDG")["sends_assets"]
+    assert (sent["from"][0]["id"], sent["kind"], sent["protected"]) == ("PNH", "swap", [1, 4])
+
+
+def test_two_teams_whose_picks_are_linked_can_swap_them(trade):
+    """One of them always has the better, so whoever gets the right to swap has one of the two either way."""
+    move = trade("Gulls", "2028 first swap", "Foxes", "2028 second")
+    assert (move["verdict"], pick_rules(move, "Gulls")) == ("legal", set())
+
+
+def test_a_swap_says_which_pick_it_is_for(trade, words, league):
+    move = trade("Herons", "2027 first swap", "Goats", "2029 second")
+    assert [t["id"] for t in team(move, "PNH")["sends_assets"][0]["swaps_for"]] == ["RDG"]
+    said = words("trade", "Herons", "2027 first swap", "Goats", "2029 second", "--data", league.folder)
+    assert "The swap is for the 2027 first from the Ridgemont Goats." in said
+
+
 # Words
 
 
@@ -351,4 +379,4 @@ def test_picks_and_cash_in_words(words):
         assert line in said
     said = words("trade", "Goats", "9053, 2028 first", "Gulls", "9006")
     assert "NOT LEGAL: the Goats' 2028 first is frozen, so it can't be traded (rule P3)." in said
-    assert "P3 Frozen picks (draft pick) https://" in said
+    assert "P3 Frozen picks (draft pick, not fully confirmed) https://" in said
