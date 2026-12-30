@@ -269,11 +269,6 @@ def test_last_seasons_exceptions_and_holds_do_not_carry_over(herons):
     assert sheet["cap_room"]["missing"] == ["holds", "exceptions"]
 
 
-def test_an_exact_tie_says_our_reading_is_not_confirmed(herons):
-    assert herons(("exceptions.csv", ",1000001,", ",1000000,"))["cap_room"]["exact_tie"] is True
-    assert herons(("exceptions.csv", ",1000000,", ",999999,"))["cap_room"]["exact_tie"] is False
-
-
 def test_unknown_holds_could_also_change_the_apron_total(ask):
     (unknown, *_) = ask("sheet", "Goats")["cap_sheets"][0]["not_counted_yet"]
     assert unknown["changes"] == ["team_salary", "apron_salary"]

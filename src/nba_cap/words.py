@@ -110,8 +110,7 @@ def _cap_room(room: dict) -> str:
         lost = " That is as much as its unused exceptions or more, so it has lost those." * bool(
             room["exceptions_count"]
         )
-        tie = " They add up to exactly the same, and our reading of that case isn't confirmed." * room["exact_tie"]
-        return f"Cap room: {_money(room['amount'])}.{lost}{tie * bool(room['exceptions_count'])}"
+        return f"Cap room: {_money(room['amount'])}.{lost}"
     if room["if_given_up"]:
         return (
             f"Cap room: none. It is {_money(room['under_cap_by'])} under the cap, but its unused exceptions "

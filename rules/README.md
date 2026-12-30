@@ -10,9 +10,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 
 ## Not fully confirmed
 
-- **M5. Free-agent holds:** Last season's estimated average, $13,870,000, is only on Hoops Rumors.
-- **M7. Exceptions use up cap room:** What happens when the room and the exceptions are exactly equal. We read the CBA as: the team has the room. No second source covers it.
-- **M8. Luxury tax bill:** Until the season ends a tax bill is an estimate, and the answer should say so. That charges for empty roster spots stay out of the tax is our reading of the CBA. Hoops Rumors names only holds and exceptions.
+- **M8. Luxury tax bill:** Until the season ends a tax bill is an estimate, and the answer should say so.
 - **M9. Bonuses are judged again after a trade:** One source only: that the sender and the receiver each use their own record when matching ([cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)). Our reading: a bonus based only on the player's own stats keeps its status, because his results move with him. The CBA names "the Team" but never says "after a trade".
 - **T5. Splitting a trade into pieces:** The CBA implies that a trade can be split but never says so. cbaguide states it.
 - **T7. Minimum players need no matching:** The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.
@@ -93,15 +91,14 @@ Until a team re-signs or gives up its free agent, a placeholder counts against i
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** Share of last salary, counting the bonuses he really earned: 3+ years with team 150% (190% if below the league’s estimated average). After a full rookie deal 250% (300%). 2 years 130%. 1 year 120%. Minimum deal: the 2-year minimum, $2,449,421, or his own minimum if he has fewer years. Two-way: the 1-year minimum, $2,185,116. Never above his maximum
 - **Restricted free agents:** the biggest of that hold, his qualifying offer (a two-way offer doesn’t count) or the offer his team is matching. He can’t be renounced while he is restricted.
-- **"Below average"** means last season's estimated average salary, $13,870,000 for 2025-26, because the CBA compares his prior salary with the average for that same season.
+- **"Below average"** means last season's estimated average salary, $13,870,000 for 2025-26, because the CBA compares his prior salary with the average for that same season. A second report fits it: Aaron Nesmith's extension, reported at two years and $40.4 million, is what 140% of that average pays with an 8% raise.
 - **Declined rookie option:** if his team turned down the third or fourth year of his rookie deal, he is never held at more than that year would have paid (L7).
 - **Example:** a player’s two-way deal ended on June 30, 2026. On July 10 he is still unsigned and his team hasn’t renounced him. He counts $2,185,116, not $1,357,763
 - **Quote:** "An Early Qualifying Veteran Free Agent will be included at one hundred thirty percent (130%) of his prior Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (minimum deals):** "he will be included at the portion of the then-current Minimum Annual Salary applicable to such player that would not be reimbursed out of the League-wide benefits fund" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (two-way):** "the player’s Free Agent Amount will be the Minimum Annual Salary applicable to a player completing a Standard NBA Contract for the zero (0) Years of Service Minimum Annual Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 4(d), 4(a)(2)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [Hoops Rumors, May 2026](https://www.hoopsrumors.com/2026/05/hoops-rumors-glossary-cap-holds-10.html); [cbaguide](https://cbaguide.com/thresholds/teamsalary/); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
-- **Not confirmed:** Last season's estimated average, $13,870,000, is only on Hoops Rumors.
+- **Second source:** [Hoops Rumors, May 2026](https://www.hoopsrumors.com/2026/05/hoops-rumors-glossary-cap-holds-10.html); [cbaguide](https://cbaguide.com/thresholds/teamsalary/); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395); [NBC Sports, October 2025: Nesmith's extension](https://www.nbcsports.com/nba/news/aaron-nesmith-pacers-reportedly-agree-to-two-year-40-4-million-contract-extension)
 - **Blind second answer:** agrees. 2026-12-29. The first answer had the wrong two-way hold. The second one caught it, and it is fixed here. Ishaan approved the fix 2026-12-29
 
 ### M6. Draft-pick holds and empty spots
@@ -121,12 +118,13 @@ A team slightly under the cap does not really have room. Its unused exceptions c
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Which ones count:** the full or taxpayer mid-level, the bi-annual, a disabled player exception once it's granted, and trade exceptions. The room mid-level, the minimum and the second-round exception don't.
-- **How it works:** if the room is smaller than all of those together, the team has no cap room. It can give exceptions up to open the room. If the room is as big or bigger, the team has the room and loses the exceptions.
+- **How it works:** if the room is smaller than all of those together, the team has no cap room. It can give exceptions up to open the room. If the room is as big or bigger, the team has the room and loses the exceptions. An exact tie counts as big enough, because a team keeps them only when it is under the cap by less than they add up to.
 - **Example:** a team is $4,000,000 under the cap and has a $3,000,000 mid-level and a $1,000,001 bi-annual left. Together they are $1 more than its room, so it has none. By giving them up it opens $4,000,000
 - **Quote:** "the Team’s Team Salary shall include, until the Exceptions are actually used or until the Team no longer is entitled to use the Exceptions, the amount of the Exceptions" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 6(n)(2)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Not confirmed:** What happens when the room and the exceptions are exactly equal. We read the CBA as: the team has the room. No second source covers it.
-- **Blind second answer:** agrees. 2026-12-29. Checked again when it was built. The second answer agrees on which exceptions count
+- **Quote (when a team keeps them):** "below the Salary Cap by less than the amount(s) of the Team’s Exception(s)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article VII 6(n)(1), 6(n)(2)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [cbaguide](https://cbaguide.com/thresholds/teamsalary/)
+- **Blind second answer:** agrees. 2026-12-30. Asked about an exact tie, the second answer first leaned the other way without the CBA text, then agreed once it had read it
 
 ### M8. Luxury tax bill
 
@@ -136,15 +134,16 @@ A team over the tax line pays a rising rate per dollar. Repeat payers (over the 
 - **Numbers for 2026-27:** Bands of $6,064,000. Normal $1, $1.25, $3.50, $4.75. Repeat $3, $3.25, $5.50, $6.75. Then +$0.50 a band. $15M over costs about $23.7M, or $53.7M for a repeat payer
 - **What the tax counts:** team salary (M2), plus unlikely bonuses the player did earn, minus likely bonuses he didn’t, plus the same 2-year-minimum top-up as M3, minus half of any pay lost to a league suspension. Trade bonuses and disputed pay added after that game count too.
 - **What it doesn't count:** holds for unsigned players, charges for empty roster spots, and unused exceptions. They only matter for cap room.
+- **Empty roster spots:** that charge (M6) exists only from July 1 to the day before the regular season, and the tax is counted at a team's last game. So it can never be in a tax bill.
 - **Example:** the team in M3 counts $200,091,658 for tax: $198,000,000 - $1,000,000 + $2,000,000 + $1,091,658. That is just under the line, so no tax
 - **Quote:** "exceeded the Tax Level in three (3) or more of the four (4) Salary Cap Years immediately preceding such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote:** "Team Salary as of the start of its last Regular Season game occurring within such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote:** "minus all Incentive Compensation included in Salary under Section 3(d) below but not actually earned by the player during such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 2(d)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Quote (empty roster spots):** "If at any time from July 1 through the day prior to the first day of the Regular Season a Team has fewer than twelve (12) players" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article VII 2(d), 4(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2024/11/hoops-rumors-glossary-luxury-tax-penalties-4.html); [cbaguide](https://cbaguide.com/thresholds/luxurytax/); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html); [Hoops Rumors, August 2026: holds and exceptions are ignored](https://www.hoopsrumors.com/2026/08/hoops-rumors-glossary-luxury-tax-penalties-5.html)
 - **Not confirmed:** Until the season ends a tax bill is an estimate, and the answer should say so.
-- **Not confirmed:** That charges for empty roster spots stay out of the tax is our reading of the CBA. Hoops Rumors names only holds and exceptions.
-- **Blind second answer:** agrees. 2026-12-29. Our first answer let holds and exceptions count toward the tax. The second one caught it, and it is fixed here
+- **Blind second answer:** agrees. 2026-12-30. Our first answer let holds and exceptions count toward the tax. The second one caught it, and it is fixed here. Asked about empty roster spots on 2026-12-30, the second answer agrees
 
 ### M9. Bonuses are judged again after a trade
 
