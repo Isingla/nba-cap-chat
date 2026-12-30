@@ -1,18 +1,16 @@
-"""Do the salaries in a trade match, for one team? Rules T1, T2 and T4, with the hard caps they set (M4) and rule S5.
+"""Do the salaries in a trade match, for one team? Rules T1 to T8, with the hard caps they set (M4) and rule S5.
 
 Each amount has a lowest and a highest value, because some depend on a fact we don't have or a rule we don't check yet.
-A team matches only if it does with the worst values, and fails only if it does with the best ones. In between, and
-where a way of matching we don't look for yet could work, the answer is unclear.
+A team matches only if it does with the worst values, and fails only if it does with the best ones. In between, the
+answer is unclear. ways.py looks for the ways to match once the values are set.
 """
 
-from collections.abc import Callable
+from collections.abc import Collection
 from dataclasses import dataclass, field, replace
-from functools import cached_property, lru_cache
 from math import inf
 
 from .facts import FIRST, SECOND
-
-MOST_TO_SPLIT = 8  # more incoming players than this and looking at every split takes too long
+from .ways import Case, Found, Limits, Room, Tool, Way, can, search, send_more, take_less
 
 
 @dataclass(frozen=True)
@@ -53,256 +51,241 @@ class Amount:
 
 
 @dataclass(frozen=True)
-class Saved:
-    """An exception that might take a player in without matching. We don't check these yet."""
+class HeldException:
+    """An exception the team has, or may have. uses is what each incoming player counts for in it, or None if his
+    contract runs too long. With a doubt, it only counts as a maybe."""
 
+    key: int
     rule: str
     limit: float
-    locks_under: str | None
+    lock: str | None
+    uses: tuple[Amount | None, ...]
+    extra: bool = False
+    with_room: bool = False
+    doubt: Doubt | None = None
+
+
+@dataclass(frozen=True)
+class MaybeRoom:
+    room: Room
+    doubt: Doubt | None = None
+
+
+NO_LIMIT_KNOWN = 10**12  # an exception whose size we don't know. Not inf, which marks a player who can't go in at all
+TWICE = Doubt("T5", "whether a team can combine salaries for two groups of players in one trade", missing=True)
+BOTH = Doubt("T6", "whether a team can use cap room and the room mid-level in one trade", missing=True)
+TOO_MANY = Doubt("T5", "there are too many ways to split this trade to try them all")
 
 
 @dataclass(frozen=True)
 class Side:
     """One team's half of the trade. Only players whose pay counts are in sent and got."""
 
-    figures: dict
+    figures: dict = field(hash=False)
     sent: tuple[Amount, ...]
-    got: tuple[Amount, ...]
+    got: tuple[Amount, ...]  # without the players in free
     apron: Amount  # its apron salary right after the trade
     used_taxpayer: bool  # rule S5: no first-apron tool for the rest of the season
-    maybe_minimum: frozenset[str] = frozenset()  # incoming players who may need no matching (T7)
-    saved: tuple[Saved, ...] = ()
-    cap_room: float = 0  # the most it could have once it has sent its players (T6)
-    combining: tuple[Doubt, ...] = ()  # reasons these players may not be combined
     maybe_taxpayer: Doubt | None = None  # when we don't know if it used the taxpayer mid-level
+    locked: str | None = None
+    free: tuple[Amount, ...] = ()  # incoming players on minimum deals, who need no matching (T7)
+    maybe_free: tuple[tuple[str, Doubt], ...] = ()  # players in got who may be on one
+    has: tuple[HeldException, ...] = ()
+    rooms: tuple[MaybeRoom, ...] = ()
+    can_match: bool = True  # False for a team with cap room
+    maybe_room: Doubt | None = None  # when we don't know if it has cap room
+    barred: tuple[tuple[str, Doubt], ...] = ()  # outgoing players who may not be combined
+    minimums: tuple[str, ...] = ()  # outgoing players of whom only one can be combined, with the reason
+    minimums_why: Doubt | None = None
 
-    def worst(self) -> "Numbers":
-        return self._numbers(lambda a: a.low, lambda a: a.high, self.used_taxpayer or bool(self.maybe_taxpayer))
-
-    def best(self) -> "Numbers":
-        return self._numbers(lambda a: a.high, lambda a: a.low, self.used_taxpayer)
-
-    def _numbers(self, out: Callable, into: Callable, used_taxpayer: bool) -> "Numbers":
-        return Numbers(
-            tuple(out(a) for a in self.sent),
-            tuple(into(a) for a in self.got),
-            into(self.apron),
-            self.figures,
-            used_taxpayer,
-        )
+    def rule_doubts(self) -> list[Doubt]:
+        """Doubts about whether a way of matching can be used at all."""
+        found = [*(h.doubt for h in self.has), *(r.doubt for r in self.rooms), self.maybe_taxpayer, self.maybe_room]
+        found += [doubt for _, doubt in (*self.maybe_free, *self.barred)]
+        found += [self.minimums_why] * (len(self.minimums) > 1) + [TWICE] * (len(self.sent) > 3)
+        found += [BOTH] * (bool(self.rooms) and any(h.with_room for h in self.has))
+        return list(dict.fromkeys(filter(None, found)))
 
     def doubts(self) -> list[Doubt]:
-        found = [r.doubt for a in (*self.sent, *self.got, self.apron) for r in a.ranges]
-        return list(dict.fromkeys([*found, *[self.maybe_taxpayer] * bool(self.maybe_taxpayer)]))
+        amounts = [*self.sent, *self.got, self.apron, *(a for h in self.has for a in h.uses if a)]
+        return list(dict.fromkeys([*(r.doubt for a in amounts for r in a.ranges), *self.rule_doubts()]))
 
-    def with_only(self, doubt: Doubt | None) -> "Side":
-        """The same side with every other doubt settled at the plain salaries."""
+    def case(self, doubts: Collection[Doubt], kind: bool) -> Case:
+        """The numbers with these doubts settled all in the team's favour (kind) or all against it.
 
-        def keep(a: Amount) -> Amount:
-            return replace(a, ranges=tuple(r for r in a.ranges if r.doubt == doubt))
+        Any other doubt is settled the usual way: plain salaries, and nothing the team isn't sure to have.
+        """
+        kept = set(doubts)
 
-        return replace(
-            self,
-            sent=tuple(map(keep, self.sent)),
-            got=tuple(map(keep, self.got)),
-            apron=keep(self.apron),
-            maybe_taxpayer=self.maybe_taxpayer if doubt and self.maybe_taxpayer == doubt else None,
+        def up(a: Amount) -> float:
+            return a.usual + sum(r.up for r in a.ranges if r.doubt in kept)
+
+        def down(a: Amount) -> float:
+            return max(0, a.usual - sum(r.down for r in a.ranges if r.doubt in kept))
+
+        def sure(doubt: Doubt | None) -> bool:
+            return doubt is None or (kind and doubt in kept)
+
+        out, into = (up, down) if kind else (down, up)
+        stays = [i for i, a in enumerate(self.got) if not any(p == a.player and sure(d) for p, d in self.maybe_free)]
+        stopped = {player for player, doubt in self.barred if not sure(doubt)}
+        few = () if self.minimums_why is None or sure(self.minimums_why) else self.minimums
+        return Case(
+            limits=limits(self.figures),
+            sent=tuple(map(out, self.sent)),
+            got=tuple(into(self.got[i]) for i in stays),
+            apron=into(self.apron),
+            tools=tuple(
+                Tool(
+                    *(h.key, h.rule, h.limit, h.lock),
+                    tuple(inf if h.uses[i] is None else into(h.uses[i]) for i in stays),
+                    h.extra,
+                    h.with_room,
+                )
+                for h in self.has
+                if sure(h.doubt)
+            ),
+            rooms=tuple(r.room for r in self.rooms if sure(r.doubt)),
+            locked=self.locked,
+            can_match=self.can_match if self.maybe_room is None else sure(self.maybe_room),
+            no_big_rule=self.used_taxpayer or (self.maybe_taxpayer in kept and not kind),
+            alone=frozenset(i for i, a in enumerate(self.sent) if a.player in stopped),
+            minimums=frozenset(i for i, a in enumerate(self.sent) if a.player in few),
+            combine_twice=sure(TWICE),
+            room_and_tools=sure(BOTH),
         )
 
 
-@lru_cache(maxsize=4096)
-def _left_over(sent: tuple[float, ...], got: tuple[float, ...], extra: int) -> float:
-    """The least that sticks out when each incoming player is put against one outgoing player (T2). 0 is a match."""
-    best = [0.0] + [inf] * (2 ** len(got) - 1)  # for each set of incoming players, using the outgoing ones so far
-    totals = [sum(pay for i, pay in enumerate(got) if group >> i & 1) for group in range(len(best))]
-    for pay in sent:
-        after = list(best)
-        for group in range(1, len(best)):
-            part = group
-            while part:
-                after[group] = min(after[group], best[group ^ part] + max(0, totals[part] - pay - extra))
-                part = (part - 1) & group
-        best = after
-    return best[-1]
+def limits(figures: dict) -> Limits:
+    return Limits(figures[FIRST], figures[SECOND], figures["matching_extra"], figures["bigger_matching_extra"])
 
 
-@dataclass(frozen=True)
-class Numbers:
-    """One set of values for a side. The over_... parts say how far each way of matching is from working."""
+def _deciding(side: Side, below: int | None = None) -> list[Doubt]:
+    """The doubts the answer turns on: the ones that would each change it alone, or else the fewest that do together."""
+    everything = side.doubts()
 
-    sent: tuple[float, ...]
-    got: tuple[float, ...]
-    apron: float
-    figures: dict = field(hash=False)
-    used_taxpayer: bool
+    def look(doubts: Collection[Doubt], kind: bool) -> bool:
+        return can(side.case(doubts, kind), below)
 
-    @cached_property
-    def out(self) -> float:
-        return sum(self.sent)
+    usual = look((), True)
 
-    @cached_property
-    def into(self) -> float:
-        return sum(self.got)
+    def changes(doubts: Collection[Doubt]) -> bool:
+        return look(doubts, not usual) != usual
 
-    @property
-    def extra(self) -> int:
-        """The $250,000, which a team over the first apron after the trade doesn't get (T2)."""
-        return self.figures["matching_extra"] if self.apron <= self.figures[FIRST] else 0
-
-    def bigger(self, out: float) -> float:
-        """The most a team can take back for this much with the bigger matching rule (T1)."""
-        extra, more = self.figures["matching_extra"], self.figures["bigger_matching_extra"]
-        if out == inf:
-            return inf
-        return max(min(2 * out + extra, out + more), out * 5 // 4 + extra)
-
-    def one_by_one(self) -> bool:
-        if len(self.got) > MOST_TO_SPLIT or inf in self.got:
-            return False
-        return _left_over(self.sent, self.got, self.extra) == 0
-
-    def combined(self) -> bool:
-        return len(self.sent) > 1 and self.into <= self.out + self.extra and self.apron <= self.figures[SECOND]
-
-    def with_bigger(self) -> bool:
-        if not self.sent or self.used_taxpayer:
-            return False
-        return self.into <= self.bigger(self.out) and self.apron <= self.figures[FIRST]
-
-    def matches(self) -> bool:
-        return self.one_by_one() or self.combined() or self.with_bigger()
+    alone = [doubt for doubt in everything if changes([doubt])]
+    if alone or not changes(everything):
+        return alone
+    needed = everything
+    for doubt in everything:
+        rest = [d for d in needed if d != doubt]
+        if changes(rest):
+            needed = rest
+    return needed
 
 
-# The ways to match we look for, the one that limits the team least first.
-WAYS = (("T2", Numbers.one_by_one, None), ("T4", Numbers.combined, SECOND), ("T1", Numbers.with_bigger, FIRST))
-
-
-def _way(side: Side) -> tuple[str, str | None] | None:
-    """The least limiting way that works whatever the unsettled amounts turn out to be, and the lock it brings."""
-    numbers = side.worst()
-    for rule, works, lock in WAYS:
-        if works(numbers) and (rule == "T2" or not side.combining):
-            return rule, lock
-    # Players who can't be combined can still go along for nothing, if one of them matches on his own.
-    if side.combining and any(replace(numbers, sent=(pay,)).with_bigger() for pay in numbers.sent):
-        return "T1", FIRST
-    return None
-
-
-def _helpers(side: Side, lock: str | None, cut: int = 0) -> list[str]:
-    """Rules we don't settle yet that could make it match, or with lock, make it match with a lighter lock or none.
-
-    cut is an amount taken off what comes in. Every guess here is on the generous side, so an empty list is certain.
-    """
-    best, figures, extra = side.best(), side.figures, side.figures["matching_extra"]
-    best = replace(best, apron=best.apron - cut)
-    lines = {None: (FIRST, SECOND), FIRST: (SECOND,), SECOND: ()}[lock]  # the locks that are still worth finding
-    lines = [line for line in lines if best.apron <= figures[line]]
-    saved = [s for s in side.saved if s.locks_under is None or s.locks_under in lines]
-
-    def could(rules: set[str]) -> bool:
-        use = [s for s in saved if s.rule in rules]
-        left = [a.low for a in side.got if not ("T7" in rules and a.player in side.maybe_minimum)]
-        stay = tuple(pay for pay in left if not any(pay - cut <= s.limit + extra for s in use))
-        total = max(sum(stay), sum(left) - sum(s.limit + extra for s in use)) - cut
-        if "T6" in rules and total <= side.cap_room + extra:
-            return True
-        groups = min(len(best.sent), len(left)) if "T5" in rules else 1  # each incoming player goes with one group
-        if total <= best.out + len(best.sent) * best.extra and (
-            "T5" in rules if len(stay) > MOST_TO_SPLIT else _left_over(best.sent, stay, best.extra) <= cut
-        ):
-            return True
-        if SECOND in lines and len(best.sent) > 1 and total <= best.out + groups * best.extra:
-            return True
-        if FIRST in lines and best.sent and not best.used_taxpayer:
-            return total <= (sum(map(best.bigger, best.sent)) if groups > 1 else best.bigger(best.out))
-        return False
-
-    if could(set()):
-        if not lock:
-            return []
-        doubts = [doubt for doubt in side.doubts() if _way(side.with_only(doubt)) == _way(side)] or side.doubts()
-        return sorted({doubt.rule for doubt in (*doubts, *side.combining)})
-    rules = [*dict.fromkeys(s.rule for s in saved), "T5", "T6", *["T7"] * bool(side.maybe_minimum)]
-    alone = [rule for rule in rules if could({rule})]
-    return sorted(alone or (rules if could(set(rules)) else []))
-
-
-def _least(works: Callable[[int], bool], most: float) -> int:
-    """The smallest whole number that works, when every bigger one does too."""
-    low, high = 0, int(most)
-    while low < high:
-        middle = (low + high) // 2
-        low, high = (low, middle) if works(middle) else (middle + 1, high)
-    return low
-
-
-def _gaps(numbers: Numbers) -> tuple[int | None, int | None]:
-    """The least it has to take back less, or send more, to match. Everything else in the trade stays the same."""
-    if inf in (numbers.into, numbers.out, numbers.apron):
-        return None, None
-    n = numbers
-
-    def takes_less(less: int) -> bool:
-        changed = replace(n, got=(n.into - less,), apron=n.apron - less)
-        if less >= n.into or changed.combined() or changed.with_bigger():
-            return True
-        return len(n.got) <= MOST_TO_SPLIT and _left_over(n.sent, n.got, changed.extra) <= less
-
-    def sends_more(more: int) -> bool:
-        """Sending more means one more player paid that much, so he can only be added to the others by combining."""
-        return replace(n, sent=(*n.sent, more), apron=n.apron - more).matches()
-
-    return _least(takes_less, n.into), _least(sends_more, n.into)
-
-
-def _smaller_change(side: Side, less: int | None, more: int | None) -> list[str]:
-    """Rules we don't check yet that could make it match with a smaller change than these."""
-    amounts = [amount - 1 for amount in (less, more) if amount]
-    return sorted({rule for amount in amounts for rule in _helpers(side, None, amount)})
-
-
-def _tried(numbers: Numbers) -> list[dict]:
+def _tried(side: Side) -> list[dict]:
     """What each way allows, for a team that doesn't match."""
+    case = side.case((), True)
+    out, into = sum(case.sent), sum(case.got)
 
-    def way(rule: str, limit: float | None, line: str | None, barred_by: str | None = None) -> dict:
-        def whole(amount: float | None) -> int | None:
-            return None if amount in (None, inf) else int(amount)
+    def whole(amount: float | None) -> int | None:
+        return None if amount is None or amount >= NO_LIMIT_KNOWN else int(amount)
 
-        over_line = numbers.apron - numbers.figures[line] if line else 0
+    def way(rule: str, limit: float | None, line: str | None = None, compare: bool = True) -> dict:
         return {
             "rule": rule,
             "most_it_can_take": whole(limit),
-            "too_much_by": None if limit is None else whole(max(0, numbers.into - limit)),
+            "too_much_by": whole(max(0, into - limit)) if limit is not None and compare else None,
             "needs_to_be_under": line,
-            "over_that_by": whole(max(0, over_line)),
-            "barred_by": barred_by,
+            "over_that_by": whole(max(0, case.apron - case.limits.line(line))) if line else 0,
+            "too_long": False,
+            "barred_by": "S5" if line == FIRST and case.no_big_rule else None,
         }
 
-    if not numbers.sent:
-        return [way("T2", 0, None)]
-    one = len(numbers.sent) == 1
-    ways = [way("T2", numbers.out + numbers.extra if one else None, None)]
-    if not one:
-        ways.append(way("T4", numbers.out + numbers.extra, SECOND))
-    ways.append(way("T1", numbers.bigger(numbers.out), FIRST, "S5" if numbers.used_taxpayer else None))
+    ways = []
+    one = len(case.sent) == 1
+    if case.can_match:
+        ways.append(way("T2", out + case.extra if one else None if case.sent else 0))
+    if len(case.sent) > 1 and case.can_match:
+        ways.append(way("T4", out + case.extra, SECOND))
+    if case.sent:
+        ways.append(way("T1", case.limits.bigger(out), FIRST))
+    for rule in ("T3", "T8"):
+        ours = [t for t in case.tools if t.rule == rule and (case.can_match or t.with_room)]
+        if ours:
+            best = max(ours, key=lambda t: (case.allows(t.lock), t.limit))
+            tried = way(rule, best.limit + case.extra * best.extra, best.lock, compare=False)
+            ways.append(tried | {"too_long": inf in best.takes})
+    if case.rooms:
+        ways.append(way("T6", max(room.amount for room in case.rooms) + case.extra))
+    if len(case.sent) + len(case.tools) > 1:
+        ways.append(way("T5", None))
     return ways
 
 
-def _split(numbers: Numbers) -> bool:
-    return len(numbers.sent) > 1 and len(numbers.got) > 1
+def _smaller_change(side: Side, less: int | None, more: int | None, tried_all: bool) -> list[str]:
+    """Rules in doubt that could make it match with a smaller change than these."""
+
+    def helps(doubt: Doubt) -> bool:
+        case = side.case([doubt], True)
+        smaller, bigger = take_less(case)[0], send_more(case)
+        return any(new is not None and old is not None and new < old for new, old in ((smaller, less), (bigger, more)))
+
+    return sorted({d.rule for d in side.rule_doubts() if helps(d)} | (set() if tried_all else {"T5"}))
 
 
-def check(side: Side) -> dict:
+def _plain_way(side: Side, way: Way) -> dict:
+    """A way as plain data. Players are ids and exceptions are keys: trade.py puts the names in."""
+    pieces = [
+        {
+            "rule": piece.rule,
+            "sends": [side.sent[i].player for i in piece.sent],
+            "gets": [side.got[i].player for i in piece.got],
+            "exception": piece.tool,
+            "most_it_can_take": None if piece.limit >= NO_LIMIT_KNOWN else int(piece.limit),
+            "locks_under": piece.lock,
+        }
+        for piece in way.pieces
+    ]
+    rules = [p["rule"] for p in pieces]
+    if side.free:
+        nothing = {"sends": [], "exception": None, "most_it_can_take": None, "locks_under": None}
+        pieces.append({"rule": "T7", "gets": [a.player for a in side.free]} | nothing)
+    return {
+        "way": [*dict.fromkeys([*rules, *["T5"] * (len(rules) > 1), *["T7"] * bool(side.free)])],
+        "locks_under": way.lock,
+        "lock_rule": next((p["rule"] for p in pieces if way.lock and p["locks_under"] == way.lock), None),
+        "pieces": pieces,
+        "new_exceptions": _left(side, way),
+    }
+
+
+def _left(side: Side, way: Way) -> list[dict]:
+    """The trade exceptions it leaves, at plain salaries. sure is False if a doubt could change the amount."""
+    left = []
+    for i, _ in way.saved:
+        got = [side.got[j] for piece in way.pieces if i in piece.sent for j in piece.got]
+        amount = side.sent[i].usual - sum(a.usual for a in got)
+        sure = all(a.known and not a.ranges for a in (side.sent[i], *got))
+        left.append({"player": side.sent[i].player, "amount": amount if side.sent[i].known else None, "sure": sure})
+    return [e for e in left if e["amount"] is None or e["amount"] > 0]
+
+
+def check(side: Side, all_ways: bool = False) -> dict:
     """The result for one team: pass, broken or unclear, with the way it matches or how far off it is."""
-    usual = side.with_only(None).best()
+    into = [*side.got, *side.free]
     result = {
         "result": "pass",
-        "sends": int(usual.out) if all(a.known for a in side.sent) else None,
-        "takes_back": int(usual.into) if all(a.known for a in side.got) else None,
+        "sends": sum(a.usual for a in side.sent) if all(a.known for a in side.sent) else None,
+        "takes_back": sum(a.usual for a in into) if all(a.known for a in into) else None,
         "way": [],
         "locks_under": None,
+        "lock_rule": None,
+        "pieces": [],
+        "new_exceptions": [],
         "lock_may_be_avoided_by": [],
+        "other_ways": [],
+        "depends_on": [],
         "take_back_less": None,
         "or_send_more": None,
         "at_least": False,
@@ -310,50 +293,42 @@ def check(side: Side) -> dict:
         "tried": [],
         "unclear": [],
     }
-    if not side.got:
+    doubts = side.doubts()
+    found = search(side.case(doubts, False))
+    if way := found.best:
+        result |= _plain_way(side, way)
+        if side.maybe_room and _plain_way(side, search(replace(side.case(doubts, False), can_match=True)).best) != (
+            _plain_way(side, way)
+        ):
+            result["depends_on"] = [side.maybe_room]
+        if way.cost:
+            result["lock_may_be_avoided_by"] = _lighter(side, way.cost, found)
+        if all_ways:
+            result["other_ways"] = [_plain_way(side, other) for other in found.ways[1:]]
         return result
-    if found := _way(side):
-        rule, lock = found
-        rules = [rule, *["T5"] * (rule == "T2" and _split(usual))]
-        return result | {
-            "way": rules,
-            "locks_under": lock,
-            "lock_may_be_avoided_by": _helpers(side, lock) if lock else [],
-        }
-    tried = _tried(usual) if None not in (result["sends"], result["takes_back"]) else []
-    best = side.best()
-    if not best.matches() and not _helpers(side, None):
-        less, more = _gaps(best)
+    tried = _tried(side) if None not in (result["sends"], result["takes_back"]) else []
+    best = search(side.case(doubts, True))
+    if not best.best and best.missed is None:
+        # The gap leaves out the ways that are in doubt. smaller_change_by says when one of those could need less.
+        rules = set(side.rule_doubts())
+        case = side.case([d for d in doubts if d not in rules], True)
+        (less, tried_all), more = take_less(case), send_more(case)
+        smaller = _smaller_change(side, less, more, tried_all)
         return result | {
             "result": "broken",
             "take_back_less": less,
             "or_send_more": more,
-            "at_least": bool(side.doubts() or side.combining),
-            "smaller_change_by": _smaller_change(side, less, more),
+            "at_least": bool(smaller) or any(doubt not in rules for doubt in doubts),
+            "smaller_change_by": smaller,
             "tried": tried,
         }
-    return result | {"result": "unclear", "tried": tried, "unclear": _why_unclear(side)}
+    why = _deciding(side)
+    return result | {"result": "unclear", "tried": tried, "unclear": why or [TOO_MANY]}
 
 
-def _why_unclear(side: Side) -> list[Doubt]:
-    usual = side.with_only(None)
-    why = [doubt for doubt in side.doubts() if _unclear(side.with_only(doubt))]
-    if not usual.best().matches():
-        why += [Doubt(rule, NOT_LOOKED_FOR[rule]) for rule in _helpers(usual, None)]
-    elif not _way(usual):
-        why += side.combining
-    return why or [*side.doubts(), *side.combining]
-
-
-def _unclear(side: Side) -> bool:
-    return not _way(side) and (side.best().matches() or bool(_helpers(side, None)))
-
-
-NOT_LOOKED_FOR = {
-    "T3": "a saved trade exception might take in a player",
-    "T5": "splitting the trade into pieces might make it match",
-    "T6": "cap room might take in the players",
-    "T7": "a player on a minimum deal might need no matching",
-    "T8": "the mid-level, room or bi-annual exception might take in a player",
-    "L15": "an injured player exception might take in a player",
-}
+def _lighter(side: Side, cost: int, found: Found) -> list[str]:
+    """Rules that could make it match with a lighter lock, or none. Empty means every way brings this one."""
+    best = search(side.case(side.doubts(), True))
+    lighter = best.best is not None and best.best.cost < cost
+    rules = {doubt.rule for doubt in _deciding(side, cost)} if lighter else set()
+    return sorted(rules | ({"T5"} if found.may_have_missed or best.may_have_missed else set()))

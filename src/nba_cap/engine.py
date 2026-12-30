@@ -19,13 +19,19 @@ NOT_CHECKED = {
 
 
 def answer(
-    league: League, *, teams: Sequence[str] = (), players: Sequence[str] = (), moves: Sequence[dict] = ()
+    league: League,
+    *,
+    teams: Sequence[str] = (),
+    players: Sequence[str] = (),
+    moves: Sequence[dict] = (),
+    all_ways: bool = False,
 ) -> dict:
     """Answer in plain data: dollars are whole numbers, dates are text, and None is something we don't know.
 
     teams and players are names as a person typed them. A name that fits several, or none, comes back in "questions".
     moves is one made-up move for now. A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
-    Any other kind comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its teams.
+    Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
+    teams. all_ways adds every other kind of legal way to match a trade's salaries.
     """
     questions = []
     team_names = {team.id: [team.full_name, team.name] for team in league.teams.values()}
@@ -49,7 +55,7 @@ def answer(
         if move["kind"] != "trade" or len(move["sends"]) != 2:
             checked.append(_not_checked(league, move))
         elif sends := read_trade(league, move["sends"], pick, questions, team_names, player_names):
-            result, league = trade(league, sends)
+            result, league = trade(league, sends, all_ways)
             checked.append(result | {"rules": sorted(rules_in(result))})
             teams = [*teams, *(side.team for side in sorted(sends, key=lambda side: side.team))]
     sheets = [cap_sheet(league, league.teams[id_]) for typed in teams for id_ in pick(typed, "team", team_names)]

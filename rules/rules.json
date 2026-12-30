@@ -463,7 +463,9 @@
       "summary": "If a team sends one player and takes back less, it keeps the difference for one year as a credit. It can add players with it later, by trade or waiver claim. In total they can cost $250,000 more than the credit, unless the team ends up over the first apron. Then the extra is $0. Using a credit after its own regular season ends sets a first-apron hard cap. A credit made in the offseason belongs to the season that follows.",
       "figures": "Lasts 1 year. A credit made in February 2026 and used in January 2027 sets the cap. One made in July 2026 or January 2027 doesn’t if it is used by April 11, the end of the regular season, but does after that",
       "details": [
-        "**Used after the regular season:** the hard cap covers the rest of this season and all of next season (L1)."
+        "**Used after the regular season:** the hard cap covers the rest of this season and all of next season (L1).",
+        "**What leaves a credit:** only a player matched on his own by plain matching (T2), or sent for nothing back. Combining salaries (T4), the bigger matching rule (T1) and cap room (T6) leave none. The $250,000 is never part of the credit.",
+        "**Loses its credits:** a team far enough under the cap can lose them (M7)."
       ],
       "must_block": "A team that ends up over the first apron uses an $8,000,000 credit on a player making $8,200,000",
       "quotes": [
@@ -499,8 +501,11 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
-      }
+        "date": "2026-12-30"
+      },
+      "not_confirmed": [
+        "The $250,000 is one extra for all the players a credit brings in. That is the CBA's wording, \"in the aggregate\". Sports Business Classroom writes as if each trade gets its own."
+      ]
     },
     {
       "id": "T4",
@@ -533,7 +538,7 @@
       "kind": "salary matching",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team can match different players with different exceptions in one trade. It cannot add two exceptions together for one player. The tool has to search for a split that works, or it will reject legal trades.",
+      "summary": "A team can match different players with different exceptions in one trade, and use the bigger matching rule (T1) more than once. It cannot add two exceptions together for one player. The tool searches for a split that works, or it would reject legal trades.",
       "quotes": [
         {
           "text": "a Team may not aggregate or combine any of the Exceptions set forth above in order to sign or acquire one (1) or more players at Salaries greater than that permitted by any one of the Exceptions",
@@ -550,15 +555,23 @@
         {
           "name": "cbaguide",
           "url": "https://cbaguide.com/transactions/trades/tpe/"
+        },
+        {
+          "name": "Hoops Rumors",
+          "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html"
         }
       ],
       "not_confirmed": [
-        "The CBA implies that a trade can be split but never says so. cbaguide states it."
+        "The CBA implies that a trade can be split but never says so. cbaguide and Hoops Rumors both say it.",
+        "Whether a team can combine salaries (T4) for two separate groups in one trade. No source shows it. Answer \"can't tell\" if a trade needs that."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-30"
+      },
+      "details": [
+        "**A real one:** the Grizzlies' half of the Jaren Jackson Jr. trade, February 3, 2026. They kept a credit for him so big that it only works if he is matched with Taylor Hendricks alone and the other players in two more groups. Hoops Rumors [lists the credit](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html)."
+      ]
     },
     {
       "id": "T6",
@@ -566,11 +579,15 @@
       "kind": "salary matching",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team under the cap can take in players up to its room plus $250,000. It may use the bigger matching rule instead, but not both.",
-      "figures": "Room + $250,000",
+      "summary": "A team under the cap can take in players up to its room plus $250,000. The room is counted after the players it sends have left. It may use the bigger matching rule instead, but not both, and players can't be matched any other way in the same trade. Counting on the room means giving up its unused exceptions first (M7).",
+      "figures": "Room + $250,000, or room + $0 if the team ends up over the first apron",
       "quotes": [
         {
           "text": "are no more than an amount equal to the Team’s room under the Salary Cap plus $250,000",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "may not simultaneously acquire any players in accordance with Sections 6(j)(1)(i)-(iv) above",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -582,8 +599,12 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-30"
+      },
+      "not_confirmed": [
+        "Whether a team that starts over the cap can use room that the trade itself opens. Answer \"can't tell\" if a trade needs that.",
+        "Whether a team can use cap room and the room mid-level (T8) in the same trade. Answer \"can't tell\" if a trade needs that."
+      ]
     },
     {
       "id": "T7",
@@ -591,7 +612,7 @@
       "kind": "salary matching",
       "status": "now",
       "season": "2026-27",
-      "summary": "A player on a minimum contract can be added without sending salary. Only contracts that were one or two years long when signed, at the minimum every year, qualify.",
+      "summary": "A player on a minimum contract can be added without sending salary. Only contracts that were one or two years long when signed, at the minimum every year, qualify. One with a trade bonus doesn't, unless the player gives the bonus up.",
       "figures": "Minimum by years of service, $1,357,763 to $3,876,529",
       "quotes": [
         {
@@ -613,14 +634,19 @@
         {
           "name": "Hoops Rumors, 2026-27 minimums",
           "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
+        },
+        {
+          "name": "Hoops Rumors, trade bonuses",
+          "url": "https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-minimum-salary-exception-5.html"
         }
       ],
       "not_confirmed": [
-        "The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original."
+        "The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.",
+        "That a trade bonus rules a minimum deal out comes from [Hoops Rumors](https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-minimum-salary-exception-5.html) alone. Answer \"can't tell\" for those."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26",
+        "date": "2026-12-30",
         "note": "The two answers differed on which minimum deals qualify. Settled as original deals of one or two years. Ishaan approved it 2026-12-26"
       }
     },
@@ -630,11 +656,16 @@
       "kind": "salary matching",
       "status": "now",
       "season": "2026-27",
-      "summary": "These can absorb a traded player, not just sign one. The taxpayer mid-level cannot.",
-      "figures": "Contract years left: mid-level 4, room 3, bi-annual 2",
+      "summary": "These can absorb a traded player, not just sign one. The taxpayer mid-level cannot. His unlikely bonuses count too, and there is no extra $250,000.",
+      "figures": "Seasons left on his contract, with this one: mid-level 4, room 3, bi-annual 2",
       "quotes": [
         {
           "text": "the remaining term of a Player Contract acquired by assignment pursuant to the Non-Taxpayer Mid-Level Salary Exception may not exceed four (4) Seasons in length",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "in the case of assignment, post-assignment Salaries and Unlikely Bonuses) in the first Salary Cap Year totaling up to 9.12% of the Salary Cap",
+          "about": "mid-level",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -646,8 +677,11 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-30"
+      },
+      "not_confirmed": [
+        "That the current season counts as one of the seasons left is our reading of \"remaining term\"."
+      ]
     },
     {
       "id": "T9",

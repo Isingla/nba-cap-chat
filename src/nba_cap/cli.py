@@ -14,7 +14,8 @@ MADE_UP_LEAGUE = Path(__file__).resolve().parents[2] / "made-up-league"
 SETTING = "NBA_CAP_DATA"
 ONE_NAME = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end a name
 TRADE_USAGE = (
-    'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER" [--json] [--data DATA]. Write nothing for a team that sends none'
+    'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER" [--all-ways] [--json] [--data DATA]. '
+    "Write nothing for a team that sends none"
 )
 
 
@@ -30,7 +31,7 @@ def _asked(args: argparse.Namespace) -> dict:
     for team, typed in zip(args.sides[::2], args.sides[1::2], strict=True):
         names = [name.strip() for name in ONE_NAME.findall(typed) if name.strip()]
         sends.append((team, [] if [name.lower() for name in names] == ["nothing"] else names))
-    return {"moves": [{"kind": "trade", "sends": sends}]}
+    return {"moves": [{"kind": "trade", "sends": sends}], "all_ways": args.all_ways}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -46,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("player", parents=[shared], help="show a player's contract").add_argument("name")
     trade = commands.add_parser("trade", parents=[shared], help="check a trade between two teams", usage=TRADE_USAGE)
     trade.add_argument("sides", nargs="+", metavar="TEAM PLAYERS")
+    trade.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
     for kind, name in NOT_CHECKED.items():
         commands.add_parser(kind, parents=[shared], help=f"{name}: not checked yet").add_argument("rest", nargs="*")
     args = parser.parse_args(argv)

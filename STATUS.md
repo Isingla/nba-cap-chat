@@ -76,12 +76,12 @@ Updated: 2026-12-30
   rates stay the same. Draft pick values keep 36.7, because they price future seasons.
 
 ## Next
-- Building the rules engine (step 3). The interview answers are in docs/PRODUCT.md, `CONTEXT.md` and `docs/adr/`. The
-  spec is issue #15, split into 18 tickets, #16 to #33. #16 to #20 are done: cap sheets, and simple
-  two-team trades (2026-12-30). Try `uv run cap trade Gulls Fairweather Goats "Abner Whitlock"`, or real teams once
-  `NBA_CAP_DATA` is set (docs/DATA-FORMAT.md). Data format is 3, so both repos need their latest `main`. A trade is "can't
-  tell" where a later ticket's rule could matter. Four real trades, undone and rechecked: two legal, two can't tell.
-  Next is #21: Ishaan types `/implement` and its link in a new thread. #26 is needed by 2027-04-12.
+- Building the rules engine (step 3). Interview answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. The spec is issue
+  #15, split into tickets #16 to #33. #16 to #21 are done. Since #21 (2026-12-30) a trade tries every way to match salaries
+  and shows the one that limits the team least: `uv run cap trade Herons Fennimore Goats "Abner Whitlock" --all-ways`, or
+  real teams once `NBA_CAP_DATA` is set. Four real trades, undone and rechecked: two legal, two can't tell, and three
+  teams' new trade exceptions match the cap sites. What stays "can't tell" is in rules T5 and T6, or belongs to a later
+  ticket. Next is #22: Ishaan types `/implement` and its link in a new thread. #26 is needed by 2027-04-12.
 - The real rosters stop at 2026-12-26, so moves since then aren't in. The private repo's README has the steps.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast

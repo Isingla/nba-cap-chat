@@ -5,6 +5,8 @@ locked too. The Goats are $1 over the second apron, with no lock. Expected answe
 and 6(j). ONE_SIDE and what follows it were worked out from its text by someone who hadn't seen the code or its answers.
 """
 
+from time import perf_counter
+
 import pytest
 
 FIRST, SECOND = "first_apron", "second_apron"
@@ -80,6 +82,12 @@ def one_side(ask, league):
 
 
 M = 1_000_000
+NOT_LOCKED = (
+    "hard_caps.csv",
+    "HCG,2026-27,first apron,S4,Used the full mid-level to sign a free agent,2026-07-06",
+    "HCG,2026-27,none,,,",
+)
+OVER_THE_CAP = ("salaries.csv", "9064,active,35000000", "9064,active,50000000")  # $15,000,000 more for the Herons
 LEGAL = [  # apron salary before, what it sends, what it gets, the lock it brings
     (190 * M, [20 * M], [29_096_000], FIRST),
     (205 * M, [20 * M], [24_015_000], FIRST),  # ends exactly on the first apron
@@ -181,16 +189,17 @@ def test_adding_a_player_has_to_leave_the_team_able_to_combine(trade):
 
 
 def test_not_knowing_about_the_taxpayer_mid_level_leaves_the_bigger_matching_rule_open(trade):
-    """The bigger rule is the only way $9M brings back $13M, and S5 bars it for a team that used that mid-level."""
-    row = "PNH,2026-27,none,,,,made up\n"
-    move = trade("Herons", "9068", "Goats", "9053", edits=[("hard_caps.csv", row, "")])
+    """Over the cap, the bigger rule is the only way $9M brings back $13M, and S5 bars it for a team that used that
+    mid-level."""
+    edits = [("hard_caps.csv", "PNH,2026-27,none,,,,made up\n", ""), OVER_THE_CAP]
+    move = trade("Herons", "9068", "Goats", "9053", edits=edits)
     assert move["verdict"] != "legal"
     assert "S5" in open_rules(move, "PNH")
 
 
 def test_a_lock_that_depends_on_bonuses_is_not_stated_as_certain(trade):
     """At his plain $12,100,000 he fits by plain matching, which brings no lock. His bonuses might push him past it."""
-    edits = [("salaries.csv", "9053,active,13000000,0,0", "9053,active,12100000,1000000,0")]
+    edits = [("salaries.csv", "9053,active,13000000,0,0", "9053,active,12100000,1000000,0"), NOT_LOCKED]
     side = team(trade("Gulls", "9006", "Goats", "9053", edits=edits), "HCG")
     assert side["locks"]["line"] == FIRST
     assert "M9" in side["checks"][0]["lock_may_be_avoided_by"]
@@ -209,20 +218,10 @@ def test_an_unknown_salary_is_not_added_up_as_zero(trade):
     assert (check(move, "RDG")["sends"], check(move, "RDG")["takes_back"]) == (None, 12 * M)
 
 
-def test_a_split_we_do_not_look_for_yet_is_unclear(one_side):
-    """Two $10M players for two $19M ones: the bigger matching rule twice. The CBA never says it can't be done."""
-    side = one_side(180 * M, [10 * M, 10 * M], [19 * M, 19 * M])
-    assert side["checks"][0]["result"] == "unclear"
-    assert [doubt["rule"] for doubt in side["unclear"]] == ["T5"]
-
-
 def test_a_new_lock_is_named_and_one_the_team_already_has_is_not_new(trade):
-    was = "HCG,2026-27,first apron,S4,Used the full mid-level to sign a free agent,2026-07-06"
     old = trade("Gulls", "Fairweather", "Goats", "Abner Whitlock")
     assert (team(old, "HCG")["locks"]["line"], team(old, "HCG")["locks"]["new"]) == (FIRST, False)
-    new = trade(
-        "Gulls", "Fairweather", "Goats", "Abner Whitlock", edits=[("hard_caps.csv", was, "HCG,2026-27,none,,,")]
-    )
+    new = trade("Gulls", "Fairweather", "Goats", "Abner Whitlock", edits=[NOT_LOCKED])
     assert new["verdict"] == "legal"
     assert team(new, "HCG")["locks"] == {"line": FIRST, "rule": "T1", "new": True, "may_be_avoided_by": ["T3"]}
     assert team(new, "RDG")["locks"] is None
@@ -414,7 +413,7 @@ def test_bonuses_judged_again_only_matter_when_they_could_change_the_answer(trad
     """The Gulls can take up to $5,148,842 for a $2,449,421 player: 200% plus $250,000."""
     small = ("Gulls", "9012", "Goats", "9055")
     bonus = ("salaries.csv", "9055,active,4000000,0", "9055,active,4900000,248842")
-    assert open_rules(trade(*small, edits=[bonus]), "HCG") == set()
+    assert open_rules(trade(*small, edits=[bonus, *NO_EXCEPTIONS]), "HCG") == set()
     move = trade(*small, edits=[("salaries.csv", "9055,active,4900000,248842", "9055,active,4900000,248843")])
     assert (check(move, "HCG")["result"], open_rules(move, "HCG")) == ("unclear", {"M9"})
 
@@ -433,33 +432,211 @@ def test_a_recent_arrival_can_be_swapped_but_not_combined(trade):
 
 
 def test_combining_two_minimum_players_outside_the_open_weeks_is_not_checked_yet(trade):
-    sides = ("Miners", "9028, 9029, 9030", "Herons", "9068")  # $7.9M of small deals for one $9M player
-    edits = [("salaries.csv", "HCM,2026-27,9020,active,,", "HCM,2026-27,9020,active,1000000,")]
-    assert check(trade(*sides, edits=edits), "HCM")["way"] == ["T1"]
+    """It takes the $3M player and both $2,449,421 ones, who are on minimum deals, to bring back $12M. For $9M, the $3M
+    player and one of them are enough."""
+    edits = [("salaries.csv", "HCM,2026-27,9020,active,,", "HCM,2026-27,9020,active,30000000,")]
+    asked = (
+        "HCM,2026-27,disabled player,asked for,9000000,2027-03-10,,For an injured player. The league has not answered"
+    )
+    edits.append(("exceptions.csv", asked + ",,made up\n", ""))
+    assert check(trade("Miners", "9028, 9029, 9030", "Herons", "9067", edits=edits), "HCM")["way"] == ["T1"]
     early = [
         ("league.json", "2026-12-26", "2026-12-14"),
         ("hard_caps.csv", "bigger matching rule in a trade,2026-12-15", "bigger matching rule in a trade,2026-12-10"),
     ]
-    assert "L3" in open_rules(trade(*sides, edits=early), "HCM")
+    assert open_rules(trade("Miners", "9028, 9029, 9030", "Herons", "9067", edits=early), "HCM") == {"L3"}
+    assert check(trade("Miners", "9028, 9029, 9030", "Herons", "9068"), "HCM")["result"] == "pass"
 
 
-def test_a_way_we_do_not_look_for_yet_is_named(trade):
-    move = trade("Gulls", "nothing", "Goats", "9055")  # $4,000,000 fits a $6,500,000 trade exception
-    assert (check(move, "HCG")["result"], open_rules(move, "HCG")) == ("unclear", {"T3", "T8"})
-    move = trade("Foxes", "nothing", "Goats", "9058")  # on a minimum deal, and the Foxes have no exceptions
-    assert check(move, "LKF")["result"] == "unclear" and "T7" in open_rules(move, "LKF")
+# Splitting a trade, saved exceptions, cap room and minimum deals (rules T3 and T5 to T8)
+
+TRADE_EXCEPTION = "HCG,2026-27,trade,available,6500000,2027-02-05,first apron,Made by trading Dexter Coalbrook,,made up"
+DISPUTED = "HCG,2026-27,trade,available,1200000,2027-07-06,none,Made by trading Ansel Rookwood,"
+DISPUTED += '"Two reports differ by $200,000. This is the lower one",made up'
+BI_ANNUAL = "HCG,2026-27,bi-annual,available,5477000,2027-04-11,,,,made up"
+SETTLED = ("exceptions.csv", DISPUTED + "\n", "")  # without the exception whose size isn't known
+ONLY_BI_ANNUAL = [("exceptions.csv", row + "\n", "") for row in (TRADE_EXCEPTION, DISPUTED)]
+NO_EXCEPTIONS = [*ONLY_BI_ANNUAL, ("exceptions.csv", BI_ANNUAL, BI_ANNUAL.replace("available,5477000", "used up,0"))]
+
+
+def paid(player, was, now):
+    return ("salaries.csv", f"{player},active,{was}", f"{player},active,{now}")
+
+
+def matched(move, id_):
+    """Which players go with which, and by what rule."""
+    return [(p["rule"], *([x["player"] for x in p[side]] for side in ("sends", "gets"))) for p in pieces(move, id_)]
+
+
+def pieces(move, id_):
+    return check(move, id_)["pieces"]
+
+
+def new_exceptions(move, id_):
+    return [(e["player"], e["amount"], e["expires"]) for e in check(move, id_)["new_exceptions"]]
+
+
+def test_a_trade_that_only_works_when_it_is_split(one_side):
+    """Two $10M players for two $19M ones. Together they bring back $29,096,000, but each alone brings $19,096,000."""
+    side = one_side(180 * M, [10 * M, 10 * M], [19 * M, 19 * M])
+    match = side["checks"][0]
+    assert (match["result"], match["way"], side["locks"]["line"]) == ("pass", ["T1", "T5"], FIRST)
+    assert side["locks"]["may_be_avoided_by"] == []
+    assert sorted(len(p["sends"]) * len(p["gets"]) for p in match["pieces"]) == [1, 1]
+    assert one_side(180 * M, [10 * M, 10 * M], [19 * M, 19_096_001])["checks"][0]["result"] == "broken"
+
+
+def test_a_trade_split_three_ways_keeps_the_biggest_trade_exception(one_side):
+    """The same shape as the Grizzlies' half of the Jaren Jackson Jr. trade of February 3, 2026, with made-up salaries.
+    The $30M player is matched with the $5M one alone, which leaves $25M. The others go in two groups, such as $6M for
+    $12M and $2M + $2.5M for $9M. In one group those three bring back at most $19,596,000, and $21M has to come back.
+    https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html says why teams split."""
+    sends, gets = [30 * M, 6 * M, 2 * M, 2_500_000], [5 * M, 9 * M, 8 * M, 4 * M]
+    match = one_side(180 * M, sends, gets, lock="first apron,T1,Made up,2026-12-15")["checks"][0]
+    assert sorted(p["rule"] for p in match["pieces"]) == ["T1", "T1", "T2"]
+    (alone,) = [p for p in match["pieces"] if p["rule"] == "T2"]
+    assert ([p["player"] for p in alone["sends"]], [p["player"] for p in alone["gets"]]) == (["9048"], ["9063"])
+    assert [e["amount"] for e in match["new_exceptions"]] == [25 * M]
+
+
+def test_an_exception_that_partly_guaranteed_pay_could_shrink_is_still_shown(trade):
+    """Until January 8 his $4,000,000 may count for less, so the amount isn't sure. The exception is."""
+    partly = ("salaries.csv", "9056,active,4000000,0,0,,yes", "9056,active,4000000,0,0,,no")
+    (new,) = check(trade("Goats", "9056", "Herons", "nothing", edits=[partly]), "RDG")["new_exceptions"]
+    assert (new["amount"], new["sure"]) == (4 * M, False)
+
+
+def test_not_knowing_if_a_team_has_cap_room_is_said(trade):
+    """Without it, he leaves a $9,000,000 trade exception. A team with cap room gets none."""
+    row = "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,"
+    edits = [("exceptions.csv", row + ",made up", row + "Reports differ,made up")]
+    match = check(trade("Herons", "9068", "Goats", "nothing", edits=edits), "PNH")
+    assert match["result"] == "pass" and [doubt["rule"] for doubt in match["depends_on"]] == ["M7"]
+
+
+def test_a_contract_that_is_too_long_stays_out_of_an_exception_of_unknown_size(trade):
+    row = "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,"
+    now = "RDG,2026-27,9053,active,13000000"
+    years = "".join(f"RDG,{season},9053,active,13000000,,,,yes,made up\n" for season in ("2030-31", "2029-30"))
+    years += "".join(f"RDG,{season},9053,active,13000000,,,,yes,made up\n" for season in ("2028-29", "2027-28"))
+    edits = [("exceptions.csv", row + ",made up", row + "Reports differ,made up"), OVER_THE_CAP]
+    sides = ("Herons", "9070", "Goats", "9053")
+    assert check(trade(*sides, edits=edits), "PNH")["result"] == "unclear"
+    match = check(trade(*sides, edits=[("salaries.csv", now, years + now)]), "PNH")
+    assert match["result"] == "broken"
+
+
+def test_two_minimum_players_can_be_combined_at_any_time(trade):
+    """Three minimum players for a $4,000,000 one in early December. L3 stops all three together, but not two of them,
+    which needs only the second-apron lock the Miners already have."""
+    edits = [
+        ("salaries.csv", "HCM,2026-27,9020,active,,", "HCM,2026-27,9020,active,65000000,"),
+        ("league.json", "2026-12-26", "2026-12-14"),
+        ("hard_caps.csv", "bigger matching rule in a trade,2026-12-15", "bigger matching rule in a trade,2026-12-10"),
+    ]
+    match = check(trade("Miners", "9029, 9030, 9031", "Goats", "9055", edits=edits), "HCM")
+    assert (match["result"], match["way"], len(match["pieces"][0]["sends"])) == ("pass", ["T4"], 2)
+
+
+def test_a_trade_exception_takes_in_a_player_and_shrinks(ask):
+    answer = ask("trade", "Gulls", "nothing", "Goats", "9055")  # $4,000,000 into $6,500,000
+    move = answer["moves"][0]
+    assert (check(move, "HCG")["result"], check(move, "HCG")["way"]) == ("pass", ["T3"])
+    used = pieces(move, "HCG")[0]["exception"]
+    assert (used["had"], used["left"]) == (6_500_000, 2_500_000)
+
+
+def test_a_trade_exception_takes_a_player_paid_up_to_250_000_more(trade):
+    sides = ("Gulls", "nothing", "Goats", "9055")
+    assert check(trade(*sides, edits=[paid("9055", 4000000, 6750000)]), "HCG")["result"] == "pass"
+    move = trade(*sides, edits=[paid("9055", 6750000, 6750001), SETTLED])
+    assert (check(move, "HCG")["result"], team(move, "HCG")["fix"]["take_back_less"]) == ("broken", 1)
+
+
+def test_two_exceptions_are_never_added_together_for_one_player(trade):
+    """$6,500,000 and $5,477,000 take in two $3,900,000 players, one each, but not one $7,800,000 player."""
+    smaller = [paid(id_, 4000000, 3900000) for id_ in ("9055", "9056")]
+    two = trade("Gulls", "nothing", "Goats", "9055, 9056", edits=[*smaller, SETTLED])
+    assert sorted((rule, len(gets)) for rule, _, gets in matched(two, "HCG")) == [("T3", 1), ("T8", 1)]
+    assert "T5" in check(two, "HCG")["way"]
+    one = trade("Gulls", "nothing", "Goats", "9055", edits=[paid("9055", 3900000, 7800000)])
+    assert (check(one, "HCG")["result"], team(one, "HCG")["fix"]["take_back_less"]) == ("broken", 1_050_000)
+
+
+@pytest.mark.parametrize(("bonus", "result"), [(1_477_000, "pass"), (1_477_001, "broken")])
+def test_unlikely_bonuses_count_against_a_bi_annual_exception(trade, bonus, result):
+    """Rule T8: $4,000,000 and his bonus into $5,477,000, with no extra $250,000."""
+    bonuses = ("salaries.csv", "9055,active,4000000,0", f"9055,active,4000000,{bonus}")
+    move = trade("Gulls", "nothing", "Goats", "9055", edits=[bonuses, *ONLY_BI_ANNUAL])
+    assert check(move, "HCG")["result"] == result
+
+
+@pytest.mark.parametrize(("last", "result"), [("2027-28", "pass"), ("2028-29", "broken")])
+def test_a_bi_annual_exception_takes_only_deals_with_two_seasons_left(trade, last, result):
+    seasons = [season for season in ("2028-29", "2027-28") if season <= last]
+    now = "RDG,2026-27,9055,active,4000000"
+    more = "".join(f"RDG,{season},9055,active,4000000,,,,yes,made up\n" for season in seasons)
+    move = trade("Gulls", "nothing", "Goats", "9055", edits=[("salaries.csv", now, more + now), *ONLY_BI_ANNUAL])
+    assert check(move, "HCG")["result"] == result
+
+
+def test_a_minimum_player_needs_no_matching_unless_he_has_a_trade_bonus(trade):
+    sides = ("Foxes", "nothing", "Goats", "9058")
+    move = trade(*sides)
+    assert (check(move, "LKF")["result"], check(move, "LKF")["way"]) == ("pass", ["T7"])
+    move = trade(*sides, edits=[("trade_facts.csv", "9058,yes,0,0,", "9058,yes,0,15,")])
+    assert check(move, "LKF")["result"] == "unclear" and "T9" in open_rules(move, "LKF")
+
+
+ROOM = ("Herons", "9068", "Goats", "9053")  # $9,000,000 for $13,000,000
+
+
+def test_cap_room_is_counted_after_its_own_players_leave(trade):
+    """$4,000,000 under the cap plus the $9,000,000 leaving, and $250,000: $13,250,000. It brings no lock."""
+    move = trade(*ROOM, edits=[paid("9053", 13000000, 13250000)])
+    assert (check(move, "PNH")["way"], team(move, "PNH")["locks"]) == (["T6"], None)
+    move = trade(*ROOM, edits=[paid("9053", 13250000, 13250001)])
+    assert (check(move, "PNH")["way"], team(move, "PNH")["locks"]["line"]) == (["T1"], FIRST)
+
+
+def test_using_cap_room_gives_up_the_other_exceptions(ask):
+    answer = ask("trade", *ROOM)
+    (move,), sheets = answer["moves"], {s["team"]["id"]: s for s in answer["cap_sheets"]}
+    assert [e["amount"] for e in check(move, "PNH")["gives_up"]] == [3_000_000, 1_000_001]
+    assert not [e for e in sheets["PNH"]["exceptions"]["list"] if e["status"] == "available"]
+    assert new_exceptions(move, "PNH") == []
+
+
+def test_every_other_legal_way_is_there_when_asked_for(ask):
+    assert check(ask("trade", *ROOM)["moves"][0], "PNH")["other_ways"] == []
+    ways = check(ask("trade", *ROOM, "--all-ways")["moves"][0], "PNH")["other_ways"]
+    assert [(way["way"], way["locks_under"]) for way in ways] == [(["T1"], FIRST)]
+
+
+def test_the_trade_exception_a_team_gets_lasts_a_year_and_is_on_its_cap_sheet(ask):
+    answer = ask("trade", *ROOM)  # the Goats send $13,000,000 for $9,000,000
+    assert new_exceptions(answer["moves"][0], "RDG") == [("9053", 4 * M, "2027-12-26")]
+    (sheet,) = [s for s in answer["cap_sheets"] if s["team"]["id"] == "RDG"]
+    assert 4 * M in [e["amount"] for e in sheet["exceptions"]["list"]]
+
+
+def test_combining_salaries_leaves_no_trade_exception(trade):
+    move = trade("Goats", "9052, 9054", "Foxes", "9036, 9042", edits=[paid("9042", 3000000, 1000000)])
+    assert check(move, "RDG")["way"] == ["T4"] and new_exceptions(move, "RDG") == []
 
 
 def test_no_exception_can_help_with_a_player_who_is_too_expensive(trade):
-    """The Herons' exceptions hold $3,000,000 and $1,000,001, and they are $4,000,000 under the cap."""
+    """The Herons' exceptions hold $3,000,000 and $1,000,001. Cap room is best: $4,000,000 and $250,000."""
     move = trade("Herons", "nothing", "Goats", "9054")  # $9,000,000
     assert check(move, "PNH")["result"] == "broken"
-    assert team(move, "PNH")["fix"] == {
-        **{"take_back_less": 9 * M, "or_send_more": 4_375_000, "at_least": False},
-        "smaller_change_by": ["T6", "T8"],  # they could cover part of it
-    }
-    move = trade("Herons", "nothing", "Goats", "9056")  # $4,000,000
-    assert open_rules(move, "PNH") >= {"T6"}
+    fix = {"take_back_less": 4_750_000, "or_send_more": 4_375_000, "at_least": False, "smaller_change_by": []}
+    assert team(move, "PNH")["fix"] == fix
+
+
+def test_a_trade_with_many_players_answers_in_a_few_seconds(trade):
+    started = perf_counter()
+    trade("Gulls", ",".join(str(i) for i in range(9004, 9012)), "Goats", ",".join(str(i) for i in range(9050, 9058)))
+    assert perf_counter() - started < 5
 
 
 # Moves and names
@@ -563,3 +740,52 @@ def test_cant_tell_in_words_says_what_is_missing_and_what_is_not_checked(words, 
     assert "CAN'T TELL, checked" in said
     assert "Not checked yet: Abner Whitlock gets a bonus if he's traded" in said
     assert "We don't know whether Abner Whitlock can block a trade (rule T14)." in said
+
+
+def test_a_split_trade_in_words(words):
+    """What goes with whom, what is left of the exceptions, the new ones, and the other legal ways when asked for."""
+    said = words("trade", "Herons", "9068", "Goats", "9053", "--all-ways")
+    for line in [
+        "OK: the salaries match by cap room (rule T6). It sends $9,000,000 and takes back $13,000,000.",
+        "To use cap room it has to give up its $3,000,000 full mid-level exception and its $1,000,001 bi-annual",
+        "Another legal way: the bigger matching rule (rule T1). It locks the team under the first apron.",
+        "It gets a new trade exception of $4,000,000 for Abner Whitlock, until December 26, 2027 (rule T3).",
+        "T3 Saved trade exceptions (salary matching, not fully confirmed) https://",
+        "T6 Trading into cap room (salary matching, not fully confirmed) https://",
+    ]:
+        assert line in said, line
+    said = words("trade", "Gulls", "nothing", "Goats", "9055, 9058")
+    for line in [
+        "a saved trade exception (rule T3) and taking players on minimum deals, who need no matching (rule T7).",
+        "Osgood Thistlewood: its $6,500,000 trade exception (Made by trading Dexter Coalbrook), rule T3. After this",
+        "Jasper Copperfield: taking players on minimum deals, who need no matching (rule T7).",
+    ]:
+        assert line in said, line
+
+
+def test_words_say_when_every_legal_way_locks_the_team(words, league):
+    said = words("trade", *SWAP, "--data", league(*NOT_LOCKED))
+    assert "There may be a way that avoids it, but we can't be sure (rules: T3)." in said
+    said = words("trade", *SWAP, "--data", league(*SETTLED))
+    assert "This trade locks the team under the first apron" in said
+    assert "Every legal way to match the salaries does." in said
+
+
+def test_words_name_the_one_player_who_was_matched(words):
+    """The Foxes send $17M and $11M for $19M. The bigger rule on the $11M one alone is enough."""
+    said = words("trade", "Foxes", "9037, 9038", "Goats", "9052")
+    assert "Tobias Larkspur for Zebulon Hollyhock: the bigger matching rule (rule T1)" in said
+
+
+def test_words_say_why_an_exception_does_not_take_him(words, league):
+    for row in (TRADE_EXCEPTION, DISPUTED):
+        folder = league("exceptions.csv", row + "\n", "")
+    now = "RDG,2026-27,9055,active,4000000"
+    years = "".join(f"RDG,{season},9055,active,4000000,,,,yes,made up\n" for season in ("2028-29", "2027-28"))
+    league("salaries.csv", now, years + now)
+    said = words("trade", "Gulls", "nothing", "Goats", "9055", "--data", folder)
+    assert "a player here has too many seasons left on his contract for it" in said
+
+
+def test_a_lock_in_another_way_names_its_rule(ask):
+    assert "M4" in ask("trade", *ROOM, "--all-ways")["moves"][0]["rules"]
