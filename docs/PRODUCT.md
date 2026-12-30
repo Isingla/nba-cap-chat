@@ -123,6 +123,11 @@ Decided by Ishaan. Add a date when something changes.
 - The job updates everything a move changes: players, pay, dead money, hard caps, exceptions and holds. Each part saves
   separately once it's confirmed. No site gives a feed for draft picks, so a pick that moves is marked unclear and a check
   on it opens. It doesn't hold up the rest (2026-12-30).
+- While an amount is being checked, the player shows on the new team and the amount shows with how many sources it has. If
+  the amount can't change the verdict, we give the verdict as usual. If it could, we avoid "can't tell": we give the most
+  likely verdict from what we have and say what it rests on, such as "likely legal, going by $2.4M from one source"
+  (2026-12-30). The wording is our suggestion. The rules engine doesn't do this yet, and whether it goes beyond amounts
+  being checked is still open.
 
 ## How we say what a player is paid (2026-12-29)
 - Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
