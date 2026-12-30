@@ -1,5 +1,6 @@
 """Work out a team's exceptions, its holds and its real cap room. Rules M5, M6 and M7."""
 
+import math
 from datetime import date
 
 from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, CapException, Hold
@@ -11,6 +12,10 @@ FULL_ROSTER = 12  # rule M6: with fewer players than this before the season, eac
 # Rule M5: percent of his last pay, first if that was at least last season's average, then if it was less.
 HOLD_PERCENTS = {"full bird": (150, 190), "rookie deal": (250, 300), "early bird": (130, 130), "non-bird": (120, 120)}
 PICK_PERCENT = 120  # rule M6, of his rookie scale pay
+
+
+def _this_season(rows: tuple, league: League, team: str) -> list:
+    return [row for row in rows if row.team == team and row.season == league.season]
 
 
 def _percent(amount: int, percent: int) -> int:
@@ -40,7 +45,7 @@ def _own_hold(hold: Hold, figures: dict) -> int | None:
     high, low = HOLD_PERCENTS[hold.kind]
     amount = _percent(hold.pay, high if hold.pay >= figures["average_salary_last_season"] else low)
     amount = max(min(amount, _maximum(hold.pay, hold.years, figures)), minimum)
-    return amount if hold.declined_option is None else min(amount, hold.declined_option)
+    return amount if hold.declined_rookie_option is None else min(amount, hold.declined_rookie_option)
 
 
 def held_at(hold: Hold, figures: dict | None) -> int | None:
@@ -51,7 +56,7 @@ def held_at(hold: Hold, figures: dict | None) -> int | None:
 
 
 def holds(league: League, team: str, figures: dict | None) -> dict:
-    rows = [h for h in league.holds if h.team == team]
+    rows = _this_season(league.holds, league, team)
     return {
         "status": "known" if rows else "unknown",
         "list": [
@@ -81,14 +86,16 @@ def _blocked_by(exception: CapException, over: set[str]) -> str | None:
     return exception.locks_under if exception.locks_under in over else None
 
 
-def exceptions(league: League, team: str, over: set[str], room: dict) -> dict:
-    """over is the aprons the team is certainly over."""
-    rows = [e for e in league.exceptions if e.team == team]
+def exceptions(league: League, team: str, over: set[str], room: dict, figures: dict | None) -> dict:
+    """over is the aprons the team is certainly over. shrunk means some amounts are too high (rule S12)."""
+    rows = _this_season(league.exceptions, league, team)
     current = [e for e in rows if e.expires is None or e.expires >= league.as_of]
     kinds = list(EXCEPTION_KINDS)
     current.sort(key=lambda e: (EXCEPTION_STATUSES.index(e.status), kinds.index(e.kind), -(e.amount or 0)))
+    late = _deadline_passed(league, figures)
     return {
         "status": "known" if rows else "unknown",
+        "shrunk": late and any(e.status == "available" and EXCEPTION_KINDS[e.kind].shrinks for e in current),
         "list": [
             {
                 "exception": e.kind,
@@ -107,21 +114,35 @@ def exceptions(league: League, team: str, over: set[str], room: dict) -> dict:
     }
 
 
-def shrinking(league: League, team: str, figures: dict | None) -> bool:
+def _deadline_passed(league: League, figures: dict | None) -> bool:
     """After the trade deadline, rule S12 has cut what is left of some exceptions. We can't work that out yet."""
-    late = figures and league.as_of > date.fromisoformat(figures["trade_deadline"])
-    return bool(late) and any(EXCEPTION_KINDS[e.kind].shrinks for e in _using_room(league, team))
+    return bool(figures) and league.as_of > date.fromisoformat(figures["trade_deadline"])
 
 
-def _using_room(league: League, team: str) -> list[CapException]:
-    return [
-        e
-        for e in league.exceptions
-        if e.team == team
-        and e.status == "available"
-        and EXCEPTION_KINDS[e.kind].uses_room
-        and e.expires >= league.as_of
-    ]
+def _filling(league: League, team: str, figures: dict | None) -> tuple[int, float, list[str]]:
+    """The least and the most that unused exceptions can take of the room, and why those differ."""
+    rows = _this_season(league.exceptions, league, team)
+    if not rows:
+        return 0, math.inf, ["exceptions"]
+    least, most, why = 0, 0, []
+    late = _deadline_passed(league, figures)
+    for e in rows:
+        kind = EXCEPTION_KINDS[e.kind]
+        if not kind.uses_room or (e.expires and e.expires < league.as_of):
+            continue
+        if e.unclear:  # nobody agrees on the amount, or on whether it's there at all
+            most = math.inf
+            why.append("disputed exceptions")
+        elif e.status == "available" and e.amount is None:
+            most = math.inf
+            why.append("exception amounts")
+        elif e.status == "available":
+            most += e.amount
+            if late and kind.shrinks:
+                why.append("how much the exceptions have shrunk")
+            else:
+                least += e.amount
+    return least, most, list(dict.fromkeys(why))
 
 
 def cap_room(league: League, team: str, figures: dict | None, salary: dict) -> dict:
@@ -131,36 +152,21 @@ def cap_room(league: League, team: str, figures: dict | None, salary: dict) -> d
     or bigger, the team has lost them and the room is real. With something missing, there is only an answer if every
     possible value gives the same one.
     """
-    counting = _using_room(league, team)
-    known = sum(e.amount or 0 for e in counting)
-    missing = []
-    if not figures:
-        missing.append("cap figures")
-    if salary["missing"]:
-        missing.append("salaries or holds")
-    holds_known = any(h.team == team for h in league.holds)
-    if not holds_known:
-        missing.append("holds")
-    if not any(e.team == team for e in league.exceptions):
-        missing.append("exceptions")
-    if any(e.amount is None for e in counting):
-        missing.append("exception amounts")
-    late = shrinking(league, team, figures)
-    if late:
-        missing.append("how much the exceptions have shrunk")
-    gap = figures["cap"] - salary["at_least"] if figures else None  # what's missing can only make it smaller
+    least, most, why = _filling(league, team, figures)
+    unsure = ["salaries or holds"] * bool(salary["missing"])
+    unsure += ["holds"] * (not _this_season(league.holds, league, team))
     result = {"status": "unknown", "amount": None, "under_cap_by": None, "exceptions_count": None, "if_given_up": None}
-    if figures and not salary["missing"]:
+    result |= {"exact_tie": False, "missing": [], "rule": "M7"}
+    if least == most:
+        result["exceptions_count"] = least
+    if not figures:
+        return result | {"missing": ["cap figures", *unsure, *why]}
+    gap = figures["cap"] - salary["at_least"]  # what's missing can only make it smaller
+    if not salary["missing"]:
         result["under_cap_by"] = max(gap, 0)
-    if figures and (gap <= 0 or (known > gap and not late)):
-        result |= {"status": "no room", "amount": 0}
-    elif not missing:
-        result |= {"status": "room", "amount": gap}
-    if result["status"] != "unknown":
-        missing = []
-    sure = any(e.team == team for e in league.exceptions) and not late and all(e.amount is not None for e in counting)
-    if sure:
-        result["exceptions_count"] = known
-    if result["status"] == "no room" and gap > 0 and sure and not salary["missing"] and holds_known:
-        result["if_given_up"] = gap
-    return result | {"missing": missing, "rule": "M7"}
+    if gap <= 0 or least > gap:
+        opens = gap if gap > 0 and least == most and not unsure else None
+        return result | {"status": "no room", "amount": 0, "if_given_up": opens}
+    if unsure or most > gap:
+        return result | {"missing": unsure + (why if most > gap else [])}
+    return result | {"status": "room", "amount": gap, "exact_tie": gap == most}

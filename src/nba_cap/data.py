@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from . import assets
-from .facts import LOCKS, season_of
+from .facts import LOCKS, draft_year, season_of
 from .rows import Row, read_rows, unique
 
 
@@ -85,7 +85,6 @@ class BadData(Exception):
 
 FORMAT = 2
 STATUSES = {"active", "waived", "two-way"}
-HARD_CAPS = {"none": None, "first apron": "first_apron", "second apron": "second_apron"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
 COLUMNS = {
@@ -159,7 +158,7 @@ def _check_salaries(rows: list[tuple[Row, Salary]], teams: Collection[str], now:
 
 def _hard_cap(row: Row, teams: Collection[str], as_of: date | None) -> HardCap:
     team, season = row.known("team", teams, "teams.csv"), row.season()
-    line = HARD_CAPS.get(row.one_of("hard_cap", HARD_CAPS))
+    line = assets.LOCKED_UNDER.get(row.one_of("hard_cap", assets.LOCKED_UNDER))
     row.text("source")
     if row.cells["hard_cap"] == "none":
         if row.cells["rule_id"] or row.cells["cause"] or row.cells["date"]:
@@ -218,10 +217,10 @@ def load(folder: Path) -> League:
             row.bad(f"says {cap.team} has no hard cap, but another line gives it one")
 
     now = season_of(as_of) if as_of else ""
-    signed = {s.player for _, s in salaries if s.season == now and s.status != "waived"}
+    signed = {(s.player, s.season) for _, s in salaries if s.status != "waived"}
     exceptions = assets.exceptions(tables["exceptions.csv"], teams)
     holds = assets.holds(tables["holds.csv"], teams, players, signed)
-    picks = assets.picks(tables["picks.csv"], teams, problems)
+    picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
     tax_history = assets.tax_history(tables["tax_history.csv"], teams)
     if problems:
         raise BadData(problems)

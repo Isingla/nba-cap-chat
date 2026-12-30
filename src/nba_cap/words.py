@@ -9,7 +9,7 @@ TOTAL_NAMES = {"team_salary": "Team salary", "tax_salary": "Tax salary", "apron_
 TOTAL_NOTES = {
     "team_salary": "players, dead money and holds, compared with the cap",
     "tax_salary": "without holds, plus top-ups for young minimum players, compared with the tax",
-    "apron_salary": "tax salary plus bonuses they aren't expected to earn, compared with both aprons",
+    "apron_salary": "tax salary plus unlikely bonuses and open offers, compared with both aprons",
 }
 LINE_WORDS = {"team_salary": "cap", "tax_salary": "tax", "apron_salary": "apron"}
 FACTS = {
@@ -79,18 +79,27 @@ def _hard_cap(hard_cap: dict, rules: dict) -> list[str]:
     return said
 
 
+def _hold_note(hold: dict) -> str:
+    offer = f", {_money(hold['offer'])} offer counts toward the aprons" if hold["offer"] else ""
+    return f"unsigned, {hold['kind']}{offer}"
+
+
 def _holds(sheet: dict) -> list[str]:
     listed, spots = sheet["holds"]["list"], sheet["empty_spots"]
     if not listed and not spots["count"]:
         return []
     said = ["Holds, which use up cap room"]
-    said += [_row(h["name"], _money(h["amount"]), f"unsigned, {h['kind']}") for h in listed]
+    said += [_row(h["name"], _money(h["amount"]), _hold_note(h)) for h in listed]
     if spots["count"]:
         said.append(_row("Empty roster spots", _money(spots["amount"]), f"{spots['count']} short of 12 players"))
     return [*said, ""]
 
 
-ROOM_MISSING = {"holds": "whether it holds unsigned players", "exceptions": "which exceptions it has left"}
+ROOM_MISSING = {
+    "holds": "whether it holds unsigned players",
+    "exceptions": "which exceptions it has left",
+    "disputed exceptions": "how big a disputed exception is",
+}
 
 
 def _cap_room(room: dict) -> str:
@@ -101,7 +110,8 @@ def _cap_room(room: dict) -> str:
         lost = " That is as much as its unused exceptions or more, so it has lost those." * bool(
             room["exceptions_count"]
         )
-        return f"Cap room: {_money(room['amount'])}.{lost}"
+        tie = " They add up to exactly the same, and our reading of that case isn't confirmed." * room["exact_tie"]
+        return f"Cap room: {_money(room['amount'])}.{lost}{tie * bool(room['exceptions_count'])}"
     if room["if_given_up"]:
         return (
             f"Cap room: none. It is {_money(room['under_cap_by'])} under the cap, but its unused exceptions "
@@ -115,10 +125,9 @@ def _cap_room(room: dict) -> str:
 
 def _exception(exception: dict) -> str:
     name = "trade exception" if exception["exception"] == "trade" else exception["exception"]
-    if exception["status"] == "used up":
-        return _row(name.capitalize(), "used up")
-    if exception["status"] == "not available":
-        return _row(name.capitalize(), "none", exception["detail"])
+    about = [exception[part].rstrip(".") for part in ("detail", "unclear") if exception[part]]
+    if exception["status"] in ("used up", "not available"):
+        return _row(name.capitalize(), exception["status"].replace("not available", "none"), ". ".join(about))
     notes = [f"until {_day(exception['expires'])}"]
     if exception["status"] == "asked for":
         notes.append("asked for, not granted")
@@ -128,15 +137,16 @@ def _exception(exception: dict) -> str:
         notes.append(f"can't be used while over the {LINE_NAMES[exception['blocked_by']]}")
     elif exception["locks_under"]:
         notes.append(f"using it locks the team under the {LINE_NAMES[exception['locks_under']]}")
-    text = ", ".join(notes)
-    text += "".join(f". {exception[part].rstrip('.')}" for part in ("detail", "unclear") if exception[part])
-    return _row(name.capitalize(), _money(exception["amount"]), text)
+    return _row(name.capitalize(), _money(exception["amount"]), ". ".join([", ".join(notes), *about]))
 
 
 def _exceptions(exceptions: dict) -> list[str]:
     if exceptions["status"] == "unknown":
         return ["We don't know which exceptions this team has left.", ""]
-    return ["Exceptions", *map(_exception, exceptions["list"]), ""]
+    if not exceptions["list"]:
+        return ["No exceptions left.", ""]
+    shrunk = "  All but trade and disabled player exceptions have shrunk since January 10 (rule S12). Less is left."
+    return ["Exceptions", *map(_exception, exceptions["list"]), *[shrunk] * exceptions["shrunk"], ""]
 
 
 def _tax_bill(bill: dict | None) -> list[str]:
@@ -144,7 +154,9 @@ def _tax_bill(bill: dict | None) -> list[str]:
         return []
     if bill["amount"] == 0:
         return ["Luxury tax: none as things stand. This is an estimate until the season ends."]
-    why = f"over the tax in {len(bill['seasons_over'])} of the last 4 seasons"
+    unknown = ", ".join(bill["seasons_unknown"])
+    count = f"{'at least ' if unknown else ''}{len(bill['seasons_over'])} of the last 4 seasons"
+    why = f"over the tax in {count}" + (f", and we don't know about {unknown}" if unknown else "")
     if bill["amount"] is None:
         parts = []
         if bill["over_by"] is None:
@@ -153,7 +165,7 @@ def _tax_bill(bill: dict | None) -> list[str]:
         if bill["rate"] == "unknown" and bill["at_least"]:
             parts.append(
                 f"{_money(bill['if_normal'])} at the normal rate or {_money(bill['if_repeat'])} at the repeat rate, "
-                f"because we don't know if it was over the tax in {', '.join(bill['seasons_unknown'])}"
+                f"because we don't know if it was over the tax in {unknown}"
             )
         return [f"Luxury tax: {', '.join(parts)}. This is an estimate until the season ends."]
     return [
@@ -183,6 +195,8 @@ def _picks(picks: dict, team: str) -> list[str]:
         unclear = f" (unclear which: {pick['why_unclear'].rstrip('.')})" if pick["why_unclear"] else ""
         return f"{ROUNDS[pick['round']]} to the {to}{unclear}"
 
+    if picks["status"] == "unknown":
+        return ["We don't know which draft picks this team has.", ""]
     said = []
     for part, title, say in (
         ("owns", "Draft picks it owns", lambda pick: _pick(pick, team)),
@@ -288,7 +302,11 @@ def in_words(answer: dict) -> str:
         said += _player(player)
     if answer["rules"]:
         said += ["Rules used"]
-        said += [f"  {r['id']} {r['name']} ({r['kind']}) {r['link']}" for r in answer["rules"].values()] + [""]
+        said += [
+            f"  {r['id']} {r['name']} ({r['kind']}{', not fully confirmed' * bool(r['not_confirmed'])}) {r['link']}"
+            for r in answer["rules"].values()
+        ]
+        said += [""]
     data = answer["data"]
     if data["made_up"]:
         said.append(f"{data['name']}, not real teams.")

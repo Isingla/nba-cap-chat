@@ -69,36 +69,38 @@ One row for each move that locked a team under an apron, or one row that says th
 A team with no row for the current season shows as "we don't know", not as free to spend.
 
 ## exceptions.csv
-One row for each exception a team has, used or lost this season. A team with no rows shows as "we don't know".
+One row for each exception a team has, used or lost in a season. Only the current season's rows count, so a trade
+exception that runs past July 1 needs a new row then. A team with no rows for the current season shows as "we don't know".
 
 | Column | What it holds |
 |---|---|
-| `team` | The team's id |
+| `team`, `season` | The team's id, and the season the row is for |
 | `exception` | `full mid-level`, `taxpayer mid-level`, `room mid-level`, `bi-annual`, `disabled player` or `trade`. A team has one mid-level and one bi-annual at most |
 | `status` | `available`, `asked for` (the league hasn't answered), `used up` or `not available` |
 | `amount` | What is left. For `asked for`, what it would be. 0 when used up, empty when not available |
 | `expires` | The last day it can be used. Empty when not available |
 | `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`. The rules settle it for the others |
 | `detail` | For `trade`, how it was made. For `not available`, why |
-| `unclear` | Why the amount or status isn't settled. Empty when it is |
+| `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it |
 | `source` | Never empty |
 
 ## holds.csv
-One row for each unsigned player a team still has rights to, or one row with `none` when it is known to have none. A
-team with no row shows as "we don't know", and then its cap room is unknown too, unless the holds can't change it.
+One row for each unsigned player a team still has rights to, or one row with `none` when it is known to have none.
+Only the current season's rows count. A team without one shows as "we don't know", and then its cap room is unknown too, unless the holds can't change it.
 
 | Column | What it holds |
 |---|---|
-| `team`, `player_id` | Who holds whom. He can't have a contract this season. Empty for `none` |
+| `team`, `season`, `player_id` | Who holds whom, and when. He can't have a contract that season. Empty for `none` |
 | `hold` | `full bird`, `rookie deal` (after a full rookie deal), `early bird`, `non-bird`, `minimum`, `two-way`, `first-round pick` or `none`. Rules M5 and M6 turn it into dollars |
 | `pay` | His pay last season. For a first-round pick, his full scale amount |
 | `years` | Years in the league. It sets his minimum and maximum |
 | `offer` | For a restricted free agent, his qualifying offer or the offer his team is matching, if that is bigger |
-| `declined_option` | What the option year would have paid, if an option was turned down |
+| `declined_rookie_option` | What the option year would have paid, if his team turned down the third or fourth year of his rookie deal. Never for an option a player turned down |
 | `source` | Never empty |
 
 ## picks.csv
-Every team's own pick for each draft, first and second round. If a year is there, no team's pick can be missing.
+Every team's own pick for each draft, first and second round. From the next draft to the last one listed, no
+team's pick can be missing. With no rows at all, the sheet says we don't know.
 
 | Column | What it holds |
 |---|---|
@@ -116,5 +118,5 @@ seasons decide who pays the repeat rate. A missing season is one we don't know, 
 matters.
 
 ## Cap figures
-The cap, tax and apron lines, tax rates, minimums and season dates aren't in these folders. They are in `rules/figures.json`, by season, and the lines must
-match the quotes in rule M1. A new season is a new entry there.
+The cap, tax and apron lines, tax rates, minimums and season dates aren't in these folders. They are in
+`rules/figures.json`, by season, and the lines must match the quotes in rule M1. A new season is a new entry there.

@@ -2,8 +2,8 @@
 
 from .data import League, Salary, Team
 from .facts import figures, last_day
-from .picks import picks
-from .room import cap_room, empty_spots, exceptions, holds, shrinking
+from .picks import PARTS, picks
+from .room import HOLD_PERCENTS, cap_room, empty_spots, exceptions, holds
 from .tax import tax_bill
 
 # Each line, the total it is compared with, and the rule that says so.
@@ -24,8 +24,8 @@ TOTALS = {
 }
 HOLDS_UNKNOWN = {
     "rule": "M5",
-    "what": "holds for the team's own unsigned players, because we don't know if it has any",
-    "changes": ["team_salary"],
+    "what": "holds for the team's own unsigned players and open offers to them, because we don't know if it has any",
+    "changes": ["team_salary", "apron_salary"],
 }
 NOT_COUNTED_YET = [
     {
@@ -150,9 +150,6 @@ def cap_sheet(league: League, team: Team) -> dict:
     hard_cap = _hard_cap(league, team)
     room = cap_room(league, team.id, amounts, totals["team_salary"])
     over = {line["line"] for line in lines if line["side"] == "over"}
-    warnings = _warnings(season, lines, hard_cap)
-    if shrinking(league, team.id, amounts):
-        warnings.append("Some exceptions have shrunk since January 10 (rule S12). These amounts are from before that.")
     return {
         "team": {"id": team.id, "name": team.full_name},
         "season": season,
@@ -165,7 +162,7 @@ def cap_sheet(league: League, team: Team) -> dict:
         "empty_spots": spots,
         "lines": lines,
         "cap_room": room,
-        "exceptions": exceptions(league, team.id, over, room),
+        "exceptions": exceptions(league, team.id, over, room, amounts),
         "tax_bill": tax_bill(league, team.id, amounts, totals["tax_salary"]),
         "picks": picks(league, team.id),
         "hard_cap": hard_cap,
@@ -178,7 +175,7 @@ def cap_sheet(league: League, team: Team) -> dict:
             for later in sorted({s.season for s in ours if s.season > season and s.status != "two-way"})
         ],
         "not_counted_yet": [HOLDS_UNKNOWN] * (held["status"] == "unknown") + NOT_COUNTED_YET,
-        "warnings": warnings,
+        "warnings": _warnings(season, lines, hard_cap),
     }
 
 
@@ -186,7 +183,9 @@ def rules_used(sheet: dict) -> set[str]:
     rules = {rule for _, rule in LINES.values()} | {sheet["hard_cap"]["rule"]}
     rules |= {rule for line in sheet["lines"] for rule in line["rules"]}
     rules |= {sheet["cap_room"]["rule"]} | {e["rule"] for e in sheet["exceptions"]["list"]}
-    listed = [pick for part in sheet["picks"].values() for pick in part]
+    listed = [pick for part in PARTS for pick in sheet["picks"][part]]
     rules |= ({"P5"} if listed else set()) | ({"P3"} if any(pick["frozen"] for pick in listed) else set())
+    rules |= {"S12"} if sheet["exceptions"]["shrunk"] else set()
+    rules |= {"S9"} if any(hold["kind"] in HOLD_PERCENTS for hold in sheet["holds"]["list"]) else set()  # his maximum
     rules |= {hold["rule"] for hold in sheet["holds"]["list"]} | ({"M6"} if sheet["empty_spots"]["count"] else set())
     return rules | {cause["rule"] for cause in sheet["hard_cap"]["causes"]}

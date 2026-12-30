@@ -163,4 +163,7 @@ def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask):
         return [(part["rule"], part["changes"]) for part in sheet["not_counted_yet"]]
 
     assert parts("Gulls") == [("M8", ["tax_salary"]), ("M3", ["apron_salary"])]
-    assert parts("Goats") == [("M5", ["team_salary"]), *parts("Gulls")]  # nobody has said if they hold any players
+    assert parts("Goats") == [
+        ("M5", ["team_salary", "apron_salary"]),
+        *parts("Gulls"),
+    ]  # nobody has said if they hold any players

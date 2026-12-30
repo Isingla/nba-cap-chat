@@ -91,7 +91,7 @@ def test_a_tax_bill_and_what_a_team_over_an_apron_cannot_use(words):
         "own first (frozen, so it can be used but not traded)",
         "Picks with an unclear owner 2028 Pinewood Herons first: One of them gets it.",
         "Why it's unclear: One report says the Miners get it, another says the Goats",
-        "holds for the team's own unsigned players, because we don't know if it has any (rule M5)",
+        "holds for the team's own unsigned players and open offers to them, because we don't know if it has any (rule M5)",
     ]:
         assert line in said, line
 
@@ -111,12 +111,34 @@ def test_cap_room_says_why(words, league):
     folder = league("exceptions.csv", ",1000001,", ",1000000,")
     said = words("sheet", "Herons", "--data", folder)
     assert "Cap room: $4,000,000." in said and "lost, because the team has cap room" in said
-    folder = league("holds.csv", "PNH,,none,,,,,made up\n", "")
+    folder = league("holds.csv", "PNH,2026-27,,none,,,,,made up\n", "")
     said = words("sheet", "Herons", "--data", folder)
     assert "Cap room: can't tell. We don't know whether it holds unsigned players." in said
 
 
 def test_holds_are_listed(words, league):
-    folder = league("holds.csv", "PNH,,none,,,,,made up", "PNH,9074,non-bird,8000000,5,0,,made up")
+    folder = league("holds.csv", "PNH,2026-27,,none,,,,,made up", "PNH,2026-27,9074,non-bird,8000000,5,0,,made up")
     said = " ".join(words("sheet", "Herons", "--data", folder).split())
     assert "Holds, which use up cap room Dexter Coalbrook $9,600,000 unsigned, non-bird" in said
+
+
+def test_doubts_are_said_out_loud(words, league):
+    league(
+        "exceptions.csv",
+        "HCG,2026-27,full mid-level,used up,0,2027-04-11,,,",
+        "HCG,2026-27,full mid-level,used up,0,2027-04-11,,,Reports disagree",
+    )
+    said = " ".join(words("sheet", "Gulls", "--data", league.folder).split())
+    assert "Full mid-level used up Reports disagree" in said
+    assert "M7 Exceptions use up cap room (salary cap, not fully confirmed)" in said
+    league("tax_history.csv", "LKF,2023-24,yes,made up\n", "")
+    said = words("sheet", "Foxes", "--data", league.folder)
+    assert "at least 1 of the last 4 seasons, and we don't know about 2023-24" in said
+
+
+def test_an_offer_is_shown_where_the_hold_is(words, league):
+    folder = league(
+        "holds.csv", "PNH,2026-27,,none,,,,,made up", "PNH,2026-27,9074,full bird,10000000,4,9000000,,made up"
+    )
+    said = " ".join(words("sheet", "Herons", "--data", folder).split())
+    assert "Dexter Coalbrook $19,000,000 unsigned, full bird, $9,000,000 offer counts toward the aprons" in said

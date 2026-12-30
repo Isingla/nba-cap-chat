@@ -4,6 +4,8 @@ from .assets import Pick
 from .data import League
 from .facts import draft_year
 
+PARTS = ("owns", "owes", "depends", "unclear", "taken_away")
+
 
 def _shown(pick: Pick, league: League) -> dict:
     def named(team: str) -> dict:
@@ -33,8 +35,9 @@ def _part(pick: Pick, team: str) -> str | None:
 
 def picks(league: League, team: str) -> dict:
     """depends is settled by where picks land in the draft. unclear isn't settled by anything that's been published."""
-    shown = {"owns": [], "owes": [], "depends": [], "unclear": [], "taken_away": []}
-    for pick in sorted(league.picks, key=lambda p: (p.year, p.round, p.team != team, p.team)):
-        if pick.year >= draft_year(league.season) and (part := _part(pick, team)):
+    shown = {part: [] for part in PARTS}
+    to_come = [pick for pick in league.picks if pick.year >= draft_year(league.season)]
+    for pick in sorted(to_come, key=lambda p: (p.year, p.round, p.team != team, p.team)):
+        if part := _part(pick, team):
             shown[part].append(_shown(pick, league))
-    return shown
+    return {"status": "known" if to_come else "unknown"} | shown

@@ -54,7 +54,7 @@ _Avoid_: Dead cap, buried money
 
 **Cap room**:
 What a team can spend without an exception, once holds and unused exceptions are counted. Being under the cap isn't enough.
-_Avoid_: Cap space, room (for the distance to a line)
+_Avoid_: Cap space
 
 **Exception**:
 A right to sign or trade for a player while over the cap, up to an amount and a last day.

@@ -6,7 +6,7 @@ the code.
 
 import pytest
 
-HOLD = "PNH,,none,,,,,made up"
+HOLD = "PNH,2026-27,,none,,,,,made up"
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def test_no_rows_means_we_do_not_know_the_exceptions(ask, league):
     path = league.folder / "exceptions.csv"
     path.write_text("".join(row for row in path.open() if not row.startswith("PNH")))
     sheet = ask("sheet", "Herons", "--data", league.folder)["cap_sheets"][0]
-    assert sheet["exceptions"] == {"status": "unknown", "list": []}
+    assert sheet["exceptions"] == {"status": "unknown", "shrunk": False, "list": []}
     assert room(sheet) == ("unknown", None)
     assert sheet["cap_room"]["missing"] == ["exceptions"]
 
@@ -93,11 +93,15 @@ def test_exceptions_that_add_up_to_the_gap_or_less_are_lost_and_the_room_is_real
 
 def test_the_room_mid_level_does_not_use_up_room(herons):
     sheet = herons(
-        ("exceptions.csv", "PNH,full mid-level,available,3000000", "PNH,room mid-level,available,9366000"),
         (
             "exceptions.csv",
-            "PNH,bi-annual,available,1000001,2027-04-11,,",
-            "PNH,bi-annual,not available,,,,Used cap room",
+            "PNH,2026-27,full mid-level,available,3000000",
+            "PNH,2026-27,room mid-level,available,9366000",
+        ),
+        (
+            "exceptions.csv",
+            "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,",
+            "PNH,2026-27,bi-annual,not available,,,,Used cap room",
         ),
     )
     assert room(sheet) == ("room", 4_000_000)
@@ -106,9 +110,13 @@ def test_the_room_mid_level_does_not_use_up_room(herons):
 
 def test_an_exception_the_league_has_not_granted_does_not_count(herons):
     asked = (
-        "PNH,bi-annual,not available,,,,Used last season,,made up\nPNH,disabled player,asked for,9000000,2027-03-10,"
+        "PNH,2026-27,bi-annual,not available,,,,Used last season,,made up\n"
+        "PNH,2026-27,disabled player,asked for,9000000,2027-03-10,"
     )
-    assert room(herons(("exceptions.csv", "PNH,bi-annual,available,1000001,2027-04-11,", asked))) == ("room", 4_000_000)
+    assert room(herons(("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,", asked))) == (
+        "room",
+        4_000_000,
+    )
 
 
 def test_a_team_over_the_cap_has_no_room_whatever_else_is_unknown(ask, league):
@@ -158,7 +166,7 @@ def test_unknown_holds_only_matter_if_they_could_change_the_answer(herons):
     ],
 )
 def test_what_an_unsigned_player_is_held_at(herons, hold, amount):
-    sheet = herons(("holds.csv", HOLD, f"PNH,9074,{hold},made up"))
+    sheet = herons(("holds.csv", HOLD, f"PNH,2026-27,9074,{hold},made up"))
     (held,) = [h["amount"] for h in sheet["holds"]["list"]]
     assert held == amount
     assert sheet["team_salary"]["amount"] == 160_961_000 + amount
@@ -166,7 +174,7 @@ def test_what_an_unsigned_player_is_held_at(herons, hold, amount):
 
 
 def test_a_hold_uses_up_room(herons):
-    sheet = herons(("holds.csv", HOLD, "PNH,9074,minimum,2000000,5,0,,made up"))
+    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,minimum,2000000,5,0,,made up"))
     # $4,000,000 less $2,449,421
     assert sheet["cap_room"]["under_cap_by"] == 1_550_579
     assert room(sheet) == ("no room", 0)
@@ -177,13 +185,13 @@ def test_a_hold_uses_up_room(herons):
 
 
 def test_a_restricted_players_offer_counts_toward_the_aprons_but_his_hold_does_not(herons):
-    sheet = herons(("holds.csv", HOLD, "PNH,9074,full bird,10000000,4,9000000,,made up"))
+    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,full bird,10000000,4,9000000,,made up"))
     assert sheet["team_salary"]["amount"] == 179_961_000
     assert sheet["apron_salary"]["amount"] == 169_961_000
 
 
 def test_a_hold_with_a_missing_fact_is_missing_not_zero(herons):
-    sheet = herons(("holds.csv", HOLD, "PNH,9074,full bird,,4,0,,made up"))
+    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,full bird,,4,0,,made up"))
     assert sheet["team_salary"]["amount"] is None
     assert {"player": "9074", "name": "Dexter Coalbrook", "fact": "hold"} in sheet["team_salary"]["missing"]
     assert sheet["tax_salary"]["amount"] == 160_961_000
@@ -199,12 +207,73 @@ def test_empty_spots_count_only_until_the_day_before_the_season(herons):
 
 
 def test_a_hold_fills_an_empty_spot(herons):
-    sheet = herons(*PRESEASON, ("holds.csv", HOLD, "PNH,9074,two-way,,,0,,made up"))
+    sheet = herons(*PRESEASON, ("holds.csv", HOLD, "PNH,2026-27,9074,two-way,,,0,,made up"))
     assert sheet["empty_spots"]["count"] == 0
 
 
 def test_after_the_trade_deadline_shrunk_exceptions_are_not_guessed(herons):
-    assert room(herons(("league.json", "2026-12-26", "2027-02-11"))) == ("no room", 0)
+    sheet = herons(("league.json", "2026-12-26", "2027-02-11"))
+    assert room(sheet) == ("no room", 0)
+    assert sheet["exceptions"]["shrunk"] is False
     sheet = herons(("league.json", "2027-02-11", "2027-02-12"))
     assert room(sheet) == ("unknown", None)
-    assert any("S12" in warning for warning in sheet["warnings"])
+    assert sheet["exceptions"]["shrunk"] is True
+    assert sheet["warnings"] == []  # nothing is wrong with the data
+    sheet = herons(("exceptions.csv", ",1000001,", ",1000000,"))
+    assert room(sheet) == ("room", 4_000_000)  # they fit even before they shrank
+
+
+def test_a_trade_exception_never_shrinks_so_it_can_settle_it_after_the_deadline(herons):
+    trade = "PNH,2026-27,trade,available,4000001,2027-07-06,none,Made by trading Dexter Coalbrook"
+    sheet = herons(
+        ("league.json", "2026-12-26", "2027-02-12"),
+        ("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,", trade),
+    )
+    assert room(sheet) == ("no room", 0)
+
+
+def test_the_room_mid_level_shrinks_too(herons):
+    sheet = herons(
+        ("league.json", "2026-12-26", "2027-02-12"),
+        ("exceptions.csv", "PNH,2026-27,full mid-level", "PNH,2026-27,room mid-level"),
+        ("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001", "PNH,2026-27,bi-annual,used up,0"),
+    )
+    assert sheet["exceptions"]["shrunk"] is True
+    assert room(sheet) == ("room", 4_000_000)
+
+
+@pytest.mark.parametrize(
+    "disputed",
+    [
+        "available,1000001,2027-04-11,,,Two reports differ",
+        "used up,0,2027-04-11,,,Reports disagree",
+        "not available,,,,Used last season,Reports disagree",
+    ],
+)
+def test_a_disputed_exception_only_matters_if_it_could_change_the_answer(herons, disputed):
+    was = "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,"
+    sheet = herons(("exceptions.csv", was, f"PNH,2026-27,bi-annual,{disputed}"))
+    assert room(sheet) == ("unknown", None)
+    assert sheet["cap_room"]["missing"] == ["disputed exceptions"]
+    assert room(herons(("exceptions.csv", ",3000000,", ",4000001,"))) == ("no room", 0)
+
+
+def test_last_seasons_exceptions_and_holds_do_not_carry_over(herons):
+    sheet = herons(
+        ("holds.csv", HOLD, HOLD.replace("2026-27", "2025-26")),
+        ("exceptions.csv", "PNH,2026-27,full mid-level", "PNH,2025-26,full mid-level"),
+        ("exceptions.csv", "PNH,2026-27,bi-annual", "PNH,2025-26,bi-annual"),
+    )
+    assert sheet["holds"]["status"] == sheet["exceptions"]["status"] == "unknown"
+    assert room(sheet) == ("unknown", None)
+    assert sheet["cap_room"]["missing"] == ["holds", "exceptions"]
+
+
+def test_an_exact_tie_says_our_reading_is_not_confirmed(herons):
+    assert herons(("exceptions.csv", ",1000001,", ",1000000,"))["cap_room"]["exact_tie"] is True
+    assert herons(("exceptions.csv", ",1000000,", ",999999,"))["cap_room"]["exact_tie"] is False
+
+
+def test_unknown_holds_could_also_change_the_apron_total(ask):
+    (unknown, *_) = ask("sheet", "Goats")["cap_sheets"][0]["not_counted_yet"]
+    assert unknown["changes"] == ["team_salary", "apron_salary"]

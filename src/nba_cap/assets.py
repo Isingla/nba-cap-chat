@@ -39,6 +39,7 @@ class CapException:
     """amount is what's left. For one the team has only asked for, it's what it would be."""
 
     team: str
+    season: str
     kind: str
     status: str
     amount: int | None
@@ -53,17 +54,18 @@ class Hold:
     """An unsigned player the team still has rights to. kind is None if the team is known to have none."""
 
     team: str
+    season: str
     player: str
     kind: str | None
     pay: int | None
     years: int | None
     offer: int | None
-    declined_option: int | None
+    declined_rookie_option: int | None
 
 
 @dataclass(frozen=True)
 class Pick:
-    """team is whose pick it was at first. With no owner, it depends on where picks land, or the league took it away."""
+    """team is whose pick it was at first. No owner means taken away, unclear, or it depends on where it lands."""
 
     team: str
     year: int
@@ -78,16 +80,16 @@ class Pick:
 
 COLUMNS = {
     "exceptions.csv": [
-        *["team", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
+        *["team", "season", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
     ],
-    "holds.csv": ["team", "player_id", "hold", "pay", "years", "offer", "declined_option", "source"],
+    "holds.csv": ["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "source"],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
     "tax_history.csv": ["team", "season", "over_tax", "source"],
 }
 
 
 def _exception(row: Row, teams: Collection[str]) -> CapException:
-    team = row.known("team", teams, "teams.csv")
+    team, season = row.known("team", teams, "teams.csv"), row.season()
     name = row.one_of("exception", EXCEPTION_KINDS)
     status = row.one_of("status", EXCEPTION_STATUSES)
     row.text("source")
@@ -109,52 +111,59 @@ def _exception(row: Row, teams: Collection[str]) -> CapException:
         row.bad("amount has to be 0 when it's used up")
     elif status == "available" and amount == 0:
         row.bad("nothing is left, so status has to be used up")
-    return CapException(team, name, status, amount, expires, locks_under, row.cells["detail"], row.cells["unclear"])
+    return CapException(
+        team, season, name, status, amount, expires, locks_under, row.cells["detail"], row.cells["unclear"]
+    )
 
 
 def exceptions(rows: list[Row], teams: Collection[str]) -> tuple[CapException, ...]:
     found = [_exception(row, teams) for row in rows]
-    first: dict[tuple[str, str], str] = {}
+    first: dict[tuple[str, str, str], str] = {}
     for row, exception in zip(rows, found, strict=True):
         if exception.kind in ("trade", "disabled player"):  # a team can have several of these
             continue
         kind = "mid-level" if exception.kind.endswith("mid-level") else exception.kind
-        place = first.setdefault((exception.team, kind), row.place)
+        place = first.setdefault((exception.team, exception.season, kind), row.place)
         if place != row.place:
             row.bad(f"{exception.team} already has a {kind} exception on line {place.split()[-1]}")
     return tuple(found)
 
 
 def _hold(row: Row, teams: Collection[str], players: Collection[str]) -> Hold:
-    team = row.known("team", teams, "teams.csv")
+    team, season = row.known("team", teams, "teams.csv"), row.season()
     kind = row.one_of("hold", (*HOLD_KINDS, "none"))
     row.text("source")
-    facts = ["pay", "years", "offer", "declined_option"]
+    facts = ["pay", "years", "offer", "declined_rookie_option"]
     if kind == "none":
         row.empty(["player_id", *facts], "when the team has no holds")
-        return Hold(team, "", None, None, None, None, None)
+        return Hold(team, season, "", None, None, None, None, None)
     if kind == "two-way":
-        row.empty(["pay", "years", "declined_option"], "for a two-way hold")
+        row.empty(["pay", "years", "declined_rookie_option"], "for a two-way hold")
     elif kind == "first-round pick":
-        row.empty(["years", "offer", "declined_option"], "for a first-round pick")
+        row.empty(["years", "offer", "declined_rookie_option"], "for a first-round pick")
+    elif kind in ("rookie deal", "minimum"):
+        row.empty(["declined_rookie_option"], f"for a {kind} hold")
     years = row.number("years", "Use a whole number, or leave it empty if it isn't known")
     if years == 0:
         row.bad("years is 0. A player who finished a season has at least 1")
     player = row.known("player_id", players, "players.csv")
-    return Hold(team, player, kind, row.dollars("pay"), years, row.dollars("offer"), row.dollars("declined_option"))
+    return Hold(
+        *[team, season, player, kind, row.dollars("pay"), years, row.dollars("offer")],
+        declined_rookie_option=row.dollars("declined_rookie_option"),
+    )
 
 
 def holds(
-    rows: list[Row], teams: Collection[str], players: Collection[str], signed: Collection[str]
+    rows: list[Row], teams: Collection[str], players: Collection[str], signed: Collection[tuple[str, str]]
 ) -> tuple[Hold, ...]:
-    """signed is everyone with a contract this season. A team can't still be holding one of them."""
+    """signed is each player and season with a contract. A team can't still be holding one of them."""
     found = [_hold(row, teams, players) for row in rows]
-    unique([row for row, hold in zip(rows, found, strict=True) if hold.kind], "player_id")
-    holding = {hold.team for hold in found if hold.kind}
+    unique([row for row, hold in zip(rows, found, strict=True) if hold.kind], "player_id", "season")
+    holding = {(hold.team, hold.season) for hold in found if hold.kind}
     for row, hold in zip(rows, found, strict=True):
-        if hold.kind and hold.player in signed:
+        if hold.kind and (hold.player, hold.season) in signed:
             row.bad(f"player {hold.player} has a contract, so nobody holds a place for him")
-        if not hold.kind and hold.team in holding:
+        if not hold.kind and (hold.team, hold.season) in holding:
             row.bad(f"says {hold.team} has no holds, but another line gives it one")
     return tuple(found)
 
@@ -189,12 +198,13 @@ def _pick(row: Row, teams: Collection[str]) -> Pick:
     )
 
 
-def picks(rows: list[Row], teams: Collection[str], problems: list[str]) -> tuple[Pick, ...]:
+def picks(rows: list[Row], teams: Collection[str], next_draft: int, problems: list[str]) -> tuple[Pick, ...]:
     """Every team's own pick has to be there for each draft, so a pick can't go missing from both teams."""
     found = [_pick(row, teams) for row in rows]
     unique(rows, "team", "year", "round")
     listed = {(pick.team, pick.year, pick.round) for pick in found}
-    for year in sorted({pick.year for pick in found}):
+    years = {pick.year for pick in found}
+    for year in range(min({next_draft or max(years), *years}), max(years) + 1) if years else ():
         gone = [f"{t} round {r}" for t in teams for r in (1, 2) if (t, year, r) not in listed]
         if gone:
             problems.append(f"picks.csv: {year} has no row for {', '.join(gone)}")

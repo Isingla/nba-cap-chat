@@ -63,3 +63,16 @@ def test_a_draft_that_is_over_is_left_out(ask, league):
     folder = league("hard_caps.csv", "2026-12-15", "2026-07-15")
     years = {p["year"] for p in ask("sheet", "Goats", "--data", folder)["cap_sheets"][0]["picks"]["owns"]}
     assert years == {2027, 2028}
+
+
+def test_missing_pick_data_is_not_the_same_as_no_picks(ask, words, league):
+    path = league.folder / "picks.csv"
+    path.write_text(path.read_text().splitlines()[0] + "\n")
+    assert ask("sheet", "Herons", "--data", league.folder)["cap_sheets"][0]["picks"]["status"] == "unknown"
+    assert "We don't know which draft picks this team has." in words("sheet", "Herons", "--data", league.folder)
+
+
+def test_a_draft_that_is_missing_is_refused(words, league):
+    path = league.folder / "picks.csv"
+    path.write_text("".join(row for row in path.open() if ",2027," not in row))
+    assert "2027 has no row for" in words("sheet", "Herons", "--data", league.folder, code=1)

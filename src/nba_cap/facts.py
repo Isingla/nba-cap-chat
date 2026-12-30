@@ -33,7 +33,9 @@ def figures(season: str) -> dict | None:
 
 def cite(rule_id: str) -> dict:
     rule = _rules()[rule_id]
-    return {"id": rule_id, "name": rule["name"], "kind": rule["kind"], "link": rule["sources"][0]["url"]}
+    return {"id": rule_id, "name": rule["name"], "kind": rule["kind"], "link": rule["sources"][0]["url"]} | {
+        "not_confirmed": rule.get("not_confirmed", [])
+    }
 
 
 def season_of(day: date) -> str:
