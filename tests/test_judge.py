@@ -95,6 +95,15 @@ def test_a_story_that_rests_on_another_site_says_so():
     assert "The news story credits Spotrac" in judge([story(1_612_081, "Spotrac")], ONLY).notes
 
 
+def test_a_number_from_espn_says_so_and_still_confirms_like_any_story():
+    there, credited = story(1_612_081, link="https://www.espn.com/nba/a"), story(1_612_081, "ESPN's Bobby Marks")
+    for one in (there, credited):
+        alone, two = judge([one], ANY), judge([one, caps(1_612_081)], ANY)
+        assert (alone.source, alone.confirmed, alone.notes) == ("ESPN", False, ())
+        assert two.confirmed
+    assert judge([story(1_612_081, "ESPN", "Spotrac")], ANY).source == "news story"
+
+
 def test_the_links_are_the_ones_that_give_the_number():
     fact = judge([story(1_612_081), caps(1_612_081), tracker(1)], ANY)
     assert fact.links == (LINKS["news story"], LINKS["Capsheets"])

@@ -16,7 +16,9 @@ MISSED = "RDG,2025-26,47,round 1,made up"
 
 def later(*rows):
     """Seasons after this one, each as (season, pay, option, guaranteed)."""
-    text = "".join(f"RDG,{season},9053,active,{pay},,,{option},{sure},,made up\n" for season, pay, option, sure in rows)
+    text = "".join(
+        f"RDG,{season},9053,active,{pay},,,{option},{sure},,,made up\n" for season, pay, option, sure in rows
+    )
     return ("salaries.csv", NOW, text + NOW)
 
 
@@ -189,7 +191,7 @@ def test_this_season_counts_as_guaranteed_once_all_pay_does(ask, league):
 
 def test_a_minimum_player_whose_trade_bonus_counts_later_still_has_one(trade):
     row = "RDG,2026-27,9058,active,2449421,0,0,,"
-    after = "RDG,2027-28,9058,active,2449421,,,,yes,,made up\n"
+    after = "RDG,2027-28,9058,active,2449421,,,,yes,,,made up\n"
     edits = [("salaries.csv", row + "yes", after + row + "no"), ("trade_facts.csv", "9058,yes,0,0,", "9058,yes,0,10,")]
     move = trade("Foxes", "nothing", "Goats", "9058", edits=edits)
     assert move["verdict"] != "legal"

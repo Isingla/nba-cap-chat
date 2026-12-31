@@ -16,7 +16,7 @@ from . import dates
 from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapException, Pick, in_a_cell
 from .bonuses import Arrival, arrives
 from .daily_deals import traded_away
-from .data import League, Salary
+from .data import TRADE_BONUS, League, Salary, why_far_off
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_of
 from .judge import CAPSHEETS, Claim, Judged, Limits, follows_from, judge
@@ -206,12 +206,14 @@ def _can_change(arrival: Arrival) -> bool:
 
 
 def _pay_limits(full: Arrival, season: str, his_pay: Sequence[Range] = ()) -> Limits:
-    """From giving up his whole trade bonus to getting all of it. his_pay is how far off his pay before it can be."""
+    """From giving up his whole trade bonus to getting all of it. his_pay is what isn't sure about his pay before
+    it. Then the rules can't say that two sources who agree are wrong, however far off we'd take his old pay to be."""
     if full.rows[0].cap_hit is None:
         return Limits()
-    most = full.rows[0].cap_hit + sum(r.up for r in (*full.ranges, *his_pay))
+    most = full.rows[0].cap_hit + sum(r.up for r in full.ranges) + (inf if his_pay else 0)
     others = [r for r in full.ranges if r not in full.trade_bonus.ranges]
-    least = full.rows[0].cap_hit - full.trade_bonus.seasons.get(season, 0) - sum(r.down for r in (*others, *his_pay))
+    least = full.rows[0].cap_hit - full.trade_bonus.seasons.get(season, 0) - sum(r.down for r in others)
+    least -= full.rows[0].cap_hit if any(r.down for r in his_pay) else 0
     return Limits(max(0, round(least)), None if most == inf else round(most), full.rows[0].cap_hit)
 
 
@@ -272,16 +274,20 @@ def _seasons(league: League, player: str) -> list[Salary]:
 
 
 def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
+    has_bonus = dates.trade_facts_of(move.league, player).trade_bonus != 0  # or might have one
     for before, after in zip(_seasons(move.league, player), pay.arrival.rows, strict=True):
         judged = pay.now if before.season == move.league.season else pay.later.get(before.season)
         row = {"team": parcel.giver, "season": before.season, "player_id": player, "status": before.status}
         _change(move, "salaries.csv", row, {"team": parcel.giver}, {"team": parcel.taker}, True, "M2")
         old = {"cap_hit": before.cap_hit, "checking": before.checking, "unlikely_bonus": before.unlikely_bonus}
+        old["just_changed"] = before.just_changed
         new = dict(old)
         if judged and judged.amount is not None:
             new |= {"cap_hit": judged.amount, "unlikely_bonus": after.unlikely_bonus}
             if judged.amount != before.cap_hit or judged.confirmed or not before.checking:
                 new["checking"] = "" if judged.confirmed else judged.source
+            why = TRADE_BONUS if has_bonus else why_far_off(before)
+            new["just_changed"] = why if new["checking"] else ""
             move.pay.append(
                 {"player": player, "name": move.name(player), "team": parcel.taker}
                 | pay_report(before.season, before.cap_hit, judged)

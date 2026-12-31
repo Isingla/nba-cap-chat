@@ -11,7 +11,7 @@ from math import inf
 from .assets import CapException, LetGo
 from .data import League, Salary
 from .facts import season_of
-from .judge import BALLDONTLIE, CAPSHEETS, MINIMUM, site
+from .judge import MINIMUM, SITES, site
 from .matching import Doubt, Range
 
 # How far off a salary can be when one source prints it: this share of it, or this many dollars if that's more. In our
@@ -19,10 +19,8 @@ from .matching import Doubt, Range
 # BALLDONTLIE. A miss is a bonus or a wrong deal, never a few dollars, so the exact size is a judgment. Ishaan agreed
 # to it that day (#108).
 OFF_BY_PERCENT, OFF_BY_AT_LEAST = 10, 500_000
-# These two can also be the only source for a new deal or for pay after a trade bonus, which should stay open to any
-# amount. The data can't say so until format 13. A news story's number can be the first report of a new deal, which
-# wasn't tested, or ESPN's, where 4 of 399 were far off, so neither is here.
-TESTED = (CAPSHEETS, BALLDONTLIE)
+# Not for ESPN's own numbers, where 4 of 399 were far off, and not until the first report of a new deal, or pay after a
+# trade bonus, is confirmed. Those weren't tested, and just_changed says which they are.
 
 
 @dataclass(frozen=True)
@@ -117,7 +115,7 @@ def off_by(league: League, s: Salary) -> int | None:
     Only this season's printed pay was tested well enough for a limit. The season is the one the data is from, because
     asking about a later day doesn't make later pay any surer.
     """
-    if s.checking not in TESTED or s.season != season_of(league.as_of):
+    if s.checking not in SITES or s.just_changed or s.season != season_of(league.as_of):
         return None
     return max(OFF_BY_AT_LEAST, s.cap_hit * OFF_BY_PERCENT // 100)
 

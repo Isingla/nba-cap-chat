@@ -66,12 +66,12 @@ SIGNED = {
         "PNH,2026-27,9100,two-way,,0,0,,,,",
         "RDG,2026-27,9102,active,1280930,0,154937,,not reported,,",  # 102 days of $2,185,116, and of the $264,305 gap
         "HCG,2026-27,9005,active,15000000,0,0,,yes,,",  # an extension leaves this season alone
-        "HCG,2027-28,9005,active,15000000,,,,not reported,our estimate,",  # with 8% raises, $48,600,000 in all
-        "HCG,2028-29,9005,active,16200000,,,,not reported,our estimate,",
-        "HCG,2029-30,9005,active,17400000,,,,not reported,our estimate,",
-        "HCM,2026-27,9104,active,1379559,0,0,,not reported,minimum,",  # nobody printed it. 98 days of $2,449,421
+        "HCG,2027-28,9005,active,15000000,,,,not reported,our estimate,new deal,",  # with 8% raises, $48,600,000 in all
+        "HCG,2028-29,9005,active,16200000,,,,not reported,our estimate,new deal,",
+        "HCG,2029-30,9005,active,17400000,,,,not reported,our estimate,new deal,",
+        "HCM,2026-27,9104,active,1379559,0,0,,not reported,minimum,new deal,",  # not printed. 98 days of $2,449,421
         "PNH,2026-27,9103,active,1379559,0,0,,not reported,,",
-        "HCG,2026-27,9017,active,1230698,0,148861,,not reported,minimum,",  # 98 days of $2,185,116, and of the gap
+        "HCG,2026-27,9017,active,1230698,0,148861,,not reported,minimum,new deal,",  # 98 days of $2,185,116 and the gap
         "HCM,2026-27,9073,active,2449421,0,0,,yes,,",  # the claim. His old team has no row for him any more
     ],
     "trade_facts.csv": [

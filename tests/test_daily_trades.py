@@ -238,19 +238,36 @@ def test_two_sites_can_show_that_he_gave_some_of_it_up(bonus):
     assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"] == ("700000", "2027-12-28", False)
 
 
-def test_his_new_pay_can_show_that_the_old_amount_was_off(bonus):
-    """He was really paid $12,600,000, so with 105/174 of 10% he now counts for $13,360,345."""
+@pytest.mark.parametrize("now", [13_360_345, 15_905_172])
+def test_his_new_pay_can_show_that_the_old_amount_was_off(bonus, now):
+    """He was really paid $12,600,000 or $15,000,000, so with 105/174 of 10% that's what he counts for. The second is
+    further off than we allow for, and two sources that agree still settle it."""
     files = edited(bonus, "salaries.csv", "9006,active,12000000,0,0,,yes,,", "9006,active,12000000,0,0,,yes,Capsheets,")
-    paid = pay("RDG", FAIRWEATHER, 13_360_345)
+    paid = pay("RDG", FAIRWEATHER, now)
     result = run(*saved(*SWAP, story=[paid], caps={"RDG": ([paid], "none")}), files, {})
     (row,) = rows(result, "salaries.csv", player_id=FAIRWEATHER)
-    assert (row["cap_hit"], row["checking"]) == ("13360345", "")
+    assert (row["cap_hit"], row["checking"]) == (str(now), "")
+
+
+@pytest.mark.parametrize(("percent", "mark"), [("10", "trade bonus"), ("", "trade bonus"), ("0", "new deal")])
+def test_pay_after_a_trade_bonus_is_marked_until_it_is_confirmed(start, percent, mark):
+    """Only Capsheets has his new pay. Without a trade bonus he keeps the mark of the deal he had just signed."""
+    files = edited(start, "trade_facts.csv", "9006,no,0,0,", f"9006,no,0,{percent},")
+    old = "9006,active,12000000,0,0,,yes,,"
+    files = edited(files, "salaries.csv", old + ",", old[:-1] + "Capsheets,new deal,")
+    paid = pay("RDG", FAIRWEATHER, 12_300_000)
+    one = run(*saved(*SWAP, caps={"RDG": ([paid], "none")}), files, {})
+    (row,) = rows(one, "salaries.csv", player_id=FAIRWEATHER)
+    assert (row["team"], row["checking"], row["just_changed"]) == ("RDG", "Capsheets", mark)
+    two = run(*saved(*SWAP, story=[paid], caps={"RDG": ([paid], "none")}), files, {})
+    (row,) = rows(two, "salaries.csv", player_id=FAIRWEATHER)
+    assert bool(row["just_changed"]) == bool(row["checking"]) and (percent == "0" or not row["checking"])
 
 
 def test_his_next_season_is_settled_once_this_one_is(bonus):
     """With $10,000,000 more next season his bonus is 10% of that plus the $7,241,379 left now. Half counts in each."""
-    row = "HCG,2026-27,9006,active,12000000,0,0,,yes,,made up\n"
-    files = edited(bonus, "salaries.csv", row, row + "HCG,2027-28,9006,active,10000000,,,,yes,,made up\n")
+    row = "HCG,2026-27,9006,active,12000000,0,0,,yes,,,made up\n"
+    files = edited(bonus, "salaries.csv", row, row + "HCG,2027-28,9006,active,10000000,,,,yes,,,made up\n")
     paid = pay("RDG", FAIRWEATHER, 12_862_069)
     for story, checking in (([paid], ""), ([], "our estimate")):
         result = run(*saved(*SWAP, story=story, caps={"RDG": ([paid], "none")}), files, {})

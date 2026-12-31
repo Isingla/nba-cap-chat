@@ -7,7 +7,7 @@ import pytest
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 12', '"format": 8', "league.json: format"),
+        ("league.json", '"format": 13', '"format": 8', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),
@@ -35,7 +35,19 @@ import pytest
             "HCG,2026-27,9016,waived,,0,0,,,Capsheets,",
             "cap_hit is empty",
         ),
-        ("salaries.csv", "39600000,,,player option,,,made up", "39600000,,,player option,,,", "source is empty"),
+        (
+            "salaries.csv",
+            "39600000,,,player option,,,,made up",
+            "39600000,,,player option,,,new deal,made up",
+            "just_changed is only for pay that isn't confirmed",
+        ),
+        (
+            "salaries.csv",
+            "39600000,,,player option,,,,made up",
+            "39600000,,,player option,,Capsheets,soon,made up",
+            "just_changed is 'soon'",
+        ),
+        ("salaries.csv", "39600000,,,player option,,,,made up", "39600000,,,player option,,,,", "source is empty"),
         ("salaries.csv", "39600000,,,player option", "39600000,,,maybe", "option"),
         ("hard_caps.csv", "first apron,S4", "third apron,S4", "hard_caps.csv line 2: hard_cap"),
         ("hard_caps.csv", "first apron,S4", "first apron,S99", "line 2: rule S99 doesn't lock a team"),
@@ -179,7 +191,7 @@ import pytest
             "line 2: player 9104 has a later season but no row for 2026-27",
         ),
         ("on_waivers.csv", "2026-27,9104", "2026-27,9101", "line 2: player 9101 has to be in free_agents.csv too"),
-        ("on_waivers.csv", "yes,,no,0", "yes,,maybe,0", "on_waivers.csv line 2: minimum_deal is 'maybe'"),
+        ("on_waivers.csv", "yes,,,no,0", "yes,,,maybe,0", "on_waivers.csv line 2: minimum_deal is 'maybe'"),
         ("last_trades.csv", "9064,LKF,PNH", "9064,LKF,LKF", "line 2: team and traded_to are the same team"),
         ("last_trades.csv", "2026-02-03,,", "2026-02-03,2026-02-01,", "line 2: waived is before the day of the trade"),
         ("last_trades.csv", "2026-02-03,,", "2026-02-03,,2026-27", "line 2: deal_ends has to be empty"),
@@ -257,7 +269,7 @@ def test_a_team_with_no_salaries_is_refused_not_shown_as_zero(ask, league):
 
 
 def test_the_same_waived_row_twice_is_refused_but_two_different_ones_count(ask, league):
-    row = "HCG,2026-27,9016,waived,4000000,0,0,,,,made up\n"
+    row = "HCG,2026-27,9016,waived,4000000,0,0,,,,,made up\n"
     folder = league("salaries.csv", row, row + row.replace("4000000", "100000"))
     sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
     assert sheet["dead_money_total"]["amount"] == 4_100_000
@@ -266,6 +278,6 @@ def test_the_same_waived_row_twice_is_refused_but_two_different_ones_count(ask, 
 
 
 def test_seasons_before_the_current_one_are_ignored(ask, league):
-    old = "".join(f"{team},2025-26,9001,active,1000000,0,0,,yes,,made up\n" for team in ("HCG", "HCM"))
+    old = "".join(f"{team},2025-26,9001,active,1000000,0,0,,yes,,,made up\n" for team in ("HCG", "HCM"))
     folder = league("salaries.csv", "HCG,2026-27,9001", old + "HCG,2026-27,9001")
     assert ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]["team_salary"]["amount"] == 198_000_000

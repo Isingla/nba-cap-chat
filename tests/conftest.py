@@ -100,7 +100,7 @@ def one_side(ask, league):
     ):
         def rows(team, first, pays):
             return [
-                f"{team},2026-27,{first + i},active,{pay},0,0,,yes,{source * (first + i in checking)},made up\n"
+                f"{team},2026-27,{first + i},active,{pay},0,0,,yes,{source * (first + i in checking)},,made up\n"
                 for i, pay in enumerate([*pays, *[0] * extra_players * (team == "PNH")])
             ]
 
