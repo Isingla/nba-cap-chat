@@ -15,15 +15,25 @@ from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 
-from . import announced, daily_again, daily_claims, daily_extensions, daily_signings, daily_trades, league_days, rosters
+from . import (
+    announced,
+    daily_again,
+    daily_claims,
+    daily_extensions,
+    daily_signings,
+    daily_trades,
+    league_days,
+    rosters,
+    team_news,
+)
 from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts
 from .daily_again import as_record
 from .daily_deals import off_waivers, waived_after_trade
 from .data import BadData, League, Salary
-from .dates import deal_ends
+from .dates import deal_ends, in_season
 from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Rosters, Said, Term, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
-from .facts import season_of
+from .facts import figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
@@ -31,7 +41,7 @@ from .ten_days import Length, is_ten_day, length, noted
 
 PARTS = (
     *("changed", "looked_again", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "locks", "rosters"),
-    *("unmatched", "not_read", "failed", "open"),
+    *("announcements", "unmatched", "not_read", "failed", "open"),
 )
 ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
@@ -139,6 +149,7 @@ def run(
     early = [daily_claims.traded_early(line, seen.lines) for line in seen.lines if line.id in new]
     report["to_check"] += list(dict.fromkeys(filter(None, early)))
     report["rosters"] = _rosters(league_of(files), seen, day)
+    report["announcements"] = _announcements(league_of(files), seen, evidence, day)
     report["ahead_of_the_log"] = _ahead(league_of(files), seen)
     report["payrolls"] = _payrolls(league_of(files), seen)
     report["locks"] = _locks(league_of(files), seen)
@@ -607,7 +618,30 @@ def _rosters(league: League, seen: Evidence, day: str) -> list[str]:
         if who in site.before:
             story = site.stories.get(who)
             newest = f'. Newest story about him: "{story["title"]}" {story["link"]}' if story else ""
-            found.append(what + newest)
+            theirs = next((one for one in seen.news.get("stories", []) if _is_about(one, who)), None)
+            said = f'. His team announced: "{theirs["title"]}" {theirs["link"]}' if theirs else ""
+            found.append(what + said + newest)
+    return found
+
+
+def _is_about(story: dict, player: str) -> bool:
+    return any(one["player"] == player for one in story["moves"])
+
+
+def _announcements(league: League, seen: Evidence, evidence: dict, day: str) -> list[str]:
+    """Moves a team announced that the log and announced.csv don't have, once that has been so on two days."""
+    if not seen.news:
+        return []
+    lines = [*evidence["log"]["lines"], *evidence.get("announced", [])]
+    names = {player.id: player.name for player in league.players.values()}
+    found = []
+    for key, (story, move) in team_news.missing(seen.news, lines).items():
+        if key in seen.news["before"]:
+            team = league.teams.get(story.get("team", ""))
+            called = (team.name, team.full_name) if team else ("", "")
+            when = date.fromisoformat(team_news.day_of(story["published"]))
+            season = in_season(when, figures(season_of(when)))
+            found.append(team_news.in_words(story, move, *called, season, names))
     return found
 
 
@@ -708,6 +742,7 @@ def _read(evidence: dict) -> Evidence:
         picks=tuple(picks),
         locks=tuple(locks),
         rosters=_all_rosters(evidence["rosters"]) if "rosters" in evidence else None,
+        news=_news(evidence["team_news"]) if "team_news" in evidence else {},
         schedules={team: tuple(one["games"]) for team, one in schedules.items()},
         schedule_links={team: one["link"] for team, one in schedules.items()},
     )
@@ -739,6 +774,23 @@ def _all_rosters(one: object) -> Rosters:
     if not good or not one["rows"] or not all(isinstance(row, dict) and columns <= row.keys() for row in one["rows"]):
         raise _Unusable(f"rosters needs source, before and rows with {', '.join(sorted(columns))}")
     return Rosters(one["source"], tuple(one["rows"]), frozenset(one["before"]), one.get("stories", {}))
+
+
+def _news(one: object) -> dict:
+    """Announcements only go in the report, but one that isn't written right still means the day wasn't read."""
+    try:
+        for story in (*one["stories"], *one["elsewhere"]):
+            team_news.day_of(story["published"])
+            good = _link(story["link"]) and isinstance(story["title"], str)
+            good = good and all(isinstance(team_news.Move(**move), team_news.Move) for move in story["moves"])
+            if not good:
+                raise ValueError
+        good = all(isinstance(story["team"], str) for story in one["stories"]) and isinstance(one["before"], list)
+    except (KeyError, TypeError, ValueError):
+        good = False
+    if not good:
+        raise _Unusable("team_news needs stories, elsewhere and before, and each story its title, link, day and moves")
+    return one
 
 
 def _list(holder: dict, name: str) -> list:

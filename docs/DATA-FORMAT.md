@@ -304,6 +304,7 @@ online. `made-up-days/` has examples, and the real ones are in the private repo,
 | `announced` | Can be left out. Moves the log missed, as lines like the log's, each with the `link` of the announcement. One the log has too is ignored |
 | `rosters` | Can be left out. Where a site has every player: `source`, `link`, `rows` (`player_id`, or empty if his name fits nobody, `name` and `team`), `before` (who was already different the last time, by id or name) and `stories` (the newest one about each of them). The live job adds `different`, who is now |
 | `schedules` | Can be left out. One for each team with a 10-day deal: `source`, `link`, `team` and `games`, the days it plays, by the date in the United States. A game that was put off and has no new day isn't in it |
+| `team_news` | Can be left out. What teams announced: `stories` from their own pages (`team`, `title`, `link`, `published`, `changed`, `said`, the sentences used, and `moves`), `elsewhere`, Hoops Rumors' stories in which a team confirmed a move, and `before`, the moves that already weren't in the log on an earlier day. The live job adds `missing`, which ones aren't today |
 | `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
@@ -356,7 +357,7 @@ Until rule T16 is confirmed, `to_check` also says when a claimed player is trade
 
 The report has `changed`, `looked_again` (recorded moves that got a better number, and if they're `settled` now), `open` (every
 move that is still being checked, with what is open and how many picks), `to_check` (moves that went in with something only a person can settle, such as which pick moved), `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
-doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `locks` (teams a site has under another apron), `rosters` (players a site has somewhere else than we do), `unmatched` (names that fit
+doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `locks` (teams a site has under another apron), `rosters` (players a site has somewhere else than we do), `announcements` (moves a team announced that the log doesn't have), `unmatched` (names that fit
 no player or more than one), `not_read` (sources that were down, changed or much smaller than last time) and `failed`.
 A site's total is its own rows added up, so `payrolls` is a warning and never confirms an amount.
 
@@ -382,7 +383,23 @@ below), and the command is `python3 run_day.py`. The league files there are a wh
 It reads the log, then only the pages for teams and players in moves that are new or still being checked, and the schedule of each team that signed a 10-day deal in the last 30 days. Once a week it also reads BALLDONTLIE's list
 of every player and compares all rosters. A new difference is looked at again the next day and only then reported, because the
 log can be a day behind. Someone the log moved in the last three days is left out. A difference never changes a roster. `src/nba_cap/pages.py` has a reader for each
-source, and `src/nba_cap/web.py` lists the only four sites it may ask, follows robots.txt and waits 3 seconds between pages.
+source, and `src/nba_cap/web.py` lists the only five sites it may ask, follows robots.txt and waits 3 seconds between pages.
+
+**Announcements the log missed:** every run reads the news page of all 30 teams (`news` in `src/nba_cap/team_ids.json`, because
+there is no single address), then each story of the last ten days whose title could be about a move. A story is read once, unless it
+changed. `src/nba_cap/team_news.py` takes a move only from a sentence in which the team itself says it did it, so a report, a plan, a game
+story, an injury or a coach's contract gives nothing. A move that isn't in the log or `announced.csv` is reported on the second day, with
+its link and a finished line for `announced.csv`. It only reports: a person checks the line and adds it.
+
+- A player whose name fits nobody, or more than one, or who is waived by a team we don't have him on, is a question without a line.
+- A trade or an extension comes with its link only. A move that only Hoops Rumors has gets its story and no line.
+- Teams often don't name the kind of deal. The line then has the log's usual name, and says so. From 2023-24 to December 2026 the log called every
+  deal signed during the season two-way, 10-day, rest-of-season or an extension, also one for several years.
+- In September and October it also finds training camp signings, which the log leaves out.
+- A page that is down, moved, has no stories or lost most of them is in `not_read`. It's never taken as no news.
+- Not every move is on these pages, and some reach back only a week. The 76ers and Nets post few stories there. So this finds more, but not all.
+- Whole pages aren't saved, only titles, links, days and the sentences used. What nba.com's terms say is in `docs/research/nba-com-terms.md`.
+
 Nobody reads the amounts out of the stories yet, so their `claims` are empty until #54.
 
 ## announced.csv
@@ -395,7 +412,7 @@ the same move and kind of deal within three days, and nothing else of his in bet
 | `day`, `kind`, `team`, `player_id` | As in the log. `kind` is `waive`, `claim`, `signing` or `conversion`. A trade needs a record by hand |
 | `name` | His name, to find the stories about him |
 | `text` | The move in the log's own words, such as "Utah Jazz signed guard NAME to a Two-Way Contract." The kind of deal is read from it |
-| `link` | The announcement on nba.com |
+| `link` | The announcement on the team's own pages on nba.com. The league's news (`nba.com/news/`) isn't accepted, because it has reported deals too, and neither is a link that says it's a report or a plan |
 
 ## Saving a run
 `src/nba_cap/save.py` does a whole run: it gets the newest saved version, works in a copy that is thrown away, runs the private
