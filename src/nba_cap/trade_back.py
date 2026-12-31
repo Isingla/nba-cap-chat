@@ -100,7 +100,6 @@ def sent_his_rights(league: League, contract: Sequence[Salary], facts: TradeFact
     free_agent = now.status != "two-way" and now.min_top_up != 0
     # Rule T11: a free agent can't be traded before December 15. A draft pick waits 30 days, so an earlier day is his.
     december = date(int(league.season[:4]), 12, 15)
-    wait = facts.wait_rule == "T11" and facts.tradeable_from >= december
-    wait = wait or "tradeable_from" in facts.unknown
+    wait = "tradeable_from" in facts.unknown or (facts.wait_rule == "T11" and facts.tradeable_from >= december)
     claimed = facts.wait_rule == "T16"
     return set() if let_go or free_agent or wait or claimed else {away[-1].team}
