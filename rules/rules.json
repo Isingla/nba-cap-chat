@@ -1943,6 +1943,10 @@
       ],
       "second_sources": [
         {
+          "name": "NBA.com",
+          "url": "https://www.nba.com/news/free-agency-explained"
+        },
+        {
           "name": "Hoops Rumors, catch-up after the deadline",
           "url": "https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-mid-level-exception-7.html"
         }
@@ -1952,7 +1956,6 @@
         "date": "2026-12-31"
       },
       "not_confirmed": [
-        "That January 10 itself is the first day that counts rests on one site's worked example, Hoops Rumors.",
         "How the league rounds is not published. We round to the nearest dollar."
       ]
     },
