@@ -71,8 +71,9 @@ Updated: 2026-12-31
 
 ## Next
 - Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #26, #28 and #77 are done.
-  Next: #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can offer). Then #75 (cash limit) and #76 (draft rights). By
-  2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
+  Next: #61 (with the "we say legal" verdict, agreed 2026-12-30), #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can
+  offer). Then #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (adding protection to a pick). By 2027-04-12 build L1
+  and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
