@@ -20,9 +20,8 @@ Updated: 2026-12-31
 ## Done
 - Audit of the old analyzer: keep its ideas, wins formula and 2026-27 cap figures. Rebuild the data, rules and grade.
 - CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-30: 53 to build now, 16 later, 13
-  skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
-  82 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
-  confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
+  skipped. In [rules/](rules/README.md). All 82 have a blind second answer, except T15's newest part. Every quote is matched to a saved
+  copy in the private folder's `sources/`. What isn't confirmed is at the top of the list.
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
@@ -71,8 +70,9 @@ Updated: 2026-12-31
 
 ## Next
 - Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #26, #28 and #77 are done.
-  Next: #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can offer). Then #75 (cash limit) and #76 (draft rights). By
-  2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
+  Next: #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can offer). Then #75 (cash limit), #76 (draft rights), #80
+  (one-way teams, 2030+ protection) and #81 (adding protection to a pick). #61 adds "we say legal", agreed 2026-12-30. By 2027-04-12 build L1 and fill in
+  `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
