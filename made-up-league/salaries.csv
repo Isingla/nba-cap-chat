@@ -1,95 +1,95 @@
-team,season,player_id,status,cap_hit,unlikely_bonus,min_top_up,option,guaranteed,checking,source
-HCG,2026-27,9001,active,48000000,0,0,,yes,,made up
-HCG,2027-28,9001,active,50400000,,,,yes,,made up
-HCG,2026-27,9002,active,36000000,2000000,0,,yes,,made up
-HCG,2027-28,9002,active,37800000,,,,yes,,made up
-HCG,2028-29,9002,active,39600000,,,player option,,,made up
-HCG,2026-27,9003,active,27500000,0,0,,yes,,made up
-HCG,2026-27,9004,active,20000000,0,0,,yes,,made up
-HCG,2027-28,9004,active,21000000,,,,yes,,made up
-HCG,2028-29,9004,active,22000000,,,team option,no,,made up
-HCG,2026-27,9005,active,15000000,0,0,,yes,,made up
-HCG,2026-27,9006,active,12000000,0,0,,yes,,made up
-HCG,2026-27,9007,active,9000000,0,0,,yes,,made up
-HCG,2026-27,9008,active,7000000,0,0,,yes,,made up
-HCG,2026-27,9009,active,5000000,0,0,,yes,,made up
-HCG,2026-27,9010,active,3300000,0,0,,yes,,made up
-HCG,2026-27,9011,active,2493974,0,0,,yes,,made up
-HCG,2026-27,9012,active,2449421,0,0,,yes,,made up
-HCG,2026-27,9013,active,2449421,0,0,,yes,,made up
-HCG,2026-27,9014,active,2449421,0,0,,yes,,made up
-HCG,2026-27,9015,active,1357763,0,1091658,,yes,,made up
-HCG,2026-27,9016,waived,4000000,0,0,,,,made up
-HCG,2027-28,9016,waived,4000000,,,,,,made up
-HCG,2026-27,9017,two-way,,,,,,,made up
-HCM,2026-27,9018,active,42000000,0,0,,yes,,made up
-HCM,2027-28,9018,active,,,,,yes,,made up
-HCM,2026-27,9019,active,30000000,0,0,,yes,,made up
-HCM,2027-28,9019,active,31500000,,,,yes,,made up
-HCM,2028-29,9019,active,33000000,,,player option,,,made up
-HCM,2026-27,9020,active,,0,0,,yes,,made up
-HCM,2026-27,9021,active,18000000,0,0,,yes,,made up
-HCM,2027-28,9021,active,18900000,,,,yes,,made up
-HCM,2028-29,9021,active,19800000,,,team option,no,,made up
-HCM,2026-27,9022,active,14000000,0,0,,yes,,made up
-HCM,2026-27,9023,active,11000000,0,0,,yes,,made up
-HCM,2026-27,9024,active,8000000,0,0,,yes,,made up
-HCM,2026-27,9025,active,6000000,0,0,,yes,,made up
-HCM,2026-27,9026,active,5000000,0,0,,yes,,made up
-HCM,2026-27,9027,active,4000000,0,0,,yes,,made up
-HCM,2026-27,9028,active,3000000,0,0,,yes,,made up
-HCM,2026-27,9029,active,2449421,0,0,,yes,,made up
-HCM,2026-27,9030,active,2449421,0,0,,yes,,made up
-HCM,2026-27,9031,active,2449421,0,0,,yes,,made up
-HCM,2026-27,9032,two-way,,,,,,,made up
-LKF,2026-27,9033,active,52000000,0,0,,yes,,made up
-LKF,2027-28,9033,active,54600000,,,,yes,,made up
-LKF,2026-27,9034,active,40000000,0,0,,yes,,made up
-LKF,2027-28,9034,active,42000000,,,,yes,,made up
-LKF,2028-29,9034,active,44000000,,,player option,,,made up
-LKF,2026-27,9035,active,33000000,0,0,,yes,,made up
-LKF,2026-27,9036,active,24000000,0,0,,yes,,made up
-LKF,2027-28,9036,active,25200000,,,,yes,,made up
-LKF,2028-29,9036,active,26400000,,,team option,no,,made up
-LKF,2026-27,9037,active,17000000,0,0,,yes,,made up
-LKF,2026-27,9038,active,11000000,0,0,,yes,,made up
-LKF,2026-27,9039,active,8000000,0,0,,yes,,made up
-LKF,2026-27,9040,active,6000000,0,0,,yes,,made up
-LKF,2026-27,9041,active,5000000,0,0,,yes,,made up
-LKF,2026-27,9042,active,3000000,0,0,,yes,,made up
-LKF,2026-27,9043,active,2666737,0,0,,yes,,made up
-LKF,2026-27,9044,active,2449421,0,0,,yes,,made up
-LKF,2026-27,9045,active,2449421,0,0,,yes,,made up
-LKF,2026-27,9046,active,2449421,0,0,,yes,,made up
-LKF,2026-27,9047,two-way,,,,,,,made up
-RDG,2026-27,9048,active,55000000,0,0,,yes,,made up
-RDG,2027-28,9048,active,57750000,,,,yes,,made up
-RDG,2026-27,9049,active,45000000,0,0,,yes,,made up
-RDG,2027-28,9049,active,47250000,,,,yes,,made up
-RDG,2028-29,9049,active,49500000,,,player option,,,made up
-RDG,2026-27,9050,active,35000000,0,0,,yes,,made up
-RDG,2026-27,9051,active,26000000,0,0,,yes,,made up
-RDG,2027-28,9051,active,27300000,,,,yes,,made up
-RDG,2028-29,9051,active,28600000,,,team option,no,,made up
-RDG,2026-27,9052,active,19000000,0,0,,yes,,made up
-RDG,2026-27,9053,active,13000000,0,0,,yes,,made up
-RDG,2026-27,9054,active,9000000,0,0,,yes,,made up
-RDG,2026-27,9055,active,4000000,0,0,,yes,,made up
-RDG,2026-27,9056,active,4000000,0,0,,yes,,made up
-RDG,2026-27,9057,active,2837738,0,0,,yes,,made up
-RDG,2026-27,9058,active,2449421,0,0,,yes,,made up
-RDG,2026-27,9059,active,2449421,0,0,,yes,,made up
-RDG,2026-27,9060,active,2449421,0,0,,yes,,made up
-RDG,2026-27,9061,waived,1500000,0,0,,,,made up
-RDG,2026-27,9062,two-way,,,,,,,made up
-PNH,2026-27,9063,active,45000000,0,0,,yes,,made up
-PNH,2026-27,9064,active,35000000,0,0,,yes,,made up
-PNH,2026-27,9065,active,25000000,0,0,,yes,,made up
-PNH,2026-27,9066,active,18000000,0,0,,yes,,made up
-PNH,2026-27,9067,active,12000000,0,0,,yes,,made up
-PNH,2026-27,9068,active,9000000,0,0,,yes,,made up
-PNH,2026-27,9069,active,6000000,0,0,,yes,,made up
-PNH,2026-27,9070,active,3612737,0,0,,yes,,made up
-PNH,2026-27,9071,active,2449421,0,0,,yes,,made up
-PNH,2026-27,9072,active,2449421,0,0,,yes,,made up
-PNH,2026-27,9073,active,2449421,0,0,,yes,,made up
+team,season,player_id,status,cap_hit,unlikely_bonus,min_top_up,option,guaranteed,checking,just_changed,source
+HCG,2026-27,9001,active,48000000,0,0,,yes,,,made up
+HCG,2027-28,9001,active,50400000,,,,yes,,,made up
+HCG,2026-27,9002,active,36000000,2000000,0,,yes,,,made up
+HCG,2027-28,9002,active,37800000,,,,yes,,,made up
+HCG,2028-29,9002,active,39600000,,,player option,,,,made up
+HCG,2026-27,9003,active,27500000,0,0,,yes,,,made up
+HCG,2026-27,9004,active,20000000,0,0,,yes,,,made up
+HCG,2027-28,9004,active,21000000,,,,yes,,,made up
+HCG,2028-29,9004,active,22000000,,,team option,no,,,made up
+HCG,2026-27,9005,active,15000000,0,0,,yes,,,made up
+HCG,2026-27,9006,active,12000000,0,0,,yes,,,made up
+HCG,2026-27,9007,active,9000000,0,0,,yes,,,made up
+HCG,2026-27,9008,active,7000000,0,0,,yes,,,made up
+HCG,2026-27,9009,active,5000000,0,0,,yes,,,made up
+HCG,2026-27,9010,active,3300000,0,0,,yes,,,made up
+HCG,2026-27,9011,active,2493974,0,0,,yes,,,made up
+HCG,2026-27,9012,active,2449421,0,0,,yes,,,made up
+HCG,2026-27,9013,active,2449421,0,0,,yes,,,made up
+HCG,2026-27,9014,active,2449421,0,0,,yes,,,made up
+HCG,2026-27,9015,active,1357763,0,1091658,,yes,,,made up
+HCG,2026-27,9016,waived,4000000,0,0,,,,,made up
+HCG,2027-28,9016,waived,4000000,,,,,,,made up
+HCG,2026-27,9017,two-way,,,,,,,,made up
+HCM,2026-27,9018,active,42000000,0,0,,yes,,,made up
+HCM,2027-28,9018,active,,,,,yes,,,made up
+HCM,2026-27,9019,active,30000000,0,0,,yes,,,made up
+HCM,2027-28,9019,active,31500000,,,,yes,,,made up
+HCM,2028-29,9019,active,33000000,,,player option,,,,made up
+HCM,2026-27,9020,active,,0,0,,yes,,,made up
+HCM,2026-27,9021,active,18000000,0,0,,yes,,,made up
+HCM,2027-28,9021,active,18900000,,,,yes,,,made up
+HCM,2028-29,9021,active,19800000,,,team option,no,,,made up
+HCM,2026-27,9022,active,14000000,0,0,,yes,,,made up
+HCM,2026-27,9023,active,11000000,0,0,,yes,,,made up
+HCM,2026-27,9024,active,8000000,0,0,,yes,,,made up
+HCM,2026-27,9025,active,6000000,0,0,,yes,,,made up
+HCM,2026-27,9026,active,5000000,0,0,,yes,,,made up
+HCM,2026-27,9027,active,4000000,0,0,,yes,,,made up
+HCM,2026-27,9028,active,3000000,0,0,,yes,,,made up
+HCM,2026-27,9029,active,2449421,0,0,,yes,,,made up
+HCM,2026-27,9030,active,2449421,0,0,,yes,,,made up
+HCM,2026-27,9031,active,2449421,0,0,,yes,,,made up
+HCM,2026-27,9032,two-way,,,,,,,,made up
+LKF,2026-27,9033,active,52000000,0,0,,yes,,,made up
+LKF,2027-28,9033,active,54600000,,,,yes,,,made up
+LKF,2026-27,9034,active,40000000,0,0,,yes,,,made up
+LKF,2027-28,9034,active,42000000,,,,yes,,,made up
+LKF,2028-29,9034,active,44000000,,,player option,,,,made up
+LKF,2026-27,9035,active,33000000,0,0,,yes,,,made up
+LKF,2026-27,9036,active,24000000,0,0,,yes,,,made up
+LKF,2027-28,9036,active,25200000,,,,yes,,,made up
+LKF,2028-29,9036,active,26400000,,,team option,no,,,made up
+LKF,2026-27,9037,active,17000000,0,0,,yes,,,made up
+LKF,2026-27,9038,active,11000000,0,0,,yes,,,made up
+LKF,2026-27,9039,active,8000000,0,0,,yes,,,made up
+LKF,2026-27,9040,active,6000000,0,0,,yes,,,made up
+LKF,2026-27,9041,active,5000000,0,0,,yes,,,made up
+LKF,2026-27,9042,active,3000000,0,0,,yes,,,made up
+LKF,2026-27,9043,active,2666737,0,0,,yes,,,made up
+LKF,2026-27,9044,active,2449421,0,0,,yes,,,made up
+LKF,2026-27,9045,active,2449421,0,0,,yes,,,made up
+LKF,2026-27,9046,active,2449421,0,0,,yes,,,made up
+LKF,2026-27,9047,two-way,,,,,,,,made up
+RDG,2026-27,9048,active,55000000,0,0,,yes,,,made up
+RDG,2027-28,9048,active,57750000,,,,yes,,,made up
+RDG,2026-27,9049,active,45000000,0,0,,yes,,,made up
+RDG,2027-28,9049,active,47250000,,,,yes,,,made up
+RDG,2028-29,9049,active,49500000,,,player option,,,,made up
+RDG,2026-27,9050,active,35000000,0,0,,yes,,,made up
+RDG,2026-27,9051,active,26000000,0,0,,yes,,,made up
+RDG,2027-28,9051,active,27300000,,,,yes,,,made up
+RDG,2028-29,9051,active,28600000,,,team option,no,,,made up
+RDG,2026-27,9052,active,19000000,0,0,,yes,,,made up
+RDG,2026-27,9053,active,13000000,0,0,,yes,,,made up
+RDG,2026-27,9054,active,9000000,0,0,,yes,,,made up
+RDG,2026-27,9055,active,4000000,0,0,,yes,,,made up
+RDG,2026-27,9056,active,4000000,0,0,,yes,,,made up
+RDG,2026-27,9057,active,2837738,0,0,,yes,,,made up
+RDG,2026-27,9058,active,2449421,0,0,,yes,,,made up
+RDG,2026-27,9059,active,2449421,0,0,,yes,,,made up
+RDG,2026-27,9060,active,2449421,0,0,,yes,,,made up
+RDG,2026-27,9061,waived,1500000,0,0,,,,,made up
+RDG,2026-27,9062,two-way,,,,,,,,made up
+PNH,2026-27,9063,active,45000000,0,0,,yes,,,made up
+PNH,2026-27,9064,active,35000000,0,0,,yes,,,made up
+PNH,2026-27,9065,active,25000000,0,0,,yes,,,made up
+PNH,2026-27,9066,active,18000000,0,0,,yes,,,made up
+PNH,2026-27,9067,active,12000000,0,0,,yes,,,made up
+PNH,2026-27,9068,active,9000000,0,0,,yes,,,made up
+PNH,2026-27,9069,active,6000000,0,0,,yes,,,made up
+PNH,2026-27,9070,active,3612737,0,0,,yes,,,made up
+PNH,2026-27,9071,active,2449421,0,0,,yes,,,made up
+PNH,2026-27,9072,active,2449421,0,0,,yes,,,made up
+PNH,2026-27,9073,active,2449421,0,0,,yes,,,made up
