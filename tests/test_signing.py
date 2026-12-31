@@ -318,7 +318,7 @@ def test_what_a_minimum_deal_pays_and_counts(sign, player, years, pays, counts, 
 
 
 def test_a_minimum_deal_shrinks_by_the_day(sign):
-    """Real one-year deals counted $1,520,330 on December 25 and $1,590,716 on December 20, at $2,449,421 a season."""
+    """106 of 174 days on December 27, and the last one on April 11, at $2,449,421 a season."""
     assert sign("Goats", "Dovetail", "minimum", 1, "--on", "2026-12-27")["deal"]["counts"] == 1_492_176
     assert sign("Goats", "Dovetail", "minimum", 1, "--on", "2027-04-11")["deal"]["counts"] == 14_077
 

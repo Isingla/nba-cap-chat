@@ -1,6 +1,6 @@
 """Run the real command line and compare it with answers worked out by hand.
 
-So far that is cap sheets and trades for the made-up league. What it can't check yet is printed, so a pass
+So far that is cap sheets, trades and signings for the made-up league. What it can't check yet is printed, so a pass
 never looks like more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in
 real_teams.py.
 """
@@ -61,7 +61,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal signings, waivers and claims, and the yearly cash limit (#26 to #30)",
+    "signing a team's own free agents, waivers and claims, and the yearly cash limit (#26, #27, #29, #30, #75)",
 ]
 
 
@@ -215,6 +215,29 @@ THREE_TEAMS = [
 ]
 
 
+# Free agents, worked out by hand from the CBA, Article VII 2(e), 3(f), 5(c) and 6: the verdict, the rule of the way it
+# works or None, what he counts, the rules on dates it breaks, and the new lock.
+SIGNINGS = [
+    # 107 of 174 days of $2,449,421. The Goats are over the second apron, where only this is left
+    (("Goats", "Dovetail", "minimum", "1"), "legal", "S8", 1_506_253, set(), None),
+    # The Gulls' bi-annual exception, a dollar more than it, and a season more than it allows
+    (("Gulls", "Dovetail", "$5,477,000", "2"), "legal", "S7", 5_477_000, set(), None),
+    (("Gulls", "Dovetail", "$5,477,001", "2"), "not legal", None, 5_477_001, set(), None),
+    (("Gulls", "Dovetail", "$5,477,000", "3"), "not legal", None, 5_477_000, set(), None),
+    # The Herons are $4,000,000 under the cap
+    (("Herons", "Dovetail", "$4,000,000", "4"), "legal", "S1", 4_000_000, set(), None),
+    (("Herons", "Dovetail", "$4,000,001", "4"), "not legal", None, 4_000_001, set(), None),
+    # Waived from a $20,000,000 deal in December. A team over the first apron can't have him, and signing him is a lock
+    (("Goats", "Hartsock", "minimum", "1"), "not legal", None, 1_506_253, set(), None),
+    (("Herons", "Hartsock", "minimum", "1"), "legal", "S8", 1_506_253, set(), "first_apron"),
+    # Still on waivers for a day, and the day after the season
+    (("Goats", "Quimby", "minimum", "1", "--on", "2026-12-27"), "not legal", "S8", 1_492_176, {"S16"}, None),
+    (("Gulls", "Dovetail", "minimum", "1", "--on", "2027-04-12"), "not legal", "S8", None, {"S15"}, None),
+    # Nobody knows how long Pemberley has been in the league, so nobody knows his minimum
+    (("Goats", "Pemberley", "minimum", "1"), "can't tell", None, None, set(), None),
+]
+
+
 def changed(league: Path, edits: list[tuple[str, str, str]], folder: str) -> Path:
     copy = Path(folder) / "league"
     shutil.copytree(league, copy)
@@ -239,8 +262,8 @@ def wrong_bonuses(league: Path) -> list[str]:
     return found
 
 
-def run_trade(sides: tuple[str, ...], league: Path) -> dict:
-    command = ["uv", "run", "cap", "trade", *sides, "--json", "--data", str(league)]
+def run_trade(sides: tuple[str, ...], league: Path, kind: str = "trade") -> dict:
+    command = ["uv", "run", "cap", kind, *sides, "--json", "--data", str(league)]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
@@ -301,6 +324,20 @@ def wrong_trades(league: Path) -> list[str]:
     return found
 
 
+def wrong_signings(league: Path) -> list[str]:
+    found = []
+    for typed, *expected in SIGNINGS:
+        move = run_trade(typed, league, "sign")
+        rule, counts = move["way"] and move["way"]["rule"], move["deal"] and move["deal"]["counts"]
+        dates = {c["rule"] for c in move["checks"] if c["about"] == "date" and c["result"] == "broken"}
+        lock = move["lock"] and move["lock"]["line"]
+        if expected[2] is None:  # not worked out by hand
+            counts = None
+        if (got := [move["verdict"], rule, counts, dates, lock]) != expected:
+            found.append(f"{' '.join(typed)}: expected {expected}, got {got}")
+    return found
+
+
 def cap_sheet(team: str, league: Path) -> dict:
     """The parts of a cap sheet that a person works out by hand."""
     command = ["uv", "run", "cap", "sheet", team, "--json", "--data", str(league)]
@@ -334,6 +371,7 @@ def compare(answers: dict[str, dict], league: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE) + wrong_bonuses(MADE_UP_LEAGUE)
+    wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE)
+    wrong += wrong_bonuses(MADE_UP_LEAGUE) + wrong_signings(MADE_UP_LEAGUE)
     print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
     sys.exit(1 if wrong else 0)

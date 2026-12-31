@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with thirteen files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with fifteen files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 7. It goes up when this page changes in a way old data can't follow |
+| `format` | 8. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a trade is checked today, or on the day asked for |
@@ -83,6 +83,31 @@ exception that runs past July 1 needs a new row then. A team with no rows for th
 | `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`. The rules settle it for the others |
 | `detail` | For `trade`, how it was made. For `not available`, why |
 | `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it |
+| `source` | Never empty |
+
+## january_10.csv
+What was left of a mid-level, room or bi-annual exception on January 10, when they start to shrink (rule S12). Only for one that
+was used after that day, because the others still have in `exceptions.csv` what they had then. A new season starts it empty.
+
+| Column | What it holds |
+|---|---|
+| `team`, `season`, `exception` | Which one. It has to be in `exceptions.csv` too, once |
+| `amount` | What was left on January 10. It has to be more than what is left now |
+| `source` | Never empty |
+
+## free_agents.csv
+One row for each player without a contract this season who can be signed, or will be once he clears waivers. For anyone who isn't
+here, `cap sign` says it can't tell.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | He can't have a contract this season |
+| `years` | Years in the league: seasons before this one with at least a day on a team's roster. It sets his minimum and maximum. Empty when it isn't settled |
+| `pay_last_season` | What he counted last season. Someone near his maximum can get 105% of it. Empty when it isn't known, or he had no regular deal |
+| `waived` | The day he was last waived this season, or `none`. Empty means we don't know |
+| `free_from` | The day he clears waivers. Empty when he wasn't waived this season |
+| `old_salary` | What the deal he was let go from counted for a full season, or `two-way`. Rule S13 needs it for someone waived after opening night |
+| `traded_away_by` | The teams that traded him since July 1, with spaces between them, or `none`. Empty means we don't know |
 | `source` | Never empty |
 
 ## holds.csv
@@ -173,7 +198,7 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 last season matters. A team with no row is one we don't know, and then a team bonus can't be judged there.
 
 ## Records of moves
-The thirteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The fifteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -190,7 +215,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the twelve csv files it's in |
+| `file` | Which of the fourteen csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |

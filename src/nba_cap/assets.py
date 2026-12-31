@@ -230,7 +230,8 @@ class FreeAgent:
     """A player who can be signed, or will be once he clears waivers. None is something we don't know.
 
     waived is None when he wasn't waived this season, and is then not in unknown. free_from is the first day he can be
-    signed after that, and old_salary what the deal he was let go from paid him this season.
+    signed after that, and old_salary what the deal he was let go from paid him this season. A two-way deal counts as 0,
+    because it never pays enough for rule S13 to matter.
     """
 
     player: str
@@ -270,7 +271,7 @@ def free_agents(
             pay_last_season=row.dollars("pay_last_season"),
             waived=waived,
             free_from=free_from,
-            old_salary=row.dollars("old_salary"),
+            old_salary=0 if row.cells["old_salary"] == "two-way" else row.dollars("old_salary"),
             traded_away_by=away,
             unknown=frozenset(c for c in ("waived", "traded_away_by") if not row.cells[c]),
         )

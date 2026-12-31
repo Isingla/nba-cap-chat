@@ -31,6 +31,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says "newly traded draft picks" and names no years, so we answer "likely not legal". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer "can't tell". That older deals keep their protections comes from ESPN.
 - **P5. Does the team really own the pick?:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a freeze reaches a first that came from another team. Answer "can't tell". That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is "likely not legal".
 - **P6. A first-round pick can’t be sold for cash:** No source says what counts as "its equivalent". For cash and other picks, with no player, answer "can't tell": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that. In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer "can't tell".
+- **S12. Exceptions shrink late in the season:** That January 10 itself is the first day that counts rests on one site's worked example, Hoops Rumors. How the league rounds is not published. We round to the nearest dollar.
 - **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
 - **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone. Until that is known, check it at the claim, and say so.
 - **S17. What a waived player still counts:** The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found. Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed. Whether a player option counts. It depends on the contract's own words.
@@ -586,14 +587,15 @@ For teams over the cap but able to stay under the first apron. Can be split amon
 
 ### S5. Taxpayer mid-level
 
-A smaller version, only for teams over the first apron after the signing. Sets a second-apron hard cap and blocks every first-apron tool that year. If a team used the full mid-level lightly (signings only, up to 2 years, within this amount), it can switch to this one.
+A smaller version, only for teams over the first apron after the signing. Sets a second-apron hard cap and blocks every first-apron tool that year, with no way back. If a team used the full mid-level lightly (signings only, up to 2 years, within this amount), it can switch to this one. A signing that leaves the team at or under the first apron is the full mid-level, however small.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** $6,064,000. Up to 2 years, 5% raises
 - **Quote:** "provided that the Team’s Apron Team Salary immediately following the Team’s use of such Exception exceeds the First Apron Level" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "a Team may not engage in any transaction set forth in rows A through F of the Transaction Restrictions Table if it has previously signed a Player Contract pursuant to the Taxpayer Mid-Level Salary Exception" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S6. Room exception
 
@@ -619,14 +621,14 @@ A small extra exception, not in back-to-back years. Sets a first-apron hard cap.
 
 ### S8. Minimum contracts
 
-Any team can always sign players for the minimum, up to two years. On a one-year deal, a veteran is charged to the team at the 2-year minimum and the league pays the rest.
+Any team can always sign players for the minimum, up to two years. On a one-year deal, a veteran is charged to the team at the 2-year minimum and the league pays the rest. A deal signed during the season is paid and charged by the days left in it, counting the day it is signed. A free agent with under two years in the league is charged less than the 2-year minimum, and the difference counts for the tax and the aprons.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 10-year veteran: paid $3,876,529, charged $2,449,421
 - **Quote:** "the portion of such Minimum Player Salary that is not reimbursed out of the League-wide benefits fund" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(i), 3(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S9. Maximum salary
 
@@ -661,18 +663,21 @@ A deal must fit its exception with unlikely bonuses included. Unlikely bonuses c
 
 ### S12. Exceptions shrink late in the season
 
-From January 10 unused exceptions lose value daily, but the full amount can still be used through the deadline. After it, the whole reduction since January 10 lands at once. Trade exceptions and minimum deals do not shrink.
+From January 10 unused mid-level, room and bi-annual exceptions lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Trade exceptions, disabled player exceptions and minimum deals do not shrink.
 
 - **Kind:** signing. **Season:** 2026-27
-- **Numbers for 2026-27:** 1/174 a day
+- **Numbers for 2026-27:** 1/174 a day. 34/174 is gone on February 12
 - **Quote:** "shall be reduced daily throughout the remainder of the Regular Season by the amount of the unused Exception as of January 10" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "During the period beginning on January 10 of a Salary Cap Year through the date of the NBA trade deadline of such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(n)(4)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors, catch-up after the deadline](https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-mid-level-exception-7.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Not confirmed:** That January 10 itself is the first day that counts rests on one site's worked example, Hoops Rumors.
+- **Not confirmed:** How the league rounds is not published. We round to the nearest dollar.
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S13. Buyout rule
 
-A team over the first apron cannot sign a player waived this season if his old salary was above the full mid-level. A player waived after March 1 cannot play in the playoffs for a new team.
+A team over the first apron cannot sign a player waived this season if his old salary was above the full mid-level. That includes minimum deals. A player waived after March 1 cannot play in the playoffs for a new team.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** Old salary above $15,044,000. March 1, 11:59 pm ET
@@ -681,7 +686,7 @@ A team over the first apron cannot sign a player waived this season if his old s
 - **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Not confirmed:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear.
 - **Not confirmed:** Answer "can't tell" for those.
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S14. Restricted free agents
 
@@ -695,13 +700,15 @@ A team can keep the right to match offers for players finishing rookie deals, pl
 
 ### S15. Calendar for signings
 
-Talks with other teams open June 30 at 6 pm ET. Most deals cannot be signed until the moratorium ends at noon ET on July 6. Minimum deals, rookie deals and offer sheets can be signed from July 1.
+Talks with other teams open June 30 at 6 pm ET. Most deals cannot be signed until the moratorium ends at noon ET on July 6. Minimum deals, rookie deals and offer sheets can be signed from July 1. The last day is the day of the team's last regular-season game, April 11, before it starts. After that nobody can be signed until June 30 is over.
 
 - **Kind:** signing. **Season:** 2026-27
-- **Numbers for 2026-27:** June 30, July 1, July 6
+- **Numbers for 2026-27:** June 30, July 1, July 6, April 11
 - **Quote:** "eastern time on June 30 to negotiate" ([source](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html))
-- **Source:** [CBA Article XI 1(a); II 15](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Quote:** "No Team and player may enter into a Player Contract from the commencement of the Team’s last game of the Regular Season through the following June 30." ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article XI 1(a); II 15](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html); [CBA Article VII 5(c)(2), last day](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [NBA key dates, 2026-27](https://www.nba.com/news/key-dates)
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S16. Claiming a waived player
 
