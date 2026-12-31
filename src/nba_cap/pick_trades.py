@@ -75,14 +75,21 @@ def name_of(league: League, team: str, asset: Asset, for_other: bool = False) ->
     if asset.protected:
         low, high = asset.protected
         name += f", {f'top-{high}' if low in FIRST_PLACES else f'{low}-{high}'} protected"
-    if asset.otherwise:
-        name += f", then {and_([name_of(league, team, pick, for_other) for pick in asset.otherwise])}"
+    if later := _later(asset):
+        name += f", then {and_([name_of(league, team, one, for_other) for one in later])}"
     return name
 
 
-def _bare_name(league: League, team: str, asset: PickSent, for_other: bool = False) -> str:
+def _later(asset: PickSent) -> list[Asset]:
+    """What goes if this pick stays."""
+    return [*asset.otherwise, *([asset.cash] if asset.cash else [])]
+
+
+def _bare_name(league: League, team: str, asset: PickSent | Cash, for_other: bool = False) -> str:
     """Only which pick it is, without a swap, protection or fallback."""
-    return name_of(league, team, replace(asset, swap=False, protected=None, otherwise=()), for_other)
+    if isinstance(asset, PickSent):
+        asset = replace(asset, swap=False, protected=None, otherwise=(), cash=None)
+    return name_of(league, team, asset, for_other)
 
 
 def shown(league: League, team: str, asset: Asset, for_other: bool = False) -> dict:
@@ -98,8 +105,8 @@ def shown(league: League, team: str, asset: Asset, for_other: bool = False) -> d
         "round": asset.round,
         "from": [{"id": t, "name": league.teams[t].full_name} for t in asset.of],
         "protected": list(asset.protected) if asset.protected else None,
-        "then": [shown(league, team, pick, for_other) for pick in asset.otherwise],
-        "ways": [[_bare_name(league, team, pick, for_other) for pick in picks] for picks in asset.outcomes()],
+        "then": [shown(league, team, one, for_other) for one in _later(asset)],
+        "ways": [[_bare_name(league, team, one, for_other) for one in way] for way in asset.outcomes()],
         "pick": _bare_name(league, team, asset, for_other),
         "swaps_for": [{"id": t, "name": league.teams[t].full_name} for t in asset.theirs or ()],
         "terms": list(dict.fromkeys(p.terms for p in found if p.terms and team in p.could_go_to)),
@@ -169,7 +176,8 @@ def _move(groups: list[_Group], asset: PickSent, giver: str, taker: str) -> None
             give = dict([*list(give.items())[:1], *list(back.items())[:1]]) if give and back else {}
             ways += [replace(way, after=way.after | give), way]
             continue
-        for picks in asset.outcomes():
+        for outcome in asset.outcomes():
+            picks = [one for one in outcome if isinstance(one, PickSent)]
             give = {key: taker for pick in picks for key in pick.keys() if way.before.get(key) == giver}
             skipped = asset.steps()[: asset.steps().index(picks[0])] if picks else asset.steps()
             # Staying because of its protection is one thing. No source says what happens if it was never the team's
@@ -184,7 +192,7 @@ def _new_terms(league: League, pick: Pick, moved: list[tuple[str, str, PickSent]
         key = (pick.team, pick.year, pick.round)
         if key not in asset.every_key():
             continue
-        if asset.otherwise:
+        if asset.otherwise:  # only cash after it changes nothing about who gets the pick
             said.append(_fallback_terms(league, pick, giver, taker, asset))
             continue
         names = league.teams[giver].name, league.teams[taker].name
@@ -197,7 +205,8 @@ def _new_terms(league: League, pick: Pick, moved: list[tuple[str, str, PickSent]
             said.append(f"The {names[1]} may swap picks with the {names[0]}{unless}.")
         elif asset.protected:
             low, high = asset.protected
-            said.append(f"The {names[1]} get it unless it lands {low}-{high}. Then the {names[0]} keep it.")
+            owe = f" and owe {name_of(league, giver, asset.cash)}" if asset.cash else ""
+            said.append(f"The {names[1]} get it unless it lands {low}-{high}. Then the {names[0]} keep it{owe}.")
         else:
             said.append(f"The {names[1]} get it if it would have gone to the {names[0]}.")
     return " ".join(said)
@@ -218,7 +227,11 @@ def _fallback_terms(league: League, pick: Pick, giver: str, taker: str, asset: P
         said += f", unless this one lands {step.protected[0]}-{step.protected[1]}"
     if not pick.owner:  # older terms can still send it to someone else
         return f"{said}. That counts only if it would have gone to the {names[0]}."
-    return f"{said}. Otherwise the {names[0]} keep it."
+    said += f". Otherwise the {names[0]} keep it."
+    # The cash is named on the pick it comes after. With a pick before that one, both have to stay
+    if step.cash:
+        said += f" If this one stays{' too' if kept else ''}, they owe {name_of(league, giver, step.cash)}."
+    return said
 
 
 def _settle(league: League, groups: list[_Group], moved: list[tuple[str, str, PickSent]]) -> League:
@@ -415,7 +428,7 @@ def _has_first(asset: PickSent) -> bool:
 def _sold(gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
     """Rule P6. None if no first is given for money."""
     firsts = [(p.taker, a) for p in gives for a in p.assets if isinstance(a, PickSent) and _has_first(a)]
-    paid_by = {p.giver for p in takes if any(isinstance(a, Cash) for a in p.assets)}
+    paid_by = {p.giver for p in takes if p.cash() or p.promised()}
     if not firsts or not paid_by:
         return None
     if players_from := {p.giver for p in takes if p.players}:

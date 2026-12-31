@@ -159,7 +159,7 @@ def player_doubts(league: League, team: str, sent: Sequence[Salary], amounts: di
 def next_lock(league: League, team: str) -> str | None:
     """The line it is already locked under next season, by a move it made since this regular season ended."""
     later = season_after(league.season)
-    return tightest(*(h.line for h in league.hard_caps if (h.team, h.season) == (team, later)))
+    return tightest(*(h.line for h in league.hard_caps if (h.team, h.season) == (team, later) and not h.by_promise))
 
 
 def tightest(*lines: str | None) -> str | None:

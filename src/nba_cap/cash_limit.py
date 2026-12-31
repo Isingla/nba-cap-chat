@@ -11,7 +11,7 @@ from .assets import CashPaid
 from .data import League
 from .facts import day_in_words, season_of
 from .matching import Doubt
-from .parcels import Cash, Deal, Parcel
+from .parcels import Deal, Parcel
 from .unconfirmed import Fact, links_in
 
 # How close to the limit an amount that only one source has starts to matter. Our choice, not a league rule (#75).
@@ -31,7 +31,11 @@ def not_counted(deal: Deal) -> list[dict]:
 def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
     """One check for each way that cash moves for a team, so none if it moves no cash."""
     return {
-        team: [_check(league, team, way, cash, amounts["cash_limit"]) for way, cash in _ways(deal, team)]
+        team: [
+            _check(league, team, way, cash, amounts["cash_limit"])
+            | {"only_if_a_pick_stays": _promised(deal.out_of(team) if way == "send" else deal.into(team))}
+            for way, cash in _ways(deal, team)
+        ]
         for team in deal.teams
     }
 
@@ -62,7 +66,14 @@ def pay(league: League, deal: Deal) -> League:
 
 
 def _cash(parcels: Sequence[Parcel]) -> list[int | None]:
-    return [asset.amount for parcel in parcels for asset in parcel.assets if isinstance(asset, Cash)]
+    """Every amount, with the ones that only go if a pick stays. Those count in full on the day of the trade too."""
+    return [cash.amount for parcel in parcels for cash in (*parcel.cash(), *parcel.promised())]
+
+
+def _promised(parcels: Sequence[Parcel]) -> dict | None:
+    """The part that only goes if a pick stays. The amount is None if nobody said how much."""
+    amounts = [cash.amount for parcel in parcels for cash in parcel.promised()]
+    return {"amount": None if None in amounts else sum(amounts)} if amounts else None
 
 
 def _ways(deal: Deal, team: str) -> list[tuple[str, list[int | None]]]:

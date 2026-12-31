@@ -358,7 +358,14 @@ class _Way:
 
 
 def _try(
-    sheet: dict, tool: _Tool, deal: _Deal, buyout: bool | Doubt, before: Amount, amounts: dict, taxpayer: bool | Doubt
+    league: League,
+    sheet: dict,
+    tool: _Tool,
+    deal: _Deal,
+    buyout: bool | Doubt,
+    before: Amount,
+    amounts: dict,
+    taxpayer: bool | Doubt,
 ) -> _Way:
     """buyout is whether rule S13 applies. Then the team has to be under the first apron, and is locked there.
 
@@ -371,6 +378,8 @@ def _try(
     lock, lock_rule = min(locks, key=lambda one: one[0] != FIRST, default=(None, None))
     held = _hard_cap_line(sheet, tool)
     line = FIRST if FIRST in (lock, held) else lock or held
+    promise = limits.held_by_promise(league, sheet)
+    line = line or (promise if promise == SECOND else None)
     after = replace(before, usual=before.usual + deal.uses + deal.top_up)
     most = min(tool.limit, tool.whole)
     if deal.uses > most:
@@ -405,6 +414,8 @@ def _try(
         doubts.append(buyout)
     if buyout is True and isinstance(taxpayer, Doubt):
         doubts.append(TAXPAYER)
+    if isinstance(promise, Doubt) and not line and after.high > amounts[SECOND]:
+        doubts.append(promise)
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))
     result = "broken" if why else "unclear" if doubts else "works"
@@ -608,7 +619,7 @@ def _minimum_fix(league: League, sheet: dict, offer: Offer, free: FreeAgent, dea
     least, buyout = _read(league, offer, free, amounts), _buyout(league, free, amounts)
     taxpayer = limits.used_taxpayer(league, sheet)
     before = _without_offer(_apron(league, sheet), sheet, offer.player)
-    way = _try(sheet, _Tool("S8", inf), least, buyout, before, amounts, taxpayer)
+    way = _try(league, sheet, _Tool("S8", inf), least, buyout, before, amounts, taxpayer)
     if way.result != "works":
         return None
     return {
@@ -856,7 +867,7 @@ def _work_out(
 
     def tried(his_most: int, start: Amount = before) -> list[_Way]:
         ours = _with_rights(tools, league, sheet, offer, standing, years, his_most, amounts)
-        ways = [_try(sheet, tool, deal, buyout, start, amounts, taxpayer) for tool in ours]
+        ways = [_try(league, sheet, tool, deal, buyout, start, amounts, taxpayer) for tool in ours]
         return sorted(ways, key=lambda way: _limits_least(league, way))
 
     ways, instead = tried(his_most), None
@@ -971,7 +982,7 @@ def _turning_points(league: League, team: str, free: FreeAgent, seasons: int, am
     tools = _tools(league, sheet, offer, amounts)
     for most in {usual, higher or usual}:
         for tool in _with_rights(tools, league, sheet, offer, standing, years, most, amounts):
-            points |= {_try(sheet, tool, deal, buyout, before, amounts, taxpayer).most, tool.maybe_in_full}
+            points |= {_try(league, sheet, tool, deal, buyout, before, amounts, taxpayer).most, tool.maybe_in_full}
     return {int(point) for point in points if 0 < point <= max(usual, higher)}
 
 
@@ -1046,7 +1057,9 @@ def _can_match(
         tools, whole, sheet, theirs, standing, 2 if years is None else years, most, amounts, matching=True
     )
     before = _without_offer(_apron(whole, sheet), sheet, offer.player)
-    ways = [_try(sheet, tool, deal, False, before, amounts, limits.used_taxpayer(whole, sheet)) for tool in tools]
+    ways = [
+        _try(whole, sheet, tool, deal, False, before, amounts, limits.used_taxpayer(whole, sheet)) for tool in tools
+    ]
     ways.sort(key=lambda way: (way.tool.rule == MATCHES_BY_TEXT_ONLY, _limits_least(whole, way)))
     best = next((way for way in ways if way.result == "works"), None)
     can = own.can_match([way.result for way in ways])
@@ -1086,7 +1099,7 @@ def routes(league: League, offer: Offer) -> list[tuple[str, str, League]]:
     before = _without_offer(_apron(league, sheet), sheet, offer.player)
     taxpayer, buyout = limits.used_taxpayer(league, sheet), _buyout(league, free, amounts)
     tools = _tools(league, sheet, offer, amounts)
-    ways = [_try(sheet, tool, deal, buyout, before, amounts, taxpayer) for tool in tools]
+    ways = [_try(league, sheet, tool, deal, buyout, before, amounts, taxpayer) for tool in tools]
     ways = sorted((way for way in ways if way.result != "broken"), key=lambda way: _limits_least(league, way))
     return [(way.tool.rule, way.result, _signed(league, offer, deal, way, amounts)) for way in ways]
 

@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from .facts import day_in_words
+from .facts import SECOND, day_in_words
 from .judge import MINIMUM, OURS, STORY
 from .limits import LEGAL_VERDICTS
 from .parcels import PICKED_UP, TURNED_DOWN
@@ -84,8 +84,14 @@ def _distance(line: dict, total: dict) -> str:
 
 
 def _hard_cap(hard_cap: dict, rules: dict) -> list[str]:
+    promised = []
+    if hard_cap["by_promise"]:
+        promised = [f"By our reading it is locked under the {LINE_NAMES[SECOND]} until {_day(hard_cap['until'])}, "]
+        promised[0] += "because it promised cash in case a pick stays (rule M4). That isn't confirmed."
     if hard_cap["status"] == "unknown":
-        return ["We don't know if this team is locked under an apron."]
+        return ["We don't know if this team is locked under an apron.", *promised]
+    if promised:
+        return promised
     if hard_cap["status"] == "not locked":
         return ["Not locked under an apron."]
     said = [f"Locked under the {LINE_NAMES[hard_cap['line']]} until {_day(hard_cap['until'])}. It can't go over it."]
@@ -438,7 +444,8 @@ def _limits(check: dict) -> list[str]:
             return []
         over = f"{'at least ' * check['at_least']}{_money(check['over_by'])}"
         line = LINE_NAMES[check["line"]]
-        why = f"it sends cash, so it has to be under the {line}," if check["because_of_cash"] else ""
+        cash = "sends cash" if check["because_of_cash"] else "promised cash" if check["by_promise"] else ""
+        why = f"it {cash}, so it has to be under the {line}," if cash else ""
         why = why or f"it is locked under the {line}"
         return [f"{_not_legal(check)}: {why} and would be {over} over it (rule {check['rule']})."]
     if check["result"] in ("waive first", "broken"):
@@ -628,9 +635,10 @@ def _picks_and_cash(team: dict) -> list[str]:
             what = "If the pick lands there, nothing moves" if asset["kind"] == "swap" else "Then nothing else is owed"
             name = f"{asset['year']} {ROUNDS[asset['round']]}"
             if asset["then"]:
-                name, later = asset["pick"], _list([f"the {pick['pick']}" for pick in asset["then"]])
+                later = [one["name"] if one["kind"] == "cash" else f"the {one['pick']}" for one in asset["then"]]
+                name, later = asset["pick"], _list(later)
                 what = f"Then {later} {'go' if len(asset['then']) > 1 else 'goes'} instead"
-                what += ", unless it stays too" if asset["then"][0]["protected"] else ""
+                what += ", unless it stays too" if asset["then"][0].get("protected") else ""
             said.append(f"The {name} stays if it lands {low}-{high}. {what}.")
     if any(asset.get("then") for asset in team["sends_assets"]):
         always = [a["pick"] for a in team["sends_assets"] if a["kind"] == "pick" and not a["protected"]]
@@ -644,18 +652,27 @@ def _picks_and_cash(team: dict) -> list[str]:
     if lock := team["cash_lock"]:
         already = ". It is already locked under an apron" if lock["new"] is False else ""
         long, rules = _how_long(lock)
-        said.append(f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} {long}{already} {rules}.")
+        how = "By our reading, promising cash like that locks" if lock["by_promise"] else "Sending cash locks"
+        said.append(f"{how} a team under the {LINE_NAMES[lock['line']]} {long}{already} {rules}.")
+        if lock["by_promise"] and lock["new"] is not False:
+            said.append("That isn't confirmed. The CBA says a team that pays cash is locked, and nothing on promises.")
     return said
 
 
 def _cash_limit(check: dict) -> list[str]:
     """Rule L11. What isn't settled is said with the team's other doubts."""
+    said = []
+    if promised := check["only_if_a_pick_stays"]:
+        cash = "cash" if promised["amount"] is None else _money(promised["amount"])
+        said = [
+            f"The {cash} only goes if the pick stays, but it counts in full now, even if it's never paid (rule L11)."
+        ]
     if check["result"] == "unclear":
-        return []
+        return said
     if check["result"] != "pass":
-        return [f"{_not_legal(check)}: {check['what']} (rule {check['rule']})."]
+        return [*said, f"{_not_legal(check)}: {check['what']} (rule {check['rule']})."]
     left = _money(check["left_after"])
-    return [f"After this it can {check['way']} {left} more in cash this season (rule {check['rule']})."]
+    return [*said, f"After this it can {check['way']} {left} more in cash this season (rule {check['rule']})."]
 
 
 def _after(after: dict, roster: dict) -> str:

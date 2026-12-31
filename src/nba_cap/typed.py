@@ -43,11 +43,11 @@ TAKER = re.compile(
     r"firsts?|seconds?|1st|2nd)\b|\b\d+\s*[-–]\s*\d+|[(),$]|$)",
     re.IGNORECASE,
 )
-# What comes between a protected pick and the one it turns into: "then", "otherwise it becomes a", "rolls over to"
+# What comes between a protected pick and what it turns into: "then", "otherwise it becomes a", "rolls over to"
 _VERB = r"(?:becomes?|(?:turns?|converts?|changes?)\s+(?:in)?to|(?:rolls?|moves?|goes)\s+(?:over\s+|on\s+)?to)"
 THEN = re.compile(
     rf"[\s,;]*\b(?:(?:and\s+)?(?:then|otherwise|or\s+else|if\s+not|or(?=\s+nothing))\b[\s,]*(?:it\s+)?(?:{_VERB}\b)?"
-    rf"|(?:it\s+)?{_VERB}(?=\s+(?:an?\s+|the\s+)?20\d\d))\s*",
+    rf"|(?:it\s+)?{_VERB}(?=\s+(?:an?\s+|the\s+)?(?:20\d\d|\$|cash\b)))\s*",
     re.IGNORECASE,
 )
 NOTHING = re.compile(r"nothing(?:\s+else)?(?:\s+is)?(?:\s+owed)?[\s.]*", re.IGNORECASE)
@@ -80,10 +80,10 @@ OPTIONS = {
 }
 EARLY_END = re.compile(r"\bearly[\s-]+termination\b|\bETO\b", re.IGNORECASE)
 IF = re.compile(r"\b(?:if|unless|in\s+case|or|back-?up|fallback|instead)\b", re.IGNORECASE)
-CASH_AS_BACKUP = (
-    "has cash that only goes if a pick doesn't. That can't be typed yet. It would count in full against the yearly "
-    "cash limit on the day of the trade (rule L11, one source: cbaguide). If the cash goes either "
-    "way, put a comma before it"
+INSTEAD = re.compile(r"\s*\binstead\b[\s.]*$", re.IGNORECASE)
+CASH_WAITS_FOR_A_PICK = (
+    "has cash that depends on something. Cash can only wait for a protected pick in the same trade, written like "
+    '"2029 first top-4 protected, then $1,000,000". If the cash goes either way, put a comma before it'
 )
 HOW = (
     'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected", '
@@ -289,12 +289,27 @@ def _pick(league: League, team: str, other: str, typed: str, team_names: dict[st
     return PickSent(year, round_, of, swap, theirs, protected)
 
 
-def _step_picks(typed: str) -> list[str]:
-    """The picks in one step: "2030 and 2031 seconds" is two of them."""
+def _step_parts(typed: str) -> tuple[list[str], list[str]]:
+    """The picks in one step, and the cash: "2030 and 2031 seconds and $1,000,000" is two picks and some cash."""
     typed = re.sub(r"\b(first|second)s\b", r"\1", typed, flags=re.IGNORECASE)
     parts = [part for part in AND.split(typed) if part]
+    cash = [part for part in parts if CASH.search(part)]
+    parts = [part for part in parts if part not in cash]
     rest = re.sub(r"\b20\d\d\b", " ", parts[-1]) if parts else ""
-    return [f"{part} {rest}" if YEAR_ONLY.fullmatch(part.strip()) else part for part in parts] or [""]
+    return [f"{part} {rest}" if YEAR_ONLY.fullmatch(part.strip()) else part for part in parts] or [""] * (
+        not cash
+    ), cash
+
+
+def _promised(typed: str) -> Cash:
+    """Cash that only goes if the pick before it stays."""
+    typed = INSTEAD.sub("", typed)
+    if IF.search(typed) or PICK.search(typed):
+        raise _Unread(CASH_WAITS_FOR_A_PICK)
+    try:
+        return _cash(typed)
+    except _Unread as why:
+        raise _Unread(f'has "{typed.strip()}" in it, which {why.problem}') from None
 
 
 def _with_fallbacks(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> PickSent:
@@ -308,7 +323,11 @@ def _with_fallbacks(league: League, team: str, other: str, typed: str, team_name
         later.pop()
     if not later and first == typed:
         return _pick(league, team, other, typed, team_names)
-    parts = [[first], *map(_step_picks, later)]
+    split = [([first], []), *map(_step_parts, later)]
+    if any(cash for _, cash in split[:-1]):
+        raise _Unread("has something after cash. Cash always goes, so nothing can come after cash")
+    parts = [picks for picks, _ in split]
+    promised = [_promised(part) for part in split[-1][1]]
     steps: list[tuple[PickSent, ...]] = []
     for i, step in enumerate(parts):
         found = []
@@ -321,19 +340,25 @@ def _with_fallbacks(league: League, team: str, other: str, typed: str, team_name
                 options = [option | {"id": whole.replace("{}", option["id"])} for option in why.options]
                 raise _Unread(f'has "{part.strip()}" in it, which {why.problem}', options) from None
         steps.append(tuple(found))
-    _check_order(steps)
-    after: tuple[PickSent, ...] = ()
-    for step in reversed(steps):
-        after = tuple(replace(pick, otherwise=after) for pick in step)
+    _check_order(steps, bool(promised))
+    *before, after = steps
+    amounts = [one.amount for one in promised]
+    cash = Cash(None if None in amounts else sum(amounts)) if promised else None
+    for (pick,) in reversed(before):
+        after, cash = (replace(pick, otherwise=after, cash=cash),), None
     return after[0]
 
 
-def _check_order(steps: Sequence[tuple[PickSent, ...]]) -> None:
+def _check_order(steps: Sequence[tuple[PickSent, ...]], cash: bool) -> None:
     """Can these picks follow each other? Every step but the last needs protection, or the next could never happen.
     A first step with nothing after it needs it too, because "then nothing" was typed."""
     everything = [pick for step in steps for pick in step]
+    if any(pick.swap for pick in everything) and cash:
+        raise _Unread("has a swap and something that comes after it. We can't check those together yet")
     if any(pick.swap for pick in everything) and len(everything) > 1:
         raise _Unread("has a swap and a pick that comes after another one. We can't check those together yet")
+    if cash and any(pick.protected for pick in steps[-1]):
+        raise _Unread("has a protected pick and cash in one step. Only a pick with no protection can go with cash")
     if any(len(step) > 1 for step in steps[:-1]) or len(steps[-1]) > 1 and any(p.protected for p in steps[-1]):
         raise _Unread("has several picks in one step. Only the last step can have several, with no protection")
     if any(not pick.protected for step in steps[: max(len(steps) - 1, 1)] for pick in step):
@@ -341,7 +366,7 @@ def _check_order(steps: Sequence[tuple[PickSent, ...]]) -> None:
     keys = [key for pick in everything for key in pick.keys()]
     if len(keys) != len(set(keys)):
         raise _Unread("has the same pick in it twice")
-    for before, after in zip(steps, steps[1:], strict=False):
+    for before, after in zip(steps, steps[1:], strict=False):  # a step with only cash has no picks
         if any((pick.year, pick.round) < (before[0].year, before[0].round) for pick in after):
             raise _Unread("goes back to a pick that is made before the protected one, so it would already be gone")
 
@@ -349,8 +374,11 @@ def _check_order(steps: Sequence[tuple[PickSent, ...]]) -> None:
 def _asset(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> Asset | None:
     """A pick, a swap, draft rights or cash. None if it's none of those. Raises _Unread if it is one we can't read."""
     if CASH.search(typed):
-        if PICK.search(typed) or THEN.search(typed) or IF.search(typed):
-            raise _Unread(CASH_AS_BACKUP)
+        first, *later = THEN.split(typed)
+        if later and PICK.search(first) and not CASH.search(first):
+            return _with_fallbacks(league, team, other, typed, team_names)
+        if PICK.search(typed) or later or IF.search(typed):
+            raise _Unread(CASH_WAITS_FOR_A_PICK)
         return _cash(typed)
     if not PICK.search(typed):
         return None

@@ -153,7 +153,43 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
-      }
+      },
+      "leans": [
+        {
+          "id": "M4-promised-cash",
+          "question": "Does cash that only goes if a protected pick stays lock the team that promised it under the second apron right away?",
+          "leans": "not legal",
+          "for": [
+            {
+              "text": "The table goes by the trade: \"Team pays cash to another Team in connection with a trade in accordance with Section 8(a)\" (Article VII 2(e)(4)), and a team is tested right after it (2(e)(2))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "Section 8(a) counts cash by the season of the trade, and cbaguide counts this kind of cash then too, for the yearly limit",
+              "url": "https://cbaguide.com/transactions/trades/traderules/"
+            },
+            {
+              "text": "Otherwise a team over the second apron could promise cash now and pay it later"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA says \"pays\", and nothing is paid until the pick stays. Nothing in it mentions promises",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "We found no source on this and no real trade like it since the rule began in 2024"
+            }
+          ],
+          "would_settle": "A real trade like this by a team near the second apron, or the league or a cap writer saying it outright",
+          "second_check": {
+            "leans": "not legal",
+            "date": "2026-12-31",
+            "note": "It said the team probably has to be under the line right after the trade and until June 30, and was about 75% sure"
+          },
+          "agreed": "2026-12-31"
+        }
+      ]
     },
     {
       "id": "M5",
@@ -2784,6 +2820,10 @@
       "season": "2026-27",
       "summary": "A team re-signs its own free agent and trades him right away. 3 or 4 years, before the season, first year guaranteed. The new team gets a first-apron hard cap. A big raise can count at only half for the team sending him.",
       "why": "None can happen until July",
+      "details": [
+        "**A bonus the old team pays for the new one:** it counts as cash for both teams, in any trade. The CBA counts \"cash received as reimbursement for Compensation obligations to players whom the Team is acquiring\" ([VII 8(a)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)), and Article I makes incentive bonuses part of Compensation. [cbaguide](https://cbaguide.com/transactions/trades/traderules/) says the same. For a signing bonus in a sign-and-trade, VII 8(a)(i) says it outright.",
+        "**To check before building this:** a performance bonus counts on the day of the trade even if he never earns it, and a trade bonus counts as cash if the new team agrees to pay it. Only cbaguide says either, so both need a blind second check. Normally the old team owes a trade bonus (Exhibit 4 of the player contract), so our reading is that it isn't cash then."
+      ],
       "quotes": [
         {
           "text": "the Contract is for at least three (3) Seasons (excluding any Option Year) but no more than four (4) Seasons in length",
@@ -2799,7 +2839,10 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
-      }
+      },
+      "not_confirmed": [
+        "That a performance bonus the old team pays counts as cash even if it's never earned, and that a trade bonus the new team agrees to pay does. Only cbaguide says so."
+      ]
     },
     {
       "id": "L5",
@@ -3184,6 +3227,10 @@
         {
           "name": "Hoops Rumors, cash sent and received in 2026-27",
           "url": "https://www.hoopsrumors.com/2026/08/cash-sent-received-in-nba-trades-for-2026-27.html"
+        },
+        {
+          "name": "Hoops Rumors, cash sent and received in 2021/22",
+          "url": "https://www.hoopsrumors.com/2021/09/cash-sent-received-in-nba-trades-for-2021-22.html"
         }
       ],
       "second_check": {
@@ -3194,13 +3241,13 @@
       "details": [
         "**An amount only one source has:** if a team's total includes one and the trade leaves it $500,000 or less from the limit, the answer is \"likely legal\". Over the limit by $500,000 or less is \"likely not legal\". The $500,000 is our choice, not a league rule.",
         "**Cash without an amount:** \"can't tell\", with how much each team has left.",
-        "**Cash that only goes if a pick doesn't:** cbaguide says it counts in full on the day of the trade. It can't be typed yet.",
+        "**Cash that only goes if a protected pick stays:** it counts in full for both teams in the season of the trade, even if it's never paid. [cbaguide](https://cbaguide.com/transactions/trades/traderules/) and [Larry Coon's FAQ](http://www.cbafaq.com/salarycap17.htm) say so, and Hoops Rumors [counted two real ones](https://www.hoopsrumors.com/2021/09/cash-sent-received-in-nba-trades-for-2021-22.html) that way: $890,000 from the Jazz to the Thunder and $2,000,000 from the 76ers to the Nets. Whether it also locks the sender is in M4. If that pick is traded on, only cbaguide says the cash counts again. We don't check that.",
         "**A signing bonus in a sign-and-trade:** the part the old team pays counts as cash (CBA VII 8(a)(i)). We don't check sign-and-trades yet, and the answer says so.",
         "**The smallest amounts** are in X12 for two teams and T19 for three or more."
       ],
       "must_block": "A team that has sent $7,495,000 since July 1 sends $1,000,001 more",
       "not_confirmed": [
-        "That cash promised only if a pick doesn't arrive counts on the day of the trade. Only cbaguide says so."
+        "That cash tied to a pick counts again, for the two teams in the new trade, when that pick is traded on. Only cbaguide says so."
       ]
     },
     {

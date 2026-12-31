@@ -47,6 +47,15 @@ def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
     }
 
 
+def _total(cash: list[Cash]) -> int:
+    return sum(one.amount or 0 for one in cash)
+
+
+def _may_be_enough(cash: list[Cash], least: int) -> bool:
+    """Could cash that only goes if a pick stays be enough to count by itself?"""
+    return Cash(None) in cash or _total(cash) >= least
+
+
 def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
     """Does a parcel count as dealing with the other team? "sure", "maybe", "might go", "swap" or "no", and why
     it isn't sure."""
@@ -63,6 +72,8 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
     if whole := [pick for pick in picks if not pick.swap]:
         if not any(might_go(league, parcel.giver, pick) for pick in whole):
             return "maybe", "a pick, and it isn't clear that the team sending it has it"
+        if parcel.promised() and _may_be_enough([*parcel.cash(), *parcel.promised()], least_cash):
+            return "maybe", "a pick that might not go, or cash if it stays. No source we found says if that counts"
         return "might go", "a pick that might not go. Cap sites disagree on whether that counts"
     if picks:
         return "swap", ""
@@ -113,8 +124,8 @@ def _sends_something(deal: Deal, team: str, least_cash: int) -> list[dict]:
     result = {"rule": "X12", "about": "send and get", "result": "unclear", "what": None, "note": None, "unclear": []}
     came_to = _something(parcels, least_cash)
     if came_to == "yes":
-        small = 0 < _cash(parcels) < least_cash
-        unknown = any(isinstance(a, Cash) and a.amount is None for parcel in parcels for a in parcel.assets)
+        every = [cash for parcel in parcels for cash in (*parcel.cash(), *parcel.promised())]
+        small, unknown = 0 < _total(every) < least_cash, Cash(None) in every
         return (
             [result | {"result": "pass", "note": SMALL_EXTRA.format(least=least_cash)}] if small and not unknown else []
         )
@@ -159,7 +170,7 @@ def _something(parcels: tuple[Parcel, ...], least_cash: int) -> str:
 
 
 def _cash(parcels: tuple[Parcel, ...]) -> int:
-    return sum(asset.amount or 0 for parcel in parcels for asset in parcel.assets if isinstance(asset, Cash))
+    return _total([cash for parcel in parcels for cash in parcel.cash()])
 
 
 def _too_little(verb: str, parcels: tuple[Parcel, ...], least_cash: int) -> str:
@@ -180,6 +191,7 @@ def _rests_on_one_that_may_vanish(league: League, parcels: tuple[Parcel, ...], a
             isinstance(asset, PickSent)
             and asset.year == draft_year(league.season)
             and not (asset.swap or asset.otherwise)
+            and not _may_be_enough(asset.promised(), amounts["send_or_get_cash"])
             and might_go(league, giver, asset)
             and not sure_to_go(league, giver, asset)
         )
