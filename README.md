@@ -26,7 +26,7 @@ same data format, so update both together.
 ## The commands
 | Command | What it does | What you get |
 |---|---|---|
-| `cap sheet TEAM` | Adds up a team's books | Every salary, dead money, the three totals, the distance to the cap, tax and both aprons, cap room, the tax bill, any hard cap and why, exceptions, picks, and contracts for later seasons |
+| `cap sheet TEAM` | Adds up a team's books | Every salary, dead money, the three totals, the distance to the cap, tax and both aprons, cap room, the tax bill, any hard cap and why, exceptions, picks, draft rights, and contracts for later seasons |
 | `cap player PLAYER` | Looks up a contract | His team and pay in each season, with options and what isn't guaranteed |
 | `cap trade TEAM "SENDS" TEAM "SENDS"` | Checks a trade between two or more teams | A verdict, then for each team: what it sends and gets, how the salaries match or how far off they are, new trade exceptions, pick problems, roster size and distance to the aprons |
 | `cap sign TEAM PLAYER SALARY YEARS` | Checks signing a free agent, or moving a team's own two-way player to a regular deal | A verdict, which exception or cap room pays for it, what's left of that, any new hard cap, and the most the team can pay if it fails |
@@ -89,6 +89,8 @@ Write each team, then what it sends, with commas in between.
     uv run cap trade Herons '9068, $1,000,000' Goats 9054           # LEGAL
     uv run cap trade Herons "9068, 2027 second top-45 protected, then 2028 second" Goats 9054    # LEGAL
     uv run cap trade Herons "9068, 2027 first" Goats 9054           # NOT LEGAL: it could have no first two drafts in a row
+    uv run cap trade Gulls "draft rights to Lindqvist" Goats "2028 second"    # LEGAL
+    uv run cap trade Gulls "draft rights to Marchmain" Goats "2028 second"    # LIKELY LEGAL: he was picked long ago
     uv run cap trade Herons "2028 second" Goats nothing             # NOT LEGAL: each team has to send something
 
 With three or more teams, say who gets each thing:
@@ -102,6 +104,7 @@ With three or more teams, say who gets each thing:
 | What it turns into if it stays | `2029 first top-4 protected, then 2030 second`, or `then $1,000,000` |
 | A swap | `2029 first swap` |
 | Cash | `$1,000,000` |
+| The draft rights to someone who hasn't signed yet | `draft rights to PLAYER` |
 | A player whose option is picked up in the trade | `PLAYER with his option picked up` |
 | Nothing | `nothing` |
 

@@ -53,9 +53,10 @@ class Cash:
 
 @dataclass(frozen=True)
 class Rights:
-    """The draft rights to a player who was picked but hasn't signed."""
+    """The draft rights to a player who was picked but hasn't signed. player is None if he isn't on our list."""
 
     name: str
+    player: str | None = None
 
 
 Asset = PickSent | Cash | Rights

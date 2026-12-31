@@ -34,7 +34,8 @@ def _until(league: League, away: TradedAway, amounts: dict) -> str | None:
 
 
 def _traded_away(league: League, team: str, player: str, amounts: dict) -> tuple[TradedAway, str] | None:
-    away = league.trade_facts.get(player, TradeFacts()).traded_away_by
+    his = league.draft_rights.get(player) or league.trade_facts.get(player, TradeFacts())
+    away = his.traded_away_by
     found = next((one for one in away if one.team == team), None)
     until = found and _until(league, found, amounts)
     return (found, until) if found and until else None
@@ -46,7 +47,12 @@ def free_again(league: League, team: str, player: str, amounts: dict) -> Fact | 
     if not found or not found[0].but:
         return None
     old, name = league.teams[team].name, league.players[player].name
-    if found[0].but == RIGHTS:
+    if player in league.draft_rights:
+        what = f"that the {old} can trade for the draft rights to {name} again, which they traded away on "
+        what += day_in_words(found[0].day)
+        source = "Hoops Rumors. The by-law's own words can be read the other way, and we found no real case"
+        links = (HOOPS_RUMORS,)
+    elif found[0].but == RIGHTS:
         what = f"that the {old} can trade for {name}, because they only traded his draft rights, before he signed"
         source, links = "Hoops Rumors. The by-law doesn't say it", (HOOPS_RUMORS,)
     else:

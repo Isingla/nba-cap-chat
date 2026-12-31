@@ -125,6 +125,13 @@
       "commands": [["uv", "run", "python", "checks/daily.py"]]
     },
     {
+      "id": "real-rights",
+      "step": 3,
+      "what": "Through the real command line: every real player whose draft rights a team holds is read by name and can only be sent by that team, and afterwards the other team has him",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_rights.py"]]
+    },
+    {
       "id": "trade-value",
       "step": 4,
       "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a result, and past trades are called right at least as often as by naming whoever got the best player",
