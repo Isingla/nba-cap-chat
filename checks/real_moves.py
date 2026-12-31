@@ -61,7 +61,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "waivers and claims, the most a team can offer, and the yearly cash limit (#27, #30, #75)",
+    "the most a team can offer, and the yearly cash limit (#30, #75)",
     "next season's aprons (L1)",
 ]
 
@@ -280,6 +280,35 @@ OWN = [
 ]
 
 
+# Waivers and claims, worked out by hand from the CBA, Article VII 2(e), 6(j) and 7(d), and by-laws 4.05 and 5.03 to
+# 5.05. Quimby makes $4,200,000 and is on waivers until December 28. Edits, what is typed, the verdict, the rule that
+# would pay for him and any other rule broken.
+CLAIMS = [
+    # The Gulls' smallest exception that fits him is $6,500,000, and they have to waive a 16th player
+    ([], ("Gulls", "Quimby"), "legal", "T3", set()),
+    # $200,000 over the Herons' $4,000,000 of room, which rests on the extra $250,000 of a trade
+    ([], ("Herons", "Quimby"), "likely legal", "S1", set()),
+    # The Goats are over the second apron with a $2,000,000 trade exception, so nothing pays for him
+    ([], ("Goats", "Quimby"), "not legal", None, set()),
+    # The team that waived him, and the day after he clears waivers
+    ([], ("Foxes", "Quimby"), "not legal", None, {"S16"}),
+    ([], ("Gulls", "Quimby", "--on", "2026-12-29"), "not legal", None, {"S16"}),
+    # The Gulls sent him to the Foxes in October 2026, on a deal that ends in 2027, so they wait until July 1, 2027
+    (
+        [("last_trades.csv", "9064,LKF", "9104,HCG,LKF,2026-10-01,2026-12-26,2026-27,made up\n9064,LKF")],
+        ("Gulls", "Quimby"),
+        "not legal",
+        "T3",
+        {"L13"},
+    ),
+]
+# What stays as dead money. October 20 to December 28, when he clears waivers, is 70 of the season's 174 days
+WAIVERS = [
+    ([], ("Goats", "9053"), 13_000_000),
+    ([("salaries.csv", "9053,active,13000000,0,0,,yes", "9053,active,13000000,0,0,,no")], ("Goats", "9053"), 5_229_885),
+]
+
+
 # After the regular season, worked out by hand from the CBA, Article VII 2(e) and 6(j), and the by-laws, 4.01(a): what
 # the two players are paid this season and next, the Goats' playoffs, the verdict and the rules broken, on May 5, 2027.
 AFTER_SEASON = [
@@ -429,6 +458,22 @@ def wrong_signings(league: Path) -> list[str]:
     return found
 
 
+def wrong_waivers(league: Path) -> list[str]:
+    found = []
+    for edits, typed, *expected in CLAIMS:
+        with tempfile.TemporaryDirectory() as folder:
+            move = run_move(typed, changed(league, edits, folder), "claim")
+        broken = {check["rule"] for check in move["checks"] if check["result"] == "broken"}
+        if (got := [move["verdict"], move["way"] and move["way"]["rule"], broken]) != expected:
+            found.append(f"Claim, {' '.join(typed)}: expected {expected}, got {got}")
+    for edits, typed, stays in WAIVERS:
+        with tempfile.TemporaryDirectory() as folder:
+            move = run_move(typed, changed(league, edits, folder), "waive")
+        if (got := (move["verdict"], move["dead_money"][0]["best"])) != ("legal", stays):
+            found.append(f"Waive, {' '.join(typed)}: expected legal and {stays}, got {got}")
+    return found
+
+
 def cap_sheet(team: str, league: Path) -> dict:
     """The parts of a cap sheet that a person works out by hand."""
     command = ["uv", "run", "cap", "sheet", team, "--json", "--data", str(league)]
@@ -464,5 +509,6 @@ def compare(answers: dict[str, dict], league: Path) -> list[str]:
 if __name__ == "__main__":
     wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE) + wrong_bonuses(MADE_UP_LEAGUE)
     wrong += wrong_after_season(MADE_UP_LEAGUE) + wrong_signings(MADE_UP_LEAGUE)
+    wrong += wrong_waivers(MADE_UP_LEAGUE)
     print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
     sys.exit(1 if wrong else 0)

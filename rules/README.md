@@ -33,11 +33,12 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **S2. Bird rights: who has them:** Whether a player who was waived and then signed again by the same team keeps the years from before. The CBA text says yes and cap sites say no, so for him we say which rights he has isn’t known.
 - **S3. Bird rights: how much:** Whether a team can step down from early Bird to non-Bird rights to a restricted free agent. The CBA has another way to give up those rights and doesn’t say how the two fit. Whether 8% raises are allowed when a team pays a player whose rookie option it turned down with its mid-level. Only the CBA text covers it.
 - **S12. Exceptions shrink late in the season:** How the league rounds is not published. We round to the nearest dollar. Whether an exception used to sign an offer sheet, not to match one, also keeps its full amount. The CBA names only matching and cbaguide.com says both. We take the CBA’s way, so an offer has to fit what is left.
-- **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
+- **S13. Buyout rule:** Whether it also stops a team from claiming such a player on waivers. No source says it outright, and we found no real case. Our own call is below.
 - **S14. Restricted free agents:** Whether a team can sign an offer sheet with only the minimum exception. The CBA’s meaning of “Room” leaves it out, but Hoops Rumors says the Knicks’ offer to Moussa Cisse in July 2026 used it. They also had their taxpayer mid-level then. We say “can’t tell”. Whether a team can match with a mid-level or bi-annual exception. The CBA’s meaning of “Room” says yes. The CBA Guide only names room, Bird rights and the minimum exception. We say we aren’t sure, except for a player with one or two years, where the CBA says it outright for the mid-level.
-- **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone. Until that is known, check it at the claim, and say so.
+- **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. We check it at the claim, and say so. That the extra $250,000 allowed in a trade also counts for a claim. The NBA's own summary says it outright, "players acquired by trade or waiver claim", for a trade exception and for cap room. The $100,000 for the injured player exception is in the CBA for a player a team acquires, and the summary says that includes a claim. Both come from the league, so it's one source. Hoops Rumors says only that the room or exception has to cover his salary. A claim that needs the extra is "likely legal". Whether his unlikely bonuses have to fit when a team uses cap room or a trade exception. No source says it outright for a claim. Our own call is below.
 - **S17. What a waived player still counts:** The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found. Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed. Whether a player option counts. It depends on the contract's own words.
 - **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source. Check this before building it.
+- **L13. Getting a player back:** The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
 - **X12. Each side must send and get something:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
 
@@ -725,8 +726,12 @@ A team over the first apron cannot sign a player waived this season if his old s
 - **Quote:** "prior to such termination, provided for a Salary for the Salary Cap Year encompassing such Regular Season of greater than the amount of the Non-Taxpayer Mid-Level Salary Exception" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 2(e)(4) row D; XXIX 4](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [CBA Article XXIX 4, playoff eligibility](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html)
 - **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
-- **Not confirmed:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear.
-- **Not confirmed:** Answer "can't tell" for those.
+- **Not confirmed:** Whether it also stops a team from claiming such a player on waivers. No source says it outright, and we found no real case. Our own call is below.
+- **Our own call, not confirmed: we say legal.** Can a team over the first apron claim a player it couldn't sign because of the buyout rule?
+  - **For:** The CBA's row D says only "signs", while rows A and B, on the mid-level and bi-annual, say "signs or acquires" (Article VII 2(e)(4)) ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)); The NBA's own summary draws the same line, and says "acquire by trade or waiver claim" where it means claims too. It comes from the league, like the CBA ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf))
+  - **Against:** No source says outright that a claim is fine, and we found no real one. A claim would get such a team the same kind of player the rule keeps from it
+  - **What would settle it:** A real claim by a team over the first apron of a player let go from a deal above the full mid-level, or the league or a cap writer saying it outright
+  - **Blind second check:** leans the same way. 2026-12-31. It said the rule likely doesn't cover a claim
 - **Blind second answer:** agrees. 2026-12-31
 
 ### S14. Restricted free agents
@@ -774,9 +779,15 @@ The new team takes over his whole contract, so his full salary for this season c
 - **Quote (who wins):** "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Source:** [CBA Article VII 2(b)(1), 2(e)(4), 4(c), 6(c) to 6(j)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 5.05 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html); [cbaguide](https://cbaguide.com/transactions/waivers/); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html); [Hoops Rumors, 2026-27 minimums](https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395)
-- **Not confirmed:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone.
-- **Not confirmed:** Until that is known, check it at the claim, and say so.
-- **Blind second answer:** agrees. 2026-12-29
+- **Not confirmed:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. We check it at the claim, and say so.
+- **Not confirmed:** That the extra $250,000 allowed in a trade also counts for a claim. The NBA's own summary says it outright, "players acquired by trade or waiver claim", for a trade exception and for cap room. The $100,000 for the injured player exception is in the CBA for a player a team acquires, and the summary says that includes a claim. Both come from the league, so it's one source. Hoops Rumors says only that the room or exception has to cover his salary. A claim that needs the extra is "likely legal".
+- **Not confirmed:** Whether his unlikely bonuses have to fit when a team uses cap room or a trade exception. No source says it outright for a claim. Our own call is below.
+- **Our own call, not confirmed: we say legal.** Can a team claim a player with cap room or a trade exception that covers his salary, but not his unlikely bonuses too?
+  - **For:** The CBA asks for room for his "post-assignment Salaries", and for the mid-level and bi-annual it adds "and Unlikely Bonuses" (Article VII 6(d), 6(e), 6(j)(1)) ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)); cbaguide counts only likely bonuses in the salary a team takes in, though it is about trades ([source](https://cbaguide.com/transactions/trades/tradesalary/))
+  - **Against:** When a team signs a player with cap room, his unlikely bonuses do have to fit (Article VII 5(b)(2)) ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)); No source says it outright for a claim, and we found no real one
+  - **What would settle it:** A real claim where only his salary fit, or the league or a cap writer saying it outright
+  - **Blind second check:** leans the same way. 2026-12-31. It leaned legal, more surely for a trade exception than for cap room
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S17. What a waived player still counts
 
@@ -904,9 +915,12 @@ Veterans: up to 140% of the last salary or of the league’s estimated average, 
 A team can spread a waived player’s pay over twice the years left, plus one. Dead money cannot pass 15% of the cap ($24,744,000).
 
 - **Kind:** waiver. **Season:** 2026-27
-- **Why later:** Contracts stretched in the past already show up as dead money. This is for "what if" questions
+- **Why later:** Contracts stretched in the past already show up as dead money. This is for "what if" questions. Only the ban on getting him back is looked at now, and only for signings and claims (#27)
+- **Getting him back:** A team that spread his pay can't sign or get him before the July 1 after his deal's last season. A team that bought him out can't sign or claim him until then or a year after it let him go, whichever is later. The data only says what a team still owes, so if it owes him for a later season too, a signing or claim is "can't tell".
 - **Quote:** "equal to twice the number of Seasons (including any Player Option Year) remaining on the Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 7(d)(6)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Quote (getting him back):** "any Team that stretches a player’s Salary for Salary Cap purposes may not subsequently sign or acquire such player prior to the July 1 following the end of the last Season of the player’s Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (after a buyout):** "the Team shall not be permitted to sign the player to a new Player Contract (or claim the player off of waivers) before the later of: (x) one (1) year following the date that the player’s Player Contract with such Team was terminated; or (y) the July 1 following the last Season of such Player Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article VII 7(d)(5) and 7(d)(6)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Blind second answer:** agrees. 2026-12-26
 
 ### L16. Bigger extension after a trade
@@ -961,13 +975,19 @@ For the new team, he counts at the average of this season and the whole extensio
 
 ### L13. Getting a player back
 
-A team cannot trade for a player it traded away this season, or sign him if the new team waives him, for up to a year.
+A team cannot trade for a player it traded away this season. If the team it sent him to waives him, it cannot sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.
 
 - **Kind:** trade. **Season:** 2026-27
-- **Why later:** Rare request
+- **Why later:** Rare request. The signing and claiming part is built (#27). The trade part is #84
+- **Who it stops:** Only the team that traded him straight to the team that waived him. If a later team waives him, the first one can sign him right away.
+- **After another waiver:** If the team it sent him to waived him, the wait goes on even if one more team signs him and waives him too.
 - **Quote:** "the assignor Team shall not be permitted to sign the player to a new Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 8(h); by-laws 4.05](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Quote (claims too):** "the assignor Team shall not be permitted to sign the Player to a new Player Contract (or claim the rights to the Player off of waivers) before the earlier of: (i) one (1) year following the date all conditions to the Assignment Transaction were satisfied; or (ii) the July 1 following the last Season of the Player’s Player Contract" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [CBA Article VII 8(h)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 4.05 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
+- **Not confirmed:** The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league.
+- **Not confirmed:** Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there.
+- **Not confirmed:** Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
+- **Blind second answer:** agrees. 2026-12-31
 
 ### L14. Two-way and 10-day contracts
 

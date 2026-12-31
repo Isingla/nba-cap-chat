@@ -15,7 +15,7 @@ from . import dates, leans, limits, own
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
-from .facts import FIRST, SECOND, figures
+from .facts import FIRST, SECOND, figures, last_day
 from .matching import Amount, Doubt
 from .own import Standing
 from .room import empty_spots, left_after_shrinking, maximum
@@ -444,7 +444,7 @@ def _buyout(league: League, free: FreeAgent, amounts: dict) -> bool | Doubt:
 def _date_checks(
     league: League, offer: Offer, free: FreeAgent, deal: _Deal, amounts: dict, offer_sheet: bool = False
 ) -> list[dict]:
-    """Rule S15, rule S16 for a player who is still on waivers, and rule S14 for an offer sheet.
+    """Rule S15, rule S16 for a player still on waivers, L13 for one the team traded away, and S14 for an offer sheet.
 
     An offer sheet can be signed from July 1, during the freeze (II 15).
     """
@@ -459,6 +459,8 @@ def _date_checks(
         found.append({"rule": "S15", "why": "moratorium", "first_day": opens.isoformat()})
     if free.free_from and day < free.free_from:
         found.append({"rule": "S16", "why": "on waivers", "first_day": free.free_from.isoformat()})
+    ban = dates.return_ban(league, offer.team, offer.player)
+    found += [ban] if isinstance(ban, dict) else []
     return [{"about": "date", "result": "broken"} | check for check in found]
 
 
@@ -583,7 +585,38 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         rows.append(
             Salary(offer.team, season, offer.player, "active", deal.counts if not i else later, *extra, "", "yes")
         )
-    changed, team = dict(enumerate(league.exceptions)), offer.team
+    team = offer.team
+    caps = list(league.hard_caps)
+    if way.tool.rule == "S4":  # going back to the full mid-level
+        caps = [c for c in caps if (c.team, c.season, c.rule) != (team, league.season, "S5")]
+    if way.lock:
+        cause = f"Signed {league.players[offer.player].name}"
+        caps = [c for c in caps if c.team != team or c.season != league.season or c.line]
+        caps.append(HardCap(team, league.season, way.lock, way.lock_rule, cause, league.day))
+    gone = {offer.player, *way.tool.renounces}
+    december = date(start, 12, 15)
+    facts = TradeFacts(
+        minimum_deal=deal.at_minimum,
+        likely_bonus=0,
+        rookie_extension=False,
+        tradeable_from=max(december, _three_months(league.day)),  # rule T11
+        wait_rule="T11",
+        unknown=frozenset(["combine_from", "cannot_go_to", "traded_away_by"]),
+    )
+    return replace(
+        league,
+        salaries=(*league.salaries, *rows),
+        exceptions=_exceptions_after(league, team, way, deal, amounts),
+        hard_caps=tuple(caps),
+        holds=_holds_without(league, gone),
+        trade_facts=league.trade_facts | {offer.player: facts},
+        free_agents={p: f for p, f in league.free_agents.items() if p != offer.player},
+    )
+
+
+def _exceptions_after(league: League, team: str, way: _Way, deal: _Deal, amounts: dict) -> tuple[CapException, ...]:
+    """Every exception in the league once this one is used, without what the team gave up or lost for it."""
+    changed = dict(enumerate(league.exceptions))
     had_room = cap_sheet(league, league.teams[team])["cap_room"]["status"] == "room"
     lost = [i for i, e in _fill_room(league, team) if had_room]  # rule M7: they don't come back when the room is used
     for i in {*way.tool.gives_up, *lost}:
@@ -598,36 +631,16 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         size = amounts["room_mid_level"]
         whole = CapException(team, league.season, "room mid-level", "available", size, ends)
         new.append(_after_use(whole, way, deal, league, amounts))
-    caps = list(league.hard_caps)
-    if way.tool.rule == "S4":  # going back to the full mid-level
-        caps = [c for c in caps if (c.team, c.season, c.rule) != (team, league.season, "S5")]
-    if way.lock:
-        cause = f"Signed {league.players[offer.player].name}"
-        caps = [c for c in caps if c.team != team or c.season != league.season or c.line]
-        caps.append(HardCap(team, league.season, way.lock, way.lock_rule, cause, league.day))
-    gone = {offer.player, *way.tool.renounces}
+    return (*changed.values(), *new)
+
+
+def _holds_without(league: League, gone: set[str]) -> tuple:
+    """The holds once those players aren't held any more. A team that had only those is known to have none."""
     holds = tuple(h for h in league.holds if not (h.player in gone and h.season == league.season))
     had, have = ({h.team for h in rows if h.season == league.season} for rows in (league.holds, holds))
     for none_left in sorted(had - have):
         holds += (replace(league.holds[0], team=none_left, season=league.season, player="", kind=None),)
-    december = date(start, 12, 15)
-    facts = TradeFacts(
-        minimum_deal=deal.at_minimum,
-        likely_bonus=0,
-        rookie_extension=False,
-        tradeable_from=max(december, _three_months(league.day)),  # rule T11
-        wait_rule="T11",
-        unknown=frozenset(["combine_from", "cannot_go_to", "traded_away_by"]),
-    )
-    return replace(
-        league,
-        salaries=(*league.salaries, *rows),
-        exceptions=(*changed.values(), *new),
-        hard_caps=tuple(caps),
-        holds=holds,
-        trade_facts=league.trade_facts | {offer.player: facts},
-        free_agents={p: f for p, f in league.free_agents.items() if p != offer.player},
-    )
+    return holds
 
 
 def _after_use(e: CapException, way: _Way, deal: _Deal, league: League, amounts: dict) -> CapException:
@@ -647,25 +660,16 @@ def _after_use(e: CapException, way: _Way, deal: _Deal, league: League, amounts:
     return replace(e, kind=kind, amount=size - deal.uses, on_january_10=was)
 
 
-def _status_doubts(league: League, offer: Offer, free: FreeAgent) -> list[Doubt]:
-    """What his old teams could still stop: S14 if we don't know he is free to go, and L13, which isn't checked yet."""
-    name, team, hold = (
-        league.players[offer.player].name,
-        league.teams[offer.team].name,
-        own.hold_on(league, offer.player),
-    )
+def _status_doubts(league: League, offer: Offer) -> list[Doubt]:
+    """What isn't settled about his old teams: S14 if we don't know he is free to go, L9 and L13."""
+    name, hold = league.players[offer.player].name, own.hold_on(league, offer.player)
     doubts = []
     if hold and hold.team != offer.team and hold.offer is None:
         what = f"whether {name} is a restricted free agent, whose old team gets a day or two to match an offer"
         doubts.append(Doubt("S14", what, missing=True))
-    if "traded_away_by" in free.unknown:
-        doubts.append(Doubt("L13", f"whether the {team} already traded {name} away this season", missing=True))
-    elif offer.team in free.traded_away_by:
-        what = (
-            f"the {team} traded {name} away this season and may not be able to sign him after another team waived him"
-        )
-        doubts.append(Doubt("L13", what))
-    return doubts
+    ban = dates.return_ban(league, offer.team, offer.player)
+    owed, _ = dates.still_owed(league, offer.team, offer.player)
+    return [*doubts, *owed, *([ban] if isinstance(ban, Doubt) else [])]
 
 
 def _assumed_years(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> int | None:
@@ -738,7 +742,7 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
     move["verdict"] = limits.verdict([result, *other])
     if move["verdict"] == "not legal":
         days = [check["first_day"] for check in move["checks"] if "first_day" in check]
-        if days and None not in days:
+        if days and None not in days and max(days) <= last_day(league.season).isoformat():
             then, _ = sign(replace(league, day=date.fromisoformat(max(days))), offer)
             move["first_day"] = {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
     if "not legal" in move["verdict"]:
@@ -780,7 +784,7 @@ def _work_out(
     after = cap_sheet(signed, league.teams[offer.team])
     roster = limits.roster_check(league, sheet, after, amounts)
     deal_checks, unclear = _deal_checks(league, offer, free, deal, minimum, standing, amounts, years_known)
-    unclear += [*_status_doubts(league, offer, free), *roster["unclear"]]
+    unclear += [*_status_doubts(league, offer), *roster["unclear"]]
     restricted_by = standing.restricted_by
     checks = [*_date_checks(league, offer, free, deal, amounts, offer_sheet=restricted_by is not None), *deal_checks]
     checks += [roster | {"unclear": limits.plain(roster["unclear"])}]
@@ -809,7 +813,7 @@ def _work_out(
         "way": _said(league, best, deal) if best else None,
         "other_ways": [_said(league, way, deal) for way in works[1:]] if all_ways else [],
         "more_ways": 0 if all_ways else len(works[1:]),
-        "not_counted_yet": [DISPUTED_PAY],
+        "not_counted_yet": [*dates.still_owed(league, offer.team, offer.player)[1], DISPUTED_PAY],
     }
     if best:
         move["lock"] = _lock(ways, best, sheet, buyout)
@@ -923,18 +927,26 @@ def routes(league: League, offer: Offer) -> list[tuple[str, str, League]]:
     return [(way.tool.rule, way.result, _signed(league, offer, deal, way, amounts)) for way in ways]
 
 
-def claim_doubts(league: League, player: str) -> list[Doubt]:
-    """Rule S13 says "signs". Whether a waiver claim counts isn't clear, so we can't call a claim it could stop."""
-    amounts, free = figures(league.season), league.free_agents.get(player)
-    buyout = _buyout(league, free, amounts) if amounts and free else False
-    if buyout is not True:
-        return [buyout] if buyout else []
-    what = (
-        f"whether claiming {league.players[player].name} counts as signing him. He was let go this season from a deal"
+def claim_tools(league: League, sheet: dict, team: str, player: str, amounts: dict) -> list[_Tool]:
+    """The ways a team has to claim him, without its trade exceptions. The taxpayer mid-level can only sign players."""
+    return [tool for tool in _tools(league, sheet, Offer(team, player, 0, 1), amounts) if tool.rule != "S5"]
+
+
+def after_claim(league: League, team: str, tool: _Tool, uses: int, amounts: dict) -> tuple[tuple, tuple]:
+    """The league's exceptions and holds once the team has claimed someone who counts for that much with this tool."""
+    way, deal = (
+        _Way(tool, "works", inf),
+        _Deal(uses, uses, 0, 0, tool.rule == "S8", seasons=1, sure_seasons=1, raise_percent=0),
     )
-    return [
-        Doubt("S13", f"{what} above the full mid-level, and a team over the first apron can't sign him", missing=True)
-    ]
+    return _exceptions_after(league, team, way, deal, amounts), _holds_without(league, set(tool.renounces))
+
+
+def let_go_from_a_big_deal(league: League, player: str, amounts: dict) -> bool:
+    """Rule S13, for a player who can be claimed. It's False if it can't be shown."""
+    free = league.free_agents.get(player)
+    if free and free.old_salary is None and player in league.on_waivers:  # the contract he had says it too
+        free = replace(free, old_salary=league.on_waivers[player].contract[0].cap_hit)
+    return bool(free) and _buyout(league, free, amounts) is True
 
 
 def rules_in(move: dict) -> set[str]:

@@ -125,6 +125,8 @@ def _check(check: dict, move: dict) -> list[str]:
             "moratorium": f"a deal like this can't be signed until noon ET on {when}",
             "on waivers": f"{name} is on waivers, so other teams can only claim him. "
             f"The first day he could sign is {when}",
+            "traded him away": f"the {move['team']['name']} traded {name} to the {check.get('waived_by')}, who waived "
+            f"him, so they can't get him back before {when}",
             "too late for an offer sheet": f"a restricted free agent can't sign an offer sheet after {when}",
         }[why]
         return [f"NOT LEGAL: {said} {rule}."]

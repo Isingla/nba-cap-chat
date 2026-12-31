@@ -81,9 +81,32 @@ def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
 
 def test_a_waived_player_can_be_signed_once_he_clears(start):
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
-    assert f"\n9073,9,,2026-12-28,2026-12-30,2449421,none,{LOG}\n" in result.files["free_agents.csv"]
+    assert f"\n9073,9,,2026-12-28,2026-12-30,2449421,{LOG}\n" in result.files["free_agents.csv"]
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED, years=None), start, {})
-    assert f"\n9073,,,2026-12-28,2026-12-30,2449421,none,{LOG}\n" in result.files["free_agents.csv"]
+    assert f"\n9073,,,2026-12-28,2026-12-30,2449421,{LOG}\n" in result.files["free_agents.csv"]
+
+
+def test_what_he_was_paid_is_kept_for_a_team_that_claims_him(start):
+    """Someone could still claim him, so the contract he had stays in the data next to the dead money."""
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    kept = [line for line in result.files["on_waivers.csv"].splitlines() if ",9073," in line]
+    (was,) = [line for line in start["salaries.csv"].splitlines() if ",9073," in line]
+    assert kept == [was.rsplit(",", 1)[0] + f",yes,0,{LOG}"]
+
+
+def test_pay_that_was_still_being_checked_stays_so_for_a_team_that_claims_him(start):
+    was = "PNH,2026-27,9073,active,2449421,0,0,,no,"
+    start = edited(start, was + ",", was + "Capsheets,")
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    assert result.report["failed"] == []
+    assert f"PNH,2026-27,9073,active,2449421,0,0,,no,Capsheets,yes,0,{LOG}" in result.files["on_waivers.csv"]
+
+
+def test_a_waiver_right_after_a_trade_keeps_who_traded_him_away(start):
+    """The Foxes traded Greywater to the Herons in February. His deal ends this season (rule L13)."""
+    waived = line("Waive 8", "2026-12-28", player="9064")
+    result = run(*saved("2026-12-29", waived, player="9064"), start, {})
+    assert f"9064,LKF,PNH,2026-02-03,2026-12-28,2026-27,{LOG} made up" in result.files["last_trades.csv"]
 
 
 def test_the_same_day_twice_changes_nothing_the_second_time(start):
@@ -242,7 +265,7 @@ def test_a_two_way_player_leaves_no_dead_money(start):
     result = run(*saved("2026-12-29", waived, player=TWO_WAY, team="HCG"), start, {})
     assert rows(result.files, TWO_WAY) == []
     assert result.report["changed"][0]["pay"] == []
-    assert f"\n{TWO_WAY},9,,2026-12-28,2026-12-30,two-way,none,{LOG}\n" in result.files["free_agents.csv"]
+    assert f"\n{TWO_WAY},9,,2026-12-28,2026-12-30,two-way,{LOG}\n" in result.files["free_agents.csv"]
 
 
 def test_a_two_way_deal_of_two_seasons_goes_as_a_whole(start):
@@ -452,3 +475,13 @@ def test_what_could_not_be_read_or_matched_reaches_the_report(start):
     assert (report["not_read"], report["unmatched"]) == (["Capsheets is down"], ["A name"])
     report = run(day, trouble | {"log": None}, start, {}).report
     assert report["not_read"] == ["Capsheets is down"] and report["failed"]
+
+
+def test_a_waived_player_whose_trades_nobody_knows_is_something_to_check(start):
+    (row,) = [one for one in start["trade_facts.csv"].splitlines() if one.startswith("9073,")]
+    cells = row.split(",")
+    column = start["trade_facts.csv"].splitlines()[0].split(",").index("traded_away_by")
+    unknown = ",".join([*cells[:column], "", *cells[column + 1 :]])
+    start = edited(start, row, unknown, "trade_facts.csv")
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    assert any("L13" in one for one in result.report["to_check"])

@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with sixteen files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with eighteen files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 10. It goes up when this page changes in a way old data can't follow |
+| `format` | 11. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -108,7 +108,30 @@ here, `cap sign` says it can't tell.
 | `waived` | The day he was last waived this season, or `none`. Empty means we don't know |
 | `free_from` | The day he clears waivers. Empty when he wasn't waived this season |
 | `old_salary` | What the deal he was let go from counted for a full season, or `two-way`. Rule S13 needs it for someone waived after opening night |
-| `traded_away_by` | The teams that traded him since July 1, with spaces between them, or `none`. A waiver doesn't take a team off, because it can still be banned from signing him. Empty means we don't know |
+| `source` | Never empty |
+
+## on_waivers.csv
+The contract of each player who is on waivers, because a team that claims him takes all of it over. One row for each season. A
+row goes once he clears waivers or is claimed. He is also in `free_agents.csv`, which says when that is.
+
+| Column | What it holds |
+|---|---|
+| `team` | The team that waived him |
+| `season`, `player_id`, `status`, `cap_hit`, `unlikely_bonus`, `min_top_up`, `option`, `guaranteed`, `checking` | As in `salaries.csv`, before he was waived |
+| `minimum_deal`, `likely_bonus` | As in `trade_facts.csv`. Empty in later seasons |
+| `source` | Never empty |
+
+## last_trades.csv
+The trades that can stop a team from signing or claiming a player it traded away (rule L13): each player's last trade to the team he is on, and
+each one where the team that got him then waived him. A player who isn't here has none that we know of. A row without `waived` goes when he signs a new deal.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | |
+| `team`, `traded_to` | Who sent him, and who got him |
+| `day` | The day of the trade |
+| `waived` | The day `traded_to` waived him, or empty if it hasn't |
+| `deal_ends` | The last season of the deal he had when he was waived. Empty if he wasn't, or if we don't know. An option nobody has picked up yet counts as not knowing |
 | `source` | Never empty |
 
 ## holds.csv
@@ -216,7 +239,7 @@ players is "can't tell". Fill it in from the day after the regular season.
 `still in` is only sure on the day in `checked_on`. On a later day the team may be out, so the answer is "can't tell".
 
 ## Records of moves
-The sixteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The eighteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -233,7 +256,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the fifteen csv files it's in |
+| `file` | Which of the seventeen csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
@@ -283,8 +306,8 @@ What the job does with each kind of move:
 
 | Move | What changes |
 |---|---|
-| Waiver | His pay becomes dead money. If he was claimed by the time the job runs, the claim covers both |
-| Trade | Players, bonuses, exceptions, hard caps and dates. Picks a team could have sent are marked unclear |
+| Waiver | His pay becomes dead money, his contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. If he was claimed by the time the job runs, the claim covers both |
+| Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. Picks a team could have sent are marked unclear |
 | Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
 | Two-way deal | The roster, and no team salary |
 | 10-day deal | 10 days of the minimum. The log has no line for its end, so the job ends it after ten days and what it paid still counts. One can last a few days longer, until the team has played three games, and we don't have the schedule |

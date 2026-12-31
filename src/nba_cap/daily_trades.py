@@ -282,6 +282,7 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
             new["unlikely_bonus"] = after.unlikely_bonus
             _change(move, "salaries.csv", row | {"team": parcel.taker}, old, new, known, "M9")
 
+    _last_trade(move, player, parcel)
     facts = move.league.trade_facts.get(player)
     if not facts:
         move.to_check.append(f"{move.name(player)} has no row in trade_facts.csv")
@@ -311,6 +312,16 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
         _change(move, "bonuses.csv", row, old, new, b.all_known, "M9")
     if facts.can_veto:
         move.to_check.append(f"{move.name(player)} could block a trade before this one. Check if he still can")
+
+
+def _last_trade(move: _Move, player: str, parcel: Parcel) -> None:
+    """Rule L13: the trade that brought him here is the one that counts if this team waives him."""
+    for old in (one for one in move.league.last_trades if one.player == player):
+        if not old.waived or (old.team, old.to) == (parcel.giver, parcel.taker):
+            gone = {"player_id": player, "team": old.team, "traded_to": old.to}
+            move.add("last_trades.csv", {"remove": gone}, True, "L13")
+    row = {"player_id": player, "team": parcel.giver, "traded_to": parcel.taker, "day": move.day.isoformat()}
+    move.add("last_trades.csv", {"add": row | {"waived": "", "deal_ends": ""}}, True, "L13")
 
 
 def _cell(known: bool | None) -> str:

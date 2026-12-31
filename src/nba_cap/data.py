@@ -60,6 +60,18 @@ class HardCap:
 
 
 @dataclass(frozen=True)
+class Waived:
+    """The contract of a player on waivers, which a team that claims him takes over. contract has this season first.
+
+    minimum_deal and likely_bonus are what trade_facts.csv had for him.
+    """
+
+    contract: tuple[Salary, ...]
+    minimum_deal: bool | None = None
+    likely_bonus: int | None = None
+
+
+@dataclass(frozen=True)
 class League:
     name: str
     made_up: bool
@@ -78,6 +90,8 @@ class League:
     bonuses: tuple[assets.Bonus, ...]
     team_results: dict[tuple[str, str], assets.TeamResult]
     free_agents: dict[str, assets.FreeAgent]
+    on_waivers: dict[str, Waived]
+    last_trades: tuple[assets.LastTrade, ...]
     postseason: dict[tuple[str, str], assets.Postseason]
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
     trusted: frozenset[tuple[str, ...]] = frozenset()
@@ -103,7 +117,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 10
+FORMAT = 11
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -144,6 +158,55 @@ def _about(folder: Path, problems: list[str]) -> tuple[str, bool, date | None]:
     except (TypeError, ValueError):
         problems.append("league.json: as_of has to be the day the data was checked, like 2026-12-26")
     return name, made_up, as_of
+
+
+def _salary(row: Row, teams: Collection[str], players: Collection[str], statuses: Collection[str]) -> Salary:
+    row.text("source")
+    salary = Salary(
+        team=row.known("team", teams, "teams.csv"),
+        season=row.season(),
+        player=row.known("player_id", players, "players.csv"),
+        status=row.one_of("status", statuses),
+        cap_hit=row.dollars("cap_hit"),
+        unlikely_bonus=row.dollars("unlikely_bonus"),
+        min_top_up=row.dollars("min_top_up"),
+        option=row.shaped("option", OPTION),
+        guaranteed=row.shaped("guaranteed", GUARANTEED),
+        checking=row.one_of("checking", ("", *SOURCES)),
+        source=row.cells["source"],
+    )
+    if salary.checking and not row.cells["cap_hit"]:
+        row.bad("checking says where cap_hit comes from, and cap_hit is empty")
+    return salary
+
+
+def _on_waivers(
+    rows: list[Row],
+    teams: Collection[str],
+    players: Collection[str],
+    free_agents: dict[str, assets.FreeAgent],
+    now: str,
+) -> dict[str, Waived]:
+    """Each player's contract as it was when he was waived. Rows from before this season are ignored."""
+    unique(rows, "player_id", "season")
+    found: dict[str, list[tuple[Row, Salary]]] = {}
+    for row in rows:
+        salary = _salary(row, teams, players, STATUSES - {"waived"})
+        if salary.season >= now:
+            found.setdefault(salary.player, []).append((row, salary))
+    contracts = {}
+    for player, his in found.items():
+        his.sort(key=lambda one: one[1].season)
+        row, first = his[0]
+        if first.season != now:
+            row.bad(f"player {player} has a later season but no row for {now}")
+        if len({salary.team for _, salary in his}) > 1:
+            row.bad(f"player {player} is on two teams")
+        if player not in free_agents or not free_agents[player].waived:
+            row.bad(f"player {player} has to be in free_agents.csv too, with the day he was waived")
+        minimum = assets.YES_NO.get(row.one_of("minimum_deal", (*assets.YES_NO, "")))
+        contracts[player] = Waived(tuple(salary for _, salary in his), minimum, row.dollars("likely_bonus"))
+    return contracts
 
 
 def _check_salaries(rows: list[tuple[Row, Salary]], teams: Collection[str], now: str, problems: list[str]) -> None:
@@ -212,25 +275,7 @@ def load(folder: Path) -> League:
     if problems and not (teams and players):
         raise BadData(problems)  # the other files point at these two, so checking them now would only add noise
 
-    salaries = []
-    for row in tables["salaries.csv"]:
-        row.text("source")
-        salary = Salary(
-            team=row.known("team", teams, "teams.csv"),
-            season=row.season(),
-            player=row.known("player_id", players, "players.csv"),
-            status=row.one_of("status", STATUSES),
-            cap_hit=row.dollars("cap_hit"),
-            unlikely_bonus=row.dollars("unlikely_bonus"),
-            min_top_up=row.dollars("min_top_up"),
-            option=row.shaped("option", OPTION),
-            guaranteed=row.shaped("guaranteed", GUARANTEED),
-            checking=row.one_of("checking", ("", *SOURCES)),
-            source=row.cells["source"],
-        )
-        if salary.checking and not row.cells["cap_hit"]:
-            row.bad("checking says where cap_hit comes from, and cap_hit is empty")
-        salaries.append((row, salary))
+    salaries = [(row, _salary(row, teams, players, STATUSES)) for row in tables["salaries.csv"]]
     if as_of:
         _check_salaries(salaries, teams, season_of(as_of), problems)
 
@@ -254,7 +299,9 @@ def load(folder: Path) -> League:
     bonuses = assets.bonuses(tables["bonuses.csv"], players, now, counted)
     team_results = assets.team_results(tables["team_results.csv"], teams)
     playing = {player for player, season in signed if season == now}
-    free_agents = assets.free_agents(tables["free_agents.csv"], teams, players, playing)
+    free_agents = assets.free_agents(tables["free_agents.csv"], players, playing)
+    on_waivers = _on_waivers(tables["on_waivers.csv"], teams, players, free_agents, now)
+    last_trades = assets.last_trades(tables["last_trades.csv"], teams, players)
     two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
     postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
     if problems:
@@ -270,5 +317,7 @@ def load(folder: Path) -> League:
         bonuses=bonuses,
         team_results=team_results,
         free_agents=free_agents,
+        on_waivers=on_waivers,
+        last_trades=last_trades,
         postseason=postseason,
     )

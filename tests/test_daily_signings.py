@@ -176,10 +176,10 @@ def test_a_10_day_deal_that_is_over_stays_as_dead_money(start):
 @pytest.mark.parametrize(
     ("before", "after"),
     [
-        (None, "9074,4,,none,,,none"),
+        (None, "9074,4,,none,,"),
         (
             ("Waive", "HCG"),
-            "9074,4,,2026-12-26,2026-12-28,two-way,none",
+            "9074,4,,2026-12-26,2026-12-28,two-way",
         ),  # no team owes him anything, so it was a two-way
     ],
 )
@@ -413,9 +413,9 @@ def test_who_traded_him_away_comes_from_the_log(start):
     assert rows(result, name="trade_facts.csv")[0].split(",")[10] == "LKF"
 
 
-def test_a_waiver_ends_the_ban_on_trading_for_him_but_not_the_one_on_signing_him(start):
-    """By-law 4.05(b) lets the team that traded him away trade for him again once he has been through waivers. 4.05(c)
-    still stops it from signing him, so the list of free agents keeps that team."""
+def test_a_waiver_ends_the_ban_on_trading_for_him(start):
+    """By-law 4.05(b) lets the team that traded him away trade for him again once he has been through waivers. The ban
+    on signing him (4.05(c)) goes by last_trades.csv."""
     trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "RDG", "player_id": FREE}
     trade |= {"text": "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes."}
     waived = {
@@ -429,15 +429,14 @@ def test_a_waiver_ends_the_ban_on_trading_for_him_but_not_the_one_on_signing_him
     ten_days = signed("10-Day Contract", "2027-01-06")
     playing = fine(run(*day_of(trade, waived, ten_days, today="2027-01-07"), start, {}))
     assert rows(playing, name="trade_facts.csv")[0].split(",")[10] == "none"
-    over = fine(run(*day_of(trade, waived, ten_days, today="2027-01-20"), start, playing.records))
-    assert rows(over, name="free_agents.csv")[0].split(",")[6] == "LKF"
 
 
 def test_a_waiver_only_our_list_knows_about_ends_the_trade_ban_too(start):
-    listed = "9104,5,4000000,2026-12-26,2026-12-28,4200000,none,"
-    files = edited(start, listed, listed.replace("none", "LKF"), "free_agents.csv")
-    result = fine(run(*day_of(signed("Two-Way Contract", player="9104")), files, {}))
+    trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "LKF", "player_id": "9104"}
+    trade |= {"text": "Lakeport Foxes received guard Fergus Quimby from Pinewood Herons."}
+    result = fine(run(*day_of(trade, signed("Two-Way Contract", player="9104")), start, {}))
     assert rows(result, "9104", "trade_facts.csv")[0].split(",")[10] == "none"
+    assert ",9104," not in result.files["on_waivers.csv"]
 
 
 @pytest.mark.parametrize(
@@ -581,7 +580,7 @@ def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
     for name in ("hard_caps.csv", "trade_facts.csv"):
         kept = [line for line in start[name].splitlines(keepends=True) if "2026-1" not in line]
         start = start | {name: "".join(kept)}
-    start = edited(start, "9106,12,", "9074,9,1000000,none,,,none,made up\n9106,12,", "free_agents.csv")
+    start = edited(start, "9106,12,", "9074,9,1000000,none,,,made up\n9106,12,", "free_agents.csv")
     said = [says(amount=4_000_000), says("exception", says="bird rights")]
     line = signed("Contract", day="2026-10-02")
     result = fine(run(*day_of(line, story=said, caps=said, years=9, today="2026-10-03"), start, {}))
@@ -589,6 +588,14 @@ def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
     result = fine(run(*day_of(line, story=said[:1], caps=said[:1], years=9, today="2026-10-03"), start, {}))
     assert rows(result, name="trade_facts.csv")[0].split(",")[5:7] == ["", ""]
     assert any("20%" in one for one in result.report["to_check"])
+
+
+def test_a_new_deal_ends_the_trade_that_came_before_it(start):
+    """The Foxes traded Coalbrook to the Herons in February and that deal ran out. The Herons waiving him from this new
+    one doesn't stop the Foxes (rule L13)."""
+    start = edited(start, "9064,LKF,PNH", "9074,LKF,PNH,2026-02-03,,,made up\n9064,LKF,PNH", "last_trades.csv")
+    result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
+    assert "\n9074," not in result.files["last_trades.csv"] and "\n9064," in result.files["last_trades.csv"]
 
 
 def test_the_end_of_a_10_day_deal_that_was_undone_stays_out(start):

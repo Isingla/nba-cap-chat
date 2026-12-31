@@ -17,7 +17,7 @@ from types import MappingProxyType
 
 from . import announced, daily_again, daily_claims, daily_extensions, daily_signings, daily_trades, league_days, rosters
 from .assets import LOCKED_UNDER, TradeFacts
-from .daily_deals import traded_away_by
+from .daily_deals import off_waivers, waived_after_trade
 from .data import BadData, League, Salary
 from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Rosters, Said, Term, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
@@ -318,29 +318,53 @@ def _waiver(line: Line, now: Now) -> Done | None:
         facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
     clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
     facts.append(_can_be_signed(line, now, contract[0], seen.years.get(line.player), clears) | checked)
+    about = {"state": "confirmed", "rule": "S16"} | checked
+    facts += [{"file": "on_waivers.csv", "remove": row} | about for row in off_waivers(line.player, now)]
+    for row in _on_waivers(line, now):
+        state = "being checked" if row["checking"] else "confirmed"
+        facts.append({"file": "on_waivers.csv", "add": row} | about | {"state": state})
+    if change := waived_after_trade(line.player, line.team, line.day, contract, now):
+        facts.append({"file": "last_trades.csv", **change, "state": "confirmed", "rule": "L13"} | checked)
+    to_check = []
+    if "traded_away_by" in league.trade_facts.get(line.player, TradeFacts()).unknown:
+        to_check.append("whether the team that traded him away has to wait to get him back (rule L13)")
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
     move = {"what": what, "log": [line.id], "official": [seen.log_link], "facts": facts}
     if pay and today <= clears:
         move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
-    return Done(move, about)
+    return Done(move, about, to_check)
 
 
 def _can_be_signed(line: Line, now: Now, row: Salary, years: int | None, clears: str) -> dict:
     """His new row in the list of players who can be signed. What the day's sources don't say stays empty."""
     league = now.league
-    known, away = league.trade_facts.get(line.player, TradeFacts()), ""
-    if "traded_away_by" not in known.unknown:  # an earlier waiver doesn't end the ban on signing him (by-law 4.05(c))
-        away = " ".join(dict.fromkeys([*known.traded_away_by, *traded_away_by(now, line)])) or "none"
-    last = known.pay_last_season
+    last = league.trade_facts.get(line.player, TradeFacts()).pay_last_season
     about = {
         "player_id": line.player,
         "years": "" if years is None else years,
         "pay_last_season": "" if last is None else last,
     }
-    about |= {"waived": line.day, "free_from": clears, "traded_away_by": away}
+    about |= {"waived": line.day, "free_from": clears}
     about["old_salary"] = "two-way" if row.status == "two-way" else "" if row.cap_hit is None else row.cap_hit
     return {"file": "free_agents.csv", "add": about, "state": "confirmed", "rule": "S16"}
+
+
+def _on_waivers(line: Line, now: Now) -> list[dict]:
+    """His contract as it was, which a team that claims him takes over (rule S16)."""
+    rows_now = [
+        row
+        for row in now.rows("salaries.csv", player_id=line.player, team=line.team)
+        if row["status"] != "waived" and row["season"] >= now.league.season
+    ]
+    about = next(iter(now.rows("trade_facts.csv", player_id=line.player)), {})
+    facts = {"minimum_deal": about.get("minimum_deal", ""), "likely_bonus": about.get("likely_bonus", "")}
+    blank = dict.fromkeys(facts, "")
+    return [
+        {column: value for column, value in row.items() if column != "source"}
+        | (facts if row["season"] == now.league.season else blank)
+        for row in rows_now
+    ]
 
 
 def _judged(line: Line, contract: list[Salary], league: League, seen: Evidence) -> list[tuple]:

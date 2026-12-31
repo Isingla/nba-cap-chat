@@ -786,11 +786,14 @@ def _move(move: dict) -> list[str]:
 
 
 def in_words(answer: dict) -> str:
-    from .signing_words import signing  # it uses the helpers above, so it can't be loaded before them
+    from .signing_words import signing  # these use the helpers above, so they can't be loaded before them
+    from .waiver_words import claiming, waiving
+
+    by_kind = {"sign": signing, "waive": waiving, "claim": claiming}
 
     said = [line for question in answer["questions"] for line in [*_question(question), ""]]
     for move in answer["moves"]:
-        said += signing(move) if move["kind"] == "sign" else _move(move)
+        said += by_kind.get(move["kind"], _move)(move)
     for sheet in answer["cap_sheets"] if not answer["moves"] else []:  # a move already says where its teams end up
         said += _sheet(sheet, answer["rules"])
     for player in answer["players"]:

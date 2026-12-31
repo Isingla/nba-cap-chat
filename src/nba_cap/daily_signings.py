@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from .assets import FreeAgent
-from .daily_deals import PAID_BY, Deal, end_holds, last_waived, traded_away_by
+from .daily_deals import PAID_BY, Deal, end_holds, last_waived, off_waivers, traded_away_by
 from .data import League
 from .dates import signing_wait
 from .day import AskOwner, Done, Line, Now, Said, pay_report, rows
@@ -132,12 +132,9 @@ def ended(line: Line, now: Now) -> Done | None:
     if years is None and before:  # the list of free agents had them, until he signed
         years = next((row["years"] for row in rows(before, "free_agents.csv", player_id=line.player)), None)
     known = now.league.trade_facts.get(line.player)
-    away = ""
-    if known and "traded_away_by" not in known.unknown:  # a waiver doesn't end the ban on signing him (by-law 4.05(c))
-        away = " ".join(dict.fromkeys([*known.traded_away_by, *traded_away_by(now, line)])) or "none"
     last_pay = None if known is None else known.pay_last_season
     row = {"player_id": line.player, "years": "" if years is None else years}
-    row |= {"pay_last_season": "" if last_pay is None else last_pay, "traded_away_by": away}
+    row |= {"pay_last_season": "" if last_pay is None else last_pay}
     row |= _last_waiver(line, now)
     checked = {"sources": [now.seen.log_link], "checked": now.today}
     move["facts"].append({"file": "free_agents.csv", "add": row, "state": "confirmed", "rule": "L14"} | checked)
@@ -192,6 +189,11 @@ class _Signing(Deal):
             self._fact("players.csv", "add", {"player_id": self.line.player, "name": self.name}, "M2")
         if self.line.player in self.league.free_agents:
             self._fact("free_agents.csv", "remove", {"player_id": self.line.player}, "M2")
+        if not self.now.contract(self.line.player):  # the deal he was traded on ran out
+            for row in self.now.rows("last_trades.csv", player_id=self.line.player, waived=""):
+                self._fact("last_trades.csv", "remove", {k: row[k] for k in ("player_id", "team", "traded_to")}, "L13")
+        for row in off_waivers(self.line.player, self.now):
+            self._fact("on_waivers.csv", "remove", row, "M2")
         self.facts += end_holds(self.line.player, self.now, self.checked)
         if self.deal == TWO_WAY:
             self._two_way()
@@ -302,7 +304,7 @@ class _Signing(Deal):
         if self.line.player in self.league.trade_facts:  # from the deal before this one
             if self.deal == STANDARD:
                 self._fact("trade_facts.csv", "remove", {"player_id": self.line.player}, rule)
-        away, last = self.free.traded_away_by, self.free.pay_last_season
+        away, last = (), self.free.pay_last_season
         known = self.league.trade_facts.get(self.line.player)
         if self.deal == STANDARD and known and "traded_away_by" not in known.unknown:
             away = known.traded_away_by

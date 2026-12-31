@@ -134,16 +134,14 @@ def test_claims_the_job_leaves_to_the_owner(start, day, why):
     assert why in result.report["needs_owner"][0] and result.files == start
 
 
-def test_a_claim_of_a_player_waived_from_a_big_deal_has_to_be_looked_at(start):
-    start = edited(start, "HCM,2026-27,9021,active,18000000", "HCM,2026-27,9021,active,15044001")
-    start = edited(
-        start,
-        "PNH,2026-27,full mid-level,available,3000000",
-        "PNH,2026-27,full mid-level,available,15044000",
-        "exceptions.csv",
-    )
-    result = run(*claimed("9021", by="PNH", of="HCM"), start, {})
-    assert any("counts as signing him" in one for one in result.report["to_check"])
+def test_the_old_contract_is_off_waivers_once_he_is_claimed(start):
+    for today in ("2026-12-28", "2026-12-31"):
+        _, evidence = claimed("9064", by="HCM")
+        first = run(today, evidence, start, {})
+        assert (",9064," in first.files["on_waivers.csv"]) == (today == "2026-12-28")
+        assert "9064,LKF,PNH,2026-02-03,2026-12-28,2026-27," in first.files["last_trades.csv"]
+    second = run("2026-12-31", evidence, start, run("2026-12-28", evidence, start, {}).records)
+    assert ",9064," not in second.files["on_waivers.csv"]
 
 
 def test_the_record_names_both_lines_of_the_log(start):

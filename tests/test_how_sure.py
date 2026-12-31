@@ -1,9 +1,6 @@
 """How sure an answer is: "likely" when it rests on a fact that isn't confirmed, and "we say" when it rests on our own
 call on an unclear rule."""
 
-import json
-import shutil
-
 import pytest
 
 from nba_cap import facts, leans
@@ -306,30 +303,6 @@ def test_the_weakest_call_says_it_is_only_our_reading(needs, one_side, words, le
     assert "Against: That is only our own reading. No site says it" in said
 
 
-@pytest.fixture
-def change_leans(monkeypatch, tmp_path):
-    """Change our own calls in a copy of the rules list."""
-
-    def run(change):
-        copy = tmp_path / "rules"
-        shutil.copytree(facts.RULES, copy)
-        listed = json.loads((copy / "rules.json").read_text())
-        for rule in listed["rules"]:
-            for lean in rule.get("leans", []):
-                change(lean)
-        (copy / "rules.json").write_text(json.dumps(listed))
-        monkeypatch.setattr(facts, "RULES", copy)
-        forget()
-
-    def forget():
-        facts._rules.cache_clear()
-        facts.questions.cache_clear()
-
-    yield run
-    monkeypatch.undo()
-    forget()
-
-
 @pytest.mark.parametrize("case", QUESTIONS)
 @pytest.mark.parametrize(
     "change",
@@ -450,7 +423,8 @@ def test_two_of_our_own_calls_in_one_trade_give_cant_tell(needs, one_side, words
 
 def test_every_call_in_the_list_is_one_the_code_asks_about():
     asked = {"T19-pick-that-might-not-go", *QUESTIONS.values()}
-    assert set(facts.questions()) == asked and all(map(leans.lean, asked))
+    on_claims = {"S13-waiver-claim", "S16-unlikely-bonuses"}  # tests/test_waivers.py switches these on and off
+    assert set(facts.questions()) == asked | on_claims and all(map(leans.lean, asked))
 
 
 # The first day it could happen

@@ -7,18 +7,16 @@ from datetime import date, datetime
 from .data import League
 from .dates import day_in_words, next_open_day
 from .facts import cite, figures, last_day
-from .limits import plain
-from .matching import Doubt
 from .names import find
 from .sheet import being_checked, by_pay, cap_sheet, rules_used
-from .signing import claim_doubts, sign, unlisted
 from .signing import rules_in as signing_rules
+from .signing import sign, unlisted
 from .trade import rules_in, trade
 from .typed import read_offer, read_trade
+from .waivers import claim, waive
+from .waivers import rules_in as waiver_rules
 
 NOT_CHECKED = {
-    "waive": "waiving a player",
-    "claim": "waiver claims",
     "extend": "extensions",
     "sign-and-trade": "sign-and-trades",
 }
@@ -40,9 +38,10 @@ def answer(
     With three or more teams, each thing says who gets it: ("Gulls", ["Larkspur to the Goats", "2029 first to Foxes"]).
     A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
     salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses", a yearly "raise" in
-    percent, and "option": True if its last season is an option. Any other kind of move comes back as one we don't check
-    yet. After a move, cap_sheets shows where it leaves its teams. all_ways adds every other kind of legal way to match
-    a trade's salaries, or to sign the player.
+    percent, and "option": True if its last season is an option. {"kind": "waive", "team": "Gulls", "player":
+    "Larkspur"} waives someone, and "claim" claims him off waivers, or asks what would happen if his team waived him.
+    Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
+    teams. all_ways adds every other kind of legal way to match a trade's salaries, to sign the player, or to claim him.
 
     A move is checked today, or on the day in its "day", such as "2027-01-31". clock is the time in New York, where the
     league keeps its own. After the trade deadline has passed that day, a trade with no day is checked on the next one.
@@ -85,11 +84,22 @@ def answer(
             else:
                 continue
             checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(signing_rules(result))})
+        elif move["kind"] in ("waive", "claim"):
+            found = pick(move["team"], "team", team_names)
+            if move["kind"] == "waive" and found:
+                who = _on_the_team(league, found[0], move["player"], pick, questions, player_names)
+            else:
+                who = pick(move["player"], "player", player_names)
+            if not found or not who:
+                continue
+            if move["kind"] == "waive":
+                result, league = waive(league, found[0], who[0])
+            else:
+                result, league = claim(league, found[0], who[0], all_ways)
+            checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(waiver_rules(result))})
+            teams = [*teams, *found]
         elif move["kind"] != "trade":
-            doubts = []
-            if move["kind"] == "claim" and move.get("player"):
-                doubts = [d for id_ in pick(move["player"], "player", player_names) for d in claim_doubts(league, id_)]
-            checked.append(_not_checked(league, move, day > now, doubts))
+            checked.append(_not_checked(league, move, day > now))
         elif len(move["sends"]) < 2:
             raise ValueError("a trade needs at least two teams")
         elif deal := read_trade(league, move["sends"], pick, questions, team_names, player_names):
@@ -109,23 +119,29 @@ def answer(
     }
 
 
-def _not_checked(league: League, move: dict, later: bool, doubts: Sequence[Doubt] = ()) -> dict:
+def _on_the_team(league: League, team: str, typed: str, pick, questions: list[dict], names: dict) -> list[str]:
+    """The player on that team. Someone who isn't on it comes back in questions."""
+    ours = {id_: name for id_, name in names.items() if (his := league.contract(id_)) and his.team == team}
+    fits = [
+        id_ for id_ in find(typed, names)[0] if id_ in ours
+    ]  # a whole name on another team wins over part of one here
+    if fits:
+        return fits if len(fits) == 1 else pick(typed, "player", ours)
+    if not (found := pick(typed, "player", names)):
+        return []
+    option = {"id": found[0], "name": names[found[0]][0], "team": _team_of(league, found[0])}
+    problem = f"is not on the {league.teams[team].name}, so they can't waive him"
+    questions.append({"asked": typed, "about": "player", "problem": problem, "options": [option]})
+    return []
+
+
+def _not_checked(league: League, move: dict, later: bool) -> dict:
     """A kind of move the engine doesn't know yet. It says so, and never guesses."""
     what = f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
-    rule = "S16" if move["kind"] == "claim" else None
-    unclear = [{"rule": rule, "what": what, "missing_fact": False, "link": None, "question": None, "figure": None}]
-    unclear += plain(doubts)
-    rules = sorted({rule, *(doubt.rule for doubt in doubts)} - {None})
+    unclear = [{"rule": None, "what": what, "missing_fact": False, "link": None, "question": None, "figure": None}]
     about = {"kind": move["kind"], "day": league.day.isoformat(), "verdict": "can't tell"}
-    about |= {
-        "teams": [],
-        "leans": [],
-        "unclear": unclear,
-        "rules": rules,
-        "conditions": [],
-        "checks": [],
-        "first_day": None,
-    }
+    about |= {"teams": [], "leans": [], "unclear": unclear, "rules": [], "conditions": [], "checks": []}
+    about |= {"first_day": None}
     return about | {"closes_at": None, "notes": [], "assumes_todays_rosters": later}
 
 

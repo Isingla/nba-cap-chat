@@ -32,58 +32,58 @@ Updated: 2026-12-31
   aren't ready: ratings came from two model versions, a win is priced too high, and long contracts fade stars too fast.
 - Decided 2026-12-27: the trade forecast uses Actual EPM. It tied with Expected EPM at predicting the next season over
   330 team-seasons and beat DARKO, in our own test. None is used raw, because they exaggerate gaps.
-- Decided 2026-12-28: past trades are judged by the average of DARKO and Box Plus/Minus, which we work out from Basketball
-  Reference's published formula. EPM is shown but has no vote, because the forecast is built from it. The forecast named
-  the better side in 70% of 137 summer trades and 69% of 145 mid-season ones (67% and 66% by EPM). Naming whoever got
-  the best player does as well: 70% and 69%. Our own test, players only.
-- Decided 2026-12-29: we name a side only at a gap of 2 or more wins, never when a first-round pick or swap moved. We say
-  "Team A likely gets more this season", never "winner". At 2 or more wins the forecast was right on 84% of 93 past trades,
-  77% by EPM. The best player rule did the same. By how the teams then did, about two in three. Our own test.
-- Trades with first-round picks retested 2026-12-29, back to June 2015: right on 67% of 87, best player rule 68%, so we name
-  no winner there. Decided the same day: show the players' win gap with its 80% range (it held 80% of the time on 60 trades,
-  75% by EPM) and odds for the pick only. Odds of who wins failed: 78% calls came true 58% of the time. Our own tests.
+- Decided 2026-12-28: past trades are judged by the average of DARKO and Box Plus/Minus, which we work out from Basketball Reference's published formula. EPM is
+  shown but has no vote, because the forecast is built from it. The forecast named the better side in 70% of 137 summer trades and 69% of 145 mid-season ones (67%
+  and 66% by EPM). Naming whoever got the best player does as well: 70% and 69%. Our own test, players only.
+- Decided 2026-12-29: we name a side only at a gap of 2 or more wins, never when a first-round pick or swap moved. We say "Team A likely gets more this season",
+  never "winner". At 2 or more wins the forecast was right on 84% of 93 past trades, 77% by EPM. The best player rule did the same. By how the teams then did, about
+  two in three. Our own test.
+- Trades with first-round picks retested 2026-12-29, back to June 2015: right on 67% of 87, best player rule 68%, so we name no winner there. Decided the same day:
+  show the players' win gap with its 80% range (it held 80% of the time on 60 trades, 75% by EPM) and odds for the pick only. Odds of who wins failed: 78% calls came
+  true 58% of the time. Our own tests.
 - Decided for the next forecast version: players fade from 28 and draft position counts one more season (2026-12-28),
   mid-season trades use the newer method, and playoff wins stay out of the number (2026-12-29).
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
-- Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or
-  "+24% of the cap". How he plays is a dollar range, display still open (docs/PRODUCT.md). Percent of the cap beat
-  percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test, run once.
+- Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or "+24% of the cap". How he plays is a dollar range,
+  display still open (docs/PRODUCT.md). Percent of the cap beat percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test,
+  run once.
 - Decided 2026-12-29: the player ranking stays as it is. Our top 30 shares 22 names with EPM, 19 with Basketball
   Reference's formula, which we ran ourselves, and 18 with DARKO. It is built from EPM, so that match isn't independent.
 - Decided 2026-12-28: a replacement player stays at -2.0 EPM. It held up on one clean set of ratings, but the true level is
   probably between -1.5 and -2.3. Our own tests, not confirmed: outside sources use -2.0 to -2.75 on other ratings. An
   average first is 3.2 wins at -2.0, 1.9 at -1.5 and 4.1 at -2.3. Changing it means redoing every value and forecast.
-- Contract value tested 2026-12-28, our own work, not reviewed by Ishaan. A label was right 81% of the time on past contracts
-  at gaps of 3% of the cap or more. "Underpaid" is weak for players just traded and new free-agent deals (59% of 66).
-  A win costs about 3.9% of the cap, not confirmed. Pay is shown beside the trade result, not in it.
-- Decided 2026-12-28: points per win stays at 36.7 for today, likely range 35 to 38.5. Past seasons use 0.32 times that
-  season's points a game, because 36.7 failed on 2013-14 to 2022-23. Betting lines agree (37.5). Published figures split:
-  36.6 from Win Shares, about 30 from the common 2.7 rule. Our own tests: no past trade changes sides. Pick values keep 36.7.
-- Decided 2026-12-30: points for awards and rings, one value total per side and playoff chances before and after a trade all
-  failed our own tests, so none goes in a trade. Plain playoff chances are saved privately this season and scored in April
-  2027 against the standings alone. If they do better we use them, if not we drop them.
+- Contract value tested 2026-12-28, our own work, not reviewed by Ishaan. A label was right 81% of the time on past contracts at gaps of 3% of the cap or more.
+  "Underpaid" is weak for players just traded and new free-agent deals (59% of 66). A win costs about 3.9% of the cap, not confirmed. Pay is shown beside the trade result, not in it.
+- Decided 2026-12-28: points per win stays at 36.7 for today, likely range 35 to 38.5. Past seasons use 0.32 times that season's points a game, because 36.7 failed
+  on 2013-14 to 2022-23. Betting lines agree (37.5). Published figures split: 36.6 from Win Shares, about 30 from the common 2.7 rule. Our own tests: no past trade
+  changes sides. Pick values keep 36.7.
+- Decided 2026-12-30: points for awards and rings, one value total per side and playoff chances before and after a trade all failed our own tests, so none goes in a
+  trade. Plain playoff chances are saved privately this season and scored in April 2027 against the standings alone. We drop them if they don't do better.
 - Decided 2026-12-30: no letter grades for now, but we work towards them. In step 4 a bad player's dollars stop at $0, with a
   line on how many fewer wins he gave than an average player. For the website: a fan vote on who won, a trade finder, and
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #26, #28, #29, #61 and #77 are done.
-  Next: #27 (waive and claim), then #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 10).
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61 and #77 are done.
+  Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick).
+  By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 11).
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
   Cash is "can't tell" until #75. A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - How sure (#61, 2026-12-31): a move that rests on an unconfirmed amount is "likely" and names it. Any amount is tried, as nobody knows how far off it can be.
-  Four "we say" calls (T5, two on T6, T19) are in `rules/rules.json`, scored in `rules/scorecard.json`. #27 and #30 have to use `certainty.py` and `limits.verdict`.
+  Six "we say" calls (T5, two on T6, T19, and S13 and S16 on claims) are in `rules/rules.json`, scored in `rules/scorecard.json`. #30 has to use `certainty.py` and `limits.verdict`.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
+- Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim
+  could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Not checked: league bans (#92), who has the worst record.
 - Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of this summer's 30 re-signings and 3 offer sheets, 32 come out legal or likely legal, 1 "can't tell".
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). Since #57 (2026-12-31) `python3 daily_update.py` in
   the private repo does a whole run: read the sources, look again at what's open, check, save one commit and print the message. `saves_to` in `daily.json` says where, now `practice`.
-  It does waivers (#27 has to use the same `dead_money.py`), trades, signings, extensions and claims. This season's 4 trades and 42 other moves, done again, match our file within $2.
+  It does waivers, trades, signings, extensions and claims. This season's 4 trades and 42 other moves, done again, match our file within $2.
   Since #58 it compares all 30 rosters once a week, does announced moves the log missed (`announced.csv`) and guarantees pay on January 10. Claims and two-way conversions rest on
   made-up tests. Most new pay stays open until #54 (parked). #57 closes once a scheduled run and a skipped one have worked. Next: #54, then #106 (salaries unconfirmed from the start). The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money separately. Publish no letter

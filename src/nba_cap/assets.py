@@ -99,20 +99,14 @@ COLUMNS = {
         *["team", "season", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
     ],
     "january_10.csv": ["team", "season", "exception", "amount", "source"],
-    "free_agents.csv": [
-        *["player_id", "years", "pay_last_season", "waived", "free_from", "old_salary", "traded_away_by", "source"]
+    "free_agents.csv": [*["player_id", "years", "pay_last_season", "waived", "free_from", "old_salary", "source"]],
+    "on_waivers.csv": [
+        *["team", "season", "player_id", "status", "cap_hit", "unlikely_bonus", "min_top_up", "option", "guaranteed"],
+        *["checking", "minimum_deal", "likely_bonus", "source"],
     ],
+    "last_trades.csv": ["player_id", "team", "traded_to", "day", "waived", "deal_ends", "source"],
     "holds.csv": [
-        "team",
-        "season",
-        "player_id",
-        "hold",
-        "pay",
-        "years",
-        "offer",
-        "declined_rookie_option",
-        "rights",
-        "source",
+        *["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "rights", "source"]
     ],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
     "linked_firsts.csv": ["picks", "ways", "unclear_ways"],
@@ -270,13 +264,10 @@ class FreeAgent:
     waived: date | None = None
     free_from: date | None = None
     old_salary: int | None = None
-    traded_away_by: tuple[str, ...] = ()
-    unknown: frozenset[str] = frozenset(("waived", "traded_away_by"))
+    unknown: frozenset[str] = frozenset(("waived",))
 
 
-def free_agents(
-    rows: list[Row], teams: Collection[str], players: Collection[str], signed: Collection[str]
-) -> dict[str, FreeAgent]:
+def free_agents(rows: list[Row], players: Collection[str], signed: Collection[str]) -> dict[str, FreeAgent]:
     """signed is every player with a contract this season. He can't be a free agent too."""
     unique(rows, "player_id")
     found = {}
@@ -285,9 +276,6 @@ def free_agents(
         player, typed = row.known("player_id", players, "players.csv"), row.cells["waived"]
         if player in signed:
             row.bad(f"player {player} has a contract, so nobody can sign him")
-        away = () if row.cells["traded_away_by"] == "none" else tuple(row.cells["traded_away_by"].split())
-        if not set(away) <= set(teams):
-            row.bad("traded_away_by has to list teams from teams.csv, with spaces between them, or say none")
         waived = free_from = None
         if typed in ("", "none"):
             row.empty(["free_from", "old_salary"], "unless he was waived this season")
@@ -302,10 +290,45 @@ def free_agents(
             waived=waived,
             free_from=free_from,
             old_salary=0 if row.cells["old_salary"] == "two-way" else row.dollars("old_salary"),
-            traded_away_by=away,
-            unknown=frozenset(c for c in ("waived", "traded_away_by") if not row.cells[c]),
+            unknown=frozenset() if row.cells["waived"] else frozenset(["waived"]),
         )
     return found
+
+
+@dataclass(frozen=True)
+class LastTrade:
+    """The trade that brought a player to a team, for the ban on getting him back (rule L13, by-law 4.05(c)).
+
+    waived is the day that team waived him, or None if it hasn't. deal_ends is the last season of the deal he was on
+    then, or None if we don't know.
+    """
+
+    player: str
+    team: str  # the one that traded him away
+    to: str
+    day: date
+    waived: date | None = None
+    deal_ends: str | None = None
+
+
+def last_trades(rows: list[Row], teams: Collection[str], players: Collection[str]) -> tuple[LastTrade, ...]:
+    unique(rows, "player_id", "team", "traded_to")
+    found = []
+    for row in rows:
+        row.text("source")
+        day, waived, ends = row.day("day"), None, None
+        if row.cells["waived"]:
+            waived = row.day("waived")
+            if day and waived and waived < day:
+                row.bad("waived is before the day of the trade")
+            ends = row.season("deal_ends") if row.cells["deal_ends"] else None
+        else:
+            row.empty(["deal_ends"], "until he is waived. Before that, salaries.csv has his deal")
+        team, to = (row.known(column, teams, "teams.csv") for column in ("team", "traded_to"))
+        if team == to:
+            row.bad("team and traded_to are the same team")
+        found.append(LastTrade(row.known("player_id", players, "players.csv"), team, to, day, waived, ends))
+    return tuple(found)
 
 
 def _pick(row: Row, teams: Collection[str]) -> Pick:
