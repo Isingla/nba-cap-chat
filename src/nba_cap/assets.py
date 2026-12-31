@@ -584,10 +584,12 @@ def _maybe_from(row: Row) -> date | None:
     if not row.cells["tradeable_from"]:
         row.bad('tradeable_from needs a day or none before ", maybe"')
     try:
-        return date.fromisoformat(maybe)
+        if (day := date.fromisoformat(maybe)).isoformat() == maybe:  # the daily job compares them as text
+            return day
     except ValueError:
-        row.bad(f'tradeable_from has {maybe!r} after "maybe". Write days like 2026-12-26')
-        return None
+        pass
+    row.bad(f'tradeable_from has {maybe!r} after "maybe". Write days like 2026-12-26')
+    return None
 
 
 def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, str]) -> TradeFacts:

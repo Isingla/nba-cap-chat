@@ -224,8 +224,9 @@ def test_it_stays_after_a_waiver_and_a_claim(plan):
 
 def test_a_new_deal_ends_it(plan):
     signed = ("sign", "Gulls", "9055", "minimum", "2", "--on", "2026-12-30")
-    moves = ROOM_FOR_HIM, ("waive", "Goats", "9055"), signed, to_the_herons("2027-05-01")
+    moves = ROOM_FOR_HIM, ("waive", "Goats", "9055"), signed, to_the_herons("2027-04-05")
     answer = plan(*moves, edits=[doubt("2027-05-30")])
+    # His new wait ended on March 30, so only the old doubt could still bring in the rule
     assert len(answer["moves"]) == 4 and "T11" not in answer["moves"][3]["rules"]
 
 

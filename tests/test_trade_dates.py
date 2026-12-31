@@ -170,7 +170,7 @@ def test_the_doubt_in_words(trade, words, league):
         "This rests on something that isn't confirmed: that Abner Whitlock, who came in a sign-and-trade with a big "
         "raise, can be traded before January 15, 2027 (rule T11)." in said
     )
-    for part in ("For: The CBA says", "Against: The January 15 rule", "No real trade", "wait until January 15."):
+    for part in ("For: The CBA says", "Against: The January 15 rule", "None was found", "wait until January 15."):
         assert part in said
     assert said.count("This rests on") == 1
 

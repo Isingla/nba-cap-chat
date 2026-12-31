@@ -131,6 +131,7 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
             ("trade_facts.csv", "9001,no,0,0,no,none,", f'9001,no,0,0,no,"{cell}",{rule}', f"line 2: {says}")
             for cell, rule, says in [
                 ("none, maybe soon", "", "tradeable_from has 'soon' after"),
+                ("none, maybe 20270115", "", "tradeable_from has '20270115' after"),
                 ("none, maybe ", "", "tradeable_from is 'none, maybe'"),
                 (", maybe 2027-01-15", "", "tradeable_from needs a day or none before"),
                 ("soon, maybe 2027-01-15", "T11", "tradeable_from is 'soon'"),

@@ -124,6 +124,14 @@ def test_a_trade_day_that_isnt_confirmed_stays_after_an_extension(start, before,
     assert row.startswith(f"9005,no,0,0,no,{after}")
 
 
+def test_when_nobody_knows_the_wait_yet_someone_is_asked_to_keep_that_day(start):
+    start = edited(start, "9005,no,0,0,no,none,,", '9005,no,0,0,no,"none, maybe 2027-01-15",,', "trade_facts.csv")
+    printed = pays(15_000_000, 15_700_000)[1:]  # nobody says what the first season pays
+    result = fine(run(*extended(story=printed, caps=printed), start, {}))
+    assert wait(result) == ["", ""]
+    assert any('", maybe 2027-01-15"' in line and "Cormac Thistlewood" in line for line in result.report["to_check"])
+
+
 def test_a_rookie_extension_has_no_wait(start):
     printed = pays(40_000_000, 43_200_000)
     result = fine(run(*extended(kind="Rookie Scale", story=printed, caps=printed), start, {}))

@@ -2,7 +2,7 @@
 
 from fractions import Fraction
 
-from .assets import join_wait, split_wait
+from .assets import MAYBE, join_wait, split_wait
 from .daily_deals import Deal
 from .dates import in_season, months_after
 from .day import AskOwner, Done, Line, Now, pay_report
@@ -74,6 +74,11 @@ class _Extension(Deal):
             had, maybe = split_wait(row["tradeable_from"])
             if wait == "none" or not had or wait and wait <= had != "none":
                 return
+            if maybe and not wait:  # an empty cell can't hold it
+                self.to_check.append(
+                    f"When {self.name} can be traded after his extension. Once that is known, keep "
+                    f'"{MAYBE}{maybe}" after it in trade_facts.csv unless it is that day or later (rule T11)'
+                )
             new = {"tradeable_from": join_wait(wait, maybe), "wait_rule": "T12" if wait else ""}
         old = {column: row[column] for column in new if row[column] != new[column]}
         if old:

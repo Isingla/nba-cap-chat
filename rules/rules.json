@@ -1101,7 +1101,7 @@
       "summary": "A free agent who signs cannot be traded until December 15 or three months later, whichever is later. It becomes January 15 if an over-the-cap team used Bird rights to give him a raise above 20%, unless he signed for the minimum. New draft picks and two-way players wait 30 days.",
       "figures": "December 15, January 15, 3 months or 30 days",
       "details": [
-        "**Sign-and-trades:** neither day stops the sign-and-trade itself. The new team then has to wait, and after a big raise with Bird rights the sources disagree on which day counts. From December 15 to January 14 we say \"likely legal\", with both sides below.",
+        "**Sign-and-trades:** the December 15 rule doesn't stop the sign-and-trade itself. That the January 15 one doesn't either is our reading. The new team then has to wait, and after a big raise with Bird rights the sources disagree on which day counts. From December 15 to January 14 we say \"likely legal\", with both sides below.",
         "**See also:** T16 for waiver claims, T17 for two-way players moved to a regular deal."
       ],
       "quotes": [
@@ -1149,8 +1149,12 @@
               "url": "https://www.cbaglossary.com/traderules.htm"
             },
             {
-              "text": "Hoops Rumors has this season's on its December 15 list",
+              "text": "Hoops Rumors has this season's on its December 15 list, and did the same in 2023 and 2025",
               "url": "https://www.hoopsrumors.com/2026/08/players-who-cant-be-traded-until-december-15-10.html"
+            },
+            {
+              "text": "CBS Sports agrees for this season",
+              "url": "https://cbssports.com/nba/news/nba-trade-candidates-rumors-deadline-december-15-2026"
             }
           ],
           "against": [
@@ -1165,12 +1169,9 @@
             {
               "text": "So does Larry Coon's CBA FAQ, written for the 2017 CBA",
               "url": "http://www.cbafaq.com/salarycap17.htm"
-            },
-            {
-              "text": "No real trade of such a player between the two days was found, in the sign-and-trades of 2016, 2017 and 2019 to 2026"
             }
           ],
-          "would_settle": "The league saying which day counts, or a real trade of such a player between December 15 and January 14",
+          "would_settle": "The league saying which day counts, or a real trade of such a player between December 15 and January 14. None was found among the sign-and-trades of 2016, 2017 and 2019 to 2026",
           "sure_way": "wait until January 15",
           "second_check": {
             "likely": "legal",
