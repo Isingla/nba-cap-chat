@@ -107,6 +107,6 @@ if __name__ == "__main__":
         found.append("no real move to try, but there was one on September 21, 2026")
     print(
         "\n".join(found)
-        or f"Every real move this season ({len(moved)}) comes out legal, with the real pay. Tried today for {len(asked)} teams"
+        or f"Every real move ({len(moved)}) comes out legal, with the real pay. Tried for {len(asked)} teams"
     )
     sys.exit(1 if found else 0)
