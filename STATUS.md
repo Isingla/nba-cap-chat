@@ -80,10 +80,10 @@ Updated: 2026-12-31
   or real teams once `NBA_CAP_DATA` is set (format 7). A waiver claim blocks trades through day 30 (T16). "Likely" verdicts cover
   only partly published bonuses and some protection on picks (P4, P5). Since #24 (2026-12-30) picks, swaps, draft rights and cash count (P1 to P6), but cash is "can't
   tell" until #75 is built. New 2026-12-31: #75 (cash limit), then #76 (draft rights), and #77 (protected picks), all after #25. Next is #25: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, calls expiring deals "not legal".
-- Daily updates: spec #49, tickets #51 to #62. Since #51 (2026-12-30) each official move is a dated record on top of the
-  2026-12-26 starting point. Since #52 (2026-12-30) `src/nba_cap/daily.py` works out a waived player from a saved day: dead money
-  by rule S17, whether it's confirmed, and a report. #27 has to use the same `dead_money.py`. Next are #53, #55 and #56, in
-  any order. The trial (#59) has to start by about 2027-01-27.
+- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51).
+  `src/nba_cap/daily.py` works out a waived player from a saved day (#52), and #27 has to use the same `dead_money.py`. Since #53
+  (2026-12-30) `python3 run_day.py` in the private repo reads the four live sources and changes only `practice/`. Stories'
+  amounts aren't read until #54, so few new amounts are confirmed. Next: #54, #55 and #56, in any order. The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
   counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left the
