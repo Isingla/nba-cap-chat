@@ -686,6 +686,11 @@ GULLS_GOT = moved(
         ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-10-01")], "LKF:2026-08-01:waived"),
         ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-09-01")], "LKF:2026-08-01:waived"),
         ([GOATS_GOT, moved("waive", "RDG", "2026-08-02"), GULLS_GOT], "RDG:2026-09-01"),
+        # The Goats' deal ran out, so it was the Gulls' own deal that they waived. The Foxes didn't send him there
+        (
+            [GOATS_GOT, moved("signing", "HCG", "2026-09-01", "Signed."), moved("waive", "HCG", "2026-10-01")],
+            "LKF:2026-08-01:waived",
+        ),
         ([GOATS_GOT | {"day": "2026-06-14"}], "LKF:2026-06-14"),  # the day after last season's last Finals game
         ([GOATS_GOT | {"day": "2026-06-13"}], "none"),
     ],
@@ -878,3 +883,13 @@ def test_a_season_nobody_can_price_is_still_open(start):
     blank = [row for row in rows(result) if row.split(",")[4] == ""]
     told = [fact for fact in result.report["open"][0]["facts"] if "no amount yet" in fact]
     assert len(told) == len(blank) > 0
+
+
+def test_draft_rights_the_log_leaves_out_stay_when_a_two_way_deal_becomes_a_regular_one(start):
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9017,")]
+    cells = row.split(",")
+    changed = ",".join([*cells[:10], "RDG:2026-06-24:rights LKF:2026-08-01", *cells[11:]])
+    trade = moved("trade", "HCG", "2026-08-01", "Harbor City Gulls received Ignatius Birdsong from Lakeport Foxes.")
+    day = day_of(trade | {"player_id": "9017"}, converted())
+    result = fine(run(*day, edited(start, row, changed, "trade_facts.csv"), {}))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:rights LKF:2026-08-01"

@@ -420,3 +420,5 @@ lock, is asked about once, three days after we first saw it. A failure is said e
 ## Cap figures
 The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in
 `rules/figures.json`, by season, and the lines must match the quotes in rule M1. A new season is a new entry there.
+`last_finals_ended` is the day of the last Finals game of the season before. Add `finals_ended`, the same for the season itself, once
+that game is played: rule L13 waits for it. `finals_not_over_before` is our own guess of the first day they could be over.

@@ -69,3 +69,8 @@ def test_the_two_lists_of_minimums_agree():
     for figures in FIGURES.values():
         if full := figures.get("full_minimum_by_years"):
             assert full[:3] == figures["minimum_by_years"] and full[-1] == figures["highest_minimum"]
+
+
+def test_every_season_has_the_day_the_last_finals_ended():
+    for figures in FIGURES.values():
+        assert date.fromisoformat(figures["last_finals_ended"]) < date.fromisoformat(figures["finals_not_over_before"])

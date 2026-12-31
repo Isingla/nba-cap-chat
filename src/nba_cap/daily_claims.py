@@ -132,8 +132,9 @@ class _Claim(Deal):
         if used and "S1" in used:
             combine = "none" if used["S1"] else ""
         known = row["traded_away_by"]
-        away = in_a_cell(after_waiver(from_a_cell(known)) if known else traded_away_by(self.now, self.line))
-        row |= {"combine_from": combine, "traded_away_by": away}
+        senders = {trade["team"] for trade in self._his("last_trades.csv", traded_to=self.waived.team)}
+        away = after_waiver(from_a_cell(known), senders) if known else traded_away_by(self.now, self.line)
+        row |= {"combine_from": combine, "traded_away_by": in_a_cell(away)}
         self._fact("trade_facts.csv", "add", row, "T16", confirmed=False)
 
     def _free(self) -> League:

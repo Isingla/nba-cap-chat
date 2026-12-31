@@ -141,6 +141,11 @@ def could_end(league: League, player: str) -> bool | None:
     return None if any(s.status == "two-way" for s in rows) else True  # the data only has a two-way deal's first season
 
 
+def _trade_bans(league: League, team: str, player: str, amounts: dict) -> list[dict | Doubt | None]:
+    """What stops a team from trading for someone it let go or traded away (rules L9 and L13)."""
+    return [getting_back(league, team, player, trade=True), trade_back.ban(league, team, player, amounts)]
+
+
 def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict) -> list[dict]:
     """The players who can't be traded to that team on this day. first_day is None if no day this season would do."""
     late, found = league.day > deadline(amounts), []
@@ -155,8 +160,7 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
         if to in own.cannot_go_to:
             team = league.teams[to].name
             found.append(check | {"rule": "T14", "why": "offer sheet", "first_day": None, "offer_from": team})
-        bans = getting_back(league, to, salary.player, trade=True), trade_back.ban(league, to, salary.player, amounts)
-        found += [ban for ban in bans if isinstance(ban, dict)]
+        found += [ban for ban in _trade_bans(league, to, salary.player, amounts) if isinstance(ban, dict)]
     return found
 
 
@@ -177,8 +181,7 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
         if "traded_away_by" in own.unknown:
             what = f"whether the {league.teams[to].name} already traded {name} away this season"
             doubts.append(Doubt("L13", what, missing=True))
-        bans = getting_back(league, to, salary.player, trade=True), trade_back.ban(league, to, salary.player, amounts)
-        doubts += [ban for ban in bans if isinstance(ban, Doubt)]
+        doubts += [ban for ban in _trade_bans(league, to, salary.player, amounts) if isinstance(ban, Doubt)]
     return doubts
 
 

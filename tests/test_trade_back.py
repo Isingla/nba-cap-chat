@@ -63,7 +63,7 @@ def test_the_answer_says_when_and_until_when(words, league):
     assert "NOT LEGAL: The Gulls traded Abner Whitlock away on July 10, 2026." in said
     assert "They can't get him back until the day after the season's last Finals game (rule L13)." in said
     assert (
-        "The first day would be the one after the season's last Finals game, which isn't known yet (rule L13)." in said
+        "It can't happen before the day after the season's last Finals game, which isn't known yet (rule L13)." in said
     )
     assert "L13 Getting a player back (trade, not fully confirmed) https://cms.nba.com/" in said
 

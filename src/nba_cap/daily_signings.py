@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from .assets import FreeAgent, in_a_cell
-from .daily_deals import PAID_BY, Deal, end_holds, last_waived, off_waivers, traded_away_by
+from .daily_deals import PAID_BY, Deal, end_holds, off_waivers, traded_away_by
 from .data import League
 from .dates import signing_wait
 from .day import AskOwner, Done, Line, Now, Said, pay_report, rows
@@ -383,8 +383,8 @@ class _Signing(Deal):
             last = known.pay_last_season
         let_go = self.free.waived.isoformat() if self.free.waived else ""
         from_log = traded_away_by(self.now, self.line, let_go)
-        if from_log or let_go or last_waived(self.now, self.line):  # a waiver ends or changes every ban before it
-            away = from_log
+        in_log = {one.team for one in from_log}  # the log leaves out trades of draft rights
+        away = (*(one for one in away if one.team not in in_log), *from_log)
         row = {"player_id": self.line.player, "minimum_deal": minimum, "likely_bonus": likely}
         row |= {"trade_bonus": likely, "rookie_extension": "no"}
         row |= {"tradeable_from": free.isoformat() if free else "", "wait_rule": rule if free else ""}

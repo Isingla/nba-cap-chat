@@ -46,6 +46,7 @@ def test_a_claim_ends_the_ban_on_trading_for_him(start):
     (old,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith(f"{MINIMUM_PLAYER},")]
     cells = old.split(",")
     cells[10] = "LKF"
+    start["last_trades.csv"] += f"{MINIMUM_PLAYER},LKF,PNH,2026-08-01,,,made up\n"
     result = fine(run(*claimed(), edited(start, old, ",".join(cells), "trade_facts.csv"), {}))
     assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[10] == "none"
 
@@ -137,8 +138,9 @@ def test_claims_the_job_leaves_to_the_owner(start, day, why):
 @pytest.mark.parametrize(
     ("before", "after"),
     [
-        ("LKF:2026-08-01 HCM:2026-09-01", "LKF:2026-08-01:waived"),  # the Miners sent him to the team that waived him
+        ("RDG:2026-07-10 LKF:2026-08-01", "RDG:2026-07-10:waived"),  # the Foxes sent him to the team that waived him
         ("LKF:2026-08-01", "none"),
+        ("RDG:2026-07-10", "RDG:2026-07-10:waived"),
         ("LKF:2026-08-01:waived", "LKF:2026-08-01:waived"),
         ("none", "none"),
     ],

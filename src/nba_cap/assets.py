@@ -487,10 +487,10 @@ def from_a_cell(cell: str) -> tuple[TradedAway, ...]:
     """What in_a_cell wrote. A ValueError if it isn't in that form."""
     found = []
     for part in "" if cell == "none" else cell.split():
-        team, _, rest = part.partition(":")
-        day, _, but = rest.partition(":")
-        found.append(TradedAway(team, date.fromisoformat(day) if day else None, but))
-        if but not in ("", RIGHTS, WAIVED) or part != str(found[-1]):
+        team, *more = part.split(":")
+        but = more.pop() if more and more[-1] in (RIGHTS, WAIVED) else ""
+        found.append(TradedAway(team, date.fromisoformat(more[0]) if more else None, but))
+        if part != str(found[-1]):
             raise ValueError(part)
     return tuple(found)
 
