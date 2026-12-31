@@ -8,7 +8,7 @@ import json
 import shutil
 
 import pytest
-from test_signing_own import RESTRICTED, ROOM_FOR_16M
+from test_signing_own import IN_THE_FREEZE, RESTRICTED, ROOM_FOR_16M
 
 from nba_cap import facts
 
@@ -256,6 +256,13 @@ def test_a_ban_stops_the_match_only_if_it_lasts_through_the_last_day_to_match(si
     match = sign(*SHEET, edits=[RESTRICTED])["match"]
     assert match["can"] == can
     assert (match["ban"] and match["ban"]["too_late_for"]) == too_late_for
+
+
+@pytest.mark.parametrize(("last_day", "can"), [("2026-07-06", "yes"), ("2026-07-07", "no")])
+def test_in_the_july_freeze_the_last_day_to_match_is_july_7(sign, bans, sheet_words, last_day, can):
+    bans(DOVETAIL | {"announced": "2026-07-01", "last_day": last_day})
+    assert sign(*SHEET, edits=IN_THE_FREEZE)["match"]["can"] == can
+    assert ("They can't match it before July 7, 2026" in sheet_words()) == (can == "yes")
 
 
 def test_the_words_say_from_which_day_a_barred_old_team_could_match(sign, bans, sheet_words):

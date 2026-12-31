@@ -219,7 +219,7 @@ def _match(match: dict) -> list[str]:
     """What his old team can do about an offer sheet, and by when."""
     until, them = {when: _day(day) for when, day in match["until"].items()}, match["team"]["name"]
     ban, sheet = match["ban"], "He is a restricted free agent, so this is an offer sheet"
-    if ban and len(ban["too_late_for"]) == len(until):
+    if ban and ban["blocks_match"]:
         late = f" That is too late, because they have until {list(until.values())[-1]} at most to match."
         return [
             f"{sheet} (rule {match['rule']}). The {them} can't match it, because {_barred(ban, 'them', 'him')}"
@@ -228,7 +228,7 @@ def _match(match: dict) -> list[str]:
         ]
     if "in the freeze" in until:
         by = f"until 11:59 p.m. ET on {until['in the freeze']}"
-    elif ban and ban["too_late_for"]:
+    elif ban and "before noon" in ban["too_late_for"]:
         by = "but only if they get it from noon ET on. Then they have until 11:59 p.m. ET on " + until["from noon"]
     else:
         by = f"until 11:59 p.m. ET on {until['before noon']} if they get it before noon ET"
