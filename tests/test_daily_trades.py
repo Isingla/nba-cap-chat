@@ -10,7 +10,7 @@ import csv
 import json
 
 import pytest
-from conftest import LEAGUE
+from conftest import LEAGUE, NO_CASH_YET
 
 from nba_cap.daily import run
 
@@ -489,6 +489,8 @@ def test_a_trade_dated_in_the_july_freeze_goes_in_with_a_warning(start):
     files = {name: text.replace('"as_of": "2026-12-26"', '"as_of": "2026-07-01"') for name, text in start.items()}
     for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08"):
         files["hard_caps.csv"] = files["hard_caps.csv"].replace(day, "2026-07-01")
+    for name, day, earlier in NO_CASH_YET:
+        files[name] = files[name].replace(day, earlier)
     result = run(*saved(*[one | {"day": "2026-07-03"} for one in SWAP], day="2026-07-04"), files, {})
     done(result)
     assert any("it couldn't be done that day (L17)" in one for one in result.report["to_check"])

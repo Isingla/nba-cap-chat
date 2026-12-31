@@ -1,12 +1,14 @@
 """What a team has besides contracts: exceptions, unsigned players it holds, draft picks, and its luxury tax history."""
 
 import re
+from collections import Counter
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
 
 from .facts import DAYS_ON_WAIVERS, FIRST, SECOND, figures, season_after, season_of
+from .judge import BALLDONTLIE, CAPSHEETS, ESPN, STORY
 from .rows import Row, unique
 
 
@@ -106,6 +108,7 @@ COLUMNS = {
     ],
     "last_trades.csv": ["player_id", "team", "traded_to", "day", "waived", "deal_ends", "source"],
     "let_go.csv": ["team", "player_id", "ended", "stretched", "bought_out", "deal_ends", "going_by", "source"],
+    "cash.csv": ["date", "from_team", "to_team", "amount", "checking", "source"],
     "holds.csv": [
         *["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "rights", "source"]
     ],
@@ -739,3 +742,45 @@ def postseason(
                 row.bad(f"player {player} is on a two-way deal, so he can't be on the roster")
         found[team, season] = Postseason(status, out_on, frozenset(roster), checked_on)
     return found
+
+
+CASH_SOURCES = (STORY, CAPSHEETS, BALLDONTLIE, ESPN)
+
+
+@dataclass(frozen=True)
+class CashPaid:
+    """Cash one team sent another in a trade. checking says whose number the amount is while only one source has it."""
+
+    day: date
+    giver: str
+    taker: str
+    amount: int | None  # None if it moved and nobody said how much
+    checking: str = ""
+    source: str = ""
+
+
+def cash(rows: list[Row], teams: Collection[str], as_of: date | None, problems: list[str]) -> tuple[CashPaid, ...]:
+    """Every payment. One row is both what one team sent and what the other got, so the two totals can't differ."""
+    unique(rows, "date", "from_team", "to_team")
+    found, totals = [], Counter()
+    for row in rows:
+        giver, taker = (row.known(column, teams, "teams.csv") for column in ("from_team", "to_team"))
+        day, amount = row.day("date"), row.dollars("amount")
+        checking = row.one_of("checking", ("", *CASH_SOURCES))
+        if giver == taker:
+            row.bad("a team can't send cash to itself")
+        if amount == 0:
+            row.bad("amount is 0. Leave the row out if no cash moved, or the amount empty if nobody said how much")
+        if checking and not row.cells["amount"]:
+            row.bad("checking says where amount comes from, and amount is empty")
+        if day and as_of and day > as_of:
+            row.bad("date is after the data's own date in league.json")
+        found.append(CashPaid(day, giver, taker, amount, checking, row.text("source")))
+        if day:
+            totals[giver, "sent", season_of(day)] += amount or 0
+            totals[taker, "got", season_of(day)] += amount or 0
+    for (team, did, season), total in totals.items():
+        limit = (figures(season) or {}).get("cash_limit")
+        if limit and total > limit:
+            problems.append(f"cash.csv: {team} {did} ${total:,} in {season}, over the limit of ${limit:,} (rule L11)")
+    return tuple(found)

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import after_season, dates, leans, matching, options, pick_trades, touch, trade_back
+from . import after_season, cash_limit, dates, leans, matching, options, pick_trades, touch, trade_back
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
 from .certainty import Tried, Weighed, weigh
@@ -63,9 +63,7 @@ BUYOUT_AND_TRADES = {
     "what": "whether a buyout also stops a trade. The CBA only names signing and claiming him, so we say it doesn't",
     "changes": [],
 }
-SEND_SOMETHING = Doubt("X12", "each team has to send something. Only one cap site says so, so it isn't confirmed")
 FEW_MINIMUMS = Doubt("L3", "only one player on a minimum deal can be combined at this time of year")
-CASH_LIMIT = Doubt("L11", "whether the cash fits in what a team can send and get in cash in a season")
 CASH_NEXT_SEASON = Doubt("L1", "cash sent after the regular season also locks the team next season")
 ROOM_UNKNOWN = Doubt("M7", "whether it has cap room. A team that does can't match salaries the plain way", missing=True)
 ROOM_IT_OPENS = Doubt(
@@ -559,7 +557,7 @@ def _team(
 ) -> tuple[dict, dict[str, Arrival]]:
     """The answer for one team, and the players it gets as they count there.
 
-    more_checks are the ones on its picks and cash, and on which teams it deals with.
+    more_checks are the ones on its picks and its cash, and on which teams it deals with.
     """
     team, gives, takes = league.teams[id_], deal.out_of(id_), deal.into(id_)
     before = cap_sheet(league, team)
@@ -597,7 +595,6 @@ def _team(
             league, id_, line, sure=sure, moves_players=moves_players, cash=bool(cash)
         )
     if cash:
-        unclear.append(CASH_LIMIT)
         unclear += [CASH_NEXT_SEASON] * is_over
     match["depends_on"] = plain(match["depends_on"])
     not_in_a_check = bool(unclear)
@@ -759,13 +756,14 @@ def _only_the_give_up(weighed: Weighed[_Worked], team: dict) -> list[Fact]:
 def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Tried[_Worked]:
     league = options.apply(league, deal, amounts)
     pick_checks, picked = pick_trades.check(league, deal, amounts)
-    touches = touch.check(league, deal, amounts)
-    parts = [_team(league, deal, id_, amounts, all_ways, pick_checks[id_] + touches[id_]) for id_ in deal.teams]
+    touches, cash = touch.check(league, deal, amounts), cash_limit.check(league, deal, amounts)
+    more = {id_: pick_checks[id_] + touches[id_] + cash[id_] for id_ in deal.teams}
+    parts = [_team(league, deal, id_, amounts, all_ways, more[id_]) for id_ in deal.teams]
     teams = [team for team, _ in parts]
-    after = move_players(picked, {player: arrival for _, arrivals in parts for player, arrival in arrivals.items()})
+    after = move_players(
+        cash_limit.pay(picked, deal), {player: arrival for _, arrivals in parts for player, arrival in arrivals.items()}
+    )
     unclear = dates.freeze_doubts(league.day, amounts)
-    if not deal.is_multi_team and not all(map(deal.out_of, deal.teams)):
-        unclear.append(SEND_SOMETHING)
     results = [check["result"] for team in teams for check in team["checks"]]
     results += [UNCLEAR] * (bool(unclear) or any(team["not_in_a_check"] for team in teams))
     results += [check["result"] for check in dates.league_checks(league.day, amounts)]
@@ -854,6 +852,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         return move | {"unclear": plain([no_lines])}, league
     sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
     facts = facts_for(league, deal.teams, [salary.player for salary in sent]) + options.facts(league, deal, amounts)
+    facts += cash_limit.facts(league, deal)
     goes_to = [(player, parcel.taker) for parcel in deal.parcels for player in parcel.players]
     facts += filter(None, (trade_back.free_again(league, to, player, amounts) for player, to in goes_to))
     weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, all_ways))
@@ -870,7 +869,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         for player in parcel.players
         if dates.bought_out_only(league, parcel.taker, player)
     ]
-    move["not_counted_yet"] = [*move["not_counted_yet"], *bought_out[:1]]
+    move["not_counted_yet"] = [*move["not_counted_yet"], *bought_out[:1], *cash_limit.not_counted(deal)]
     move["checks"] = dates.league_checks(league.day, amounts)
     move["conditions"] = [part for team in teams for part in team.pop("conditions")]
     move["conditions"] += options.conditions(league, deal, sent, amounts)

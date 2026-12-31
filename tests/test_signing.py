@@ -9,6 +9,7 @@ Crispin Dovetail has 8 years in the league, Applegate 1, Hartsock 11, Quimby 5, 
 """
 
 import pytest
+from conftest import NO_CASH_YET
 
 FIRST, SECOND = "first_apron", "second_apron"
 HERONS_FULL = ("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000")
@@ -405,6 +406,7 @@ def test_nobody_signs_once_the_regular_season_is_over(sign):
 def test_only_minimum_deals_can_be_signed_before_july_6(sign):
     summer = [
         ("league.json", "2026-12-26", "2026-07-05"),
+        *NO_CASH_YET,
         ("hard_caps.csv", "2026-12-15", "2026-07-02"),
         ("hard_caps.csv", "2026-07-06", "2026-07-02"),
         ("hard_caps.csv", "2026-07-10", "2026-07-02"),
@@ -524,7 +526,8 @@ def test_a_missing_salary_only_matters_when_it_could_change_the_answer(sign):
             "hard_caps.csv",
             "HCM,2026-27,second apron,T4,Combined two players in one trade,2026-07-10",
             "HCM,2026-27,none,,,",
-        )
+        ),
+        *NO_CASH_YET,
     ]
     assert result(sign("Miners", "Dovetail", "minimum", 1, edits=edits)) == ("legal", "S8")
 

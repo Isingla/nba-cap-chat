@@ -116,8 +116,8 @@ def test_two_teams_that_only_deal_with_the_third_break_the_rule(trade):
         ("2027 second top-40 protected", "we say broken", "we say not legal"),
         ("draft rights to Ivo Santangelo", "unclear", "can't tell"),
         ("cash", "unclear", "can't tell"),
-        ("$1,100,000", "pass", "can't tell"),  # the yearly cash limit isn't checked yet
-        ("$600,000, $500,000 to Herons, $0.5 million", "pass", "can't tell"),
+        ("$1,100,000", "pass", "legal"),
+        ("$600,000, $500,000 to Herons, $0.5 million", "pass", "legal"),
         ("$1,099,999", "broken", "not legal"),
         ("2028 second swap", "likely broken", "likely not legal"),
         ("2028 second swap to Herons, 2027 second top-40 protected", "we say broken", "we say not legal"),
@@ -159,9 +159,9 @@ SENDS_ONLY = ("Gulls", "9006 to Goats", "Goats", "9053 to Gulls", "Herons", "907
     ("sends", "result", "verdict"),
     [
         ("nothing", "likely broken", "likely not legal"),
-        ("$55,000 to Gulls, $55,000 to Goats", "pass", "can't tell"),  # the yearly cash limit isn't checked yet
+        ("$55,000 to Gulls, $55,000 to Goats", "pass", "legal"),
         ("$54,999 to Gulls, $55,000 to Goats", "likely broken", "likely not legal"),
-        ("$110,000 to Goats", "pass", "can't tell"),
+        ("$110,000 to Goats", "pass", "legal"),
         ("$1 to Goats", "likely broken", "likely not legal"),
         ("cash to Goats", "unclear", "can't tell"),
         ("cash to Goats, $110,000 to Gulls", "pass", "can't tell"),

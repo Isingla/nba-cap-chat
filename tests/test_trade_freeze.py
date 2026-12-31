@@ -4,6 +4,7 @@ The days come from the CBA (Article I (mm)) and the by-laws (4.01(a)(ii)): no tr
 """
 
 import pytest
+from conftest import NO_CASH_YET
 from test_trade import SWAP, broken, facts
 
 from nba_cap.facts import figures
@@ -17,6 +18,8 @@ def summer(ask, league):
     league("league.json", "2026-12-26", "2026-07-01")
     for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08"):
         league("hard_caps.csv", day, "2026-07-01")
+    for edit in NO_CASH_YET:
+        league(*edit)
 
     def run(*sides, on="2026-07-01", edits=()):
         for edit in edits:

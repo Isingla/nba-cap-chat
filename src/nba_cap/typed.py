@@ -75,6 +75,12 @@ OPTIONS = {
     ),
 }
 EARLY_END = re.compile(r"\bearly[\s-]+termination\b|\bETO\b", re.IGNORECASE)
+IF = re.compile(r"\b(?:if|unless|in\s+case|or|back-?up|fallback|instead)\b", re.IGNORECASE)
+CASH_AS_BACKUP = (
+    "has cash that only goes if a pick doesn't. That can't be typed yet. It would count in full against the yearly "
+    "cash limit on the day of the trade (rule L11, one source: cbaguide). If the cash goes either "
+    "way, put a comma before it"
+)
 HOW = (
     'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected", '
     '"2029 first top-4 protected, then 2030 second" or "2029 first swap"'
@@ -327,6 +333,8 @@ def _check_order(steps: Sequence[tuple[PickSent, ...]]) -> None:
 def _asset(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> Asset | None:
     """A pick, a swap, draft rights or cash. None if it's none of those. Raises _Unread if it is one we can't read."""
     if CASH.search(typed):
+        if PICK.search(typed) or THEN.search(typed) or IF.search(typed):
+            raise _Unread(CASH_AS_BACKUP)
         return _cash(typed)
     if not PICK.search(typed):
         return None
@@ -344,7 +352,7 @@ def _option(typed: str) -> tuple[str, str | None]:
 
 
 def _together(names: Sequence[str]) -> list[str]:
-    """What was typed, with what belongs to a pick back on it, such as "then 2030 first". A comma had split them."""
+    """What was typed, with what belongs to a pick or cash back on it, such as "then 2030 first", after a comma."""
     whole: list[str] = []
     for name in names:
         last = THEN.split(whole[-1])[1:][-1:] if whole else []  # what was typed after the last "then"
@@ -355,6 +363,8 @@ def _together(names: Sequence[str]) -> list[str]:
             whole[-1] += f" {name}"
         elif whole and PICK.search(whole[-1]) and (THEN.match(name) or WAITS.search(name) or PUT_OFF.search(name)):
             whole[-1] += f", {name}"
+        elif whole and CASH.search(whole[-1]) and (THEN.match(name) or IF.match(name)):
+            whole[-1] += f", {name}"  # cash with a backup, which _asset turns down
         else:
             whole.append(name)
     return whole

@@ -696,10 +696,10 @@ def test_a_trade_with_many_players_answers_in_a_few_seconds(trade):
 # Moves and names
 
 
-def test_a_team_that_sends_nothing_gives_cant_tell(trade):
+def test_one_of_two_teams_cannot_send_nothing(trade):
     move = trade("Foxes", "9043", "Goats", "nothing")
-    assert move["verdict"] != "legal"
-    assert open_rules(move) == {"X12"}
+    assert (move["verdict"], open_rules(move)) == ("not legal", set())
+    assert check(move, "RDG", "send and get")["rule"] == "X12"
 
 
 def test_the_word_pick_never_means_a_player_called_pickett(trade, ask, league):

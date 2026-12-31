@@ -8,6 +8,7 @@ Crispin Dovetail has 8 years in the league and made $9,000,000. Applegate has 1,
 """
 
 import pytest
+from conftest import NO_CASH_YET
 from test_signing import broken, doubts, goats_at, reasons, result
 
 NONE = "{0},2026-27,,none,,,,,,made up"
@@ -412,6 +413,7 @@ def test_a_maximum_offer_after_a_rookie_deal_would_need_three_seasons(sign):
 
 IN_THE_FREEZE = [
     ("league.json", "2026-12-26", "2026-07-02"),
+    *NO_CASH_YET,
     *[("hard_caps.csv", day, "2026-07-02") for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08")],
     RESTRICTED,
 ]
