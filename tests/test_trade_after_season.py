@@ -339,7 +339,7 @@ def test_a_two_way_player_whose_deal_ends_this_season_cant_be_traded(after, word
     said = words(*after.args)
     assert (
         "Lionel Vanterpool's deal ends this season or could" in said
-        and "T10 Trade deadline (trade date) https:" in said
+        and "T10 Trade deadline (trade date, not fully confirmed) https:" in said
     )
 
 
