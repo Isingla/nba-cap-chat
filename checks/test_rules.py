@@ -37,7 +37,7 @@ class RulesTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         self.copies = self.root / "copies"
         self.copies.mkdir()
-        statuses = ["now"] * 54 + ["later"] * 15 + ["skip"] * 13
+        statuses = ["now"] * 55 + ["later"] * 14 + ["skip"] * 13
         self.good = [rule(n, status) for n, status in enumerate(statuses, 1)]
         # The copy has straight quotes and a word split over two lines, like the league's PDFs.
         self.source = " ".join(f"a player's wait is {n} da-\nys" for n in range(1, 83))
