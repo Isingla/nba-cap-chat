@@ -51,6 +51,9 @@ Decided by Ishaan. Add a date when something changes.
   partly published bonus decides it. Likely not legal and the other cases are still to come (see Daily updates,
   2026-12-30). One clearly broken rule makes it not legal, even if
   something else is unclear (2026-12-29).
+- Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
+  every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
+  checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
 - If the only thing wrong with a trade is too many players, the answer is legal if the team first waives enough players it

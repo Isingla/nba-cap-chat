@@ -66,8 +66,8 @@ def test_a_draft_that_is_over_is_left_out(ask, league):
 
 
 def test_missing_pick_data_is_not_the_same_as_no_picks(ask, words, league):
-    path = league.folder / "picks.csv"
-    path.write_text(path.read_text().splitlines()[0] + "\n")
+    for path in (league.folder / "picks.csv", league.folder / "linked_firsts.csv"):
+        path.write_text(path.read_text().splitlines()[0] + "\n")
     assert ask("sheet", "Herons", "--data", league.folder)["cap_sheets"][0]["picks"]["status"] == "unknown"
     assert "We don't know which draft picks this team has." in words("sheet", "Herons", "--data", league.folder)
 

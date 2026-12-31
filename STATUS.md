@@ -75,11 +75,11 @@ Updated: 2026-12-30
 
 ## Next
 - Building the rules engine (step 3). Interview answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. The spec is issue
-  #15, split into tickets #16 to #33. #16 to #23 are done. Since #23 (2026-12-30) a trade counts trade bonuses, and judges
+  #15, split into tickets #16 to #33. #16 to #24 are done. Since #23 (2026-12-30) a trade counts trade bonuses, and judges
   other bonuses by each team's own last season: `uv run cap trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`,
-  or real teams once `NBA_CAP_DATA` is set (needs `nba-cap-data` at format 6). Three real December trades come out legal or
-  likely legal, right to the dollar. A July trade settled how pay that isn't guaranteed counts in a trade bonus (T9). A waiver claim blocks trades through day 30 (T16). "Likely legal" covers only a partly
-  published bonus so far. Next is #24: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, has to call expiring deals "not legal".
+  or real teams once `NBA_CAP_DATA` is set (format 7). A waiver claim blocks trades through day 30 (T16). "Likely legal" covers
+  only a partly published bonus. Since #24 (2026-12-30) picks, swaps, draft rights and cash count (P1 to P6), but cash is "can't
+  tell" until L11 is built. Next is #25: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, calls expiring deals "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Since #51 (2026-12-30) each official move is a dated record on top of the
   2026-12-26 starting point. Since #52 (2026-12-30) `src/nba_cap/daily.py` works out a waived player from a saved day: dead money
   by rule S17, whether it's confirmed, and a report. #27 has to use the same `dead_money.py`. Next are #53, #55 and #56, in

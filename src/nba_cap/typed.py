@@ -1,11 +1,13 @@
-"""Read a trade the way a person typed it: which players each team sends, and the picks or cash we don't check yet."""
+"""Read a trade the way a person typed it: the players, picks, swaps, draft rights and cash each team sends."""
 
 import re
 from collections.abc import Callable, Sequence
+from decimal import Decimal
 
 from .data import League
-from .matching import Doubt
+from .facts import draft_year
 from .names import find
+from .pick_trades import ROUNDS, Asset, Cash, PickSent, Rights, find_pick
 from .trade import Sends
 
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
@@ -15,16 +17,162 @@ PICK = re.compile(r"\b(picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights
 ONLY_ASSET = re.compile(
     r"((a|the|an|\d{4}|picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights|cash)\b\s*)+", re.I
 )
+DOLLARS = re.compile(r"\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(million|mil|m|thousand|k)?", re.IGNORECASE)
+TIMES = {"million": 10**6, "mil": 10**6, "m": 10**6, "thousand": 1_000, "k": 1_000}
+PROTECTED = (
+    re.compile(r"\btop[ -]?(?P<high>\d+)(?:[ -]protect(?:ed|ion))?\b"),
+    re.compile(r"\bprotect(?:ed|ion)\s+(?:for\s+|at\s+)?(?:picks?\s+)?(?P<low>\d+)\s*(?:-|–|to)\s*(?P<high>\d+)\b"),
+    re.compile(r"\b(?P<low>\d+)\s*(?:-|–|to)\s*(?P<high>\d+)[ -]protect(?:ed|ion)\b"),
+)
+LOTTERY = 14  # rule P4: what "lottery protected" has meant until now
+SMALL_WORDS = re.compile(
+    r"\b(a|an|the|their|its|own|from|via|of|to|for|with|in|picks?|round|draft|rights?|unprotected|s)\b"
+)
+HOW = 'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap"'
 
 
-def _asset(typed: str) -> list[Doubt] | None:
-    """A pick, a swap, draft rights or cash. None if it's none of those."""
+class _Unread(Exception):
+    """Why a pick or cash can't be read, with the picks it could be."""
+
+    def __init__(self, problem: str, options: Sequence[dict] = ()):
+        super().__init__(problem)
+        self.problem, self.options = problem, list(options)
+
+
+def _cash(typed: str) -> Cash:
+    left = re.sub(r"\b(in|of|cash|considerations?)\b", " ", typed, flags=re.IGNORECASE).strip()
+    if not left:
+        return Cash(None)
+    found = DOLLARS.fullmatch(left)
+    if not found or not re.fullmatch(r"\d+|\d{1,3}(,\d{3})+", found[1].split(".")[0]):
+        raise _Unread('isn\'t an amount we can read. Write it like "$1,000,000", or just "cash"')
+    amount = Decimal(found[1].replace(",", "")) * TIMES.get((found[2] or "").lower(), 1)
+    if amount < 1 or amount != int(amount):
+        raise _Unread("isn't an amount we can read. Use whole dollars")
+    return Cash(int(amount))
+
+
+def _protection(text: str, round_: int) -> tuple[tuple[int, int] | None, str]:
+    """The places where the pick doesn't go, and the text without them."""
+    found = None
+    for shape in PROTECTED:
+        if match := shape.search(text):
+            low, high = int(match.groupdict().get("low") or 1), int(match["high"])
+            found, text = (low, high), text[: match.start()] + " " + text[match.end() :]
+            break
+    else:
+        if match := re.search(r"\blottery[ -]protect(?:ed|ion)\b", text):
+            found, text = (1, LOTTERY), text[: match.start()] + " " + text[match.end() :]
+    if found:
+        first, last = (1, 30) if round_ == 1 else (31, 60)
+        low, high = found
+        if low > high or high >= last and low <= first or not first <= high <= last or (low != 1 and low < first):
+            raise _Unread(f"has protection that can't be right. This round is picks {first} to {last}")
+        found = (max(low, first), high)
+    return found, text
+
+
+def _means(league: League, team: str, year: int, round_: int) -> tuple[str, ...]:
+    """Whose pick a team means by "2028 first": its own if it can still get that, or else the only other one it has.
+
+    When it gets exactly one of some linked picks, it means whichever one that turns out to be.
+    """
+
+    def together(origin: str) -> tuple[str, ...]:
+        for group in league.linked_firsts if round_ == 1 else ():
+            if (origin, year) in group.picks:
+                same_year = [i for i, pick in enumerate(group.picks) if pick[1] == year]
+                if all(sum(owners[i] == team for i in same_year) <= 1 for owners, _ in group.ways):
+                    could = [group.picks[i][0] for i in same_year if any(o[i] == team for o, _ in group.ways)]
+                    return tuple(sorted(could, key=lambda t: (t != team, t)))
+        return (origin,)
+
+    those = [p for p in league.picks if (p.year, p.round) == (year, round_)]
+    held = [p.team for p in those if p.owner == team]
+    maybe = [p.team for p in those if team in p.could_go_to]
+    if team in held or team not in held + maybe and not held + maybe:
+        return (team,)
+    choices = {together(origin) for origin in ([team, *maybe] if team in maybe else held + maybe)}
+    if len(choices) == 1:
+        return choices.pop()
+    options = [
+        {"id": f"{t} {year} {ROUNDS[round_]}", "name": f"{year} {ROUNDS[round_]} from the {league.teams[t].full_name}"}
+        for t in dict.fromkeys(held + maybe)
+    ]
+    raise _Unread("fits several", options)
+
+
+def _without_taker(text: str, other: str, team_names: dict[str, list[str]]) -> str:
+    """The text without "to the Gulls" or "with the Gulls". That says who gets the pick, not whose it is."""
+    for found in re.finditer(r"\b(?:to|with|for)\b(.*?)(?=\b(?:from|via)\b|$)", text):
+        name = " ".join(SMALL_WORDS.sub(" ", found[1]).split())
+        if not name:
+            continue
+        if other not in find(name, team_names)[0]:
+            raise _Unread(f'has "{name}" in it, which isn\'t the other team. {HOW}')
+        return text[: found.start()] + " " + text[found.end() :]
+    return text
+
+
+def _pick(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> PickSent:
+    text = re.sub(r"['’]s?\b", " ", typed.lower())
+    years = re.findall(r"\b20\d\d\b", text)
+    rounds = {1 for _ in re.findall(r"\b(first|1st|round 1)\b", text)}
+    rounds |= {2 for _ in re.findall(r"\b(second|2nd|round 2|firsts? or seconds?)\b", text)}
+    swap = bool(re.search(r"\bswaps?\b", text))
+    rounds |= {1 for _ in re.findall(r"\bfirsts\b", text) if swap} | {
+        2 for _ in re.findall(r"\bseconds\b", text) if swap
+    }
+    if len(set(years)) != 1 or len(rounds) != 1:
+        raise _Unread(f"has to be one pick, with its year and round. {HOW}")
+    year, (round_,) = int(years[0]), rounds
+    if year < draft_year(league.season):
+        raise _Unread(f"is from a draft that is over. The next one is in {draft_year(league.season)}")
+    own = bool(re.search(r"\bown\b", text))
+    text = re.sub(r"\b20\d\d\b|\b(firsts?|1st|seconds?|2nd|round [12]|swaps?)\b", " ", text)
+    protected, text = _protection(text, round_)
+    text = _without_taker(text, other, team_names)
+    left = " ".join(re.sub(r"[()–-]", " ", SMALL_WORDS.sub(" ", text)).split())
+    if left:
+        fits, _ = find(left, team_names)
+        if len(fits) != 1:
+            why = "fits more than one team" if fits else "isn't something we can read"
+            raise _Unread(f'has "{left}" in it, which {why}. {HOW}')
+        of = (fits[0],)
+    else:
+        try:
+            of = (team,) if own else _means(league, team, year, round_)
+        except _Unread as why:
+            rest = (f" protected {protected[0]}-{protected[1]}" if protected else "") + " swap" * swap
+            raise _Unread(why.problem, [{k: v + rest for k, v in option.items()} for option in why.options]) from None
+    theirs: tuple[str, ...] | None = ()
+    if swap:
+        try:
+            theirs = _means(league, other, year, round_)
+        except _Unread:
+            theirs = None
+        else:
+            found = [find_pick(league, (t, year, round_)) for t in theirs]
+            if all(p and other not in (p.owner, *p.could_go_to) for p in found):
+                theirs = ()
+    return PickSent(year, round_, of, swap, theirs, protected)
+
+
+def _asset(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> Asset | None:
+    """A pick, a swap, draft rights or cash. None if it's none of those. Raises _Unread if it is one we can't read."""
     if CASH.search(typed):
-        what = f"{typed}: we don't check cash in trades yet. Sending it locks a team under the second apron"
-        return [Doubt("M4", what), Doubt("L11", f"{typed}: we don't check the yearly cash limit yet")]
-    if PICK.search(typed):
-        return [Doubt("P5", f"{typed}: we don't check draft picks in trades yet")]
-    return None
+        return _cash(typed)
+    if not PICK.search(typed):
+        return None
+    if re.search(r"\brights\b", typed, re.IGNORECASE) and not re.search(r"\bswaps?\b|\b20\d\d\b", typed, re.IGNORECASE):
+        return Rights(" ".join(re.sub(r"\b(the|draft|rights|to|of|for)\b", " ", typed, flags=re.IGNORECASE).split()))
+    return _pick(league, team, other, typed, team_names)
+
+
+def _twice(assets: Sequence[Asset]) -> bool:
+    # A swap between two teams whose picks are linked has the same picks on both sides, so each asset counts once
+    keys = [key for a in assets if isinstance(a, PickSent) for key in {*a.keys(), *a.keys(theirs=True)}]
+    return len(keys) != len(set(keys))
 
 
 def read_trade(
@@ -46,15 +194,22 @@ def read_trade(
     asked = len(questions)
     plays_for = {id_: salary.team for id_ in player_names if (salary := league.contract(id_))}
     sides = []
-    for team, (_, names) in zip(teams, typed, strict=True):
+    for team, other, (_, names) in zip(teams, teams[::-1], typed, strict=True):
         players, assets = [], []
         ours = {id_: names_ for id_, names_ in player_names.items() if plays_for.get(id_) == team}
         for name in names:
             words_only = ONLY_ASSET.fullmatch(name) and not name.isdigit()
             fits = () if words_only else find(name, ours)[0]
-            if not fits and (words_only or not find(name, player_names)[0]) and (asset := _asset(name)):
-                assets += asset
-            elif found := pick(name, "player", ours if fits else player_names):
+            if not fits and (words_only or not find(name, player_names)[0]):
+                try:
+                    asset = _asset(league, team, other, name, team_names)
+                except _Unread as why:
+                    questions.append({"asked": name, "about": "pick", "problem": why.problem, "options": why.options})
+                    continue
+                if asset:
+                    assets.append(asset)
+                    continue
+            if found := pick(name, "player", ours if fits else player_names):
                 if fits:
                     players += found
                 else:
@@ -63,4 +218,9 @@ def read_trade(
                     problem = f"not on the {league.teams[team].name}"
                     questions.append({"asked": name, "about": "player", "problem": problem, "options": options})
         sides.append(Sends(team, tuple(dict.fromkeys(players)), tuple(assets)))
+    if len(questions) == asked and _twice([a for side in sides for a in side.assets]):
+        everything = ", ".join(name for _, names in typed for name in names)
+        questions.append(
+            {"asked": everything, "about": "pick", "problem": "has the same pick in it twice", "options": []}
+        )
     return None if len(questions) > asked else sides

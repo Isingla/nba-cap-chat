@@ -61,7 +61,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal signings, waivers and claims, and trades that break the pick rules (#24 to #30)",
+    "made-up illegal signings, waivers and claims, and the yearly cash limit (#25 to #30)",
 ]
 
 
@@ -166,6 +166,28 @@ BONUSES = [
 ]
 
 
+# Picks and cash, worked out by hand from the by-laws, 7.03, the CBA, Article VII 2(e), 2(f) and 8(a), and the league's
+# note on the new lottery: the trade, the verdict, and the rules broken. The first six break one pick rule each.
+PICKS = [
+    # The Gulls sent the Goats their 2027 first. The one of two they get in 2028 is all they have in those drafts
+    (("Gulls", "9006, 2028 first", "Goats", "9053"), "not legal", {"P1"}),
+    (("Gulls", "9006, 2034 second", "Goats", "9053"), "not legal", {"P2"}),
+    (("Goats", "9053, 2028 first", "Gulls", "9006"), "not legal", {"P3"}),
+    (("Goats", "9053, HCG 2027 first lottery protected", "Gulls", "9006"), "not legal", {"P4"}),
+    (("Gulls", "9006, own 2027 first", "Goats", "9053"), "not legal", {"P5"}),
+    (("Goats", "HCG 2027 first", "Gulls", "$5,000,000", "--on", "2027-01-20"), "not legal", {"P6"}),
+    # The Goats have two firsts in 2027
+    (("Goats", "9053, HCG 2027 first", "Gulls", "9006, 2028 second"), "legal", set()),
+    # The Goats are $1 over the second apron. Without cash it's fine
+    (("Goats", "2028 second, $1,000,000", "Gulls", "2027 second"), "not legal", {"M4"}),
+    (("Goats", "2028 second", "Gulls", "2027 second"), "legal", set()),
+    # The yearly cash limit isn't checked yet
+    (("Gulls", "2028 second", "Herons", "$1,000,000"), "can't tell", set()),
+    # Two reports disagree on who gets the Herons' first
+    (("Miners", "PNH 2028 first", "Herons", "2028 second"), "can't tell", set()),
+]
+
+
 def changed(league: Path, edits: list[tuple[str, str, str]], folder: str) -> Path:
     copy = Path(folder) / "league"
     shutil.copytree(league, copy)
@@ -224,6 +246,12 @@ def wrong_trades(league: Path) -> list[str]:
             move["first_day"] and move["first_day"]["day"],
         )
         if (got := [move["verdict"], rules, agree, first]) != expected:
+            found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
+    for sides, *expected in PICKS:
+        move = run_trade(sides, league)
+        checks = [check for team in move["teams"] for check in team["checks"]]
+        got = [move["verdict"], {check["rule"] for check in checks if check["result"] == "broken"}]
+        if got != expected:
             found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
     for sides, by_hand in WAYS:
         teams = {team["team"]["id"]: team for team in run_trade(sides, league)["teams"]}
