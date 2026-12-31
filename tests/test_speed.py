@@ -36,7 +36,7 @@ def worked_out(monkeypatch):
 
 
 # Before #170 every team was worked out again for each amount that isn't confirmed: 192, 210 and 1,122 times in all.
-@pytest.mark.parametrize(("name", "most"), [("2 teams", 120), ("3 teams", 110), ("6 teams", 200)])
+@pytest.mark.parametrize(("name", "most"), [("2 teams", 110), ("3 teams", 75), ("6 teams", 125)])
 def test_a_team_is_not_worked_out_again_for_an_amount_it_does_not_depend_on(
     ask, speed, big_league, worked_out, name, most
 ):

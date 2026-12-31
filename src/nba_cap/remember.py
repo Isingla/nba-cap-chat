@@ -3,7 +3,9 @@
 certainty.py tries a move many times, each with other unconfirmed facts taken as right. Most of one try is the same as
 the last one: a team's half of a trade doesn't change with pay that team never looks at. So this writes down which facts
 and calls were asked about on the way to a result, and what the answers were. The result is used again only while every
-one of those answers is still the same. Nobody has to list what a result depends on, so nobody can forget one.
+one of those answers is still the same.
+Anything else that can differ from one try to the next has to be passed along as well, such as the salaries once a trade
+picks up an option.
 """
 
 from collections.abc import Callable, Collection, Hashable

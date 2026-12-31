@@ -112,9 +112,10 @@ def random_trade(league, dice: random.Random, teams: int, most: int, extras: boo
     chosen = dice.sample(sorted(league.teams), teams)
     names = [league.teams[id_].full_name for id_ in chosen]
     later = season_after(league.season)
+    next_year = later[:4]
     optional = {s.player for s in league.salaries if s.season == later and s.option and "picked up" not in s.option}
     pay = {s.player: s.cap_hit or 0 for s in league.salaries if s.season == league.season and s.status != "waived"}
-    day = dice.choice((None, None, None, "2027-01-15", "2027-05-05")) if extras else None
+    day = dice.choice((None, None, None, f"{next_year}-01-15", f"{next_year}-05-05")) if extras else None
     sends, target = [], None
     for i, id_ in enumerate(chosen):
         roster = [s.player for s in league.salaries if (s.team, s.season) == (id_, league.season) and s.player in pay]
@@ -126,17 +127,17 @@ def random_trade(league, dice: random.Random, teams: int, most: int, extras: boo
         target = sum(pay[p] for p in things) if target is None else target
         if extras:
             how = (" with his option picked up",) * 2 + (" with his option turned down", "")
-            things = [p + (dice.choice(how) if p in optional and day != "2027-01-15" else "") for p in things]
-            more = ("2027 second", "2028 second", "2028 first", "2027 first top-4 protected", "$1,000,000", "$150,000")
+            things = [p + (dice.choice(how) if p in optional and day != f"{next_year}-01-15" else "") for p in things]
+            more = (f"{next_year} second", f"{next_year} first top-4 protected", "$1,000,000", "$150,000")
             things += dice.sample(more, 1) if dice.random() < 0.25 else []
         to = f" to {names[(i + 1) % teams]}" if teams > 2 else ""
         sends.append((names[i], [thing + to for thing in things]))
     return {"kind": "trade", "sends": sends} | ({"day": day} if day else {})
 
 
-def questions(league, made_up: bool, count: int) -> list[dict]:
+def questions(league, made_up: bool, count: int, seed: int) -> list[dict]:
     """What to ask to compare two versions: the hard trades, and random ones with two to six teams."""
-    dice = random.Random(170)
+    dice = random.Random(seed)
     asked = [{"moves": [move]} for move in hard_moves().values()] if made_up else []
     for i in range(count):
         move = random_trade(league, dice, 2 + i % 5, dice.choice((1, 2, 3)), extras=i % 4 != 0)
@@ -162,6 +163,7 @@ def main() -> int:
     parser.add_argument("--save", type=Path, metavar="FILE", help="save the answers to random trades")
     parser.add_argument("--compare", type=Path, metavar="FILE", help="compare them with saved ones")
     parser.add_argument("--count", type=int, default=300, help="how many random trades to save or compare")
+    parser.add_argument("--seed", type=int, default=170, help="another number gives other random trades")
     parser.add_argument("--data", type=Path, metavar="FOLDER", help="another league")
     parser.add_argument("--code", type=Path, default=ROOT / "src", metavar="FOLDER", help="another version's src")
     typed = parser.parse_args()
@@ -188,7 +190,7 @@ def main() -> int:
         def said(question: dict) -> str:
             return hashlib.sha256(json.dumps(answer(league, **question)).encode()).hexdigest()
 
-        found = side_by_side(said, questions(league, not typed.data, typed.count))
+        found = side_by_side(said, questions(league, not typed.data, typed.count, typed.seed))
         if typed.save:
             typed.save.write_text(json.dumps(found))
             print(f"saved {len(found)} answers")
@@ -198,14 +200,14 @@ def main() -> int:
         print(f"{len(found) - len(different)} the same, {len(different)} different {different[:10]}")
         return bool(different)
     if typed.search:
-        dice = random.Random()
+        dice = random.Random(typed.seed)
         for teams, most in ((2, 3), (2, 5), (3, 3), (4, 3), (5, 3), (6, 3), (6, 5)):
-            tried = [random_trade(league, dice, teams, most, extras=False) for _ in range(typed.search)]
+            tried = [random_trade(league, dice, teams, most, extras=i % 3 == 0) for i in range(typed.search)]
             times = sorted(zip(side_by_side(seconds, tried), range(len(tried)), strict=True), reverse=True)
             middle, longest = times[len(times) // 2][0], times[0][0]
             print(f"{teams} teams, {most} players each: middle {middle:.2f} s, most {longest:.2f} s")
             if not typed.data:
-                print(f"  {json.dumps(tried[times[0][1]]['sends'])}")
+                print(f"  {json.dumps(tried[times[0][1]])}")
         return 0
     if typed.data:
         parser.error("the hard trades are only for the made-up league. Add --search, --save or --compare")

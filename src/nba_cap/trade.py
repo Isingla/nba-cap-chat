@@ -822,19 +822,19 @@ def _only_the_give_up(weighed: Weighed[_Worked], team: dict) -> list[Fact]:
     return [fact for fact in weighed.rests_on[match] if fact.off_by is not None and fact not in settled]
 
 
-type _Half = tuple[dict, dict[str, Arrival]]  # what _team gives
+type _TeamHalf = tuple[dict, dict[str, Arrival]]  # what _team gives
 
 
-def _remembered_teams(deal: Deal, amounts: dict, all_ways: bool) -> Callable[..., _Half]:
+def _remembered_teams(deal: Deal, amounts: dict, all_ways: bool) -> Callable[..., _TeamHalf]:
     """_team for this trade, only worked out again if something it looked at has changed (remember.py)."""
 
-    def work_out(league: League, id_: str, more: list[dict], salaries: tuple[Salary, ...], in_full: bool) -> _Half:
+    def work_out(league: League, id_: str, more: list[dict], salaries: tuple[Salary, ...], in_full: bool) -> _TeamHalf:
+        # salaries is only there to be compared: picking up an option changes the league's
         return _team(league, deal, id_, amounts, all_ways, more, in_full)
 
     remembered = remembering(work_out)
 
-    def team_of(league: League, id_: str, more: list[dict], *, in_full: bool) -> _Half:
-        # Picking up an option changes the league's salaries, so they are part of what a result goes by
+    def team_of(league: League, id_: str, more: list[dict], *, in_full: bool) -> _TeamHalf:
         half = remembered(league, id_, more, league.salaries, False)
         if in_full and half[0]["checks"][0]["result"] == BROKEN:
             return remembered(league, id_, more, league.salaries, True)
@@ -848,7 +848,7 @@ def _own_copy(team: dict) -> dict:
     return team | {"checks": [check | {"rests_on": [*check["rests_on"]]} for check in team["checks"]]}
 
 
-def _work_out(league: League, deal: Deal, amounts: dict, team_of: Callable[..., _Half]) -> Tried[_Worked]:
+def _work_out(league: League, deal: Deal, amounts: dict, team_of: Callable[..., _TeamHalf]) -> Tried[_Worked]:
     league = options.apply(league, deal, amounts)
     pick_checks, picked = pick_trades.check(league, deal, amounts)
     touches, cash = touch.check(league, deal, amounts), cash_limit.check(league, deal, amounts)
