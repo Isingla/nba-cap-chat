@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import date
 
 from .assets import FreeAgent
-from .daily_deals import PAID_BY, Deal, traded_away_by
+from .daily_deals import PAID_BY, Deal
 from .data import HardCap, League
 from .dates import claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
@@ -106,13 +106,10 @@ class _Claim(Deal):
         wait = claim_wait(self.day, self.amounts).isoformat()
         if row["tradeable_from"] == "none" or "" < row["tradeable_from"] < wait:
             row |= {"tradeable_from": wait, "wait_rule": "T16"}
-        away = [team for team in row["traded_away_by"].split() if team != "none"]
-        away = dict.fromkeys([*away, *traded_away_by(self.now, self.line)])
         combine = combine_from(self.day, self.amounts).isoformat()
         if used and "S1" in used:
             combine = "none" if used["S1"] else ""
-        row |= {"combine_from": combine}
-        row |= {"traded_away_by": " ".join(away) or row["traded_away_by"]}
+        row |= {"combine_from": combine, "traded_away_by": "none"}  # waivers end that ban (rule L13, by-law 4.05(b))
         self._fact("trade_facts.csv", "add", row, "T16", confirmed=False)
 
     def _free(self) -> League:

@@ -108,7 +108,7 @@ here, `cap sign` says it can't tell.
 | `waived` | The day he was last waived this season, or `none`. Empty means we don't know |
 | `free_from` | The day he clears waivers. Empty when he wasn't waived this season |
 | `old_salary` | What the deal he was let go from counted for a full season, or `two-way`. Rule S13 needs it for someone waived after opening night |
-| `traded_away_by` | The teams that traded him since July 1, with spaces between them, or `none`. Empty means we don't know |
+| `traded_away_by` | The teams that traded him since July 1, with spaces between them, or `none`. A waiver doesn't take a team off, because it can still be banned from signing him. Empty means we don't know |
 | `source` | Never empty |
 
 ## holds.csv
@@ -175,7 +175,7 @@ no row is the same as a row of empty cells.
 | `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
 | `can_veto` | `yes` if he can block a trade (rule T14) |
 | `cannot_go_to` | The team whose offer his own team matched within the last year. More than one goes with spaces between them. He can't be traded there even if he agrees (rule T14). `none` for everyone else. There is no column for the day the year ends, so if that is before June 30, leave this and `can_veto` empty |
-| `traded_away_by` | The teams that traded him away since July 1, with spaces between them, or `none` (rule L13) |
+| `traded_away_by` | The teams that traded him away since the day after the last Finals game and since he was last waived, with spaces between them, or `none` (rule L13, by-law 4.05(b)) |
 | `max_percent` | For a player with a trade bonus, the percent of the cap that sets his maximum: 25, 30 or 35 by years in the league, or anything from 25 to 35 if his deal has a higher maximum (rule T9). Only matters near the maximum |
 | `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9). Only matters near the maximum |
 | `source` | Never empty |

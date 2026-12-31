@@ -288,18 +288,24 @@ def end_holds(player: str, now: Now, checked: dict) -> list[dict]:
     return facts
 
 
-def traded_away_by(now: Now, line: Line) -> tuple[str, ...]:
-    """Rule L13: the teams that traded him away since July 1, from the log's own words."""
+def traded_away_by(now: Now, line: Line, after: str = "") -> tuple[str, ...]:
+    """Rule L13: the teams that traded him away since July 1, or after a later day, from the log's own words."""
     names = {team.full_name: team.id for team in now.league.teams.values()}
     from_ = [
         found[1]
         for one in now.seen.lines
         if (one.player, one.kind) == (line.player, "trade")
         and season_of(date.fromisoformat(one.day)) == now.league.season
-        and one.day <= line.day
+        and after < one.day <= line.day
         and (found := re.search(r" from (?:the )?(.+?)\.?$", one.text))
     ]
     return tuple(dict.fromkeys(names[name] for name in from_ if name in names))
+
+
+def last_waived(now: Now, line: Line) -> str:
+    """The day the log last has him waived this season, or nothing."""
+    past = [one for one in now.seen.lines if (one.player, one.kind) == (line.player, "waive") and one.day <= line.day]
+    return max((one.day for one in past if season_of(date.fromisoformat(one.day)) == now.league.season), default="")
 
 
 def _with_raises(total: int, seasons: int, share: Fraction, first: int | None) -> list[int]:

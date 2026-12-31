@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import daily_claims, daily_extensions, daily_signings, daily_trades
 from .assets import LOCKED_UNDER, TradeFacts
+from .daily_deals import traded_away_by
 from .data import BadData, League, Salary
 from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Said, Term, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
@@ -186,7 +187,7 @@ def _waiver(line: Line, now: Now) -> Done | None:
         gone = {"player_id": line.player, "season": bonus.season, "amount": bonus.amount, "condition": bonus.condition}
         facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
     clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
-    facts.append(_can_be_signed(line, league, contract[0], seen.years.get(line.player), clears) | checked)
+    facts.append(_can_be_signed(line, now, contract[0], seen.years.get(line.player), clears) | checked)
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
     move = {"what": what, "log": [line.id], "official": [seen.log_link], "facts": facts}
     if pay and today <= clears:
@@ -195,10 +196,12 @@ def _waiver(line: Line, now: Now) -> Done | None:
     return Done(move, about)
 
 
-def _can_be_signed(line: Line, league: League, row: Salary, years: int | None, clears: str) -> dict:
+def _can_be_signed(line: Line, now: Now, row: Salary, years: int | None, clears: str) -> dict:
     """His new row in the list of players who can be signed. What the day's sources don't say stays empty."""
-    known = league.trade_facts.get(line.player, TradeFacts())
-    away = "" if "traded_away_by" in known.unknown else " ".join(known.traded_away_by) or "none"
+    league = now.league
+    known, away = league.trade_facts.get(line.player, TradeFacts()), ""
+    if "traded_away_by" not in known.unknown:  # an earlier waiver doesn't end the ban on signing him (by-law 4.05(c))
+        away = " ".join(dict.fromkeys([*known.traded_away_by, *traded_away_by(now, line)])) or "none"
     last = known.pay_last_season
     about = {
         "player_id": line.player,

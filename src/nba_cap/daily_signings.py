@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from .assets import FreeAgent
-from .daily_deals import PAID_BY, Deal, end_holds, traded_away_by
+from .daily_deals import PAID_BY, Deal, end_holds, last_waived, traded_away_by
 from .data import League
 from .dates import signing_wait
 from .day import AskOwner, Done, Line, Now, Said, pay_report, rows
@@ -132,7 +132,9 @@ def ended(line: Line, now: Now) -> Done | None:
     if years is None and before:  # the list of free agents had them, until he signed
         years = next((row["years"] for row in rows(before, "free_agents.csv", player_id=line.player)), None)
     known = now.league.trade_facts.get(line.player)
-    away = "" if known is None or "traded_away_by" in known.unknown else " ".join(known.traded_away_by) or "none"
+    away = ""
+    if known and "traded_away_by" not in known.unknown:  # a waiver doesn't end the ban on signing him (by-law 4.05(c))
+        away = " ".join(dict.fromkeys([*known.traded_away_by, *traded_away_by(now, line)])) or "none"
     last_pay = None if known is None else known.pay_last_season
     row = {"player_id": line.player, "years": "" if years is None else years}
     row |= {"pay_last_season": "" if last_pay is None else last_pay, "traded_away_by": away}
@@ -306,7 +308,12 @@ class _Signing(Deal):
             away = known.traded_away_by
         if last is None and known:
             last = known.pay_last_season
-        away = tuple(dict.fromkeys([*away, *traded_away_by(self.now, self.line)]))
+        waived = last_waived(self.now, self.line)
+        if self.free.waived:
+            waived = max(waived, self.free.waived.isoformat())
+        if waived:  # that ends the ban on trading for him, for every trade before it (rule L13, by-law 4.05(b))
+            away = ()
+        away = tuple(dict.fromkeys([*away, *traded_away_by(self.now, self.line, waived)]))
         row = {"player_id": self.line.player, "minimum_deal": minimum, "likely_bonus": likely}
         row |= {"trade_bonus": likely, "rookie_extension": "no"}
         row |= {"tradeable_from": free.isoformat() if free else "", "wait_rule": rule if free else ""}

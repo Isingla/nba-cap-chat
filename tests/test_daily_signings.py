@@ -402,6 +402,33 @@ def test_who_traded_him_away_comes_from_the_log(start):
     assert rows(result, name="trade_facts.csv")[0].split(",")[10] == "LKF"
 
 
+def test_a_waiver_ends_the_ban_on_trading_for_him_but_not_the_one_on_signing_him(start):
+    """By-law 4.05(b) lets the team that traded him away trade for him again once he has been through waivers. 4.05(c)
+    still stops it from signing him, so the list of free agents keeps that team."""
+    trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "RDG", "player_id": FREE}
+    trade |= {"text": "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes."}
+    waived = {
+        "id": "Waive 4",
+        "day": "2026-08-01",
+        "kind": "waive",
+        "team": "RDG",
+        "player_id": FREE,
+        "text": "Waived.",
+    }
+    ten_days = signed("10-Day Contract", "2027-01-06")
+    playing = fine(run(*day_of(trade, waived, ten_days, today="2027-01-07"), start, {}))
+    assert rows(playing, name="trade_facts.csv")[0].split(",")[10] == "none"
+    over = fine(run(*day_of(trade, waived, ten_days, today="2027-01-20"), start, playing.records))
+    assert rows(over, name="free_agents.csv")[0].split(",")[6] == "LKF"
+
+
+def test_a_waiver_only_our_list_knows_about_ends_the_trade_ban_too(start):
+    listed = "9104,5,4000000,2026-12-26,2026-12-28,4200000,none,"
+    files = edited(start, listed, listed.replace("none", "LKF"), "free_agents.csv")
+    result = fine(run(*day_of(signed("Two-Way Contract", player="9104")), files, {}))
+    assert rows(result, "9104", "trade_facts.csv")[0].split(",")[10] == "none"
+
+
 @pytest.mark.parametrize(
     ("line", "why"),
     [

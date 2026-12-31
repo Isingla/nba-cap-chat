@@ -41,6 +41,15 @@ def test_the_new_team_takes_over_the_contract(start):
     assert not result.report["to_check"]
 
 
+def test_a_claim_ends_the_ban_on_trading_for_him(start):
+    """By-law 4.05(b): every team had a chance to claim him."""
+    (old,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith(f"{MINIMUM_PLAYER},")]
+    cells = old.split(",")
+    cells[10] = "LKF"
+    result = fine(run(*claimed(), edited(start, old, ",".join(cells), "trade_facts.csv"), {}))
+    assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[10] == "none"
+
+
 def test_a_claim_the_day_after_the_waiver_was_saved_takes_the_dead_money_back(start):
     _, evidence = claimed()
     first = run("2026-12-28", evidence, start, {})
