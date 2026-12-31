@@ -215,6 +215,7 @@ FREEZE = [
 # Three or more teams, worked out by hand from the CBA, Article VII 6(j), and cbaguide's list of what counts as a touch:
 # the verdict, and the rules each team breaks or likely breaks.
 SPOKES = ("Gulls", "9006 to Goats", "Goats", "9053 to Gulls, 9055 to Herons", "Herons", "9070 to Goats")
+GETS_ONLY = ("Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons", "Herons")
 THREE_TEAMS = [
     # $12,000,000, $13,000,000 and $12,000,000 go around in a circle
     (("Gulls", "9006 to Goats", "Goats", "9053 to Herons", "Herons", "9067 to Gulls"), "legal", {}),
@@ -239,6 +240,11 @@ THREE_TEAMS = [
         "we say not legal",
         {"HCG": {"T19"}, "PNH": {"T19"}},
     ),
+    # The Herons get a player from each of the others. Cap guides say they have to send something too
+    ((*GETS_ONLY, "nothing"), "likely not legal", {"PNH": {"T19"}}),
+    ((*GETS_ONLY, "$54,999 to Gulls, $55,000 to Goats"), "likely not legal", {"PNH": {"T19"}}),
+    ((*GETS_ONLY, "$55,000 to Gulls, $55,000 to Goats"), "can't tell", {}),  # enough, but no cash limit is checked yet
+    ((*GETS_ONLY, "2027 second top-55 protected to Goats"), "legal", {}),
 ]
 
 

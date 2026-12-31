@@ -593,8 +593,11 @@ def _not_legal(check: dict) -> str:
 
 
 def _touch(check: dict | None) -> list[str]:
-    if not check or not check["what"]:
+    """How dealing with two others, or sending and getting something, comes out. Nothing if it's fine."""
+    if not check:
         return []
+    if not check["what"]:
+        return [f"Note: {check['note']} (rule {check['rule']})."] if check.get("note") else []
     why = "".join(f" {doubt['what']}." for doubt in check["rests_on"])
     return [f"{_not_legal(check)}: {check['what']} (rule {check['rule']}).{why}"]
 
@@ -887,7 +890,7 @@ def _move(move: dict) -> list[str]:
     said += [f"  Note: {note['what']} (rule {note['rule']})." for note in move["notes"]] + [""]
     for team in move["teams"]:
         checks, season_over = {check["about"]: check for check in team["checks"]}, team["after_season"] is not None
-        lines = _sends_and_gets(team) + _touch(checks.get("touch"))
+        lines = _sends_and_gets(team) + _touch(checks.get("touch")) + _touch(checks.get("send and get"))
         lines += _picks_and_cash(team)
         lines += _counts(team) + _after_season(team["after_season"])
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
