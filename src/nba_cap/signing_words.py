@@ -8,6 +8,7 @@ from .words import (
     _day,
     _doubt,
     _is_legal,
+    _league_ban,
     _let_go,
     _list,
     _lock_if_off,
@@ -144,6 +145,8 @@ def _check(check: dict, move: dict) -> list[str]:
             return [f"NOT LEGAL: the team would have too many players, and not enough others to waive {rule}."]
         return [f"Note: {check['note']} {rule}."] if check["note"] and check["result"] == "pass" else []
     if check["about"] == "date":
+        if check["rule"] == "L18":
+            return [_league_ban(check)]
         day = check.get("last_day") or check["first_day"]
         when = _day(day) if day else ""
         if check["rule"] == "L9":
@@ -245,7 +248,8 @@ def signing(move: dict) -> list[str]:
     said += [f"  {_basis(fact)}" for fact in move["rests_on"]]
     said += [f"  {line}" for line in [*_also_unconfirmed(move["also_unconfirmed"]), *_our_calls(move)]] + [""]
     if not move["deal"]:
-        return said
+        barred = [f"  {line}" for check in move["checks"] for line in _check(check, move)]
+        return [*said, *barred, *[""] * bool(barred)]
     checks = {check["about"]: check for check in move["checks"]}
     broken = any("broken" in check["result"] for check in move["checks"])
     lines = [line for check in move["checks"] for line in _check(check, move)]

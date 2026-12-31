@@ -103,6 +103,7 @@
       "saved": "2026-12-29",
       "copy_sha256": "81cc622b99c0ebea8509cb3dce1410b512d9acb8b2c0c6b7af7b67317b16297d",
       "quotes": [
+        "094f7de0c3347a3f",
         "1908302bf54c96a0"
       ]
     },
@@ -277,6 +278,15 @@
       "copy_sha256": "b5c6d7e8caa7eaaeac2a9b9716c0fc0c91ef1d89b084473c0d498c3b2d517b9f",
       "quotes": [
         "48741bb067ca7191"
+      ]
+    },
+    {
+      "url": "https://www.nba.com/news/nba-announces-penalties-milwaukee-bucks",
+      "saved": "2026-12-31",
+      "copy_sha256": "cd82858b5174d92c398b863aa4a48e64351d786b7d6c8abefa32fb2fa1508c00",
+      "quotes": [
+        "1509bad295e437dc",
+        "ebe853dff4849517"
       ]
     },
     {

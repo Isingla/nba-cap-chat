@@ -1,0 +1,220 @@
+"""Players the league has barred a team from getting (rule L18), with made-up bans.
+
+What a ban stops comes from the league's words in the one real case: the team may not "re-sign or re-acquire" him.
+The real bans are in rules/bans.json.
+"""
+
+import json
+import shutil
+
+import pytest
+
+from nba_cap import facts
+
+LINK = "https://www.nba.com/news/a-made-up-release"
+BAN = {
+    "player_id": "9006",
+    "name": "Jasper Fairweather",
+    "team": "RDG",
+    "announced": "2026-12-19",
+    "last_day": None,
+    "words": "The Goats may not re-acquire Mr. Fairweather.",
+    "url": LINK,
+}
+QUIMBY = {"player_id": "9104", "name": "Fergus Quimby", "team": "HCG"}
+SWAP = "Gulls", "9006", "Goats", "9053"
+
+
+@pytest.fixture
+def bans(monkeypatch, tmp_path):
+    """Use these bans instead of the real ones. Each has what differs from BAN."""
+
+    def run(*changes):
+        copy = tmp_path / "rules"
+        shutil.copytree(facts.RULES, copy)
+        (copy / "bans.json").write_text(json.dumps({"bans": [BAN | change for change in changes]}))
+        monkeypatch.setattr(facts, "RULES", copy)
+
+    return run
+
+
+def barred(move):
+    every = [*move["checks"], *(check for team in move["teams"] for check in team["checks"])]
+    return [(check["result"], check["first_day"]) for check in every if check.get("rule") == "L18"]
+
+
+def test_a_team_cannot_trade_for_a_player_it_is_barred_from_getting(ask, bans):
+    bans({})
+    answer = ask("trade", *SWAP)
+    (move,) = answer["moves"]
+    assert (move["verdict"], barred(move)) == ("not legal", [("broken", None)])
+    assert move["first_day"]["day"] is None
+    assert answer["rules"]["L18"]["kind"] == "league"
+    assert answer["rules"]["L18"]["link"].startswith("https://www.nba.com/")
+
+
+def test_the_same_trade_is_legal_with_no_ban_or_a_ban_on_another_team_or_player(ask, bans):
+    bans({"team": "PNH"}, {"player_id": "9005", "name": "Cormac Thistlewood"})
+    (move,) = ask("trade", *SWAP)["moves"]
+    assert (move["verdict"], barred(move)) == ("legal", [])
+
+
+def test_a_barred_team_can_still_send_him_away(ask, bans):
+    bans({"team": "HCG"})
+    (move,) = ask("trade", *SWAP)["moves"]
+    assert (move["verdict"], barred(move)) == ("legal", [])
+
+
+@pytest.mark.parametrize("taker", ["Goats", "Herons"])
+def test_it_counts_in_a_trade_of_three_teams(ask, bans, taker):
+    bans({})
+    sides = "Gulls", f"9006 to {taker}", "Goats", "9053 to Herons", "Herons", "9067 to Gulls"
+    (move,) = ask("trade", *sides)["moves"]
+    assert barred(move) == ([("broken", None)] if taker == "Goats" else [])
+
+
+def test_he_is_not_asked_to_agree_to_a_trade_he_cannot_be_in(ask, bans):
+    sides = "Foxes", "Nestor Eventide", "Herons", "Ashgrove"
+    assert [c["player"] for c in ask("trade", *sides)["moves"][0]["conditions"]] == ["9040"]
+    bans({"player_id": "9040", "name": "Nestor Eventide", "team": "PNH"})
+    (move,) = ask("trade", *sides)["moves"]
+    assert (move["verdict"], move["conditions"]) == ("not legal", [])
+
+
+@pytest.mark.parametrize("pay", [("minimum", "1"), ("5,477,000", "2"), ("90,000,000", "4")])
+def test_a_barred_team_cannot_sign_him_at_any_salary(ask, bans, pay):
+    bans(QUIMBY)
+    (move,) = ask("sign", "Gulls", "Quimby", *pay, "--on", "2026-12-28")["moves"]
+    assert move["verdict"] == "not legal"
+    assert barred(move) == [("broken", None)]
+    assert move["first_day"] is None and move["after"] is None
+
+
+def test_another_team_can_sign_him(ask, bans):
+    typed = "sign", "Herons", "Quimby", "minimum", "1", "--on", "2026-12-28"
+    before = ask(*typed)["moves"]
+    bans(QUIMBY)
+    assert ask(*typed)["moves"] == before
+    assert before[0]["verdict"] in ("legal", "likely legal")
+
+
+@pytest.mark.parametrize("team", ["Goats", "Herons"])
+@pytest.mark.parametrize(
+    ("who", "gone"),
+    [
+        ({"player_id": "9106", "name": "Hamish Oldcastle"}, True),  # he isn't on the list of players who can be signed
+        ({"player_id": "9105", "name": "Augustin Pemberley"}, False),  # how long he has been in the league is unknown
+    ],
+)
+def test_signing_someone_we_know_too_little_about_is_still_not_legal_for_the_barred_team(
+    ask, bans, words, league, team, who, gone
+):
+    bans(who)
+    row = next(row for row in (league.folder / "free_agents.csv").open() if row.startswith(who["player_id"]))
+    folder = league("free_agents.csv", row, "" if gone else row)
+    typed = "sign", team, who["player_id"], "minimum", "1", "--data", folder
+    (move,) = ask(*typed)["moves"]
+    assert move["deal"] is None and move["unclear"]
+    assert move["verdict"] == ("not legal" if team == "Goats" else "can't tell")
+    assert ("The ban has no end date (rule L18)" in words(*typed)) == (team == "Goats")
+
+
+def test_a_barred_team_cannot_claim_him(ask, bans, words):
+    bans(QUIMBY)
+    (move,) = ask("claim", "Gulls", "Quimby")["moves"]
+    assert (move["verdict"], barred(move)) == ("not legal", [("broken", None)])
+    assert "barred the Gulls from getting Fergus Quimby" in words("claim", "Gulls", "Quimby")
+    (other,) = ask("claim", "Herons", "Quimby")["moves"]
+    assert other["verdict"] in ("legal", "likely legal") and barred(other) == []
+
+
+def test_a_claim_with_an_unknown_contract_is_still_not_legal_for_the_barred_team(ask, bans, league):
+    row = next(row for row in (league.folder / "on_waivers.csv").open() if "9104" in row)
+    folder = league("on_waivers.csv", row, "")
+    bans(QUIMBY)
+    verdicts = [ask("claim", team, "Quimby", "--data", folder)["moves"][0]["verdict"] for team in ("Gulls", "Herons")]
+    assert verdicts == ["not legal", "can't tell"]
+
+
+def test_a_claim_no_longer_says_that_league_bans_are_not_counted(words):
+    assert "barred" not in words("claim", "Gulls", "Quimby")
+
+
+@pytest.mark.parametrize(
+    ("day", "verdict"), [("2026-12-26", "not legal"), ("2027-01-20", "not legal"), ("2027-01-21", "legal")]
+)
+def test_a_ban_with_a_last_day_stops_the_day_after(ask, bans, day, verdict):
+    bans({"last_day": "2027-01-20"})
+    (move,) = ask("trade", *SWAP, "--on", day)["moves"]
+    assert move["verdict"] == verdict
+    if verdict == "not legal":
+        assert (move["first_day"]["day"], move["first_day"]["verdict"]) == ("2027-01-21", "legal")
+
+
+def test_a_ban_with_a_last_day_says_which(words, bans):
+    bans({"last_day": "2027-01-20"})
+    said = words("trade", *SWAP)
+    assert "The ban's last day is January 20, 2027 (rule L18)" in said
+    assert "The first day this trade could happen is January 21, 2027" in said
+
+
+def test_a_signing_can_wait_for_a_ban_to_end(ask, bans):
+    bans(QUIMBY | {"last_day": "2027-01-04"})
+    (move,) = ask("sign", "Gulls", "Quimby", "minimum", "1", "--on", "2026-12-30")["moves"]
+    assert move["verdict"] == "not legal" and move["first_day"]["day"] == "2027-01-05"
+    assert move["first_day"]["verdict"] in ("legal", "likely legal")
+
+
+def test_a_ban_does_not_reach_back_before_it_was_announced(ask, bans):
+    bans({"announced": "2026-12-27"})
+    assert ask("trade", *SWAP)["moves"][0]["verdict"] == "legal"
+    assert ask("trade", *SWAP, "--on", "2026-12-27")["moves"][0]["verdict"] == "not legal"
+
+
+@pytest.mark.parametrize(
+    ("typed", "change"),
+    [(("trade", *SWAP), {}), (("sign", "Gulls", "Quimby", "minimum", "1", "--on", "2026-12-28"), QUIMBY)],
+)
+def test_the_words_say_who_when_and_where(words, bans, typed, change):
+    bans(change)
+    who = "Goats from getting Jasper Fairweather" if not change else "Gulls from getting Fergus Quimby"
+    said = words(*typed)
+    assert f"NOT LEGAL: the league barred the {who}, in penalties it announced on December 19, 2026. " in said
+    assert f"The ban has no end date (rule L18). {LINK}" in said
+    assert "first day" not in said.lower()
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ({"url": ""}, "url has to be the link"),
+        ({"url": "nba.com"}, "url has to be the link"),
+        ({"team": "XXX"}, "there is no team 'XXX'"),
+        ({"team": ["RDG"]}, "there is no team"),
+        ({"player_id": "Fairweather"}, "isn't an NBA id"),
+        ({"player_id": 9006}, "isn't an NBA id"),
+        ({"player_id": "9005"}, "player_id 9005 is Cormac Thistlewood, not Jasper Fairweather"),
+        ({"player_id": "90060"}, "player_id 90060 isn't in players.csv"),
+        ({"announced": "December 19"}, "announced has to be a day"),
+        ({"last_day": ""}, "last_day has to be a day"),
+        ({"last_day": "2026-12-18"}, "last_day is before"),
+        ({"words": " "}, "words is missing"),
+        ({"note": "more"}, "it needs exactly these"),
+    ],
+)
+def test_a_wrong_list_stops_everything(words, bans, change, problem):
+    bans(change)
+    assert problem in words("sheet", "Gulls", code=1)
+
+
+def test_the_same_ban_twice_or_no_list_stops_everything(words, bans):
+    bans({}, {})
+    assert "same player and team twice" in words("sheet", "Gulls", code=1)
+    (facts.RULES / "bans.json").unlink()
+    assert "rules/bans.json can't be read" in words("sheet", "Gulls", code=1)
+
+
+def test_the_real_list_names_the_bucks_and_trent():
+    bans = json.loads((facts.RULES / "bans.json").read_text())["bans"]
+    listed = [(ban["player_id"], ban["team"], ban["announced"], ban["last_day"]) for ban in bans]
+    assert ("1629018", "MIL", "2026-12-19", None) in listed
