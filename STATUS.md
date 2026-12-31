@@ -6,7 +6,7 @@ Updated: 2026-12-31
 
 **Current step: 3**
 
-**The audit of the old analyzer is done (2026-12-29).** The rules list, all 30 real teams' cap sheets and simple trades are in.
+**The audit of the old analyzer is done (2026-12-29).** The rules list, all 30 real teams' cap sheets, trades and signings are in.
 
 ## Order of work (agreed 2026-12-26)
 1. CBA rules list: every rule for trades, signings and free agency, marked build now, later or skip. **Done, in
@@ -26,7 +26,6 @@ Updated: 2026-12-31
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
-- Decided 2026-12-30: a trade that leaves over 15 players is "legal, if the team first waives a player it isn't trading" (T15).
 - Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
   nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
 - Value math checked by an outside reviewer 2026-12-26. The wins formula holds. The dollar surplus and the trade grade
@@ -62,16 +61,15 @@ Updated: 2026-12-31
   on 2013-14 to 2022-23. Betting lines agree (37.5). Published figures split: 36.6 from Win Shares, about 30 from the common 2.7 rule. Our own tests: no past trade
   changes sides. Pick values keep 36.7.
 - Decided 2026-12-30: points for awards and rings, one value total per side and playoff chances before and after a trade all failed our own tests, so none goes in a
-  trade. Plain playoff chances are saved privately this season and scored in April 2027 against the standings alone. If they do better we use them, if not we drop
-  them.
+  trade. Plain playoff chances are saved privately this season and scored in April 2027 against the standings alone. We drop them if they don't do better.
 - Decided 2026-12-30: no letter grades for now, but we work towards them. In step 4 a bad player's dollars stop at $0, with a
   line on how many fewer wins he gave than an average player. For the website: a fan vote on who won, a trade finder, and
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #28 and #77 are done.
-  Next: #61 (with "we say legal", agreed 2026-12-30) and #29 (own free agents), then #30 (the most a team can offer), #75 (cash limit),
-  #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 11).
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29 and #77 are done.
+  Next: #61 (with "we say legal", agreed 2026-12-30), then #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+
+  protection) and #81 (protection added to a pick). By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 11).
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
@@ -81,6 +79,7 @@ Updated: 2026-12-31
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim
   could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Not checked: league bans (#92), who has the worst record.
+- Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of this summer's 30 re-signings and 3 offer sheets, 32 come out legal, 1 "can't tell".
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `python3 run_day.py` in the private
   repo reads the live sources and changes only `practice/`. It does waivers (`daily.py`), trades, signings, extensions
@@ -93,7 +92,7 @@ Updated: 2026-12-31
 
 ## Waiting on Ishaan
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
-- The audit's 26 plan changes, one at a time. Two new tickets after #26: L1, and picking up an option as part of the trade (T10).
+- The audit's 26 plan changes, one at a time.
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.

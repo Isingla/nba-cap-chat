@@ -105,6 +105,14 @@ _Avoid_: Slot, MLE, TPE
 The amount that counts against cap room for an unsigned player a team still has rights to.
 _Avoid_: Cap hold, placeholder
 
+**Bird rights**:
+A team's right to go over the cap for its own free agent. Full, early or non-Bird, by how long he has gone without changing teams as a free agent.
+_Avoid_: Larry Bird exception, qualifying veteran free agent
+
+**Offer sheet**:
+Another team's signed offer to a restricted free agent. It only counts if his old team doesn't match it.
+_Avoid_: Qualifying offer, which is his old team's own one-year offer
+
 **Repeat payer**:
 A team that was over the tax line in at least three of the last four seasons, so it pays a higher rate.
 _Avoid_: Repeater

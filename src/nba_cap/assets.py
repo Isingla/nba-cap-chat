@@ -32,6 +32,7 @@ EXCEPTION_KINDS = {
 EXCEPTION_STATUSES = ("available", "asked for", "used up", "not available")
 LOCKED_UNDER = {"none": None, "first apron": FIRST, "second apron": SECOND}
 HOLD_KINDS = ("full bird", "rookie deal", "early bird", "non-bird", "minimum", "two-way", "first-round pick")
+BIRD_RIGHTS = ("full bird", "early bird", "non-bird")
 YES_NO = {"yes": True, "no": False}
 
 
@@ -63,6 +64,7 @@ class Hold:
     years: int | None
     offer: int | None
     declined_rookie_option: int | None
+    rights: str | None = None  # rule S2: "full bird", "early bird" or "non-bird". None if we don't know, or for a pick
 
 
 @dataclass(frozen=True)
@@ -102,7 +104,9 @@ COLUMNS = {
         *["checking", "minimum_deal", "likely_bonus", "source"],
     ],
     "last_trades.csv": ["player_id", "team", "traded_to", "day", "waived", "deal_ends", "source"],
-    "holds.csv": ["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "source"],
+    "holds.csv": [
+        *["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "rights", "source"]
+    ],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
     "linked_firsts.csv": ["picks", "ways", "unclear_ways"],
     "tax_history.csv": ["team", "season", "over_tax", "source"],
@@ -194,7 +198,7 @@ def _hold(row: Row, teams: Collection[str], players: Collection[str]) -> Hold:
     team, season = row.known("team", teams, "teams.csv"), row.season()
     kind = row.one_of("hold", (*HOLD_KINDS, "none"))
     row.text("source")
-    facts = ["pay", "years", "offer", "declined_rookie_option"]
+    facts = ["pay", "years", "offer", "declined_rookie_option", "rights"]
     if kind == "none":
         row.empty(["player_id", *facts], "when the team has no holds")
         return Hold(team, season, "", None, None, None, None, None)
@@ -204,6 +208,11 @@ def _hold(row: Row, teams: Collection[str], players: Collection[str]) -> Hold:
         row.empty(["years", "offer", "declined_rookie_option"], "for a first-round pick")
     elif kind in ("rookie deal", "minimum"):
         row.empty(["declined_rookie_option"], f"for a {kind} hold")
+    if kind in ("minimum", "two-way"):  # the only holds that don't say which rights come with them
+        rights = row.one_of("rights", BIRD_RIGHTS) if row.cells["rights"] else None
+    else:
+        row.empty(["rights"], f"for a {kind} hold")
+        rights = "full bird" if kind == "rookie deal" else kind if kind in BIRD_RIGHTS else None
     years = row.number("years", "Use a whole number, or leave it empty if it isn't known")
     if years == 0:
         row.bad("years is 0. A player who finished a season has at least 1")
@@ -211,6 +220,7 @@ def _hold(row: Row, teams: Collection[str], players: Collection[str]) -> Hold:
     return Hold(
         *[team, season, player, kind, row.dollars("pay"), years, row.dollars("offer")],
         declined_rookie_option=row.dollars("declined_rookie_option"),
+        rights=rights,
     )
 
 

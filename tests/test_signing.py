@@ -274,7 +274,7 @@ def test_using_cap_room_gives_up_the_exceptions_that_fill_it(sign):
 
 def test_cap_room_counts_the_players_a_team_holds(sign, league):
     """A $1,506,253 player and a hold of $2,449,421 for Quimby. Giving up its rights to him opens that much again."""
-    hold = ("holds.csv", "PNH,2026-27,,none,,,,,made up", "PNH,2026-27,9104,minimum,4000000,5,0,,made up")
+    hold = ("holds.csv", "PNH,2026-27,,none,,,,,,made up", "PNH,2026-27,9104,minimum,4000000,5,0,,,made up")
     move = sign("Herons", "Dovetail", 1_550_579, 4, edits=[hold])  # rather no lock with his rights lost than a lock
     assert move["way"]["renounces"] == []
     assert move["way"]["most"] == 1_550_579
@@ -550,18 +550,16 @@ def test_an_injured_player_exception_is_not_checked_yet(sign):
     assert sign("Gulls", "Dovetail", 5_000_000, 2)["verdict"] == "not legal"
 
 
-def test_his_own_team_may_be_able_to_pay_more(sign):
-    """Bird rights (S3) aren't checked yet, so more than its exceptions isn't a no. For another team it is."""
-    hold = ("holds.csv", "HCG,2026-27,,none,,,,,made up", "HCG,2026-27,9101,full bird,9000000,8,0,,made up")
+def test_only_his_own_team_can_pay_more_than_its_exceptions(sign):
+    """Rule S3. The rest of it is in test_signing_own.py."""
+    hold = ("holds.csv", "HCG,2026-27,,none,,,,,,made up", "HCG,2026-27,9101,full bird,9000000,8,0,,,made up")
     move = sign("Gulls", "Dovetail", 7_000_000, 4, edits=[hold])
-    assert (move["verdict"], doubts(move)) == ("can't tell", {"S3"})
-    assert doubts(sign("Gulls", "Dovetail", 5_000_000, 2, "--raise", 8)) == {"S3"}
-    assert result(sign("Gulls", "Dovetail", 5_000_000, 2)) == ("legal", "S7")
+    assert result(move) == ("legal", "S3")
     assert sign("Goats", "Dovetail", 7_000_000, 4)["verdict"] == "not legal"
 
 
-def test_a_restricted_free_agent_is_not_checked_yet(sign):
-    hold = ("holds.csv", "HCG,2026-27,,none,,,,,made up", "HCG,2026-27,9101,full bird,9000000,8,9500000,,made up")
+def test_a_player_who_may_be_restricted_is_not_called(sign):
+    hold = ("holds.csv", "HCG,2026-27,,none,,,,,,made up", "HCG,2026-27,9101,full bird,9000000,8,,,,made up")
     move = sign("Herons", "Dovetail", 4_000_000, 2, edits=[hold])
     assert (move["verdict"], doubts(move)) == ("can't tell", {"S14"})
 
@@ -608,14 +606,14 @@ def test_every_answer_names_its_rules_with_kind_and_link(ask):
 # Cases the review found
 
 
-NO_HOLDS = "{0},2026-27,,none,,,,,made up"
-HOLD = "{0},2026-27,9101,full bird,9000000,8,{1},,made up"
+NO_HOLDS = "{0},2026-27,,none,,,,,,made up"
+HOLD = "{0},2026-27,9101,full bird,9000000,8,{1},,,made up"
 
 
 @pytest.mark.parametrize(("salary", "seasons", "less"), [(5_477_000, 3, 0), (6_000_000, 4, 523_000)])
 def test_a_shorter_deal_can_pay_more_than_the_minimum(sign, words, salary, seasons, less):
     fix = sign("Gulls", "Dovetail", salary, seasons)["fix"]
-    assert fix == {"rule": "S7", "most": 5_477_000, "less": less, "seasons": 2}
+    assert fix == {"rule": "S7", "most": 5_477_000, "less": less, "seasons": 2, "rights": None, "steps_down": False}
     said = words("sign", "Gulls", "Dovetail", salary, seasons)
     cut = f"offer 2 seasons instead of {seasons}" + (" and $523,000 less" if less else "")
     assert f"To make it work, {cut}. The most the team can pay him for 2 seasons is $5,477,000" in said
@@ -632,7 +630,7 @@ def test_giving_up_a_held_player_opens_an_empty_spot_before_the_season(sign):
         ("league.json", "2026-12-26", "2026-10-01"),
         ("hard_caps.csv", "2026-12-15", "2026-07-08"),
         ("salaries.csv", "PNH,2026-27,9073,active,2449421,0,0,,yes,,made up\n", ""),
-        ("holds.csv", NO_HOLDS.format("PNH"), "PNH,2026-27,9104,minimum,4000000,5,0,,made up"),
+        ("holds.csv", NO_HOLDS.format("PNH"), "PNH,2026-27,9104,minimum,4000000,5,0,,,made up"),
     ]
     move = sign("Herons", "Dovetail", 5_091_658, 4, edits=edits)
     assert result(move) == ("legal", "S1") and [p["name"] for p in move["way"]["renounces"]] == ["Fergus Quimby"]
@@ -655,7 +653,7 @@ def test_no_other_team_has_to_match_when_his_own_team_signs_him(sign, offer):
         "Gulls", "Dovetail", 5_000_000, 2, edits=[("holds.csv", NO_HOLDS.format("HCG"), HOLD.format("HCG", offer))]
     )
     if offer:
-        assert result(move) == ("legal", "S7") and move["after"]["apron_salary"]["amount"] == 206_091_658
+        assert result(move) == ("legal", "S3") and move["after"]["apron_salary"]["amount"] == 206_091_658
     assert "S14" not in doubts(move)
 
 

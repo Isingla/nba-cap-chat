@@ -389,7 +389,7 @@ def test_unlikely_bonuses_that_fit_are_not_counted_twice(move):
 def test_an_unknown_total_does_not_take_the_extra_250_000_away(move):
     """Nobody knows the Herons' holds, so nobody knows if $4,100,000 into $4,000,000 of room is allowed."""
     said = move(
-        "claim", "Herons", "Quimby", edits=[quimby(4_100_000), ("holds.csv", "PNH,2026-27,,none,,,,,made up\n", "")]
+        "claim", "Herons", "Quimby", edits=[quimby(4_100_000), ("holds.csv", "PNH,2026-27,,none,,,,,,made up\n", "")]
     )
     assert said["verdict"] == "can't tell"
 

@@ -6,7 +6,7 @@ the code.
 
 import pytest
 
-HOLD = "PNH,2026-27,,none,,,,,made up"
+HOLD = "PNH,2026-27,,none,,,,,,made up"
 
 
 @pytest.fixture
@@ -166,7 +166,7 @@ def test_unknown_holds_only_matter_if_they_could_change_the_answer(herons):
     ],
 )
 def test_what_an_unsigned_player_is_held_at(herons, hold, amount):
-    sheet = herons(("holds.csv", HOLD, f"PNH,2026-27,9074,{hold},made up"))
+    sheet = herons(("holds.csv", HOLD, f"PNH,2026-27,9074,{hold},,made up"))
     (held,) = [h["amount"] for h in sheet["holds"]["list"]]
     assert held == amount
     assert sheet["team_salary"]["amount"] == 160_961_000 + amount
@@ -174,7 +174,7 @@ def test_what_an_unsigned_player_is_held_at(herons, hold, amount):
 
 
 def test_a_hold_uses_up_room(herons):
-    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,minimum,2000000,5,0,,made up"))
+    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,minimum,2000000,5,0,,,made up"))
     # $4,000,000 less $2,449,421
     assert sheet["cap_room"]["under_cap_by"] == 1_550_579
     assert room(sheet) == ("no room", 0)
@@ -185,13 +185,13 @@ def test_a_hold_uses_up_room(herons):
 
 
 def test_a_restricted_players_offer_counts_toward_the_aprons_but_his_hold_does_not(herons):
-    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,full bird,10000000,4,9000000,,made up"))
+    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,full bird,10000000,4,9000000,,,made up"))
     assert sheet["team_salary"]["amount"] == 179_961_000
     assert sheet["apron_salary"]["amount"] == 169_961_000
 
 
 def test_a_hold_with_a_missing_fact_is_missing_not_zero(herons):
-    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,full bird,,4,0,,made up"))
+    sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,full bird,,4,0,,,made up"))
     assert sheet["team_salary"]["amount"] is None
     assert {"player": "9074", "name": "Dexter Coalbrook", "fact": "hold"} in sheet["team_salary"]["missing"]
     assert sheet["tax_salary"]["amount"] == 160_961_000
@@ -207,7 +207,7 @@ def test_empty_spots_count_only_until_the_day_before_the_season(herons):
 
 
 def test_a_hold_fills_an_empty_spot(herons):
-    sheet = herons(*PRESEASON, ("holds.csv", HOLD, "PNH,2026-27,9074,two-way,,,0,,made up"))
+    sheet = herons(*PRESEASON, ("holds.csv", HOLD, "PNH,2026-27,9074,two-way,,,0,,,made up"))
     assert sheet["empty_spots"]["count"] == 0
 
 
@@ -273,6 +273,6 @@ def test_last_seasons_exceptions_and_holds_do_not_carry_over(herons):
 
 
 def test_unknown_holds_could_also_change_the_apron_total(ask, league):
-    folder = league("holds.csv", "RDG,2026-27,,none,,,,,made up\n", "")
+    folder = league("holds.csv", "RDG,2026-27,,none,,,,,,made up\n", "")
     (unknown, *_) = ask("sheet", "Goats", "--data", folder)["cap_sheets"][0]["not_counted_yet"]
     assert unknown["changes"] == ["team_salary", "apron_salary"]

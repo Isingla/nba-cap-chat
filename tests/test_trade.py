@@ -424,7 +424,7 @@ def facts(player, **changed):
         (("salaries.csv", "9001,active,48000000,0,0", "9001,active,,0,0"), "M2", "Abner Applewhite's salary"),
         (("salaries.csv", "9001,active,48000000,0", "9001,active,48000000,"), "M3", "Applewhite's unlikely bonuses"),
         (("salaries.csv", "9006,active,12000000,0,0,,yes", "9006,active,12000000,0,0,,"), "L2", "pay is guaranteed"),
-        (("holds.csv", "HCG,2026-27,,none,,,,,made up\n", ""), "M3", "an open offer to a restricted free agent"),
+        (("holds.csv", "HCG,2026-27,,none,,,,,,made up\n", ""), "M3", "an open offer to a restricted free agent"),
     ],
 )
 def test_a_missing_fact_gives_cant_tell_and_is_named(trade, edit, rule, says):

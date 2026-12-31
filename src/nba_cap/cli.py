@@ -24,8 +24,9 @@ TRADE_USAGE = (
 )
 
 SIGN_USAGE = (
-    "cap sign TEAM PLAYER SALARY YEARS [--unlikely-bonuses $X] [--raise PERCENT] [--on DAY] [--all-ways] [--json] "
-    "[--data DATA]. SALARY is what he's paid this season, like '$5,000,000' or 'minimum'. YEARS counts this season"
+    "cap sign TEAM PLAYER SALARY YEARS [--unlikely-bonuses $X] [--raise PERCENT] [--option] [--on DAY] [--all-ways] "
+    "[--json] [--data DATA]. SALARY is what he's paid this season, like '$5,000,000' or 'minimum'. YEARS counts this "
+    "season"
 )
 
 
@@ -43,6 +44,7 @@ def _asked(args: argparse.Namespace) -> dict:
     if args.command == "sign":
         move = {"kind": "sign", "team": args.team, "player": args.player, "salary": args.salary, "seasons": args.years}
         move |= {"unlikely_bonuses": args.unlikely_bonuses, "raise": args.yearly_raise, "day": args.on}
+        move["option"] = args.option
         return {"moves": [move], "all_ways": args.all_ways}
     if args.command in ("waive", "claim"):
         move = {"kind": args.command, "team": args.team, "player": args.player, "day": args.on}
@@ -78,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         sign.add_argument(name)
     sign.add_argument("--unlikely-bonuses", metavar="$X", help="this season's bonuses that he isn't likely to earn")
     sign.add_argument("--raise", dest="yearly_raise", metavar="PERCENT", help="yearly raise. Without it: the same pay")
+    sign.add_argument("--option", action="store_true", help="the last season is an option, his or the team's")
     sign.add_argument("--all-ways", action="store_true", help="show the other legal ways to sign him too")
     sign.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
     for kind, about in (("waive", "check waiving a player"), ("claim", "check claiming a player another team waives")):

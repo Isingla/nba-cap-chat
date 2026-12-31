@@ -37,11 +37,11 @@ def answer(
     moves is one made-up move for now. A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
     With three or more teams, each thing says who gets it: ("Gulls", ["Larkspur to the Goats", "2029 first to Foxes"]).
     A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
-    salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses" and a yearly "raise" in
-    percent. {"kind": "waive", "team": "Gulls", "player": "Larkspur"} waives someone, and "claim" claims him off
-    waivers, or asks what would happen if his team waived him. Any other kind of move comes back as one we don't check
-    yet. After a move, cap_sheets shows where it leaves its teams. all_ways adds every other kind of legal way to match
-    a trade's salaries, to sign the player, or to claim him.
+    salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses", a yearly "raise" in
+    percent, and "option": True if its last season is an option. {"kind": "waive", "team": "Gulls", "player":
+    "Larkspur"} waives someone, and "claim" claims him off waivers, or asks what would happen if his team waived him.
+    Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
+    teams. all_ways adds every other kind of legal way to match a trade's salaries, to sign the player, or to claim him.
 
     A move is checked today, or on the day in its "day", such as "2027-01-31". clock is the time in New York, where the
     league keeps its own. After the trade deadline has passed that day, a trade with no day is checked on the next one.

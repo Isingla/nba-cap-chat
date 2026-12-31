@@ -146,6 +146,7 @@ Only the current season's rows count. A team without one shows as "we don't know
 | `years` | Years in the league. It sets his minimum and maximum |
 | `offer` | For a restricted free agent, his qualifying offer or the offer his team is matching, if that is bigger |
 | `declined_rookie_option` | What the option year would have paid, if his team turned down the third or fourth year of his rookie deal. Never for an option a player turned down |
+| `rights` | For `minimum` and `two-way` only: which Bird rights the team has to him, `full bird`, `early bird` or `non-bird` (rule S2). Empty if we don't know, and then `cap sign` only counts on non-Bird ones. For the other kinds it stays empty, because `hold` already says it |
 | `source` | Never empty |
 
 ## picks.csv
