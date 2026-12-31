@@ -23,7 +23,7 @@ def ban(move):
 
 def signed_on(player, team, pay):
     """Give him another season, so the end of his deal doesn't stop a trade after the deadline (rule T10)."""
-    row = f"{team},2026-27,{player},active,{pay},0,0,,yes,,made up\n"
+    row = f"{team},2026-27,{player},active,{pay},0,0,,yes,,,made up\n"
     return ("salaries.csv", row, row + row.replace("2026-27", "2027-28"))
 
 
