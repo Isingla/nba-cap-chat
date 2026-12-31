@@ -55,7 +55,8 @@ for people, such as `The season's finished games (#111)`.
 1. Write its file in `format-changes/`. Leave `COLUMNS` in `src/nba_cap/data.py` and `assets.py` alone: they are format 21.
 2. Think about what an empty cell means before you write one. In `checking`, `unclear` and `going_by` it means "confirmed", so for a column like those the
    cell has to say something else, or both halves need the change. A new file without rows can mean "none" instead of "not known" (`cash.csv`), and
-   then an answer can say "legal" too easily. So in every place that reads the file, ask if the change's name is in `league.not_yet`. As a backstop, every
+   then an answer can say "legal" too easily. So in every place that reads the file, ask if the change's name is in `league.not_yet`, and
+   test that the verdict itself changes: the shared test only looks for the words in one answer. As a backstop, every
    answer on data that is behind ends with what the data doesn't have.
 3. Give an existing column a new meaning, rename it or take it out only with `both_halves`. So is a new value in it, if older code would read that wrong
    without a word. If older code refuses the value anyway, that needs no change here.
@@ -71,7 +72,8 @@ Two changes to the same csv file still conflict in that file, because every line
 and is built again in the private repo. If a fact can have a file of its own, that saves it.
 
 The daily job keeps running on data that is behind. It leaves out what the data has no place for, and asks a person to add it later.
-For a new file it can't see which rows a move would change, so it asks a person to look at each move again once the file is there.
+For a new file it can't see which rows a move would change, so for each move in the log it asks a person to look again once the file is there. It doesn't ask
+for the pay it guarantees on January 10.
 
 `reported.csv` and `reported_signings.csv` aren't part of this, because a league can go without them. A new column there needs its own answer for data that
 lacks it, in `src/nba_cap/reported.py`.

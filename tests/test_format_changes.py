@@ -46,8 +46,8 @@ def read_again():
 def define(monkeypatch, tmp_path):
     """The format before these changes, with each of them as a named one.
 
-    The real changes are there too, because the made-up league has them. These tests have to hold whatever those are, so
-    a ticket that adds one doesn't have to touch this file.
+    The real changes are there too, because the made-up league has them. These tests should hold whatever those are, so
+    a ticket that adds one rarely has to touch this file. One that changes games.csv or cash.csv may have to.
     """
     folder, columns = tmp_path / "format-changes", dict(data.COLUMNS)
     shutil.copytree(changes.FOLDER, folder)
