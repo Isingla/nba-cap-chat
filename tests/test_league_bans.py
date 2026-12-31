@@ -8,6 +8,7 @@ import json
 import shutil
 
 import pytest
+from test_signing_own import IN_THE_FREEZE, RESTRICTED, ROOM_FOR_16M
 
 from nba_cap import facts
 
@@ -182,6 +183,127 @@ def test_the_words_say_who_when_and_where(words, bans, typed, change):
     assert f"NOT LEGAL: the league barred the {who}, in penalties it announced on December 19, 2026. " in said
     assert f"The ban has no end date (rule L18). {LINK}" in said
     assert "first day" not in said.lower()
+
+
+# An offer sheet to a restricted free agent whose old team is barred from getting him (S14). That matching counts is our
+# reading: it keeps him on a new contract with his old team.
+
+DOVETAIL = {"player_id": "9101", "name": "Crispin Dovetail", "team": "HCG", "words": "The Gulls may not re-sign him."}
+SHEET = "Herons", "Dovetail", 4_000_000, 2
+
+
+@pytest.fixture
+def sheet_words(words, league):
+    return lambda *more: words("sign", *SHEET, *more, "--data", league.folder)
+
+
+def test_a_barred_old_team_cannot_match_an_offer_sheet_it_could_pay(sign, bans, sheet_words):
+    before = sign(*SHEET, edits=[RESTRICTED])
+    assert before["match"]["can"] == "yes" and before["match"]["waives_first"]
+    bans(DOVETAIL)
+    move = sign(*SHEET)
+    match = move["match"]
+    assert (match["can"], match["ban"]["rule"], match["ban"]["first_day"]) == ("no", "L18", None)
+    assert (match["way"], match["lock_if_off"], match["way_if_off"], match["waives_first"]) == (None, None, None, False)
+    assert "L18" in move["rules"]
+    said = sheet_words()
+    assert (
+        "He is a restricted free agent, so this is an offer sheet (rule S14). The Harbor City Gulls can't match it, "
+        "because the league barred them from getting him, in penalties it announced on December 19, 2026. The ban has "
+        "no end date (rule L18)."
+    ) in said
+    assert f'The league\'s words: "The Gulls may not re-sign him." {LINK}' in said
+    assert "That a ban covers matching is our reading, not confirmed (rule L18)." in said
+    assert not [text for text in ("no legal way", "They could", "waive a player", "can keep him") if text in said]
+
+
+def test_a_ban_on_the_old_team_changes_nothing_else_about_the_offer_sheet(sign, bans):
+    def without_match(move):
+        return {key: part for key, part in move.items() if key not in ("match", "rules")}
+
+    before = sign(*SHEET, edits=[RESTRICTED])
+    bans(DOVETAIL)
+    assert without_match(sign(*SHEET)) == without_match(before)
+    assert before["verdict"] == "legal"
+
+
+def test_an_old_team_with_no_ban_or_one_on_another_player_can_still_match(sign, bans, sheet_words):
+    before, said = sign(*SHEET, edits=[RESTRICTED]), sheet_words()
+    bans(DOVETAIL | {"team": "RDG"}, QUIMBY)
+    assert (sign(*SHEET), sheet_words()) == (before, said)
+    assert before["match"]["ban"] is None
+
+
+def test_a_barred_old_team_that_could_not_pay_either_is_told_about_the_ban(sign, bans):
+    offer = "Herons", "Dovetail", 7_923_343, 2
+    assert sign(*offer, edits=[RESTRICTED, ROOM_FOR_16M])["match"]["can"] == "no"
+    bans(DOVETAIL)
+    assert sign(*offer)["match"]["ban"]["rule"] == "L18"
+
+
+@pytest.mark.parametrize(
+    ("last_day", "can", "too_late_for"),
+    [
+        ("2026-12-25", "yes", None),  # over before the offer sheet
+        ("2026-12-26", "yes", []),
+        ("2026-12-27", "yes", ["before noon"]),
+        ("2026-12-28", "no", ["before noon", "from noon"]),
+    ],
+)
+def test_a_ban_stops_the_match_only_if_it_lasts_through_the_last_day_to_match(sign, bans, last_day, can, too_late_for):
+    """Signed on December 26: they have until the 27th if they get it before noon, or else the 28th (XI 5(g))."""
+    bans(DOVETAIL | {"last_day": last_day})
+    match = sign(*SHEET, edits=[RESTRICTED])["match"]
+    assert match["can"] == can
+    assert (match["ban"] and match["ban"]["too_late_for"]) == too_late_for
+
+
+@pytest.mark.parametrize(("last_day", "can"), [("2026-07-06", "yes"), ("2026-07-07", "no")])
+def test_in_the_july_freeze_the_last_day_to_match_is_july_7(sign, bans, sheet_words, last_day, can):
+    bans(DOVETAIL | {"announced": "2026-07-01", "last_day": last_day})
+    assert sign(*SHEET, edits=IN_THE_FREEZE)["match"]["can"] == can
+    assert ("They can't match it before July 7, 2026" in sheet_words()) == (can == "yes")
+
+
+def test_the_words_say_from_which_day_a_barred_old_team_could_match(sign, bans, sheet_words):
+    sign(*SHEET, edits=[RESTRICTED])
+    bans(DOVETAIL | {"last_day": "2026-12-26"})
+    said = sheet_words()
+    assert (
+        "The Harbor City Gulls can keep him by matching it, until 11:59 p.m. ET on December 27, 2026 if they get it "
+        "before noon ET, or December 28, 2026 if later (rule S14)."
+    ) in said
+    assert (
+        "They can't match it before December 27, 2026, because the league barred them from getting him, in penalties "
+        "it announced on December 19, 2026. The ban's last day is December 26, 2026 (rule L18)."
+    ) in said
+    assert "our reading, not confirmed (rule L18)" in said
+    assert "The league's words:" in said and "They could match it with its non-Bird rights" in said
+
+
+def test_a_ban_can_leave_time_to_match_only_a_sheet_that_comes_after_noon(sign, bans, sheet_words):
+    sign(*SHEET, edits=[RESTRICTED])
+    bans(DOVETAIL | {"last_day": "2026-12-27"})
+    said = sheet_words()
+    assert (
+        "can keep him by matching it, but only if they get it from noon ET on. Then they have until 11:59 p.m. ET on "
+        "December 28, 2026 (rule S14)."
+    ) in said
+    assert "They can't match it before December 28, 2026" in said
+
+
+def test_a_ban_that_ends_too_late_says_when_they_had_to_match_by(sign, bans, sheet_words):
+    sign(*SHEET, edits=[RESTRICTED])
+    bans(DOVETAIL | {"last_day": "2026-12-28"})
+    said = sheet_words()
+    assert "The ban's last day is December 28, 2026 (rule L18). That is too late, because" in said
+    assert "they have until December 28, 2026 at most to match" in said
+
+
+def test_a_barred_old_team_still_cannot_sign_him_itself(sign, bans):
+    bans(DOVETAIL)
+    move = sign("Gulls", "Dovetail", 4_000_000, 2, edits=[RESTRICTED])
+    assert (move["verdict"], barred(move)) == ("not legal", [("broken", None)])
 
 
 @pytest.mark.parametrize(

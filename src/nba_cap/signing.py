@@ -942,10 +942,17 @@ def _work_out(
 
 
 def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | None, most: int, amounts: dict) -> dict:
-    """Whether his old team could match, going by our figures, and the unconfirmed ones that could change it."""
+    """Whether his old team could match, going by our figures, and the unconfirmed ones that could change it.
+
+    Matching keeps him on a new contract with that team (XI 5(g)), so we read a league ban (L18) as stopping it too.
+    """
+    until = own.match_by(league.day, amounts)
+    ban = _ban_on_matching(league, hold.team, offer.player, until)
+    if ban and ban["blocks_match"]:
+        return _blank_match(league, hold.team, until) | {"ban": ban}
 
     def look(one: League) -> Tried[dict]:
-        found = _can_match(one, offer, deal, hold, years, most, amounts)
+        found = _can_match(one, offer, deal, hold, years, most, amounts, until)
         return Tried(found, limits.LEGAL, {"can": found["can"]})  # it's a note, so it has no verdict of its own
 
     facts = facts_for(league, [hold.team])
@@ -956,7 +963,25 @@ def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | N
     if found["way"]:
         ours, other = (one | {"lock": _lock_of(one["way"])} for one in (found, weighed.if_off("can")))
         found = found | (limits.if_pay_is_off(ours, other) if other["way"] else {})
-    return found | {"rests_on": [fact.plain() for fact in rests_on], "also_unconfirmed": also}
+    return found | {"ban": ban, "rests_on": [fact.plain() for fact in rests_on], "also_unconfirmed": also}
+
+
+def _ban_on_matching(league: League, team: str, player: str, until: dict[str, str]) -> dict | None:
+    """The league's ban on his old team getting him, if there is one today. too_late_for has the deadlines in until
+    that come before the first day the team could get him, and blocks_match is whether that is all of them."""
+    if not (ban := dates.league_ban(league, team, player)):
+        return None
+    first = ban["first_day"]
+    too_late_for = [when for when, last in until.items() if first is None or last < first]
+    return ban | {"too_late_for": too_late_for, "blocks_match": len(too_late_for) == len(until)}
+
+
+def _blank_match(league: League, team: str, until: dict[str, str]) -> dict:
+    """The answer about matching with nothing worked out yet. It says no, as for a team that is barred."""
+    about = {"rule": "S14", "team": {"id": team, "name": league.teams[team].full_name}, "until": until, "can": "no"}
+    about |= {"ban": None, "way": None, "lock_if_off": None, "way_if_off": None, "one_source": False}
+    about |= {"waives_first": False, "not_shrunk": False}
+    return about | {"unclear": [], "rests_on": [], "also_unconfirmed": []}
 
 
 def _lock_of(way: dict | None) -> dict | None:
@@ -964,9 +989,16 @@ def _lock_of(way: dict | None) -> dict | None:
 
 
 def _can_match(
-    league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | None, most: int, amounts: dict
+    league: League,
+    offer: Offer,
+    deal: _Deal,
+    hold: Hold,
+    years: int | None,
+    most: int,
+    amounts: dict,
+    until: dict[str, str],
 ) -> dict:
-    """Rule S14: how long his old team has to match the offer sheet, and whether it could, as things stand.
+    """Rule S14: whether his old team could match the offer sheet, as things stand. until is how long it has.
 
     It can use its rights, the minimum exception or what the CBA calls "Room" (XI 5(c)): cap room, a mid-level or a
     bi-annual (Article I). Only the CBA's text says that about a bi-annual, so that comes last. None of it has shrunk
@@ -996,14 +1028,9 @@ def _can_match(
         can = "no"
     if can == "yes" and roster["result"] == "unclear":
         can, doubts = "not sure", roster["unclear"]
-    return {
-        "rule": "S14",
-        "team": {"id": team.id, "name": team.full_name},
-        "until": own.match_by(league.day, amounts),
+    return _blank_match(league, team.id, until) | {
         "can": can,
         "way": _said(whole, best, deal) if can == "yes" else None,
-        "lock_if_off": None,
-        "way_if_off": None,
         "one_source": can == "yes" and best.tool.rule == MATCHES_BY_TEXT_ONLY,
         "waives_first": roster["result"] == "waive first" and can != "no",
         "not_shrunk": whole.day != league.day and can != "no",
@@ -1072,6 +1099,7 @@ def rules_in(move: dict) -> set[str]:
         rules.add(move["lock"]["rule"])
     if match := move["match"]:
         rules |= {match["rule"], *(about["rule"] for about in (*match["unclear"], *match["rests_on"]))}
+        rules |= {match["ban"]["rule"]} if match["ban"] else set()
         if way := match["way"]:
             rules |= {way["rule"], way["lock_rule"]} | ({"S2"} if way["rule"] == "S3" else set())
         rules |= ({"S12"} if match["not_shrunk"] else set()) | ({"T15"} if match["waives_first"] else set())
