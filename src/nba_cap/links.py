@@ -62,6 +62,14 @@ class Links:
         self.unmatched.append(f"{source} has {name} on {team}, and that {why}. Add him to {FILE} by hand as {theirs}")
         return None
 
+    def anyone(self, source: str, theirs: str, name: str) -> str:
+        """Who the site most likely means, on whatever team, or empty. Only for saying that our data may be wrong."""
+        if kept := self.rows.get((source, theirs)):
+            return kept[0]
+        same, close = exact(name, self.names)
+        fits = same or close
+        return fits[0] if len(fits) == 1 else ""
+
     def keep_only(self, players: str) -> None:
         """Forget the links the job made to someone who isn't in players.csv, such as when his move didn't go in."""
         ids = {row["player_id"] for row in csv.DictReader(io.StringIO(players, newline=""))}

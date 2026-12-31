@@ -8,7 +8,8 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .data import League
+from . import league_days
+from .data import BadData, League
 from .day import Done, rows
 from .judge import SOURCES
 from .records import build
@@ -42,6 +43,8 @@ def still_open(files: dict[str, str], records: dict[str, str]) -> list[Open]:
     found = []
     for day, text in sorted(records.items()):
         for number, move in enumerate(json.loads(text)["moves"]):
+            if move.get("note") == league_days.OURS:  # the job looks at guarantees by itself, and they have no amount
+                continue
             if facts := [fact for fact in move["facts"] if fact["state"] == CHECKING and _row(fact, files)]:
                 found.append(Open(day, number, move, facts))
     return found
@@ -103,7 +106,17 @@ def look_again(
     done.move["log"] = one.log
     moves[one.number] = done.move
     after = records | {one.day: _text(moves)}
-    build(start, after)
+    try:
+        build(start, after)
+    except BadData:  # his pay may have been guaranteed since, and the job works that out again
+        who = {
+            fact[part]["player_id"]
+            for fact in one.facts
+            for part in ("add", "change")
+            if "player_id" in fact.get(part, {})
+        }
+        after = league_days.undone(after, who, one.day)
+        build(start, after)
     return after, done
 
 

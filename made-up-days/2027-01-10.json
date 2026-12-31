@@ -1,0 +1,179 @@
+{
+  "log": {
+    "link": "https://log.example/moves",
+    "lines": [
+      {
+        "id": "Signing 11",
+        "day": "2026-12-28",
+        "kind": "signing",
+        "team": "RDG",
+        "player_id": "9105",
+        "text": "Ridgemont Goats signed guard Augustin Pemberley to a 10-Day Contract."
+      },
+      {
+        "id": "Signing 12",
+        "day": "2026-12-31",
+        "kind": "signing",
+        "team": "PNH",
+        "player_id": "9100",
+        "text": "Pinewood Herons signed forward Nolan Ashgrove to a Two-Way Contract."
+      },
+      {
+        "id": "Signing 13",
+        "day": "2026-12-31",
+        "kind": "signing",
+        "team": "RDG",
+        "player_id": "9102",
+        "text": "Ridgemont Goats signed guard Corwin Applegate to a Rest-of-Season Contract."
+      },
+      {
+        "id": "Signing 14",
+        "day": "2026-12-31",
+        "kind": "signing",
+        "team": "HCG",
+        "player_id": "9005",
+        "text": "Harbor City Gulls signed forward Cormac Thistlewood to a Veteran Extension."
+      },
+      {
+        "id": "Signing 15",
+        "day": "2027-01-04",
+        "kind": "signing",
+        "team": "HCM",
+        "player_id": "9104",
+        "text": "Harbor City Miners signed forward Fergus Quimby to a Contract."
+      },
+      {
+        "id": "Signing 16",
+        "day": "2027-01-04",
+        "kind": "signing",
+        "team": "PNH",
+        "player_id": "9103",
+        "text": "Pinewood Herons signed center Roderick Hartsock to a Rest-of-Season Contract."
+      },
+      {
+        "id": "ConvertedSigning 17",
+        "day": "2027-01-04",
+        "kind": "conversion",
+        "team": "HCG",
+        "player_id": "9017",
+        "text": "Harbor City Gulls converted the contract of forward Ignatius Birdsong to an NBA Contract."
+      },
+      {
+        "id": "Waive 18",
+        "day": "2027-01-04",
+        "kind": "waive",
+        "team": "PNH",
+        "player_id": "9073",
+        "text": "Pinewood Herons waived Montague Saltmarsh."
+      },
+      {
+        "id": "AwardOnWaivers 19",
+        "day": "2027-01-06",
+        "kind": "claim",
+        "team": "HCM",
+        "player_id": "9073",
+        "text": "Harbor City Miners claimed Montague Saltmarsh off waivers."
+      }
+    ]
+  },
+  "announced": [
+    {
+      "id": "Announced signing 2027-01-08 LKF 9101",
+      "day": "2027-01-08",
+      "kind": "signing",
+      "team": "LKF",
+      "player_id": "9101",
+      "text": "Lakeport Foxes signed guard Crispin Dovetail to a Rest-of-Season Contract.",
+      "link": "https://foxes.example/news/dovetail"
+    }
+  ],
+  "stories": [],
+  "pages": [],
+  "experience": {},
+  "rosters": {
+    "source": "BALLDONTLIE",
+    "link": "https://list.example/everyone",
+    "before": [
+      "9106"
+    ],
+    "rows": [
+      { "player_id": "9001", "name": "Abner Applewhite", "team": "HCG" },
+      { "player_id": "9002", "name": "Horace Larkspur", "team": "HCG" },
+      { "player_id": "9003", "name": "Osgood Whitlock", "team": "HCG" },
+      { "player_id": "9004", "name": "Vernon Inkwell", "team": "HCG" },
+      { "player_id": "9005", "name": "Cormac Thistlewood", "team": "HCG" },
+      { "player_id": "9006", "name": "Jasper Fairweather", "team": "HCG" },
+      { "player_id": "9007", "name": "Quentin Quillfeather", "team": "HCG" },
+      { "player_id": "9008", "name": "Xander Copperfield", "team": "HCG" },
+      { "player_id": "9009", "name": "Edmund Nightingale", "team": "HCG" },
+      { "player_id": "9010", "name": "Lionel Zéphyrine", "team": "HCG" },
+      { "player_id": "9011", "name": "Silas Kettleburn", "team": "HCG" },
+      { "player_id": "9012", "name": "Zebulon Vanterpool", "team": "HCG" },
+      { "player_id": "9013", "name": "Gideon Hollyhock", "team": "HCG" },
+      { "player_id": "9014", "name": "Nestor Silverthorn", "team": "HCG" },
+      { "player_id": "9015", "name": "Ulric Eventide", "team": "HCG" },
+      { "player_id": "9017", "name": "Ignatius Birdsong", "team": "HCG" },
+      { "player_id": "9018", "name": "Percival Merriweather", "team": "HCM" },
+      { "player_id": "9019", "name": "Wendell Yellowlees", "team": "HCM" },
+      { "player_id": "9020", "name": "Dov Jellicoe", "team": "HCM" },
+      { "player_id": "9021", "name": "Kelvin Underbough", "team": "HCM" },
+      { "player_id": "9022", "name": "Rufus Greenhorn", "team": "HCM" },
+      { "player_id": "9023", "name": "Yorick Ravenscroft", "team": "HCM" },
+      { "player_id": "9024", "name": "Florian Dunwoody", "team": "HCM" },
+      { "player_id": "9025", "name": "Magnus Oakenfold", "team": "HCM" },
+      { "player_id": "9026", "name": "Abner Applewhite Jr.", "team": "HCM" },
+      { "player_id": "9027", "name": "Abner Larkspur", "team": "HCM" },
+      { "player_id": "9028", "name": "Horace Whitlock", "team": "HCM" },
+      { "player_id": "9029", "name": "Osgood Inkwell", "team": "HCM" },
+      { "player_id": "9030", "name": "Vernon Thistlewood", "team": "HCM" },
+      { "player_id": "9031", "name": "Cormac Fairweather", "team": "HCM" },
+      { "player_id": "9032", "name": "Jasper Quillfeather", "team": "HCM" },
+      { "player_id": "9033", "name": "Quentin Copperfield", "team": "LKF" },
+      { "player_id": "9034", "name": "Xander Nightingale", "team": "LKF" },
+      { "player_id": "9035", "name": "Edmund Zephyrine", "team": "LKF" },
+      { "player_id": "9036", "name": "Lionel Kettleburn", "team": "LKF" },
+      { "player_id": "9037", "name": "Silas Vanterpool", "team": "LKF" },
+      { "player_id": "9038", "name": "Zebulon Hollyhock", "team": "LKF" },
+      { "player_id": "9039", "name": "Gideon Silverthorn", "team": "LKF" },
+      { "player_id": "9040", "name": "Nestor Eventide", "team": "LKF" },
+      { "player_id": "9041", "name": "Ulric Pennyfeather", "team": "LKF" },
+      { "player_id": "9042", "name": "Basil Birdsong", "team": "LKF" },
+      { "player_id": "9043", "name": "Ignatius Merriweather", "team": "LKF" },
+      { "player_id": "9044", "name": "Percival Yellowlees", "team": "LKF" },
+      { "player_id": "9045", "name": "Wendell Jellicoe", "team": "LKF" },
+      { "player_id": "9046", "name": "Dov Underbough", "team": "LKF" },
+      { "player_id": "9047", "name": "Kelvin Greenhorn", "team": "LKF" },
+      { "player_id": "9048", "name": "Rufus Ravenscroft", "team": "RDG" },
+      { "player_id": "9049", "name": "Yorick Dunwoody", "team": "RDG" },
+      { "player_id": "9050", "name": "Florian Oakenfold", "team": "RDG" },
+      { "player_id": "9051", "name": "Magnus Applewhite", "team": "RDG" },
+      { "player_id": "9052", "name": "Tobias Larkspur", "team": "RDG" },
+      { "player_id": "9053", "name": "Abner Whitlock", "team": "RDG" },
+      { "player_id": "9054", "name": "Horace Inkwell", "team": "RDG" },
+      { "player_id": "9055", "name": "Osgood Thistlewood", "team": "RDG" },
+      { "player_id": "9056", "name": "Vernon Fairweather", "team": "RDG" },
+      { "player_id": "9057", "name": "Cormac Quillfeather", "team": "HCG" },
+      { "player_id": "9058", "name": "Jasper Copperfield", "team": "RDG" },
+      { "player_id": "9059", "name": "Quentin Nightingale", "team": "RDG" },
+      { "player_id": "9060", "name": "Xander Zephyrine", "team": "RDG" },
+      { "player_id": "9062", "name": "Lionel Vanterpool", "team": "RDG" },
+      { "player_id": "9063", "name": "Leopold Marchbanks", "team": "PNH" },
+      { "player_id": "9064", "name": "Tobias Greywater", "team": "PNH" },
+      { "player_id": "9065", "name": "Alaric Pemberton", "team": "PNH" },
+      { "player_id": "9066", "name": "Fergus Holloway", "team": "PNH" },
+      { "player_id": "9067", "name": "Barnaby Stonebridge", "team": "PNH" },
+      { "player_id": "9068", "name": "Casimir Fennimore", "team": "PNH" },
+      { "player_id": "9069", "name": "Desmond Ashgrove", "team": "PNH" },
+      { "player_id": "9070", "name": "Emeric Winterbourne", "team": "PNH" },
+      { "player_id": "9071", "name": "Hollis Quarterman", "team": "PNH" },
+      { "player_id": "9073", "name": "Montague Saltmarsh", "team": "HCM" },
+      { "player_id": "9075", "name": "Lucian Dunmore", "team": "PNH" },
+      { "player_id": "9100", "name": "Nolan Ashgrove", "team": "PNH" },
+      { "player_id": "9101", "name": "Crispin Dovetail", "team": "LKF" },
+      { "player_id": "9102", "name": "Corwin Applegate", "team": "RDG" },
+      { "player_id": "9103", "name": "Roderick Hartsock", "team": "PNH" },
+      { "player_id": "9104", "name": "Fergus Quimby", "team": "HCM" },
+      { "player_id": "9106", "name": "Hamish Oldcastle", "team": "HCG" }
+    ]
+  }
+}

@@ -260,6 +260,8 @@ online. `made-up-days/` has examples, and the real ones are in the private repo,
 | `stories` | A list. Each has a `link` and its `claims`. The live job adds `title`, `published` and `text` |
 | `pages` | A list. Each has a `source` (`Capsheets` or `BALLDONTLIE`), a `link` and its `rows` |
 | `again` | The league's names for recorded moves that aren't settled, and whose salary pages were all read today. The job works these out again. Without it, none |
+| `announced` | Can be left out. Moves the log missed, as lines like the log's, each with the `link` of the announcement. One the log has too is ignored |
+| `rosters` | Can be left out. Where a site has every player: `source`, `link`, `rows` (`player_id`, or empty if his name fits nobody, `name` and `team`), `before` (who was already different the last time, by id or name) and `stories` (the newest one about each of them). The live job adds `different`, who is now |
 | `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
@@ -297,9 +299,16 @@ it shows the team locked under, `first apron`, `second apron` or `none`. Its tra
 only once the page has the players the team got and not the ones it sent. `unmatched` and
 `not_read` are lists of what went wrong while the day was read, and they go straight into the report.
 
+Some things change on a known day without a move. From January 10 all pay for the season is guaranteed (rule S17), so every
+regular deal still on a roster becomes `yes`. The day is `pay_guaranteed_from` in `rules/figures.json`. A deal with another date of its
+own, such as `until 2026-12-30`, is left to that date and becomes `yes` on it. If the log is late with a move from before
+that day, the job takes the guarantee back and works out the move first.
+
+Until rule T16 is confirmed, `to_check` also says when a claimed player is traded before the first day we allow.
+
 The report has `changed`, `looked_again` (recorded moves that got a better number, and if they're `settled` now), `open` (every
 move that is still being checked, with what is open and how many picks), `to_check` (moves that went in with something only a person can settle, such as which pick moved), `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
-doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `locks` (teams a site has under another apron), `unmatched` (names that fit
+doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `locks` (teams a site has under another apron), `rosters` (players a site has somewhere else than we do), `unmatched` (names that fit
 no player or more than one), `not_read` (sources that were down, changed or much smaller than last time) and `failed`.
 A site's total is its own rows added up, so `payrolls` is a warning and never confirms an amount.
 
@@ -322,9 +331,23 @@ below), and the command is `python3 run_day.py`. The league files there are a wh
 | `told.json` | What the owner has been told, so that it's said once, and since when each move is open |
 | `undone.json` | Moves a person took out, by the league's name, with the day. The job leaves them out. Delete a line to let it try again |
 
-It reads the log, then only the pages for teams and players in moves that are new or still being checked. `src/nba_cap/pages.py` has a reader for each
+It reads the log, then only the pages for teams and players in moves that are new or still being checked. Once a week it also reads BALLDONTLIE's list
+of every player and compares all rosters. A new difference is looked at again the next day and only then reported, because the
+log can be a day behind. Someone the log moved in the last three days is left out. A difference never changes a roster. `src/nba_cap/pages.py` has a reader for each
 source, and `src/nba_cap/web.py` lists the only four sites it may ask, follows robots.txt and waits 3 seconds between pages.
 Nobody reads the amounts out of the stories yet, so their `claims` are empty until #54.
+
+## announced.csv
+A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and
+`update` takes its text. The job then does the move like a line of the log, with the announcement as its link. If the log has
+the same move and kind of deal within three days, and nothing else of his in between, the log's line counts and the job doesn't do it twice.
+
+| Column | What it holds |
+|---|---|
+| `day`, `kind`, `team`, `player_id` | As in the log. `kind` is `waive`, `claim`, `signing` or `conversion`. A trade needs a record by hand |
+| `name` | His name, to find the stories about him |
+| `text` | The move in the log's own words, such as "Utah Jazz signed guard NAME to a Two-Way Contract." The kind of deal is read from it |
+| `link` | The announcement on nba.com |
 
 ## Saving a run
 `src/nba_cap/save.py` does a whole run: it gets the newest saved version, works in a copy that is thrown away, runs the private
@@ -344,6 +367,7 @@ lock, is asked about once, three days after we first saw it. A failure is said e
 - `python3 daily_update.py undo DAY` takes that day's moves out as a commit of its own. If a later move rests on it, nothing
   changes and it says so. It is saved at once, also when changes wait for approval, because a person started it.
 - `python3 daily_update.py missed` fails if today has no run that was saved or waits for approval. It doesn't run any of the job.
+
 
 ## Cap figures
 The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in

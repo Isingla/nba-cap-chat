@@ -151,11 +151,12 @@ def _newest(repo: Path) -> Iterator[Path]:
 
 
 def _what_was_told(copy: Path) -> None:
-    """The last message went out even if its change still waits. So nothing is said twice, and the days count on."""
+    """The last message went out even if its change still waits. So nothing is said twice, and the days count on. What
+    the sources said is kept too, because the weekly comparison looks back at it."""
     if _git(copy, "ls-remote", "origin", f"refs/heads/{WAITING}"):
         _git(copy, "fetch", "-q", "origin", WAITING)
-        if _git(copy, "ls-tree", "--name-only", "FETCH_HEAD", TOLD):
-            _git(copy, "checkout", "-q", "FETCH_HEAD", "--", TOLD)
+        for name in _git(copy, "ls-tree", "--name-only", "FETCH_HEAD", TOLD, "saved-days").split():
+            _git(copy, "checkout", "-q", "FETCH_HEAD", "--", name)
 
 
 def _changes_the_league(copy: Path) -> bool:

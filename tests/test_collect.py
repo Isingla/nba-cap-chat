@@ -27,6 +27,7 @@ IDS = {
 LOG = "https://stats.nba.com/js/data/playermovement/NBA_Player_Movement.json"
 SHEET = "https://www.capsheets.com/pinewood-herons-cap-sheet-2026-2027-season/"
 LIST = "https://api.balldontlie.io/v1/contracts/teams?team_id=15&season=2026&per_page=100"
+EVERYONE = "https://api.balldontlie.io/v1/players/active?per_page=100"
 NEWS = "https://www.hoopsrumors.com/players/montague-saltmarsh"
 OWED = 1_458_254
 NO_LINKS = ",".join(COLUMNS) + "\n"
@@ -86,7 +87,25 @@ def news(day, link="https://www.hoopsrumors.com/2026/12/saltmarsh.html"):
     return f'<article>{script}<div class="entry-content"><p>He is owed $1,458,254.</p></div></article>'
 
 
+def where(*gone, **moved):
+    """BALLDONTLIE's list of every player. gone aren't on it, and moved are on another team than in our data."""
+    league = load(LEAGUE)
+    teams = {s.player: s.team for s in league.salaries if s.season == "2026-27" and s.status != "waived"}
+    teams |= {id_.removeprefix("_"): team for id_, team in moved.items()}
+    return [
+        {"id": int(id_) + 50_000, "first_name": first, "last_name": last, "team": {"abbreviation": team}}
+        for id_, team in teams.items()
+        if id_ not in gone
+        for first, _, last in [league.players[id_].name.partition(" ")]
+    ]
+
+
+def listed(*rows, after=None):
+    return json.dumps({"data": rows, "meta": {"next_cursor": after} if after else {}})
+
+
 SITES = {
+    EVERYONE: listed(*where("9073")),  # he was just waived
     LOG: log(WAIVED),
     SHEET: herons(),
     LIST: json.dumps({"data": [contract(501, "Emeric", "Winterbourne", 3_612_737)]}),
@@ -101,8 +120,8 @@ def job(tmp_path):
     row = "PNH,2026-27,9073,active,2449421,0,0,,"
     start["salaries.csv"] = start["salaries.csv"].replace(row + "yes", row + "no")
 
-    def run(now=NOW, links=NO_LINKS, real=None, more=(), **sites):
-        links_to = {"log": LOG, "sheet": SHEET, "list": LIST, "news": NEWS}
+    def run(now=NOW, links=NO_LINKS, real=None, more=(), announced=None, **sites):
+        links_to = {"log": LOG, "sheet": SHEET, "list": LIST, "news": NEWS, "everyone": EVERYONE}
         pages = SITES | dict(more) | {links_to[name]: text for name, text in sites.items()}
 
         def read(url):
@@ -111,7 +130,7 @@ def job(tmp_path):
                 raise pages[url]
             return pages[url]
 
-        return update(run.practice, now, start, real or {}, links, {"9073": 9, "9001": 2}, read, IDS)
+        return update(run.practice, now, start, real or {}, links, {"9073": 9, "9001": 2}, read, IDS, announced)
 
     run.asked, run.practice, run.start = [], tmp_path / "practice", start
     return run
@@ -139,7 +158,7 @@ def test_a_waived_player_comes_through_from_the_pages(job):
     assert report["changed"][0]["pay"][0]["state"] == "confirmed"
     assert pay(job) == [["waived", str(OWED)]]
     assert not any(report[part] for part in report if part not in ("day", "changed", "news"))
-    assert job.asked == [LOG, SHEET, LIST, NEWS]  # and no page about anyone else
+    assert job.asked == [LOG, SHEET, LIST, NEWS, EVERYONE]  # and no page about anyone else
     assert load(job.practice).day.isoformat() == "2026-12-28"  # the practice copy works like the real data
 
 
@@ -166,13 +185,13 @@ def test_a_second_run_that_day_changes_nothing_and_keeps_the_first(job):
     assert not any(report[part] for part in report if part != "day")
     assert {path.name: path.read_text() for path in job.practice.iterdir() if path.is_file()} == before
     assert len(list(job.practice.glob("saved-days/2026-12-29/*/evidence.json"))) == 2
-    assert job.asked[4:] == [LOG]  # nothing new, so there is nothing else to read
+    assert job.asked[5:] == [LOG]  # nothing new, so there is nothing else to read
 
 
 def test_the_real_records_only_fill_a_new_practice_copy(job):
     note = {"what": "A move", "log": ["Waive 7"], "official": ["https://log.example/a"], "facts": []}
     report = job(real={"2026-12-28": json.dumps({"moves": [note]})})
-    assert report["changed"] == [] and job.asked == [LOG]
+    assert report["changed"] == [] and job.asked == [LOG, EVERYONE]
     assert [path.name for path in (job.practice / "moves").iterdir()] == ["2026-12-28.json"]
 
 
@@ -332,7 +351,7 @@ def test_nothing_more_is_read_for_a_two_way_deal(job):
     signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Dexter Coalbrook to a Two-Way Contract."
     more = {"https://www.hoopsrumors.com/players/dexter-coalbrook": NotRead("it answered 503")}
     report = job(log=log(signing), more=more)
-    assert len(report["changed"]) == 1 and len(job.asked) == 4
+    assert len(report["changed"]) == 1 and len(job.asked) == 5
 
 
 def test_a_trade_reads_the_pages_of_both_teams(job):
@@ -343,7 +362,7 @@ def test_a_trade_reads_the_pages_of_both_teams(job):
     page = NEWS.replace("montague-saltmarsh", "emeric-winterbourne")
     more = {url: NotRead("it's down") for url in (*miners, page)}
     report = job(log=log(sent), sheet=herons("9073 9070", [left]), more=more)
-    assert set(job.asked) == {LOG, SHEET, LIST, *more}
+    assert set(job.asked) == {LOG, SHEET, LIST, EVERYONE, *more}
     assert report["changed"][0]["teams"] in (["PNH", "HCM"], ["HCM", "PNH"])
     evidence = saved(job)
     assert (evidence["log"]["lines"][0]["from"], evidence["pages"][0]["locked"]) == ("PNH", "none")
@@ -406,8 +425,9 @@ def test_a_missed_day_does_not_lose_the_question(job):
 def test_what_needs_a_person_is_said_once_and_a_failure_every_day(job):
     stranger = log(move(8, "2026-12-28", 1, "nobody-we-know"))
     more = {"https://www.hoopsrumors.com/players/nobody-we-know": NotRead("it answered 404")}
-    assert "Needs you" in said(job(log=stranger, more=more))
-    again = job(NOW.replace(day=30), log=stranger, more=more)
+    sites = {"log": stranger, "more": more, "everyone": listed(*where())}
+    assert "Needs you" in said(job(**sites))
+    again = job(NOW.replace(day=30), **sites)
     assert again["needs_owner"] and again["news"] == []
     for day in (30, 31):
         assert "What went wrong" in said(job(NOW.replace(day=day, hour=20), log=NotRead("it's down")))
@@ -474,3 +494,170 @@ def test_a_payroll_that_differs_gets_three_days_and_is_said_once(job):
         news.append(said(job(NOW + timedelta(days=days), sheet=page)).get("Needs you", []))
     assert [len(one) for one in news] == [0, 0, 0, 2, 0]
     assert "$103,000 more than ours" in news[3][1]
+
+
+def test_guarantees_are_one_line_and_can_be_undone(job):
+    row = "PNH,2026-27,9070,active,3612737,0,0,,"
+    assert row + "yes" in job.start["salaries.csv"]
+    job.start["salaries.csv"] = job.start["salaries.csv"].replace(row + "yes", row + "no")
+    quiet, day = {"log": log(), "everyone": listed(*where())}, NOW.replace(year=2027, month=1, day=10)
+    (line,) = said(job(day, **quiet))["What changed"]
+    assert line.startswith("Pay for 2026-27 is now guaranteed for ")
+    assert "Emeric Winterbourne" in line and "Montague Saltmarsh" in line
+    undo(job.practice, "2027-01-10", "2027-01-11", job.start)
+    assert job(day.replace(day=11), **quiet)["changed"] == []
+    assert (job.practice / "salaries.csv").read_text() == job.start["salaries.csv"]
+
+
+# Every roster, once a week
+
+QUIET = {"log": log()}  # nothing new, so the comparison is all there is to read
+WHITLOCK = "https://www.hoopsrumors.com/players/abner-whitlock"
+
+
+def on(day):
+    return NOW.replace(day=day) if day > 25 else NOW.replace(year=2027, month=1, day=day)
+
+
+def everyone_read(job):
+    return sum(url.startswith(EVERYONE) for url in job.asked)
+
+
+def test_every_roster_is_compared_once_a_week(job):
+    reports = [job(on(day), everyone=listed(*where()), **QUIET) for day in (29, 30, 4, 5)]
+    assert everyone_read(job) == 2  # December 29 and January 5
+    assert not any(report[part] for report in reports for part in report if part != "day")
+
+
+def test_a_difference_is_looked_at_again_the_next_day_and_then_reported(job):
+    page = f'<h1 class="entry-title">Abner Whitlock</h1>{news("2026-12-29")}'
+    sites = QUIET | {"everyone": listed(*where(_9053="PNH")), "more": {WHITLOCK: page}}
+    assert job(on(29), **sites)["rosters"] == []  # the log can be a day behind
+    (told,) = job(on(30), **sites)["rosters"]
+    assert told.startswith("BALLDONTLIE has Abner Whitlock on the Herons, and we have him on the ")
+    assert told.endswith('Newest story about him: "Waived" https://www.hoopsrumors.com/2026/12/saltmarsh.html')
+    job(on(31), **sites)
+    assert everyone_read(job) == 2  # it isn't new any more, so the next look is a week later
+    assert (job.practice / "salaries.csv").read_text() == job.start["salaries.csv"]  # nothing in our data changed
+
+
+def test_a_difference_that_is_gone_the_next_day_is_never_reported(job):
+    job(on(29), everyone=listed(*where(_9053="PNH")), **QUIET)
+    assert job(on(30), everyone=listed(*where()), **QUIET)["rosters"] == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "why"),
+    [
+        (NotRead("it answered 503"), "it answered 503"),
+        (listed(), "it has no players"),
+        (listed(*where(), {"id": 1, "first_name": "A", "last_name": "B", "team": None}), "a player has no"),
+        (listed(*where(_9053="XXX")), "a new team, XXX"),
+        (listed(*[one for one in where() if one["team"]["abbreviation"] != "LKF"]), "it has nobody on LKF"),
+    ],
+)
+def test_a_list_that_is_down_or_changed_is_read_again_the_next_day(job, answer, why):
+    report = job(on(29), everyone=answer, **QUIET)
+    assert why in report["not_read"][0] and "rosters" not in saved(job)
+    job(on(30), everyone=listed(*where()), **QUIET)
+    assert "rosters" in saved(job)
+
+
+def test_the_list_comes_in_parts_and_has_to_be_whole(job):
+    first, second = where()[:20], where()[20:]
+    two = QUIET | {"everyone": listed(*first, after=77)}
+    job(on(29), more={EVERYONE + "&cursor=77": listed(*second)}, **two)
+    assert len(saved(job)["rosters"]["rows"]) == len(where())
+    report = job(on(5), more={EVERYONE + "&cursor=77": NotRead("it answered 503")}, **two)
+    assert "it answered 503" in report["not_read"][0] and "rosters" not in saved(job)
+
+
+def test_a_list_that_lost_many_players_is_not_used(job):
+    job(on(29), everyone=listed(*where()), **QUIET)
+    some = [one for n, one in enumerate(where()) if n % 5]
+    assert "last time" in job(on(5), everyone=listed(*some), **QUIET)["not_read"][0]
+
+
+# A move the log missed
+
+ANNOUNCED = (
+    "day,kind,team,player_id,name,text,link\n2026-12-28,waive,PNH,9073,Montague Saltmarsh,"
+    "Pinewood Herons waived him.,https://www.nba.com/herons/news/saltmarsh\n"
+)
+
+
+def test_an_announced_move_goes_through_with_its_link(job):
+    report = job(announced=ANNOUNCED, **QUIET)
+    assert [one["what"] for one in report["changed"]] == ["The Herons waived Montague Saltmarsh"]
+    assert NEWS in job.asked and SHEET in job.asked  # the same pages as for a line of the log
+    (move,) = json.loads((job.practice / "moves" / "2026-12-28.json").read_text())["moves"]
+    assert move["official"] == ["https://www.nba.com/herons/news/saltmarsh"]
+    assert job(NOW.replace(hour=20), announced=ANNOUNCED, **QUIET)["changed"] == []
+
+
+def test_the_log_can_catch_up_with_an_announced_move(job):
+    job(announced=ANNOUNCED, **QUIET)
+    before = pay(job)
+    late = log(WAIVED | {"TRANSACTION_DATE": "2026-12-29T00:00:00"})
+    report = job(NOW.replace(day=30), announced=ANNOUNCED, log=late)
+    assert not any(report[part] for part in report if part != "day") and pay(job) == before
+    (move,) = json.loads((job.practice / "moves" / "2026-12-28.json").read_text())["moves"]
+    assert move["log"] == ["Announced waive 2026-12-28 PNH 9073", "Waive 7"]
+
+
+def test_the_log_wins_when_it_has_the_move_too(job):
+    report = job(announced=ANNOUNCED)
+    assert len(report["changed"]) == 1
+    (move,) = json.loads((job.practice / "moves" / "2026-12-28.json").read_text())["moves"]
+    assert move["log"] == ["Waive 7"]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "why"),
+    [
+        ("www.nba.com", "www.hoopsrumors.com", "own announcement on nba.com"),
+        ("https://www.nba.com", "https://nba.com.example.org", "own announcement on nba.com"),
+        ("waive,", "trade,", "kind is 'trade'"),
+        ("2026-12-28", "December 28", "line 2"),
+        ("9073", "", "fill in"),
+        ("PNH", "XXX", "team XXX isn't in teams.csv"),
+        ("2026-12-28", "2027-12-28", "hasn't come yet"),
+        ("day,", "date,", "the columns are"),
+    ],
+)
+def test_an_announced_move_that_is_not_filled_in_right_stops_the_run(job, old, new, why):
+    report = job(announced=ANNOUNCED.replace(old, new), **QUIET)
+    assert why in report["failed"][0] and job.asked == []
+
+
+def test_an_announced_move_from_before_our_data_goes_to_a_person(job):
+    report = job(announced=ANNOUNCED.replace("2026-12-28", "2026-09-15"), **QUIET)
+    assert "It's from before our data starts" in report["needs_owner"][0] and report["changed"] == []
+
+
+def test_two_deals_within_days_of_each_other_are_two_moves(job):
+    """A 10-day deal is announced, and three days later the log has a deal for the rest of the season."""
+    words = "Pinewood Herons signed guard Corwin Applegate to a {} Contract."
+    row = "2026-12-28,signing,PNH,9102,Corwin Applegate,{},https://www.nba.com/herons/news/applegate\n"
+    announced = ANNOUNCED.partition("\n")[0] + "\n" + row.format(words.format("10-Day"))
+    down = {url: NotRead("it's down") for url in ["https://www.hoopsrumors.com/players/corwin-applegate"]}
+    job(on(29), announced=announced, more=down, everyone=listed(*where()), log=log())
+    signed = move(9, "2026-12-31", 9102, "corwin-applegate", "Signing")
+    rest = signed | {"TRANSACTION_DESCRIPTION": words.format("Rest-of-Season")}
+    report = job(on(31), announced=announced, more=down, everyone=listed(*where()), log=log(rest))
+    assert [one["what"] for one in report["changed"]] == [
+        "The Herons signed Corwin Applegate for the rest of the season"
+    ]
+
+
+def test_the_log_catches_up_on_a_day_with_another_move_of_his(job):
+    signed = move(5, "2026-12-28", 9073, "montague-saltmarsh", "Signing")
+    known = {
+        "2026-12-28": json.dumps(
+            {"moves": [{"what": "A move", "log": ["Signing 5"], "official": ["https://a.example/a"], "facts": []}]}
+        )
+    }
+    job(real=known, announced=ANNOUNCED, log=log(signed))
+    report = job(NOW.replace(day=30), announced=ANNOUNCED, log=log(signed, WAIVED))
+    # He is on no team in the made-up list, and a signing without a salary leaves his pay open. The log is not why.
+    assert not any(report[part] for part in report if part not in ("day", "rosters", "news", "open"))

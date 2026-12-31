@@ -1,5 +1,6 @@
 """The message for one run, made from its report. It says each thing once: what was said before is kept in told.json."""
 
+import re
 from collections.abc import Collection
 from datetime import date, timedelta
 
@@ -8,7 +9,7 @@ from .judge import MINIMUM, OURS, STORY
 DAYS = 3  # how long a fact can be checked before it goes to the owner
 CHANGED, NEEDS_YOU, WRONG = "What changed", "Needs you", "What went wrong"
 # Each of these is in every report until someone settles it.
-ONCE = ("needs_owner", "to_check", "ahead_of_the_log", "unmatched")
+ONCE = ("needs_owner", "to_check", "ahead_of_the_log", "rosters", "unmatched")
 SITES_DIFFER = ("payrolls", "locks")  # a site is often a day behind, so these get the same days to settle
 SAID_BY = {STORY: "a news story", OURS: "our own estimate", MINIMUM: "the minimum for his experience"}
 
@@ -29,7 +30,7 @@ def news(report: dict, told: dict, teams: Collection[str] = ()) -> tuple[Section
     down = list(dict.fromkeys(report["not_read"]))
     wrong = [*report["failed"], *(one for one in down if one not in said["not_read"])]
     said["not_read"] = down  # a site that comes back and goes down again is news
-    changed = [_changed(one) for one in report["changed"]]
+    changed = _together([_changed(one) for one in report["changed"]])
     changed += [
         f"{'Now confirmed' if one['settled'] else 'New number'}: {_changed(one)}" for one in report["looked_again"]
     ]
@@ -50,6 +51,16 @@ def in_words(day: str, where: str, sections: Sections, more: str = "") -> str:
     if not sections:
         lines += ["", "Nothing new."]
     return "\n".join(lines + (["", more] if more else []))
+
+
+def _together(lines: list[str]) -> list[str]:
+    """One line for everyone whose pay is guaranteed now. On January 10 that is about 25 players."""
+    found = [re.fullmatch(r"(.+)'s pay for (\S+) is now guaranteed", line) for line in lines]
+    kept = [line for line, one in zip(lines, found, strict=True) if not one]
+    for season in dict.fromkeys(one[2] for one in found if one):
+        names = [one[1] for one in found if one and one[2] == season]
+        kept.append(f"Pay for {season} is now guaranteed for {', '.join(names)}")
+    return kept
 
 
 def _open(report: dict, before: dict) -> tuple[dict, list[str]]:

@@ -2,23 +2,24 @@
 and a report. It never goes online and never sends or saves anything. docs/DATA-FORMAT.md describes a saved day.
 
 It does waived players itself. Trades are in daily_trades.py, signings, 10-day and two-way deals in daily_signings.py,
-waiver claims in daily_claims.py and extensions in daily_extensions.py. A line it can't work out goes to the owner.
+waiver claims in daily_claims.py and extensions in daily_extensions.py. league_days.py has what changes on a known day,
+and rosters.py compares every roster. A line it can't work out goes to the owner.
 """
 
 import json
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 
-from . import daily_again, daily_claims, daily_extensions, daily_signings, daily_trades
+from . import announced, daily_again, daily_claims, daily_extensions, daily_signings, daily_trades, league_days, rosters
 from .assets import LOCKED_UNDER, TradeFacts
 from .daily_deals import traded_away_by
 from .data import BadData, League, Salary
-from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Said, Term, pay_report, rows
+from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Rosters, Said, Term, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
@@ -26,18 +27,8 @@ from .pages import DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_E
 from .records import build, league_of
 
 PARTS = (
-    *(
-        "changed",
-        "looked_again",
-        "to_check",
-        "needs_owner",
-        "ahead_of_the_log",
-        "payrolls",
-        "locks",
-        "unmatched",
-        "not_read",
-    ),
-    *("failed", "open"),
+    *("changed", "looked_again", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "locks", "rosters"),
+    *("unmatched", "not_read", "failed", "open"),
 )
 ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
@@ -87,6 +78,11 @@ def run(
     except _Unusable as error:
         return Outcome(records, files, report | {"failed": [f"{error}, so nothing was changed"]})
 
+    logged = [
+        {"id": x.id, "day": x.day, "kind": x.kind, "team": x.team, "player_id": x.player, "text": x.text}
+        for x in seen.lines
+    ]
+    records = announced.caught_up(records, [one for one in logged if not announced.ID.fullmatch(one["id"])])
     again = evidence.get("again", [])
     for one in daily_again.still_open(files, records):
         if set(one.log) & set(again):
@@ -95,26 +91,48 @@ def run(
     is_new = new_since(start, records, day)
     new = {line.id: line for line in reversed(seen.lines) if is_new(line.id, line.day)}
     begins = json.loads(start["league.json"])["as_of"]
+    report["needs_owner"] += [
+        f"{line.id}, {line.day}: {line.text} It's from before our data starts, on {begins}, so fix it there"
+        for line in seen.lines
+        if line.link and line.day < begins
+    ]
     over = [line for line in daily_signings.last_days(seen.lines) if begins <= line.day <= day]
     for line in sorted([*over, *new.values()], key=_in_order):
+        base, now_files = records, files
         try:
             if line.kind == daily_signings.ENDED and (line.id in undone or ENDS.format(line.id) in undone):
                 continue
             if line.id in undone:
                 raise AskOwner(f"It was undone on {undone[line.id]}, so the job leaves it out")
-            done = _move(
-                line, Now(files, league_of(files), seen, day, partial(_without, start, records), _known(records))
-            )
+            if line.kind != daily_signings.ENDED:  # that one is never late, and it's looked at in every run
+                base, now_files = _before_guarantee(start, records, files, seen, line)
+            done = _move(line, _now(start, base, now_files, seen, line, day))
             if done is None:
                 continue
-            added = records | {line.day: _with(records.get(line.day), done.move)}
+            added = base | {line.day: _with(base.get(line.day), done.move)}
             files, records = build(start, added), added
             report["changed"].append(done.about)
             report["to_check"] += [f"{line.id}, {line.day}: {one}" for one in done.to_check]
         except AskOwner as why:
+            files, records = now_files, base  # he may be gone, so his pay isn't sure any more either
             report["needs_owner"].append(f"{line.id}, {line.day}: {line.text} {why}")
         except BadData as error:
             report["failed"] += [f"{line.id}, {line.day}: {line.text} {problem}" for problem in error.problems]
+    left = {one.id for one in new.values()} - _known(records)
+    unsure = {one.player for one in seen.lines if one.id in left}
+    for when, move, about in league_days.guaranteed(league_of(files), files, records, day, unsure, seen.log_link):
+        if move["what"] in undone:
+            continue
+        when = max(when, begins)  # a record can't be from before the start
+        try:
+            added = records | {when: _with(records.get(when), move)}
+            files, records = build(start, added), added
+            report["changed"].append(about)
+        except BadData as error:
+            report["failed"] += error.problems
+    early = [daily_claims.traded_early(line, seen.lines) for line in seen.lines if line.id in new]
+    report["to_check"] += list(dict.fromkeys(filter(None, early)))
+    report["rosters"] = _rosters(league_of(files), seen, day)
     report["ahead_of_the_log"] = _ahead(league_of(files), seen)
     report["payrolls"] = _payrolls(league_of(files), seen)
     report["locks"] = _locks(league_of(files), seen)
@@ -140,10 +158,9 @@ def _look_again(
 
     def redo(before: dict[str, str]) -> Done | None:
         then = build(start, before)
-        now = Now(then, league_of(then), seen, day, partial(_without, start, before), _known(before))
         for id_ in reversed(one.log):  # a claim's record has the waiver too, and the claim does both
             line = next((line for line in seen.lines if line.id == id_), None)
-            if line and (done := _move(line, now)):
+            if line and (done := _move(line, _now(start, before, then, seen, line, day))):
                 return done
         return None
 
@@ -167,6 +184,30 @@ def _look_again(
     return files, records
 
 
+def _now(
+    start: dict[str, str], records: dict[str, str], files: dict[str, str], seen: Evidence, line: Line, day: str
+) -> Now:
+    """The league just before a move. A move that was announced has its own link in place of the log's."""
+    said = replace(seen, log_link=line.link or seen.log_link)
+    return Now(files, league_of(files), said, day, partial(_without, start, records), _known(records))
+
+
+def _before_guarantee(
+    start: dict[str, str], records: dict[str, str], files: dict[str, str], seen: Evidence, line: Line
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The records and files to work out a move from. A late one can be from before his pay was guaranteed."""
+    who = {one.player for one in seen.lines if one.id == line.id}
+    base = league_days.undone(records, who, line.day)
+    if base == records:
+        return records, files
+    try:
+        return base, build(start, base)
+    except BadData:
+        raise AskOwner(
+            "It's from before his pay was guaranteed, and moves after that are in our data already"
+        ) from None
+
+
 def _in_order(line: Line) -> tuple[str, bool, str, int, str]:
     """A 10-day deal that is over goes first, because it makes room for the day's other moves. The league numbers each
     kind of move by itself, so Trade 9 comes before Trade 10."""
@@ -185,10 +226,12 @@ def new_since(
 
 
 def names_of(move: dict) -> list[str]:
-    """What the job knows a recorded move by: the league's names for it. The end of a 10-day deal has one of our own,
-    from the link to that deal."""
-    ends = [link.partition("#")[2].replace("-", " ") for link in move["official"] if "#" in link]
-    return move.get("log") or [ENDS.format(id_) for id_ in ends]
+    """What the job knows a recorded move by: the league's names for it. Two kinds aren't in the log. A guarantee goes
+    by what it says, and the end of a 10-day deal by the link to that deal."""
+    if move.get("note") == league_days.OURS:
+        return [move["what"]]
+    ends = [re.search(r"#([A-Za-z]+)-(\d+)$", link) for link in move["official"]]
+    return move.get("log") or [ENDS.format(f"{end[1]} {end[2]}") for end in ends if end]
 
 
 def _known(records: dict[str, str]) -> set[str]:
@@ -407,6 +450,20 @@ def _ahead(league: League, seen: Evidence) -> list[str]:
     )
 
 
+def _rosters(league: League, seen: Evidence, day: str) -> list[str]:
+    """Players a site has somewhere else than we do, once that has been so on two days."""
+    if not (site := seen.rosters):
+        return []
+    moved = rosters.just_moved(((line.player, line.day, line.text) for line in seen.lines), day)
+    found = []
+    for who, what in rosters.different(league, site.source, site.rows, moved).items():
+        if who in site.before:
+            story = site.stories.get(who)
+            newest = f'. Newest story about him: "{story["title"]}" {story["link"]}' if story else ""
+            found.append(what + newest)
+    return found
+
+
 def _payrolls(league: League, seen: Evidence) -> list[str]:
     """Teams whose total isn't what a site prints. Its total is its own rows added up, so this never confirms an amount.
     It only shows that a player is missing, extra or at another amount."""
@@ -462,6 +519,7 @@ def _read(evidence: dict) -> Evidence:
     lines = _list(log, "lines")
     if not lines:
         raise _Unusable("the NBA's log is empty")
+    every = [_line(one, number) for number, one in enumerate(lines, 1)]
     said, payrolls, picks, locks = [], [], [], []
     for story in _list(evidence, "stories"):
         said += _claims(story, STORY, "claims", "claim")
@@ -484,19 +542,34 @@ def _read(evidence: dict) -> Evidence:
     again = evidence.get("again", [])
     if not isinstance(again, list) or not all(isinstance(one, str) for one in again):
         raise _Unusable("again has to be a list of the league's names for moves")
+    missed = _list(evidence, "announced") if "announced" in evidence else []
+    if not all(isinstance(one, dict) and _link(one.get("link")) for one in missed):
+        raise _Unusable("an announced move has no link")
+    told = [(one, _line(one, number)) for number, one in enumerate(missed, 1)]
+    kept = [one["id"] for one in announced.not_in_log(missed, lines)]
     years = evidence.get("experience", {})
     if not isinstance(years, dict) or not all(_whole(count) for count in years.values()):
         raise _Unusable("experience has to be whole years for each player")
     return Evidence(
         log["link"],
-        tuple(_line(one, number) for number, one in enumerate(lines, 1)),
+        (*every, *(replace(line, link=one["link"]) for one, line in told if line.id in kept)),
         tuple(one for one in said if isinstance(one, Said)),
         tuple(payrolls),
         years,
         terms=tuple(one for one in said if isinstance(one, Term)),
         picks=tuple(picks),
         locks=tuple(locks),
+        rosters=_all_rosters(evidence["rosters"]) if "rosters" in evidence else None,
     )
+
+
+def _all_rosters(one: object) -> Rosters:
+    columns = {"player_id", "name", "team"}
+    good = isinstance(one, dict) and isinstance(one.get("source"), str) and isinstance(one.get("stories", {}), dict)
+    good = good and all(isinstance(one.get(name), list) for name in ("rows", "before"))
+    if not good or not one["rows"] or not all(isinstance(row, dict) and columns <= row.keys() for row in one["rows"]):
+        raise _Unusable(f"rosters needs source, before and rows with {', '.join(sorted(columns))}")
+    return Rosters(one["source"], tuple(one["rows"]), frozenset(one["before"]), one.get("stories", {}))
 
 
 def _list(holder: dict, name: str) -> list:

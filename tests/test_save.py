@@ -146,6 +146,8 @@ def test_what_a_waiting_message_said_is_remembered(job):
     job(0, "approval", **MOVE)
     job(1, **MOVE)
     assert git(job.saved, "show", "daily-update:told.json") == "2027-01-052027-01-06"
+    kept = {f"saved-days/2027-01-0{day}/070000/report.json" for day in (5, 6)}
+    assert kept < set(files(job, "daily-update"))
 
 
 def test_a_new_player_link_is_not_saved_without_approval(job):
