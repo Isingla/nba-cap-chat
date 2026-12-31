@@ -69,6 +69,11 @@ def _contract(salary: Salary, league: League) -> dict:
     return _person(salary, league) | {"cap_hit": salary.cap_hit, "being_checked": being_checked(salary)} | terms
 
 
+def _later(salary: Salary, league: League) -> dict:
+    """Some deals are set as a share of a cap that isn't out yet, so they have no dollars."""
+    return _contract(salary, league) | {"share_of_cap": list(salary.share_of_cap) or None}
+
+
 def _dead(salary: Salary, league: League) -> dict:
     return _person(salary, league) | {"cap_hit": salary.cap_hit, "being_checked": being_checked(salary)}
 
@@ -186,7 +191,7 @@ def cap_sheet(league: League, team: Team) -> dict:
         "later_seasons": [
             {
                 "season": later,
-                "players": [_contract(s, league) for s in ours if s.season == later and s.status == "active"],
+                "players": [_later(s, league) for s in ours if s.season == later and s.status == "active"],
                 "dead_money": [_dead(s, league) for s in ours if s.season == later and s.status == "waived"],
             }
             for later in sorted({s.season for s in ours if s.season > season and s.status != "two-way"})

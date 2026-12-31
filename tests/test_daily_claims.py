@@ -116,6 +116,25 @@ def test_two_sources_say_a_trade_exception_took_him(start):
     assert "HCG,2026-27,first apron,S16,Used the trade exception to claim " in result.files["hard_caps.csv"]
 
 
+def test_a_claim_after_the_season_locks_the_team_next_season_too(start):
+    """Rule L1. The Herons waive him on May 4."""
+    said = [says("exception", player=WINTERBOURNE, team="HCG", says="trade")]
+    lines = [
+        moved("waive", "PNH", "2027-05-04", WINTERBOURNE, "Waive 11"),
+        moved("claim", "HCG", "2027-05-05", WINTERBOURNE, "AwardedOnWaivers 12"),
+    ]
+    start = edited(start, "6500000,2027-02-05", "6500000,2027-07-05", "exceptions.csv")
+    result = fine(run(*day_of(*lines, today="2027-05-07", story=said, caps=said), start, {}))
+    locks = [line for line in result.files["hard_caps.csv"].splitlines() if ",S16," in line]
+    assert [line.split(",")[:3] for line in locks] == [["HCG", s, "first apron"] for s in (NOW, "2027-28")]
+
+
+def test_pay_set_as_a_share_of_the_cap_moves_with_him(start):
+    share = f"PNH,2027-28,9070,active,25%,,,,yes,,,made up\nPNH,{NOW},9070,"
+    result = fine(run(*claimed(WINTERBOURNE), edited(start, f"PNH,{NOW},9070,", share), {}))
+    assert "HCG,2027-28,9070,active,25%,,,,yes," in rows(result, WINTERBOURNE)
+
+
 def bigger_mid_level(files, amount):
     old = "PNH,2026-27,full mid-level,available,3000000"
     return edited(files, old, f"PNH,2026-27,full mid-level,available,{amount}", "exceptions.csv")

@@ -586,7 +586,7 @@ def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, ju
         return fact | {"remove": about | {"status": "active"}}
     old = {
         "status": "active",
-        "cap_hit": "" if row.cap_hit is None else row.cap_hit,
+        "cap_hit": row.pay_cell if row.cap_hit is None else row.cap_hit,
         "unlikely_bonus": "" if row.unlikely_bonus is None else row.unlikely_bonus,
         "min_top_up": "" if row.min_top_up is None else row.min_top_up,
         "option": row.option,

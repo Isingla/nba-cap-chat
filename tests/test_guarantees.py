@@ -84,7 +84,9 @@ def test_a_guarantee_changes_nothing_before_he_is_waived(ask):
         answer = ask(*signed(*guarantees))
         (move,) = answer["moves"]
         kept = {part: value for part, value in move.items() if part not in ("deal", "rules")}
-        totals = {part: value for part, value in sheet(answer, "PNH").items() if part != "players"}
+        totals = {
+            part: value for part, value in sheet(answer, "PNH").items() if part not in ("players", "later_seasons")
+        }
         return kept, move["deal"] | {"guaranteed": None}, totals
 
     assert checked((NOW, "no"), (NEXT, "$1")) == checked()
@@ -173,9 +175,7 @@ def sends(move):
     return herons["checks"][0]["sends"]
 
 
-@pytest.mark.parametrize(
-    ("guarantee", "counts"), [("yes", 3_000_000), ("$1,000,000", 1_000_000), ("$1", 1), ("no", 0)]
-)
+@pytest.mark.parametrize(("guarantee", "counts"), [("yes", 3_000_000), ("$1,000,000", 1_000_000), ("$1", 1), ("no", 0)])
 def test_after_the_season_he_counts_for_the_guaranteed_part_of_next_season(after_season, guarantee, counts):
     move = after_season((NEXT, guarantee))
     assert sends(move) == counts

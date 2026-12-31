@@ -2,7 +2,7 @@
 
 # The rules we use
 
-84 NBA rules on trades, signings and free agency: 59 now, 13 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+84 NBA rules on trades, signings and free agency: 60 now, 12 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -907,6 +907,29 @@ Only the team a player is on a two-way deal with can give him a regular one. It 
 - **Not confirmed:** Whether the league pays part of the minimum when a two-season two-way deal is moved to a regular one in its second season. It only matters for a player with three or more years in the league.
 - **Blind second answer:** agrees. 2026-12-31
 
+### L1. Next season’s aprons count too
+
+From the day after the regular season to June 30, most moves that lock a team under an apron also need it to fit under next season’s line, and to stay there all next season.
+
+- **Kind:** apron. **Season:** 2026-27
+- **Numbers for 2026-27:** Until July 1, next season’s lines are this season’s: $209,015,000 and $221,686,000
+- **Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. A waiver claim with such a trade exception counts too. Plain matching (T2), minimum deals (T7) and cap room (T6) don’t.
+- **Once a team has made one:** no later move may take it over next season’s line either, whatever way that move works.
+- **What counts next season:** everyone’s pay and dead money for next season, with unlikely bonuses and minimum top-ups (M3). Every team and player option counts as picked up. An early termination option counts as not used. Free-agent holds, empty roster spots and two-way players don’t count.
+- **A deal set as a share of next season’s cap:** it goes by this season’s cap, because the CBA takes the two to be the same until July 1. If an award could still raise his share, the higher one counts until the winners are out. Applying the share this way is our reading.
+- **Exactly on the line** is fine.
+- **Not counted:** qualifying offers and offers to draft picks that a team makes in late June. They count from the moment they’re made.
+- **Example:** on June 20 a team uses a trade exception from during the season. After it, the team is $1,500,000 under the first apron this season and $3,500,000 under it next season. That is allowed, and it is then locked under the first apron for both. This follows the CBA’s own example, 2(e)(5)
+- **Not legal:** the same trade by a team that would be $1 over next season’s line
+- **Quote:** "would exceed the Applicable Apron Level (for such Subsequent Salary Cap Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (which moves):** "A Team may not engage in any transaction set forth in rows E through J of the Transaction Restrictions Table" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (options):** "all Team or Player Options in respect of such Subsequent Salary Cap Year are exercised" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (next season’s lines):** "is equal to the amount of the Salary Cap, First Apron Level, and Second Apron Level, respectively, for the then-current Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (awards that raise a maximum):** "achieves the highest Salary that he is eligible to earn based on any Generally Recognized League Honors for the just-completed Regular Season for which winners have not yet been announced" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article VII 2(e)(2)(ii) and 2(e)(3)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [cbaguide](https://cbaguide.com/thresholds/apron/)
+- **Blind second answer:** agrees. 2026-12-31
+
 ### L17. July freeze on trades
 
 Teams can agree to a trade from July 1 but can't complete it until after noon ET on July 6.
@@ -1007,20 +1030,6 @@ In a two-team trade each team has to send and receive at least one thing: a play
 - **Blind second answer:** agrees. 2026-12-31. Fairly sure each team has to send something and that $110,000 is the least, from cap sites and real trades only. It couldn't tell if less is fine as an extra, because it didn't find the Rockets' $85,300
 
 ## Build later
-
-### L1. Next season’s aprons count too
-
-For most apron moves made after the regular season, the team must also fit under next season’s line and stay there all next year.
-
-- **Kind:** apron. **Season:** 2026-27
-- **Why later:** Nobody can trade between February 11 and April 11
-- **Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. Plain matching (T2), minimum deals (T7) and cap room (T6) don't.
-- **Once a team has made one:** no later move may take it over next season's line either.
-- **Until this is built:** a trade that needs one of those is "can't tell".
-- **Quote:** "would exceed the Applicable Apron Level (for such Subsequent Salary Cap Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Quote (which moves):** "A Team may not engage in any transaction set forth in rows E through J of the Transaction Restrictions Table" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 2(e)(2)(ii)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Blind second answer:** agrees. 2026-12-31
 
 ### L2. Non-guaranteed pay counts less for the sender
 

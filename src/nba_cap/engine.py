@@ -274,6 +274,7 @@ def _contracts(league: League, player: str) -> dict:
                 "team": {"id": s.team, "name": league.teams[s.team].full_name},
                 "status": s.status,
                 "cap_hit": s.cap_hit,
+                "share_of_cap": list(s.share_of_cap) or None,
                 "being_checked": being_checked(s),
                 "option": s.option or None,
                 "guaranteed": s.guaranteed or None,

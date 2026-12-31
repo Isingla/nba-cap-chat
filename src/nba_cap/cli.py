@@ -29,8 +29,9 @@ SIGN_USAGE = (
     "cap sign TEAM PLAYER [SALARY] [YEARS] [--unlikely-bonuses $X] [--raise PERCENT] [--option] "
     "[--guaranteed SEASON HOW_MUCH] [--on DAY] [--all-ways] [--json] [--data DATA]. SALARY is what he's paid this "
     "season, like '$5,000,000' or 'minimum'. YEARS counts this season. Leave both out for the most the team can offer, "
-    "or write 'most' and then YEARS. HOW_MUCH of a season is guaranteed is yes, no or an amount, like '--guaranteed "
-    "2027-28 no'. Repeat it for each season. One you leave out counts as fully guaranteed"
+    "or write 'most' and then YEARS. HOW_MUCH of a season is guaranteed is yes, no or an amount, and a "
+    "SEASON is written like the one on a cap sheet. Repeat it for each season. One you leave out counts as fully "
+    "guaranteed"
 )
 THEN = "then"
 NOT_A_MOVE = ("sheet", "player", "scenario", "-h", "--help")

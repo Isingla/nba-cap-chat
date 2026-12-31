@@ -7,9 +7,9 @@ from datetime import date
 from .assets import FreeAgent, from_a_cell, in_a_cell, join_wait, split_wait
 from .daily_deals import PAID_BY, Deal, off_waivers, sent_to_waiver, traded_away_by, waived_after_trade
 from .data import HardCap, League
-from .dates import claim_wait, combine_from, lock_of
+from .dates import after_season, claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
-from .facts import FIRST, cite, figures, season_of
+from .facts import FIRST, cite, figures, season_after, season_of
 from .judge import Judged
 from .limits import apron
 from .sheet import cap_sheet
@@ -69,6 +69,7 @@ class _Claim(Deal):
         self.contract += self._his("salaries.csv", team=waived.team, status="two-way")
         if not self.contract:
             raise AskOwner("We don't have the contract he had before he was waived")
+        self.contract.sort(key=lambda row: row["season"])
         if self._his("bonuses.csv") or any(row["unlikely_bonus"] not in ("", "0") for row in self.contract):
             raise AskOwner("He has bonuses, and which ones count can change with the team")
         if self.contract[0]["status"] == "active" and not self.contract[0]["cap_hit"]:
@@ -114,7 +115,7 @@ class _Claim(Deal):
             self._fact("salaries.csv", "add", new, "S16", not row["checking"])
             self.facts[-1]["sources"] = list(dict.fromkeys([*links, *self.checked["sources"]]))
             if row["status"] == "active":
-                amount = int(row["cap_hit"]) if row["cap_hit"] else None
+                amount = int(row["cap_hit"]) if row["cap_hit"].isdecimal() else None  # or a share of the cap
                 self.pay.append(pay_report(row["season"], None, Judged(amount, not row["checking"], row["checking"])))
 
     def _trade_facts(self, used: dict[str, bool] | None) -> None:
@@ -170,6 +171,9 @@ class _Claim(Deal):
         if rule in ways and len(ways[rule]) == 1:
             (after,) = ways[rule]
             new = [replace(h, rule="S16") if h not in league.hard_caps else h for h in after.hard_caps]
+            if after_season(self.day, self.amounts):  # rule L1
+                added = [h for h in new if h.line and h.rule == "S16" and h not in league.hard_caps]
+                new += [replace(h, season=season_after(h.season)) for h in added if h.season == self.season]
             sure = self._sure(named, len(ways) == 1)
             self._use(rule, replace(after, hard_caps=tuple(new)), sure, list(named.links) if named else [])
             return {rule: sure}

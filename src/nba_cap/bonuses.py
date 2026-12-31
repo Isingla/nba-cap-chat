@@ -11,7 +11,7 @@ from .assets import MOST_TRADE_BONUS, REACHED, Bonus, TeamResult
 from .data import League, Salary
 from .dates import IN_TRADE, trade_facts_of
 from .dead_money import UNTIL
-from .facts import seasons_before
+from .facts import season_after, seasons_before
 from .matching import Doubt, Range
 from .unconfirmed import bonus_is_open, salary_is_open, salary_ranges, taken_as_right
 
@@ -64,6 +64,8 @@ def arrives(league: League, player: str, team: str, amounts: dict, gives_up: int
         moved.append(replace(s, team=team, cap_hit=None if s.cap_hit is None else s.cap_hit + add))
         if s.season == league.season and s.unlikely_bonus is not None:
             moved[-1] = replace(moved[-1], unlikely_bonus=s.unlikely_bonus - likely)
+        if likely and s.season == season_after(league.season) and s.unlikely_bonus is None and s.bonus_guess is None:
+            moved[-1] = replace(moved[-1], bonus_guess=now.unlikely_bonus)
     return Arrival(tuple(moved), bonus, (*bonus.ranges, *ranges), changes)
 
 

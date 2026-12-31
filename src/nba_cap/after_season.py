@@ -1,17 +1,14 @@
-"""Trades from the day after the regular season to June 30: rules T20 and T21, and where rule L1 would come in.
-
-Rule L1 isn't checked yet. It says that most ways of matching that lock a team under an apron need it to fit under next
-season's too, so a trade that uses one of them can't be called legal here.
-"""
+"""Trades from the day after the regular season to June 30: rules T20 and T21. Rule L1 is in next_season.py."""
 
 from collections.abc import Sequence
 from dataclasses import replace
+from math import inf
 
 from .bonuses import Arrival, bonuses_in, protected
 from .data import HardCap, League, Salary
 from .dates import after_season, could_end
 from .dead_money import PART
-from .facts import SECOND, day_in_words, season_after
+from .facts import day_in_words, figures, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
 from .unconfirmed import salary_ranges
@@ -35,6 +32,10 @@ def _guaranteed(league: League, later: Salary) -> int | None:
         return bonuses_in(league, later)
     if later.cap_hit is None and (amount := PART.match(later.guaranteed)):  # next season's minimum isn't out yet
         return int(amount[1].replace(",", "")) + bonuses_in(league, later)
+    if later.share_of_cap and part == 1:
+        # The cap never falls (Article VII 2(a)), so that share of this season's is the least he can be paid
+        least = int(figures(league.season)["cap"] * min(later.share_of_cap) / 100)
+        return least if least >= (league.contract(later.player).cap_hit or inf) else None
     if part is None or later.cap_hit is None:
         return None
     return min(later.cap_hit, int(part * later.cap_hit) + bonuses_in(league, later))
@@ -50,7 +51,7 @@ def sent_amount(league: League, salary: Salary) -> Amount | None:
     later, name, now = next_season(league, salary.player), league.players[salary.player].name, salary.cap_hit
     sure = _guaranteed(league, later)
     if now is None:
-        most = float("inf") if later.cap_hit is None else later.cap_hit if sure is None else sure
+        most = inf if later.cap_hit is None else later.cap_hit if sure is None else sure
         unknown = Range(Doubt("M2", f"{name}'s salary", missing=True), up=most)
         return Amount(salary.player, 0, (unknown, *salary_ranges(league, later)), known=False)
     if sure is not None:
@@ -71,7 +72,7 @@ def _unconfirmed(league: League, now: Salary, later: Salary, counts: int, next_p
     next_pay is what can count next season, or None if we don't know that at all.
     """
     later_can_change = protected(later, league.day) in (None, 1)  # else a set amount is guaranteed, whatever he's paid
-    next_pay = float("inf") if next_pay is None else next_pay
+    next_pay = inf if next_pay is None else next_pay
     next_year = salary_ranges(league, later) if later_can_change else ()
     this_year = salary_ranges(league, now)
     found = [replace(r, down=counts - min(later.cap_hit - r.down, counts), up=now.cap_hit - counts) for r in next_year]
@@ -105,8 +106,10 @@ def counts(league: League, sent: Sequence[Salary], arrivals: Sequence[Arrival]) 
 def may_be_minimum(league: League, player: str, amounts: dict) -> bool:
     """Could he be on the minimum next season? Rule L3 goes by that now, and the new minimums aren't out yet."""
     later = next_season(league, player)
-    if later is None or later.cap_hit is None:
+    if later is None or (later.cap_hit is None and not later.share_of_cap):
         return True
+    if later.share_of_cap:
+        return False
     return later.cap_hit * 100 <= amounts["highest_minimum"] * MOST_THE_CAP_RISES
 
 
@@ -164,28 +167,14 @@ def next_lock(league: League, team: str) -> str | None:
     return tightest(*(h.line for h in _next_locks(league, team) if not h.by_promise))
 
 
+def next_lock_by_promise(league: League, team: str) -> bool:
+    """Whether it promised cash since then, which by our own reading locks it next season too (rule M4)."""
+    return any(h.by_promise for h in _next_locks(league, team))
+
+
 def _next_locks(league: League, team: str) -> list[HardCap]:
     return [h for h in league.hard_caps if (h.team, h.season) == (team, season_after(league.season))]
 
 
 def tightest(*lines: str | None) -> str | None:
     return min(filter(None, lines), key=list(LINE_NAMES).index, default=None)
-
-
-def next_season_doubts(
-    league: League, team: str, line: str | None, *, sure: bool, moves_players: bool, cash: bool
-) -> list[Doubt]:
-    """Rule L1. line is the tightest lock that matching the salaries brings, or could bring if it isn't sure."""
-    locked = next_lock(league, team)
-    if line and tightest(line, locked) != locked and not (cash and line == SECOND):  # cash says the same by itself
-        what = f"whether it fits under next season's {LINE_NAMES[line]} too, which it "
-        what += "has to with this way of matching" if sure else "may have to, depending on how the salaries match"
-        return [Doubt("L1", what)]
-    if moves_players and locked:
-        what = f"whether it still fits under next season's {LINE_NAMES[locked]}. It is already locked under it"
-        return [Doubt("L1", what)]
-    if moves_players and any(h.by_promise for h in _next_locks(league, team)):
-        what = f"whether it still fits under next season's {LINE_NAMES[SECOND]}. By our reading it is already locked "
-        what += "under it, because it promised cash"
-        return [Doubt("L1", what)]
-    return []

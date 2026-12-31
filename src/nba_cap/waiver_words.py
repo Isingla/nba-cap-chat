@@ -15,6 +15,7 @@ from .words import (
     _money,
     _not_legal,
     _our_calls,
+    next_season_total,
 )
 
 WAYS = TOOLS | {"T3": "a trade exception"}
@@ -109,9 +110,10 @@ def _way(way: dict) -> str:
     return said
 
 
-def _lock(way: dict) -> str:
+def _lock(way: dict, move: dict) -> str:
     line = LINE_NAMES[way["locks_under"]]
-    return f"It locks the team under the {line} for the rest of the season (rule {way['lock_rule']})."
+    how_long = "this season and all of the next (rule L1 and" if move["next_season"] else "the season (rule"
+    return f"It locks the team under the {line} for the rest of {how_long} {way['lock_rule']})."
 
 
 def _tried(way: dict) -> str:
@@ -126,6 +128,7 @@ def _tried(way: dict) -> str:
                 "not the minimum": "he isn't on a minimum deal of one or two seasons",
                 "barred": f"a team that used the taxpayer mid-level can't use this one (rule {way['barred_by']})",
                 "over the line": f"the team can't end up over the {line}, and it would be {by} over",
+                "over next season": f"the team can't end up over the {line} next season, and it would be {by} over",
             }[why["why"]]
         )
     name = WAYS[way["rule"]].removeprefix("its ").removeprefix("the ").removeprefix("an ").removeprefix("a ")
@@ -203,11 +206,11 @@ def claiming(move: dict) -> list[str]:
         return [*said, *(f"  {line}" for line in lines), *[""] * bool(lines)]
     if way:
         lines.append(f"{'It works' if legal else 'The money works'} {_way(way)}.")
-        lines += [_lock(way)] if way["new_lock"] else []
+        lines += [_lock(way, move)] if way["new_lock"] else []
         lines += _way_if_off(move["way_if_off"]) + _lock_if_off(move["lock_if_off"])
         for other in move["other_ways"]:
             lines.append(f"Another way: {_way(other)}.")
-            lines += [f"  {_lock(other)}"] if other["new_lock"] else []
+            lines += [f"  {_lock(other, move)}"] if other["new_lock"] else []
         if more := move["more_ways"]:
             lines.append(
                 f"{more} more way{'s' * (more > 1)} would work. --all-ways shows {'them' if more > 1 else 'it'}."
@@ -217,6 +220,8 @@ def claiming(move: dict) -> list[str]:
         nothing = f"{move['verdict'].upper()}: the team has nothing that can take his salary (rule S16)."
         lines.append(nothing if no_way else "Nothing surely works.")
         lines += map(_tried, move["tried"])
+    if not broken:
+        lines += next_season_total(move["next_season"])
     if not broken and (way or move["two_way"]):
         lines += _notes(move)
         lines += _who_first(move["who_first"])

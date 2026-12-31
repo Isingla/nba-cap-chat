@@ -83,6 +83,13 @@
       "commands": [["python3", "checks/real_july_trades.py"]]
     },
     {
+      "id": "real-next-season",
+      "step": 3,
+      "what": "Through the real command line: next season's apron total for all 30 real teams, as if it were May 2027, matches one added up here",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_next_season.py"]]
+    },
+    {
       "id": "real-bans",
       "step": 3,
       "what": "Through the real command line: a team the league barred from getting a player can't trade for, claim or sign him, and another team isn't stopped",

@@ -8,7 +8,7 @@ The Miners keep their 2027 first only at 1-5. Nobody knows who gets the Herons' 
 """
 
 import pytest
-from test_trade import check, open_rules, team
+from test_trade import SECOND, check, open_rules, team
 
 PLAYERS = {"Gulls": "9006", "Goats": "9053", "Foxes": "9033", "Herons": "9063", "Miners": "9021"}
 TEAMS = {"Gulls": "HCG", "Miners": "HCM", "Foxes": "LKF", "Goats": "RDG", "Herons": "PNH"}
@@ -367,7 +367,7 @@ def test_sending_cash_locks_only_the_team_that_sends_it(trade):
 
 def test_cash_after_the_season_says_it_also_counts_next_season(trade):
     move = trade("Herons", "cash", "Foxes", "2029 second", on="2027-05-20")
-    assert "L1" in open_rules(move, "PNH")
+    assert check(move, "PNH", "next season")["line"] == team(move, "PNH")["next_season"]["line"] == SECOND
 
 
 def test_draft_rights_give_cant_tell(trade):
