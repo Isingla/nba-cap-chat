@@ -31,7 +31,7 @@ from .limits import (
     verdict,
 )
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
-from .parcels import TURNED_DOWN, Cash, Deal, Parcel
+from .parcels import TURNED_DOWN, Deal, Parcel
 from .sheet import DISPUTED_PAY, by_pay, cap_sheet
 from .unconfirmed import (
     Fact,
@@ -335,9 +335,14 @@ def _side(
     )
 
 
-def _with_cash_lock(before: dict) -> dict:
-    """The sheet of a team that sends cash. That needs it under the second apron, as if it were locked there already."""
+def _with_cash_lock(before: dict, gives: Sequence[Parcel]) -> dict:
+    """The sheet of a team that sends cash. That needs it under the second apron, as if it were locked there already.
+    So does cash that only goes if a pick stays, but that is our own reading."""
     lock = before["hard_cap"]
+    if not any(parcel.cash() for parcel in gives):
+        if not any(parcel.promised() for parcel in gives):
+            return before
+        return before | {"hard_cap": lock | {"by_promise": not lock["line"], "promises_cash": True}}
     return before | {"hard_cap": lock | {"line": lock["line"] or SECOND, "sends_cash": True}}
 
 
@@ -372,11 +377,12 @@ def _listed(league: League, salaries: Sequence[Salary], way: str, others: dict[s
 
 
 def _cash_lock(before: dict) -> dict | None:
-    """What sending cash does. new is False if the team is already locked under an apron."""
-    if not before["hard_cap"].get("sends_cash"):
+    """What sending or promising cash does. new is False if the team is already locked under an apron."""
+    lock = before["hard_cap"]
+    if not lock.get("sends_cash") and not lock.get("promises_cash"):
         return None
-    status = before["hard_cap"]["status"]
-    return {"line": SECOND, "rule": "M4", "new": None if status == "unknown" else status == "not locked"}
+    new = None if lock["status"] == "unknown" else lock["status"] == "not locked"
+    return {"line": SECOND, "rule": "M4", "new": new, "by_promise": not lock.get("sends_cash")}
 
 
 def _locked(league: League, before: dict, amounts: dict) -> str | None:
@@ -472,10 +478,10 @@ def _part(league: League, before: dict, deal: Deal, team: str, amounts: dict, gi
     )
 
 
-def _works(before: dict, part: _Part, amounts: dict, *, maybe: bool = False) -> bool:
+def _works(league: League, before: dict, part: _Part, amounts: dict, *, maybe: bool = False) -> bool:
     """Whether the money is legal. With maybe, whether it could be."""
     side = part.side
-    lock = lock_check(before, side.apron, amounts)
+    lock = lock_check(league, before, side.apron, amounts)
     if maybe:
         return (not lock or lock["result"] != "broken") and matching.check(side)["result"] != "broken"
     return (not lock or lock["result"] == "pass") and matching.matches(side)
@@ -493,19 +499,19 @@ def _give_up(league: League, before: dict, deal: Deal, team: str, amounts: dict)
     full = part({})
     everything = {p: a.trade_bonus.seasons.get(league.season, 0) for p, a in full.arrivals.items()}
     everything = {p: amount for p, amount in everything.items() if amount}
-    if not everything or _works(before, full, amounts):
+    if not everything or _works(league, before, full, amounts):
         return {}, True
-    maybe = not _works(before, part(everything), amounts)
-    if maybe and not _works(before, part(everything), amounts, maybe=True):
+    maybe = not _works(league, before, part(everything), amounts)
+    if maybe and not _works(league, before, part(everything), amounts, maybe=True):
         return everything, False
-    if maybe and _works(before, full, amounts, maybe=True):
+    if maybe and _works(league, before, full, amounts, maybe=True):
         return {}, True
     given_up = dict(everything)
     for player in sorted(everything, key=lambda p: (-everything[p], p)):
         too_little, enough = -1, everything[player]
         while enough - too_little > 1:
             middle = (too_little + enough) // 2
-            works = _works(before, part(given_up | {player: middle}), amounts, maybe=maybe)
+            works = _works(league, before, part(given_up | {player: middle}), amounts, maybe=maybe)
             too_little, enough = (too_little, middle) if works else (middle, enough)
         given_up[player] = enough
     return {p: amount for p, amount in given_up.items() if amount}, True
@@ -536,7 +542,8 @@ def _counts(league: League, team: str, arrival: Arrival, uncut: Arrival, gives_u
     }
 
 
-def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict]) -> list[dict]:
+def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict], by_promise: bool) -> list[dict]:
+    """by_promise is whether it's only this much because of our own call on promised cash (rule M4)."""
     of = {c["player"]: c["trade_bonus"] for c in counts if c["trade_bonus"]}
     kept = {c["player"]: c for c in counts if c["trade_bonus"]}
     return [
@@ -547,6 +554,7 @@ def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict]) 
             "what": "gives up some of his trade bonus",
             "amount": amount,
             "whole": not of[player]["adds"],
+            "by_promise": by_promise,
             "or_shared_with": [c["name"] for p, c in kept.items() if p != player and of[p]["adds"]],
         }
         for player, amount in given_up.items()
@@ -561,11 +569,13 @@ def _team(
     more_checks are the ones on its picks and its cash, and on which teams it deals with.
     """
     team, gives, takes = league.teams[id_], deal.out_of(id_), deal.into(id_)
-    before = cap_sheet(league, team)
-    cash = [asset for parcel in gives for asset in parcel.assets if isinstance(asset, Cash)]
-    if cash:
-        before = _with_cash_lock(before)
+    before = _with_cash_lock(cap_sheet(league, team), gives)
+    cash = any(parcel.cash() or parcel.promised() for parcel in gives)
     given_up, enough = _give_up(league, before, deal, id_, amounts)
+    by_promise = False
+    if given_up and before["hard_cap"]["by_promise"]:
+        without = before | {"hard_cap": before["hard_cap"] | {"by_promise": False}}
+        by_promise = _give_up(league, without, deal, id_, amounts)[0] != given_up
     part = _part(league, before, deal, id_, amounts, given_up)
     after_league, after, side = part.after_league, part.after, part.side
     goes_to = {player: parcel.taker for parcel in gives for player in parcel.players}
@@ -580,7 +590,7 @@ def _team(
     match = {"about": "salary matching", **match, "other_ways": ways}
     match = _way(league, after_league, before, after, match, side.locked)
     match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
-    checks = [match, *filter(None, [lock_check(before, side.apron, amounts)])]
+    checks = [match, *filter(None, [lock_check(league, before, side.apron, amounts)])]
     checks.append(roster := roster_check(league, before, after, amounts))
     checks += more_checks
     unclear = [
@@ -592,9 +602,7 @@ def _team(
         sure = match["result"] == "pass"
         line = match["locks_under"] if sure else matching.could_lock(side)
         moves_players = bool(sent or got)
-        unclear += after_season.next_season_doubts(
-            league, id_, line, sure=sure, moves_players=moves_players, cash=bool(cash)
-        )
+        unclear += after_season.next_season_doubts(league, id_, line, sure=sure, moves_players=moves_players, cash=cash)
     if cash:
         unclear += [CASH_NEXT_SEASON] * is_over
     match["depends_on"] = plain(match["depends_on"])
@@ -632,7 +640,7 @@ def _team(
         "checks": checks,
         "conditions": [
             *(c for salary in sent for c in dates.conditions(league, [salary], goes_to[salary.player])),
-            *(_gives_up(league, given_up, counts) if enough else ()),
+            *(_gives_up(league, given_up, counts, by_promise) if enough else ()),
             *_waive_first(league, team.id, roster),
         ],
         "counts": counts,
@@ -693,7 +701,8 @@ def _settled(before: League, league: League, deal: Deal, teams: list[dict], amou
             why = f"Traded for {names}"
             caps.append((HardCap(id_, league.season, lock["line"], lock["rule"], why, league.day), lock))
         if lock := team["cash_lock"]:
-            caps.append((HardCap(id_, league.season, SECOND, "M4", "Sent cash in a trade", league.day), lock))
+            why = "Promised cash in a trade" if lock["by_promise"] else "Sent cash in a trade"
+            caps.append((HardCap(id_, league.season, SECOND, "M4", why, league.day, lock["by_promise"]), lock))
         for used in filter(None, (piece["exception"] for piece in match["pieces"])):
             status = "available" if used["left"] else "used up"
             old = changed[used["key"]]

@@ -176,25 +176,6 @@ def test_any_amount_is_fine_next_to_a_player(trade, amount):
 # What isn't covered
 
 
-@pytest.mark.parametrize(
-    "typed",
-    [
-        "2029 first top-4 protected, then $1,000,000",
-        "2029 first top-4 protected, otherwise cash",
-        "2029 first or $1,000,000",
-        "$1,000,000 if the 2029 first stays",
-        "$1,000,000, then 2029 first",
-        "$1,000,000, or 2029 first",
-        "cash, otherwise a 2029 first",
-        "2029 first, or $1,000,000",
-        "2029 first top-4 protected, $1,000,000 as a backup",
-    ],
-)
-def test_cash_as_a_backup_for_a_pick_cannot_be_typed_yet(trade, typed):
-    (question,) = trade("Foxes", f"9033, {typed}", "Gulls", "9006", code=1)
-    assert "cash that only goes if a pick doesn't. That can't be typed yet" in question["problem"]
-
-
 def test_a_signing_bonus_in_a_sign_and_trade_is_said_not_to_be_covered(trade):
     def named(move):
         return [part["rule"] for part in move["not_counted_yet"] if "signing bonus" in part["what"]]

@@ -62,6 +62,7 @@ class HardCap:
     rule: str
     cause: str
     day: date | None
+    by_promise: bool = False  # cash that only goes if a pick stays. That it locks the team is our own reading
 
 
 @dataclass(frozen=True)
