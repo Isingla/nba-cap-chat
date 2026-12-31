@@ -69,6 +69,22 @@ def unused_option_fact(league: League, one: LetGo) -> Fact:
     return Fact(("unused option", one.team, one.player), "L9", what, None, "our own reading of the CBA", ())
 
 
+def _two_way_end_key(player: str) -> tuple[str, ...]:
+    return "two-way end", player
+
+
+def two_way_end_is_open(league: League, player: str) -> bool:
+    """Is there only one source for when his two-way deal ends?"""
+    own = league.trade_facts.get(player)
+    return bool(own and own.two_way_ends_by) and _two_way_end_key(player) not in league.trusted
+
+
+def _two_way_end_fact(league: League, player: str) -> Fact:
+    own = league.trade_facts[player]
+    what = f"that {league.players[player].name}'s two-way deal ends with the {own.two_way_ends} season"
+    return Fact(_two_way_end_key(player), "T10", what, None, own.two_way_ends_by, ())
+
+
 def _exception_key(e: CapException) -> tuple[str, ...]:
     return "exception", e.team, e.kind, e.detail, str(e.expires), str(e.amount)
 
@@ -182,7 +198,8 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
         if b.player in players and b.season == league.season and not b.all_known and bonus_is_open(league, b.player):
             what = f"what the rest of {league.players[b.player].name}'s bonuses are for. By the ones that are "
             add(_bonus_key(b.player), "M9", what + "reported, they don't count", b.amount, _sites(b.source), b.source)
-    return list(found.values())
+    ends = [_two_way_end_fact(league, player) for player in sorted(players) if two_way_end_is_open(league, player)]
+    return [*found.values(), *ends]
 
 
 def also_unconfirmed(facts: Collection[Fact], rests_on: Collection[Fact]) -> list[dict]:

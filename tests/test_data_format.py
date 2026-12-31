@@ -158,6 +158,7 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
             "line 61: two_way_ends has to be this season or the next",
         ),
         ("trade_facts.csv", f"{REGULAR},", f"{REGULAR}2026-27,", "line 2: two_way_ends has to be empty"),
+        ("trade_facts.csv", f"{TWO_WAY},", f'{TWO_WAY}"2026-27, only ",', "line 61: two_way_ends is '2026-27, only'"),
         (
             "bonuses.csv",
             "9002,2026-27,1500000",

@@ -12,7 +12,7 @@ from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
 from .facts import FIRST, last_day, season_after, season_of, season_start
 from .matching import Doubt
-from .unconfirmed import Fact, let_go_fact, unused_option_fact
+from .unconfirmed import Fact, let_go_fact, two_way_end_is_open, unused_option_fact
 
 
 def day_in_words(day: date) -> str:
@@ -171,7 +171,7 @@ def could_end(league: League, player: str) -> bool | None:
         return "option" in later.option and "picked up" not in later.option
     if any(s.status == "two-way" for s in rows):  # salaries.csv never has a row for its second season
         ends = trade_facts_of(league, player).two_way_ends
-        return None if ends is None else ends == league.season
+        return None if ends is None or two_way_end_is_open(league, player) else ends == league.season
     return True
 
 
@@ -422,6 +422,7 @@ def first_day(league: League, checks: Sequence[dict], sent: Iterable[Salary], am
     checks are the broken ones, each with a first_day. If no day up to June 30 would do, day is None, and because lists
     the players whose deals could end this season. rule is T10 if that, or the weeks without trades, decided it. If
     it's only waiting for teams to be knocked out of the playoffs, day is None, rule is T21 and because lists them.
+    likely is there if only one source says when those deals end.
     """
     if not checks:
         return None
@@ -436,7 +437,8 @@ def first_day(league: League, checks: Sequence[dict], sent: Iterable[Salary], am
     day = max((date.fromisoformat(check["first_day"]) for check in checks if check["first_day"]), default=None)
     playing = {c["team"]: c["team_name"] for c in checks if c["rule"] == "T21"}
     if ends and (day is None or day > deadline(amounts)):
-        return nothing | {"because": ends, "rule": "T10"}
+        one_source = all(trade_facts_of(league, player["player"]).two_way_ends_by for player in ends)
+        return nothing | {"because": ends, "rule": "T10"} | ({"likely": True} if one_source else {})
     if day and day > last_day(league.season):
         return nothing
     if playing:

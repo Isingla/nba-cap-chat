@@ -482,6 +482,7 @@ class TradeFacts:
     cannot_go_to: tuple[str, ...] = ()
     traded_away_by: tuple[str, ...] = ()
     two_way_ends: str | None = None  # the last season of a two-way deal
+    two_way_ends_by: str = ""  # whose word that is, while only one source has it
     unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
 
 
@@ -489,6 +490,7 @@ WAIT_RULES = ("T11", "T12", "T16", "T17")
 MOST_TRADE_BONUS = 15  # percent, rule T9
 MAX_PERCENTS = ("", *map(str, range(25, 36)))
 PERCENT = re.compile(r"(\d{1,2}(\.\d+)?)?")
+ONLY = ", only "  # after the season in two_way_ends, and before the one source that has it
 
 
 def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, str]) -> TradeFacts:
@@ -513,6 +515,7 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         row.empty(["wait_rule"], "without a day in tradeable_from")
     if cannot_go_to and row.cells["can_veto"] != "yes":
         row.bad("a player whose team matched an offer can block a trade too, so can_veto has to be yes")
+    row.cells["two_way_ends"], _, ends_by = row.cells["two_way_ends"].partition(ONLY)
     ends = row.season("two_way_ends") if row.cells["two_way_ends"] else None
     deal = deals.get(row.cells["player_id"])  # None on July 1, when salaries.csv has nothing for the new season yet
     if ends and now and (ends > season_after(now) or (deal and ends < now)):
@@ -536,6 +539,7 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         cannot_go_to=cannot_go_to,
         traded_away_by=listed("traded_away_by"),
         two_way_ends=ends,
+        two_way_ends_by=ends_by,
         unknown=frozenset(c for c in CAN_BE_UNKNOWN if not row.cells[c]),
     )
 
