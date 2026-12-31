@@ -436,6 +436,14 @@ def test_the_new_teams_season_decides_his_bonuses(start):
     assert rows(result, "trade_facts.csv", player_id="9002")[0]["likely_bonus"] == "1500000"
 
 
+def test_pay_we_do_not_know_does_not_hold_up_the_trade_or_his_bonuses(start):
+    files = edited(start, "salaries.csv", "HCG,2026-27,9002,active,36000000,", "HCG,2026-27,9002,active,,")
+    result = run(*saved(got("9002", "HCG", "HCM")), files, {})
+    assert result.report["failed"] == result.report["needs_owner"] == []
+    (row,) = rows(result, "salaries.csv", player_id="9002", season="2026-27")
+    assert (row["team"], row["cap_hit"], row["unlikely_bonus"]) == ("HCM", "", "500000")
+
+
 def test_two_bonuses_that_look_the_same_go_to_the_owner(start):
     row = "9002,2026-27,1500000,no,yes,finals,yes,His team reaches the Finals,made up\n"
     files = edited(start, "bonuses.csv", row, row + row)
