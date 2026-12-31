@@ -7,7 +7,7 @@ So far it does one kind of move, a waived player. Every other line in the NBA's 
 import csv
 import io
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -16,12 +16,12 @@ from .assets import TradeFacts
 from .data import BadData, League, Salary
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import season_of
-from .judge import MINIMUM, SITES, STORY, Claim, Judged, Limits, judge, site
+from .judge import MINIMUM, ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
+from .pages import DEAD_MONEY, KINDS, SALARY
 from .records import build, league_of
 
-DEAD_MONEY, SALARY = "dead money", "salary"
-KINDS = ("waive", "claim", "signing", "trade", "conversion")
-PARTS = ("changed", "needs_owner", "ahead_of_the_log", "failed")
+PARTS = ("changed", "needs_owner", "ahead_of_the_log", "payrolls", "unmatched", "not_read", "failed")
+PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
 
 @dataclass(frozen=True)
@@ -57,10 +57,21 @@ class Said:
 
 
 @dataclass(frozen=True)
+class Payroll:
+    """The total a site prints for a team's players and dead money, and the rows of it that we could match."""
+
+    source: str
+    team: str
+    total: int
+    rows: tuple[Said, ...]
+
+
+@dataclass(frozen=True)
 class Evidence:
     log_link: str
     lines: tuple[Line, ...]
     said: tuple[Said, ...]
+    payrolls: tuple[Payroll, ...]
     years: dict[str, int]
 
 
@@ -84,6 +95,9 @@ def read_day(path: Path) -> dict:
 def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]) -> Outcome:
     """start is the starting point's files and records is every day's record so far, both as text by name."""
     report = {"day": day} | {part: [] for part in PARTS}
+    for part in PASSED_ON:
+        if isinstance(evidence.get(part), list):
+            report[part] = [str(one) for one in evidence[part]]
     try:
         files = build(start, records)
     except BadData as error:
@@ -93,9 +107,8 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
     except _Unusable as error:
         return Outcome(records, files, report | {"failed": [f"{error}, so nothing was changed"]})
 
-    begins = json.loads(start["league.json"])["as_of"]
-    known = {id_ for text in records.values() for move in json.loads(text)["moves"] for id_ in move.get("log", [])}
-    new = {line.id: line for line in reversed(seen.lines) if begins <= line.day <= day and line.id not in known}
+    is_new = new_since(start, records, day)
+    new = {line.id: line for line in reversed(seen.lines) if is_new(line.id, line.day)}
     for line in sorted(new.values(), key=lambda line: (line.day, line.id)):
         try:
             move, changed = _move(line, league_of(files), _links_of(files, line.player), seen, day)
@@ -107,7 +120,15 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
         except BadData as error:
             report["failed"] += [f"{line.id}, {line.day}: {line.text} {problem}" for problem in error.problems]
     report["ahead_of_the_log"] = _ahead(league_of(files), seen)
+    report["payrolls"] = _payrolls(league_of(files), seen)
     return Outcome(records, files, report)
+
+
+def new_since(start: dict[str, str], records: dict[str, str], today: str) -> Callable[[str, str], bool]:
+    """Tells if a move is new: after the start and in no record. It takes the league's name for it and its day."""
+    known = {one for text in records.values() for move in json.loads(text)["moves"] for one in move.get("log", [])}
+    begins = json.loads(start["league.json"])["as_of"]
+    return lambda id_, day: begins <= day <= today and id_ not in known
 
 
 def _with(record: str | None, move: dict) -> str:
@@ -292,6 +313,36 @@ def _ahead(league: League, seen: Evidence) -> list[str]:
     )
 
 
+def _payrolls(league: League, seen: Evidence) -> list[str]:
+    """Teams whose total isn't what a site prints. Its total is its own rows added up, so this never confirms an amount.
+    It only shows that a player is missing, extra or at another amount."""
+    found = []
+    for page in seen.payrolls:
+        ours, theirs = {}, {}
+        for row in league.salaries:
+            if (row.team, row.season) == (page.team, league.season) and row.status != "two-way":
+                ours[row.player] = ours.get(row.player, 0) + (row.cap_hit or 0)
+        for one in page.rows:
+            theirs[one.player] = theirs.get(one.player, 0) + one.claim.amount
+        more = page.total - sum(ours.values())
+        if abs(more) <= max(len(ours), len(theirs)):  # each amount can round by a dollar
+            continue
+        why = []
+        for player in sorted(ours.keys() | theirs.keys(), key=int):
+            name = league.players[player].name if player in league.players else f"player {player}"
+            if player not in ours:
+                why.append(f"it has {name} at ${theirs[player]:,} and we don't have him there")
+            elif player not in theirs:
+                why.append(f"we have {name} at ${ours[player]:,} and couldn't find him on its page")
+            elif abs(ours[player] - theirs[player]) > ROUNDING:
+                why.append(f"it has {name} at ${theirs[player]:,} and we have ${ours[player]:,}")
+        side = "more" if more > 0 else "less"
+        team = league.teams[page.team].name
+        total = f"{page.source} has the {team} at ${page.total:,}, which is ${abs(more):,} {side} than ours"
+        found.append(f"{total}: {'; '.join(why)}")
+    return found
+
+
 # Reading a saved day. A source that changed its page must stop the run, never look like a day with no news.
 
 
@@ -302,18 +353,25 @@ def _read(evidence: dict) -> Evidence:
     lines = _list(log, "lines")
     if not lines:
         raise _Unusable("the NBA's log is empty")
-    said = []
+    said, payrolls = [], []
     for story in _list(evidence, "stories"):
         said += _claims(story, STORY, "claims", "claim")
     for page in _list(evidence, "pages"):
         source = page.get("source") if isinstance(page, dict) else None
         if source not in SITES or source == STORY:
             raise _Unusable(f"a page's source is {source!r}")
-        said += _claims(page, source, "rows", f"{source} row")
+        rows = _claims(page, source, "rows", f"{source} row")
+        said += rows
+        if "total" in page:
+            if not _whole(page["total"]) or not isinstance(page.get("team"), str):
+                raise _Unusable(f"a {source} total needs a team and a whole amount")
+            payrolls.append(Payroll(source, page["team"], page["total"], tuple(rows)))
     years = evidence.get("experience", {})
     if not isinstance(years, dict) or not all(_whole(count) for count in years.values()):
         raise _Unusable("experience has to be whole years for each player")
-    return Evidence(log["link"], tuple(_line(one, n) for n, one in enumerate(lines, 1)), tuple(said), years)
+    return Evidence(
+        log["link"], tuple(_line(one, n) for n, one in enumerate(lines, 1)), tuple(said), tuple(payrolls), years
+    )
 
 
 def _list(holder: dict, name: str) -> list:
@@ -340,7 +398,7 @@ def _line(one: dict, number: int) -> Line:
         good = False
     if not good:
         raise _Unusable(f"log line {number}: day is {one['day']!r}")
-    if one["kind"] not in KINDS:
+    if one["kind"] not in KINDS.values():
         raise _Unusable(f"log line {number}: kind is {one['kind']!r}")
     return Line(*(one[column] for column in columns))
 
