@@ -45,7 +45,7 @@ def cite(rule_id: str) -> dict:
 def season_of(day: date) -> str:
     """The league year a day falls in. The CBA (Article I, "Salary Cap Year") runs it from July 1 to June 30."""
     start = day.year if day.month >= 7 else day.year - 1
-    return f"{start}-{(start + 1) % 100:02d}"
+    return season_from(start)
 
 
 def season_start(season: str) -> date:
@@ -57,9 +57,18 @@ def draft_year(season: str) -> int:
     return int(season[:4]) + 1
 
 
+def season_from(year: int) -> str:
+    """The season that starts in this year, the way the data writes it."""
+    return f"{year}-{(year + 1) % 100:02d}"
+
+
+def season_after(season: str) -> str:
+    return season_of(season_start(f"{int(season[:4]) + 1}"))
+
+
 def seasons_before(season: str, how_many: int) -> list[str]:
     start = int(season[:4])
-    return [f"{year}-{(year + 1) % 100:02d}" for year in range(start - 1, start - 1 - how_many, -1)]
+    return [season_from(year) for year in range(start - 1, start - 1 - how_many, -1)]
 
 
 def last_day(season: str) -> date:

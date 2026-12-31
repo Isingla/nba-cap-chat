@@ -790,7 +790,10 @@
       "figures": "April 12 to June 30, 2027. $20M now and $15M guaranteed next season counts as $15M. $20M now and $25M next season with $5M guaranteed counts as $5M",
       "details": [
         "**Conflict, settled:** Hoops Rumors counted Chris Paul at next season's salary for the team getting him. No Trade Clause counted [Alex Caruso](https://notradeclause.com/caruso-for-giddey-the-trade-mechanics-and-assessing-the-market-under-the-new-cba/) at the current season's. The CBA text says current.",
-        "**Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8)."
+        "**Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8).",
+        "**Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). An option has to be picked up first.",
+        "**Bonuses:** only base pay that isn't guaranteed is left out. A bonus he is expected to earn next season stays in.",
+        "**New trade exceptions:** they are as big as the lower number."
       ],
       "must_block": "In May 2027 a team over the first apron sends only a player on $20M now and $25M next season with $5M guaranteed, and takes back $10M. He counts as $5M",
       "quotes": [
@@ -821,13 +824,12 @@
         }
       ],
       "not_confirmed": [
-        "Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled.",
-        "For an expiring deal, answer \"can't tell\"."
+        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29",
-        "note": "It agreed on what the sender counts and left the other side open. The CBA text settled that"
+        "date": "2026-12-31",
+        "note": "Asked again blind for what both sides count, new trade exceptions and expiring deals. All agreed"
       }
     },
     {
@@ -840,7 +842,8 @@
       "figures": "February 11, 2027, 3 p.m. ET. Open again from April 12",
       "details": [
         "**Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).",
-        "**Covers picks too:** the by-laws close trades of players, draft rights and picks."
+        "**Covers picks too:** the by-laws close trades of players, draft rights and picks.",
+        "**Options:** a player and his team can also pick up an option as part of the trade itself, within 48 hours of it. Our answers don't offer that yet: they say he can't be traded until the option is picked up."
       ],
       "quotes": [
         {
@@ -851,6 +854,11 @@
           "text": "Transactions are permitted after 3 p.m. (eastern time) on the second Thursday prior to that Season’s All-Star Game and until the day following the last Regular Season Game",
           "about": "when trades are closed",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option",
+          "about": "picking up an option as part of a trade",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
@@ -869,7 +877,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31"
       }
     },
     {
@@ -1045,6 +1053,11 @@
           "text": "There must still be an open Roster Spot for the Player to first place him on the Roster prior to waiving him",
           "about": "waiving a player the team is getting",
           "url": "https://cbaguide.com/transactions/trades/traderules/"
+        },
+        {
+          "text": "for Teams that qualify for the Postseason, through the Team’s last game of the Season",
+          "about": "how long the limits last",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
@@ -1060,10 +1073,11 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-30",
-        "note": "The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text"
+        "note": "The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text. The limits after the regular season were asked blind on 2026-12-31 and agreed"
       },
       "details": [
-        "**Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal."
+        "**Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal.",
+        "**After the regular season:** a team in the play-in or the playoffs keeps these limits until its last game. Then, and for every other team right away, the most is 21, two-way players included."
       ],
       "second_sources": [
         {
@@ -1190,12 +1204,23 @@
       "figures": "From April 12, 2027 until each team is out",
       "details": [
         "**Goes with:** T10 (expiring deals) and T20 (what he counts for).",
-        "**Play-in:** the by-laws define \"Postseason\" as the play-in games and the playoffs."
+        "**Play-in:** the by-laws define \"Postseason\" as the play-in games and the playoffs.",
+        "**Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10), and our data doesn't say when a two-way deal ends, so the answer is \"can't tell\" for now."
       ],
       "must_block": "On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match",
       "quotes": [
         {
           "text": "no Member whose team is participating in the Postseason may assign the contract of a Player on its Postseason Roster until the team is eliminated from the Postseason",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "a Two-Way Player is not eligible to be designated on a Member’s Postseason Roster",
+          "about": "two-way players",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "the list of up to fifteen (15) Players from each Member who have been designated as eligible to compete in Postseason Games",
+          "about": "how many players",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
@@ -1203,6 +1228,10 @@
         {
           "name": "League by-laws 4.01(a) (June 2024)",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "name": "CBA Article XXIX 3 (two-way players)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html"
         }
       ],
       "second_sources": [
@@ -1215,12 +1244,10 @@
           "url": "https://www.hoopsrumors.com/2019/06/nba-offseason-trade-restrictions-2.html"
         }
       ],
-      "not_confirmed": [
-        "Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer \"can't tell\"."
-      ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
+        "date": "2026-12-31",
+        "note": "Asked again blind for two-way players. Agreed"
       }
     },
     {
@@ -1312,6 +1339,9 @@
       "status": "now",
       "season": "2026-27",
       "summary": "A team cannot make a trade that might leave it with no first-round pick in two drafts in a row. Another team’s first counts. Protections matter, because the rule looks at what could happen.",
+      "details": [
+        "**A protected pick that turns into another:** every way it can turn out counts. A 2028 first that can move to 2029 also blocks the 2027 and 2030 firsts, unless the team has another first in the right year."
+      ],
       "quotes": [
         {
           "text": "if the result of such trade or exchange may be to leave the Member without first-round picks in any two (2) consecutive future NBA Drafts",
@@ -1332,7 +1362,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31",
+        "note": "Protected picks that turn into another pick were part of it"
       }
     },
     {
@@ -1343,6 +1374,9 @@
       "season": "2026-27",
       "summary": "Picks can only be traded up to seven drafts ahead. The window moves after each draft.",
       "figures": "Latest pick now: 2033",
+      "details": [
+        "**A protected pick that turns into another:** every pick it can turn into has to be inside the limit too. A first in the last draft can still turn into a second in that same draft, as with the [Warriors' 2030 first](https://www.hoopsrumors.com/2023/07/warriors-wizards-officially-complete-chris-paul-jordan-poole-trade.html), traded in July 2023."
+      ],
       "quotes": [
         {
           "text": "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade.",
@@ -1360,7 +1394,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-31",
+        "note": "Protected picks that turn into another pick were part of it"
       }
     },
     {
@@ -1394,11 +1429,13 @@
         }
       ],
       "not_confirmed": [
-        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't."
+        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't.",
+        "That a frozen pick can't be what a protected pick turns into. That is our reading of \"conditionally\". A blind second answer agrees, and we found no example."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30"
+        "date": "2026-12-31",
+        "note": "A frozen pick as what another pick turns into was part of it"
       }
     },
     {
@@ -1429,11 +1466,13 @@
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer \"can't tell\". That older deals keep their protections comes from ESPN."
+        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer \"can't tell\". That older deals keep their protections comes from ESPN.",
+        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, so we answer \"likely not legal\". That is our reading."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30"
+        "date": "2026-12-31",
+        "note": "The ban on a pick that another one turns into: it also reads the ban as covering it, with low to medium confidence"
       }
     },
     {
@@ -1489,11 +1528,14 @@
         "No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.",
         "What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.",
         "Whether a freeze reaches a first that came from another team. Answer \"can't tell\".",
-        "That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is \"likely not legal\"."
+        "That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is \"likely not legal\".",
+        "Whether a protected pick can turn into another team's pick that this team only gets on terms, and what is owed if older terms send the first pick to another team. No source we found says. Answer \"can't tell\".",
+        "That a protected pick can end with nothing owed. No source bars it, and RealGM lists [one that can](https://basketball.realgm.com/nba/teams/Philadelphia-Sixers/22/draft-picks), but no rule text says it. We allow it."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30"
+        "date": "2026-12-31",
+        "note": "Another team's pick, held on terms, as what a protected pick turns into: it found no source either. Older terms on the first pick were not part of it"
       }
     },
     {
@@ -1672,11 +1714,15 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "A smaller version, only for teams over the first apron after the signing. Sets a second-apron hard cap and blocks every first-apron tool that year. If a team used the full mid-level lightly (signings only, up to 2 years, within this amount), it can switch to this one.",
+      "summary": "A smaller version, only for teams over the first apron after the signing. Sets a second-apron hard cap and blocks every first-apron tool that year, with no way back. If a team used the full mid-level lightly (signings only, up to 2 years, within this amount), it can switch to this one. A signing that leaves the team at or under the first apron is the full mid-level, however small.",
       "figures": "$6,064,000. Up to 2 years, 5% raises",
       "quotes": [
         {
           "text": "provided that the Team’s Apron Team Salary immediately following the Team’s use of such Exception exceeds the First Apron Level",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "a Team may not engage in any transaction set forth in rows A through F of the Transaction Restrictions Table if it has previously signed a Player Contract pursuant to the Taxpayer Mid-Level Salary Exception",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -1694,7 +1740,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31"
       }
     },
     {
@@ -1765,7 +1811,7 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "Any team can always sign players for the minimum, up to two years. On a one-year deal, a veteran is charged to the team at the 2-year minimum and the league pays the rest.",
+      "summary": "Any team can always sign players for the minimum, up to two years. On a one-year deal, a veteran is charged to the team at the 2-year minimum and the league pays the rest. A deal signed during the season is paid and charged by the days left in it, counting the day it is signed. A free agent with under two years in the league is charged less than the 2-year minimum, and the difference counts for the tax and the aprons.",
       "figures": "10-year veteran: paid $3,876,529, charged $2,449,421",
       "quotes": [
         {
@@ -1787,7 +1833,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31"
       }
     },
     {
@@ -1877,11 +1923,15 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "From January 10 unused exceptions lose value daily, but the full amount can still be used through the deadline. After it, the whole reduction since January 10 lands at once. Trade exceptions and minimum deals do not shrink.",
-      "figures": "1/174 a day",
+      "summary": "From January 10 unused mid-level, room and bi-annual exceptions lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Trade exceptions, disabled player exceptions and minimum deals do not shrink.",
+      "figures": "1/174 a day. 34/174 is gone on February 12",
       "quotes": [
         {
           "text": "shall be reduced daily throughout the remainder of the Regular Season by the amount of the unused Exception as of January 10",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "During the period beginning on January 10 of a Salary Cap Year through the date of the NBA trade deadline of such Salary Cap Year",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -1893,14 +1943,21 @@
       ],
       "second_sources": [
         {
+          "name": "NBA.com",
+          "url": "https://www.nba.com/news/free-agency-explained"
+        },
+        {
           "name": "Hoops Rumors, catch-up after the deadline",
           "url": "https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-mid-level-exception-7.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "not_confirmed": [
+        "How the league rounds is not published. We round to the nearest dollar."
+      ]
     },
     {
       "id": "S13",
@@ -1908,7 +1965,7 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team over the first apron cannot sign a player waived this season if his old salary was above the full mid-level. A player waived after March 1 cannot play in the playoffs for a new team.",
+      "summary": "A team over the first apron cannot sign a player waived this season if his old salary was above the full mid-level. That includes minimum deals. A player waived after March 1 cannot play in the playoffs for a new team.",
       "figures": "Old salary above $15,044,000. March 1, 11:59 pm ET",
       "quotes": [
         {
@@ -1938,7 +1995,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31"
       }
     },
     {
@@ -1972,24 +2029,38 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "Talks with other teams open June 30 at 6 pm ET. Most deals cannot be signed until the moratorium ends at noon ET on July 6. Minimum deals, rookie deals and offer sheets can be signed from July 1.",
-      "figures": "June 30, July 1, July 6",
+      "summary": "Talks with other teams open June 30 at 6 pm ET. Most deals cannot be signed until the moratorium ends at noon ET on July 6. Minimum deals, rookie deals and offer sheets can be signed from July 1. The last day is the day of the team's last regular-season game, April 11, before it starts. After that nobody can be signed until June 30 is over.",
+      "figures": "June 30, July 1, July 6, April 11",
       "quotes": [
         {
           "text": "eastern time on June 30 to negotiate",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+        },
+        {
+          "text": "No Team and player may enter into a Player Contract from the commencement of the Team’s last game of the Regular Season through the following June 30.",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article XI 1(a); II 15",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+        },
+        {
+          "name": "CBA Article VII 5(c)(2), last day",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "second_sources": [
+        {
+          "name": "NBA key dates, 2026-27",
+          "url": "https://www.nba.com/news/key-dates"
+        }
+      ]
     },
     {
       "id": "S16",
@@ -2191,6 +2262,11 @@
         {
           "text": "would exceed the Applicable Apron Level (for such Subsequent Salary Cap Year)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "A Team may not engage in any transaction set forth in rows E through J of the Transaction Restrictions Table",
+          "about": "which moves",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
@@ -2201,8 +2277,13 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "details": [
+        "**Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. Plain matching (T2), minimum deals (T7) and cap room (T6) don't.",
+        "**Once a team has made one:** no later move may take it over next season's line either.",
+        "**Until this is built:** a trade that needs one of those is \"can't tell\"."
+      ]
     },
     {
       "id": "L2",
@@ -2241,18 +2322,41 @@
         {
           "text": "then no more than one (1) of such Traded Players may be a Minimum Traded Player",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "a player whose Contract provides for his applicable Minimum Player Salary in the immediately following Salary Cap Year",
+          "about": "after the regular season",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "adjusted by applying the percentage increase in the Salary Cap from the preceding Salary Cap Year to the then-current Salary Cap Year",
+          "about": "how minimums rise",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+        },
+        {
+          "text": "increase to an amount that exceeds one hundred ten percent (110%) of its amount for the immediately preceding Salary Cap Year",
+          "about": "the most the cap can rise, which isn't allowed",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 6(j)(4)(ii)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article I (Minimum Annual Salary Scale)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31",
+        "note": "The part about after the regular season was asked blind on 2026-12-31. The 10% is only read from the text"
+      },
+      "details": [
+        "**After the regular season:** who is on the minimum goes by his pay next season. Those minimums aren't out until June 30. They rise as much as the cap does, which is at most 10%, so a player paid more than that next season isn't on one."
+      ]
     },
     {
       "id": "L4",
@@ -2360,12 +2464,17 @@
       "kind": "extension",
       "status": "later",
       "season": "2026-27",
-      "summary": "Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap.",
+      "summary": "Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap, and only in the off-season.",
       "why": "A separate feature from trades and signings",
       "figures": "The estimated average is $15,163,000, and 140% of it is $21,228,200",
       "quotes": [
         {
           "text": "one hundred forty percent (140%) of the Regular Salary in the last Salary Cap Year covered by the original term of the Contract",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "Designated Veteran Player Extensions may only be negotiated and entered into during the off-season",
+          "about": "when a supermax can be signed",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -2588,12 +2697,27 @@
       "kind": "roster",
       "status": "later",
       "season": "2026-27",
-      "summary": "Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from January 5, two per player. Neither changes the cap picture much.",
+      "summary": "Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from January 5, or any time with a hardship spot, two per player. It lasts ten days, or until the team has played three games if that is longer. It then ends without waivers, and what it paid still counts. Neither changes the cap picture much.",
       "why": "Two-way players already count as $0 in M2",
       "quotes": [
         {
           "text": "No Team may sign a player to a Two-Way Contract after March 4 of any Season",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "a Team may enter into a Player Contract (other than a Two-Way Contract) with a player for the longer of (i) ten (10) days, or (ii) a period encompassing three (3) games played by such Team",
+          "about": "how long a 10-day deal lasts",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "The Salary provided for by a 10-Day Contract shall be the Minimum Player Salary",
+          "about": "what a 10-day deal pays",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "10-Day Contracts do not go through the Waiver Process and are terminated immediately",
+          "about": "how a 10-day deal ends",
+          "url": "https://cbaguide.com/transactions/waivers/"
         }
       ],
       "sources": [
@@ -2606,12 +2730,24 @@
         {
           "name": "Hoops Rumors, 2026-27 figures",
           "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        },
+        {
+          "name": "CBA Guide, waivers",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "name": "Hoops Rumors, 10-day contracts",
+          "url": "https://www.hoopsrumors.com/2024/01/hoops-rumors-glossary-10-day-contract.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "details": [
+        "**What a 10-day deal pays:** his minimum times the days it covers, out of the days in the season. The team counts no more than two years' minimum, and for the tax and aprons a free agent with under two years counts as if he had two (M8).",
+        "**Not confirmed:** that an ended one still counts for the aprons. The CBA's general wording says so, and cap sites say it for the cap and the tax."
+      ]
     },
     {
       "id": "L15",

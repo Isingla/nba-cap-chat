@@ -7,13 +7,16 @@ from datetime import date, datetime
 from .data import League
 from .dates import day_in_words, next_open_day
 from .facts import cite, figures, last_day
+from .limits import plain
+from .matching import Doubt
 from .names import find
 from .sheet import being_checked, by_pay, cap_sheet, rules_used
+from .signing import claim_doubts, sign, unlisted
+from .signing import rules_in as signing_rules
 from .trade import rules_in, trade
-from .typed import read_trade
+from .typed import read_offer, read_trade
 
 NOT_CHECKED = {
-    "sign": "signings",
     "waive": "waiving a player",
     "claim": "waiver claims",
     "extend": "extensions",
@@ -35,8 +38,10 @@ def answer(
     teams and players are names as a person typed them. A name that fits several, or none, comes back in "questions".
     moves is one made-up move for now. A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
     With three or more teams, each thing says who gets it: ("Gulls", ["Larkspur to the Goats", "2029 first to Foxes"]).
-    Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
-    teams. all_ways adds every other kind of legal way to match a trade's salaries.
+    A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
+    salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses" and a yearly "raise" in
+    percent. Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves
+    its teams. all_ways adds every other kind of legal way to match a trade's salaries, or to sign the player.
 
     A move is checked today, or on the day in its "day", such as "2027-01-31". clock is the time in New York, where the
     league keeps its own. After the trade deadline has passed that day, a trade with no day is checked on the next one.
@@ -67,8 +72,23 @@ def answer(
         if not (day := _day(league, move.get("day"), now, questions)):
             continue
         league = replace(league, day=day)
-        if move["kind"] != "trade":
-            checked.append(_not_checked(league, move, day > now))
+        if move["kind"] == "sign":
+            asked = len(questions)
+            if offer := read_offer(league, move, pick, questions, team_names, player_names):
+                result, league = sign(league, offer, all_ways)
+                teams = [*teams, offer.team]
+            elif [(q["about"], q["options"]) for q in questions[asked:]] == [("player", [])]:
+                questions.pop()  # nobody we know has a name like that, so he isn't on the list
+                (team,) = pick(move["team"], "team", team_names)
+                result = unlisted(league, team, move["player"])
+            else:
+                continue
+            checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(signing_rules(result))})
+        elif move["kind"] != "trade":
+            doubts = []
+            if move["kind"] == "claim" and move.get("player"):
+                doubts = [d for id_ in pick(move["player"], "player", player_names) for d in claim_doubts(league, id_)]
+            checked.append(_not_checked(league, move, day > now, doubts))
         elif len(move["sends"]) < 2:
             raise ValueError("a trade needs at least two teams")
         elif deal := read_trade(league, move["sends"], pick, questions, team_names, player_names):
@@ -88,12 +108,14 @@ def answer(
     }
 
 
-def _not_checked(league: League, move: dict, later: bool) -> dict:
+def _not_checked(league: League, move: dict, later: bool, doubts: Sequence[Doubt] = ()) -> dict:
     """A kind of move the engine doesn't know yet. It says so, and never guesses."""
     what = f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
-    unclear = [{"rule": None, "what": what, "missing_fact": False, "link": None}]
+    rule = "S16" if move["kind"] == "claim" else None
+    unclear = [{"rule": rule, "what": what, "missing_fact": False, "link": None}, *plain(doubts)]
+    rules = sorted({rule, *(doubt.rule for doubt in doubts)} - {None})
     about = {"kind": move["kind"], "day": league.day.isoformat(), "verdict": "can't tell"}
-    about |= {"teams": [], "unclear": unclear, "rules": [], "conditions": [], "checks": [], "first_day": None}
+    about |= {"teams": [], "unclear": unclear, "rules": rules, "conditions": [], "checks": [], "first_day": None}
     return about | {"closes_at": None, "notes": [], "assumes_todays_rosters": later}
 
 

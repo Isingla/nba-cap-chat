@@ -79,6 +79,13 @@ def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
     assert result.report["needs_owner"] == result.report["failed"] == []
 
 
+def test_a_waived_player_can_be_signed_once_he_clears(start):
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    assert f"\n9073,9,,2026-12-28,2026-12-30,2449421,none,{LOG}\n" in result.files["free_agents.csv"]
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED, years=None), start, {})
+    assert f"\n9073,,,2026-12-28,2026-12-30,2449421,none,{LOG}\n" in result.files["free_agents.csv"]
+
+
 def test_the_same_day_twice_changes_nothing_the_second_time(start):
     day = saved("2026-12-29", WAIVED, story=OWED)
     first = run(*day, start, {})
@@ -235,6 +242,7 @@ def test_a_two_way_player_leaves_no_dead_money(start):
     result = run(*saved("2026-12-29", waived, player=TWO_WAY, team="HCG"), start, {})
     assert rows(result.files, TWO_WAY) == []
     assert result.report["changed"][0]["pay"] == []
+    assert f"\n{TWO_WAY},9,,2026-12-28,2026-12-30,two-way,none,{LOG}\n" in result.files["free_agents.csv"]
 
 
 def test_a_two_way_deal_of_two_seasons_goes_as_a_whole(start):
@@ -293,11 +301,10 @@ def test_a_second_deal_with_the_same_team_goes_to_the_owner(start):
     assert result.report["ahead_of_the_log"] == []
 
 
-def test_a_player_another_team_claimed_goes_to_the_owner(start):
+def test_a_player_another_team_claimed_leaves_no_dead_money(start):
     claimed = line("AwardOnWaivers 9", "2026-12-29", "claim", team="HCG", text="Gulls claimed him.")
     result = run(*saved("2026-12-29", WAIVED, claimed), start, {})
-    assert result.files == start
-    assert "Another team claimed him" in result.report["needs_owner"][0]
+    assert rows(result.files) == ["HCG,2026-27,9073,active,2449421,0,0,,no,"]
 
 
 def test_a_record_made_before_he_clears_waivers_says_so(start):
@@ -341,7 +348,7 @@ def test_a_move_it_cannot_do_yet_goes_to_the_owner(start):
     result = run(*saved("2026-12-29", signed, nobody, elsewhere), start, {})
     assert (result.files, result.records) == (start, {})
     assert result.report["needs_owner"] == [
-        "Signing 9, 2026-12-28: Gulls signed him. The job doesn't handle this kind of move yet",
+        "Signing 9, 2026-12-28: Gulls signed him. The job doesn't handle this kind of deal yet",
         "Waive 8, 2026-12-28: Gulls waived a stranger. He isn't in players.csv",
         "Waive 9, 2026-12-28: Gulls waived Saltmarsh. He isn't on that team in our data",
     ]

@@ -6,10 +6,32 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from html.parser import HTMLParser
 
-SALARY, DEAD_MONEY = "salary", "dead money"
+from .facts import season_from
+
+SALARY, DEAD_MONEY, TOTAL = "salary", "dead money", "total"
+PAID_WITH = (
+    *("minimum", "full mid-level", "taxpayer mid-level", "room mid-level", "bi-annual", "disabled player", "trade"),
+    *("cap room", "bird rights"),
+)
+TERMS = {  # what a source can say about a deal in words, and how it has to be written
+    "exception": "|".join(PAID_WITH),
+    "option": "none|(player|team|mutual) option",
+    "guaranteed": r"(yes|no|partly, \$[\d,]+)(, until \d{4}-\d{2}-\d{2})?",
+}
+USED = {  # BALLDONTLIE's names for what a team used, and ours. It has more, such as the second-round exception
+    "Minimum": "minimum",
+    "Non-Taxpayer MLE": "full mid-level",
+    "Taxpayer MLE": "taxpayer mid-level",
+    "room-mid-level-exception": "room mid-level",
+    "Bi-Annual": "bi-annual",
+    "cap-space": "cap room",
+    **dict.fromkeys(["Bird Rights", "Early Bird Rights", "Non-Bird Rights"], "bird rights"),
+}
+TRADE_EXCEPTION, PICK = "trade exception", "pick"
+LOCKS = ("first apron", "second apron", "none")  # what a team can be locked under, the tightest first
 KINDS = {  # the log's names for a move, and ours
     "Waive": "waive",
     "AwardOnWaivers": "claim",
@@ -17,6 +39,16 @@ KINDS = {  # the log's names for a move, and ours
     "Trade": "trade",
     "ContractConverted": "conversion",
 }
+
+
+def is_term(what: str, says: str) -> bool:
+    """Is it written the way TERMS has it, with a day that exists?"""
+    if not re.fullmatch(TERMS[what], says):
+        return False
+    try:
+        return all(date.fromisoformat(day) for day in re.findall(r"\d{4}-\d{2}-\d{2}", says))
+    except ValueError:
+        return False
 
 
 class Changed(Exception):
@@ -33,6 +65,8 @@ class Log:
 class Sheet:
     rows: list[tuple[str, str, int]]  # his name as printed, SALARY or DEAD_MONEY, and the amount
     total: int  # players and dead money, without holds
+    exceptions: list[tuple[str, str, int]]  # its name as printed, its last day and what is left
+    locked: str  # one of LOCKS
 
     @property
     def size(self) -> int:
@@ -100,6 +134,11 @@ def _log_line(row: dict, teams: dict[str, str], since: str) -> dict | None:
     words = {"id": row["GroupSort"], "text": row["TRANSACTION_DESCRIPTION"], "slug": row["PLAYER_SLUG"]}
     if not all(isinstance(value, str) for value in words.values()) or not words["id"] or not words["text"]:
         raise Changed("a move has no name or description")
+    giver = {}
+    if kind == "Trade":  # the team that sent him or the pick
+        if (sent_by := _id(row["Additional_Sort"])) not in teams:
+            raise Changed(f"a new team, {sent_by}")
+        giver = {"from": teams[sent_by]}
     return {
         "id": words["id"],
         "day": day,
@@ -108,7 +147,7 @@ def _log_line(row: dict, teams: dict[str, str], since: str) -> dict | None:
         "player_id": player,
         "text": words["text"],
         "slug": words["slug"],
-    }
+    } | giver
 
 
 class _Page(HTMLParser):
@@ -197,7 +236,40 @@ def cap_sheet(text: str, team: str, season: str) -> Sheet:
         raise Changed("it has no Total Salaries")
     if not sums[SALARY]:
         raise Changed("it has no players")
-    return Sheet(found, amount)
+    return Sheet(found, amount, _exceptions(page.tables), _locked(rows))
+
+
+AFTER_EXCEPTIONS = (
+    ["Player", "Waivable Salary", "Protection"],
+    ["Year", "First-Round Picks", "Trade-eligibility"],  # when the players come before the exceptions
+)
+
+
+def _exceptions(tables: list[list[list[str]]]) -> list[tuple[str, str, int]]:
+    """The part of the page about exceptions. It can go on in the next table, and it ends where another list starts."""
+    rows = [row for table in tables for row in table if row]
+    try:
+        first = rows.index(["Expiration", "Exceptions", "Value"]) + 1
+        last = next(n for n, row in enumerate(rows) if n >= first and row in AFTER_EXCEPTIONS)
+    except (ValueError, StopIteration):
+        raise Changed("it has no list of exceptions") from None
+    found = []
+    for row in rows[first:last]:
+        try:
+            ends, name, amount = row
+            day = datetime.strptime(ends, "%m/%d/%y").date().isoformat()
+        except ValueError:
+            raise Changed(f"an exception's row is {row}") from None
+        found.append((name, day, _dollars(amount)))
+    return found
+
+
+def _locked(rows: list[list[str]]) -> str:
+    names = [row[0].lower() for row in rows]
+    lines = [line for line in LOCKS if line != "none"]
+    if not all(line in names or f"{line} (hard capped)" in names for line in lines):
+        raise Changed("it has no aprons")
+    return next((line for line in lines if f"{line} (hard capped)" in names), "none")
 
 
 def contracts(text: str, team: str, season: str) -> Contracts:
@@ -221,6 +293,61 @@ def contracts(text: str, team: str, season: str) -> Contracts:
     if odd := [amount for *_, amount in found if amount is not None and (type(amount) is not int or amount < 0)]:
         raise Changed(f"an amount is {odd[0]!r}")
     return Contracts([row for row in found if row[2] is not None], len(found))
+
+
+def later_pay(text: str, team: str, season: str) -> list[tuple[str, int]]:
+    """BALLDONTLIE's pay for one player with that team in the seasons after this one."""
+    try:
+        rows = [row for row in _json(text)["data"] if row["season"] > int(season[:4])]
+        found = {row["season"]: row["cap_hit"] for row in rows if row["team"]["abbreviation"] == team}
+    except (KeyError, TypeError, AttributeError) as error:
+        raise Changed(f"a contract has no {error}") from None
+    if odd := [amount for amount in found.values() if amount is not None and (type(amount) is not int or amount < 0)]:
+        raise Changed(f"an amount is {odd[0]!r}")
+    return [(season_from(year), found[year]) for year in sorted(found) if found[year] is not None]
+
+
+def deal_terms(text: str, team: str, season: str, extension: bool) -> list[tuple[str, str, str]]:
+    """What BALLDONTLIE says in words about the deal he just signed: the season, what it is about, and what it says.
+
+    Its notes are typed by hand. One that isn't written the usual way is left out.
+    """
+    try:
+        deals = [
+            deal
+            for deal in _json(text)["data"]
+            if deal["team"]["abbreviation"] == team
+            and ("extension" in deal["contract_type"].lower()) == extension
+            and deal["contract_type"] not in ("two-way", "ten-day")
+            and (deal["start_year"] > int(season[:4]) if extension else deal["start_year"] == int(season[:4]))
+        ]
+        if len(deals) != 1:  # he can have signed twice with them this season, and nothing says which one is new
+            return []
+        (deal,) = deals
+        notes, used = deal["contract_notes"] or [], USED.get(deal["signed_using"])
+        starts = season_from(deal["start_year"])
+        found = [(season, "exception", used)] if used and not extension else []
+        for note in notes:
+            about = re.fullmatch(r"(?:(\d{4}-\d\d): )?(.+)", note)
+            found += [(about[1] or starts, what, says) for what, says in _terms(about[2])] if about else []
+    except (KeyError, TypeError, AttributeError) as error:
+        raise Changed(f"a deal has no {error}") from None
+    return found
+
+
+def _terms(note: str) -> list[tuple[str, str]]:
+    """The option and the guarantee in one note, such as "Club Option/non-guaranteed, fully guaranteed 1/10/28"."""
+    found, note = [], note.lower()
+    option = re.match(r"(player|club|team|mutual) option\b", note)
+    if option and not re.search("exercised|declined", note):
+        found.append(("option", f"{option[1].replace('club', 'team')} option"))
+    part = re.match(r"(?:\w+ option/)?(?:(non-guaranteed)|(\$[\d,]+) guaranteed)\b", note)
+    if part and note.count("$") == (0 if part[1] else 1):  # with more amounts it goes up in steps
+        until = re.search(r"fully guaranteed (\d{1,2})/(\d{1,2})/(\d\d)\b", note)
+        day = f", until 20{until[3]}-{int(until[1]):02d}-{int(until[2]):02d}" if until else ""
+        says = ("no" if part[1] else f"partly, {part[2]}") + day
+        found += [("guaranteed", says)] if is_term("guaranteed", says) else []
+    return found
 
 
 @dataclass

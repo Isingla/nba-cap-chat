@@ -1,7 +1,8 @@
-"""Put a saved day through the daily job, and compare what comes out with answers worked out by hand.
+"""Put saved days through the daily job, and compare what comes out with answers worked out by hand.
 
-The made-up day is made-up-days/2026-12-30.json, on top of the made-up league and its records. The private repo has real
-days, and its replay.py compares them with the records people wrote.
+The three made-up days are in made-up-days/, each on top of the made-up league and its records: waived players, a trade,
+and signings, an extension and a waiver claim. The private repo has real days, and its replay.py compares them with the
+records people wrote.
 """
 
 import os
@@ -31,11 +32,139 @@ REPORT = {
         ("The Foxes waived Dov Underbough", [(2_449_421, 2_449_421, "being checked", "BALLDONTLIE")]),
     ],
     "needs_owner": [
-        "Signing 6, 2026-12-30: Harbor City Miners signed a free agent. The job doesn't handle this kind of move yet"
+        "Signing 6, 2026-12-30: Harbor City Miners signed a free agent. The job doesn't handle this kind of deal yet"
     ],
     "ahead_of_the_log": ["Capsheets shows dead money for Magnus Oakenfold on the Miners"],
     "failed": [],
 }
+
+TRADE_DAY = "2026-12-31"
+TO_CHECK = (
+    "Trade 8, 2026-12-31: The Gulls sent the Goats the Gulls' 2028 second-round pick. Check the terms, and if anything "
+    "else moved. If it was a swap, a pick of the Goats' can change too, and it isn't marked"
+)
+# The Goats traded Whitlock's $13,000,000 for Fairweather's $12,000,000. Their payroll was $221,686,001 less the
+# $2,837,738 player they traded in the records, so $218,848,263, and it drops by $1,000,000. They get an exception of
+# that size. The Gulls took back more than they sent, so rule T1 locks them. The pick has no sure owner until someone
+# reads the terms.
+TRADED = {
+    "salaries.csv": ["HCG,2026-27,9053,active,13000000,", "RDG,2026-27,9006,active,12000000,"],
+    "exceptions.csv": ["RDG,2026-27,trade,available,1000000,2027-12-31,none,Made by trading Abner Whitlock to HCG,,"],
+    "hard_caps.csv": ["HCG,2026-27,first apron,T1,Used the bigger matching rule to get Abner Whitlock,2026-12-31,"],
+    "picks.csv": ["HCG,2028,2,,HCG RDG,"],
+}
+GOATS = 217_848_263
+
+SIGNING_DAY = "2027-01-07"
+# From December 31 there are 102 of 174 days left, and from January 4 there are 98. The minimums are $1,357,763,
+# $2,185,116 and $2,449,421 for 0, 1 and 2 years in the league. On a deal of one season the league pays what is over two
+# years' minimum. A free agent with under two years counts for the tax as if he had two (rule M8), so Applegate and
+# Birdsong each have a top-up. Anything that only our scale gives is still being checked.
+SIGNED = {
+    "salaries.csv": [
+        "RDG,2026-27,9105,waived,140771,0,0,,yes,minimum,",  # 10 days of $2,449,421, over since January 7
+        "PNH,2026-27,9100,two-way,,0,0,,,,",
+        "RDG,2026-27,9102,active,1280930,0,154937,,not reported,,",  # 102 days of $2,185,116, and of the $264,305 gap
+        "HCG,2026-27,9005,active,15000000,0,0,,yes,,",  # an extension leaves this season alone
+        "HCG,2027-28,9005,active,15000000,,,,not reported,our estimate,",  # with 8% raises, $48,600,000 in all
+        "HCG,2028-29,9005,active,16200000,,,,not reported,our estimate,",
+        "HCG,2029-30,9005,active,17400000,,,,not reported,our estimate,",
+        "HCM,2026-27,9104,active,1379559,0,0,,not reported,minimum,",  # nobody printed it. 98 days of $2,449,421
+        "PNH,2026-27,9103,active,1379559,0,0,,not reported,,",
+        "HCG,2026-27,9017,active,1230698,0,148861,,not reported,minimum,",  # 98 days of $2,185,116, and of the gap
+        "HCM,2026-27,9073,active,2449421,0,0,,yes,,",  # the claim. His old team has no row for him any more
+    ],
+    "trade_facts.csv": [
+        "9005,no,0,0,no,2027-06-30,T12,",  # raises over 5%, so six months from December 31
+        "9100,no,0,0,no,2027-01-30,T11,",
+        "9102,yes,0,0,no,2027-03-31,T11,",
+        "9073,yes,0,0,no,2027-02-06,T16,2027-03-06,",
+    ],
+    "exceptions.csv": [
+        "HCM,2026-27,taxpayer mid-level,available,6064000,2027-04-11,,,What the Miners used to sign Fergus Quimby on "
+        "2027-01-04 is still being checked,",
+        # The Herons are $5,249,421 under the cap, more than these two add up to, so they go (rule M7).
+        "PNH,2026-27,full mid-level,not available,,,,Lost to cap room,,",
+        "PNH,2026-27,bi-annual,not available,,,,Lost to cap room,,",
+    ],
+    "hard_caps.csv": ["PNH,2026-27,first apron,S13,Signed Roderick Hartsock after he was waived this season"],
+}
+SIGNING_REPORT = {
+    "to_check": [
+        "ConvertedSigning 17, 2027-01-04: What Ignatius Birdsong adds for the tax. It's 0 if the Gulls held his draft "
+        "rights when he first signed",
+        "Signing 15, 2027-01-04: What the Miners used to sign Fergus Quimby. It could be the taxpayer mid-level, so "
+        "the team could be locked under an apron",
+    ],
+    "needs_owner": [],
+    "failed": [],
+}
+# The Goats had $218,848,263, and add $140,771 and $1,280,930. The top-up only counts for the tax. The Herons had
+# $159,711,579, add $1,379,559 and lose Saltmarsh's $2,449,421. Their two-way player adds nothing.
+SIGNING_SHEETS = {
+    "Goats": {"team_salary": 220_269_964, "tax_salary": 220_424_901},
+    "Herons": {"team_salary": 158_641_717, "tax_salary": 158_641_717},
+}
+
+
+def made_up_signings() -> list[str]:
+    start = {path.name: path.read_text(encoding="utf-8") for path in MADE_UP_LEAGUE.iterdir()}
+    evidence = daily.read_day(ROOT / "made-up-days" / f"{SIGNING_DAY}.json")
+    done = daily.run(SIGNING_DAY, evidence, start, records.read(ROOT / "made-up-records"))
+    if done.files is None:
+        return done.report["failed"]
+    found = [
+        f"report {part}: expected {expected}, got {done.report[part]}"
+        for part, expected in SIGNING_REPORT.items()
+        if done.report[part] != expected
+    ]
+    found += _missing(SIGNED, done.files)
+    if any(line.startswith("PNH,2026-27,9073,") for line in done.files["salaries.csv"].splitlines()):
+        found.append("the Herons still have a row for the player who was claimed from them")
+    for team, expected in SIGNING_SHEETS.items():
+        sheet = _sheet(team, done.files)
+        found += [
+            f"{team} {part}: expected {expected[part]}, got {sheet[part]}"
+            for part in expected
+            if sheet[part] != expected[part]
+        ]
+    second = daily.run(SIGNING_DAY, evidence, start, done.records)
+    if (second.files, second.records) != (done.files, done.records):
+        found.append("the signings' day twice changed something the second time")
+    return found
+
+
+def _missing(expected: dict[str, list[str]], files: dict[str, str]) -> list[str]:
+    return [
+        f"{name} has no row {row}"
+        for name, rows in expected.items()
+        for row in rows
+        if not any(line.startswith(row) for line in files[name].splitlines())
+    ]
+
+
+def made_up_trade() -> list[str]:
+    start = {path.name: path.read_text(encoding="utf-8") for path in MADE_UP_LEAGUE.iterdir()}
+    evidence = daily.read_day(ROOT / "made-up-days" / f"{TRADE_DAY}.json")
+    done = daily.run(TRADE_DAY, evidence, start, records.read(ROOT / "made-up-records"))
+    if done.report["failed"] or done.report["needs_owner"] or done.files is None:
+        return done.report["failed"] + done.report["needs_owner"]
+    found = _missing(TRADED, done.files)
+    if done.report["to_check"] != [TO_CHECK]:
+        found.append(f"to_check: expected {TO_CHECK}, got {done.report['to_check']}")
+    if (salary := _sheet("Goats", done.files)["team_salary"]) != GOATS:
+        found.append(f"Goats team_salary: expected {GOATS}, got {salary}")
+    second = daily.run(TRADE_DAY, evidence, start, done.records)
+    if (second.files, second.records) != (done.files, done.records):
+        found.append("the trade's day twice changed something the second time")
+    return found
+
+
+def _sheet(team: str, files: dict[str, str]) -> dict:
+    with tempfile.TemporaryDirectory() as folder:
+        for name, text in files.items():
+            (Path(folder) / name).write_text(text, encoding="utf-8")
+        return cap_sheet(team, Path(folder))
 
 
 def made_up_day() -> list[str]:
@@ -53,10 +182,7 @@ def made_up_day() -> list[str]:
     found += [
         f"report {part}: expected {REPORT[part]}, got {got[part]}" for part in REPORT if got[part] != REPORT[part]
     ]
-    with tempfile.TemporaryDirectory() as folder:
-        for name, text in first.files.items():
-            (Path(folder) / name).write_text(text, encoding="utf-8")
-        sheet = cap_sheet("Foxes", Path(folder))
+    sheet = _sheet("Foxes", first.files)
     found += [
         f"Foxes {part}: expected {SHEET[part]}, got {sheet[part]}" for part in SHEET if sheet[part] != SHEET[part]
     ]
@@ -73,9 +199,9 @@ def real_days(folder: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    if found := made_up_day():
+    if found := made_up_day() + made_up_trade() + made_up_signings():
         sys.exit("\n".join(found))
-    print("The made-up day gives the answers worked out by hand")
+    print("The made-up days give the answers worked out by hand")
     if found := real_days(folder_or_stop("real saved days")):
         sys.exit("\n".join(found))
     print("Every real saved day gives what the hand-written records say")

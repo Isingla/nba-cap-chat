@@ -54,6 +54,11 @@ Decided by Ishaan. Add a date when something changes.
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
   checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
+- Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
+  turn out counts. A top-12 to top-15 protection on a later pick is "likely not legal". It's "can't tell" when a later pick came
+  from another team on terms, or when older terms may send the first pick to someone else before it, because no source says what
+  happens then. A swap can't be part of one of these yet. One that always ends in a pick counts as dealing with the other
+  team (T19). One that can end with nothing is "can't tell", like any protected pick, because cap sites disagree (2026-12-31).
 - Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
   (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second
   link is only a protected pick, draft rights or an unknown amount of cash, or a team only sends or only gets, the answer is
@@ -109,7 +114,7 @@ Decided by Ishaan. Add a date when something changes.
   own ticket now (#75).
 - Picks owed "two years after" another pick is sent, instead of in a named year (2026-12-31). We found six trades that
   used it from 2019 to 2023 and none since, mostly on one site, so there may be a few more. Until then the answer says it
-  isn't covered. #77 builds the rest of protected picks. This adds which earlier pick it waits on, the latest year it could
+  isn't covered. The rest of protected picks is built (#77). This adds which earlier pick it waits on, the latest year it could
   land, and the limit of two such picks at once (cbaguide, and a 2016 ESPN report).
 - Each team's likely reasons for or against a trade, never a yes or no. It gets its own planning after the rules engine
   (2026-12-29). The starting idea, to settle then: only facts we can check, such as tax saved, room under the aprons, new
@@ -166,6 +171,14 @@ Decided by Ishaan. Add a date when something changes.
   Capsheets plus BALLDONTLIE isn't enough (2026-12-30). Built the same day with two details of our own: a story that credits
   Spotrac or another salary site can't confirm Capsheets either, and a waived player's later season with nothing guaranteed
   counts $0 by the contract and the rule alone, because nobody prints a zero.
+- Built for trades 2026-12-31, with details of our own. The players change teams at once, whatever else is open. A trade
+  exception is confirmed when Capsheets prints exactly what our rules give for a legal way to match. A trade bonus needs a
+  story and Capsheets, because a player can give some of it up. If the log says a team sent "draft consideration" and no
+  story names the pick, every pick it could have sent is unclear until someone checks, and the Stepien rule can say "can't
+  tell" for its firsts. If a story names a pick, only that one is. A swap can
+  also touch the other team's picks, and the report says to look, because nothing in the log shows it. The log never shows cash, so the report says so when a
+  team sent nothing in it. The data can't mark a hard cap as unsure. So one we aren't sure of goes to a person to check,
+  and a team that had none shows as "we don't know" until then, not as free to spend.
 - When the sources disagree or don't have an amount, we still show one number and say we're still checking sources. We
   don't show two side by side. It goes to Ishaan only if it's still open after three days (2026-12-30).
 - The number we show is the first of these we have: the exact amount in a news story, Capsheets, BALLDONTLIE, then our own

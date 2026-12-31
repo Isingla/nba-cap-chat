@@ -2,11 +2,11 @@
 
 import re
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 
-from .facts import FIRST, SECOND
+from .facts import FIRST, SECOND, figures, season_of
 from .rows import Row, unique
 
 
@@ -44,10 +44,11 @@ class CapException:
     kind: str
     status: str
     amount: int | None
-    expires: date | None
-    locks_under: str | None
-    detail: str
-    unclear: str
+    expires: date | None = None
+    locks_under: str | None = None
+    detail: str = ""
+    unclear: str = ""
+    on_january_10: int | None = None  # what was unused that day, if some was used since. Rule S12 needs it
 
 
 @dataclass(frozen=True)
@@ -94,6 +95,10 @@ COLUMNS = {
     "exceptions.csv": [
         *["team", "season", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
     ],
+    "january_10.csv": ["team", "season", "exception", "amount", "source"],
+    "free_agents.csv": [
+        *["player_id", "years", "pay_last_season", "waived", "free_from", "old_salary", "traded_away_by", "source"]
+    ],
     "holds.csv": ["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "source"],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
     "linked_firsts.csv": ["picks", "ways", "unclear_ways"],
@@ -114,6 +119,7 @@ COLUMNS = {
         *["player_id", "season", "amount", "counts", "own_part", "team_part", "all_known", "condition", "source"]
     ],
     "team_results.csv": ["team", "season", "wins", "reached", "source"],
+    "postseason.csv": ["team", "season", "status", "out_on", "checked_on", "roster", "source"],
 }
 
 
@@ -158,6 +164,29 @@ def exceptions(rows: list[Row], teams: Collection[str]) -> tuple[CapException, .
     return tuple(found)
 
 
+def on_january_10(rows: list[Row], found: tuple[CapException, ...]) -> tuple[CapException, ...]:
+    """The exceptions, with what was unused on January 10 for each one that has been used since then."""
+    unique(rows, "team", "season", "exception")
+    was = {tuple(row.cells[c] for c in ("team", "season", "exception")): row for row in rows}
+    changed = []
+    for e in found:
+        row = was.pop((e.team, e.season, e.kind), None)
+        if not row:
+            changed.append(e)
+            continue
+        row.text("source")
+        row.text("amount")
+        amount = row.dollars("amount")
+        if e.kind in EXCEPTION_KINDS and not EXCEPTION_KINDS[e.kind].shrinks:
+            row.bad(f"a {e.kind} exception doesn't shrink (S12), so it has no place here")
+        elif amount is not None and e.amount is not None and amount <= e.amount:
+            row.bad("amount has to be more than what is left. If none was used since, leave the row out")
+        changed.append(replace(e, on_january_10=amount))
+    for row in was.values():
+        row.bad("isn't an exception in exceptions.csv")
+    return tuple(changed)
+
+
 def _hold(row: Row, teams: Collection[str], players: Collection[str]) -> Hold:
     team, season = row.known("team", teams, "teams.csv"), row.season()
     kind = row.one_of("hold", (*HOLD_KINDS, "none"))
@@ -195,6 +224,59 @@ def holds(
         if not hold.kind and (hold.team, hold.season) in holding:
             row.bad(f"says {hold.team} has no holds, but another line gives it one")
     return tuple(found)
+
+
+@dataclass(frozen=True)
+class FreeAgent:
+    """A player who can be signed, or will be once he clears waivers. None is something we don't know.
+
+    waived is None when he wasn't waived this season, and is then not in unknown. free_from is the first day he can be
+    signed after that, and old_salary what the deal he was let go from paid him this season. A two-way deal counts as 0,
+    because it never pays enough for rule S13 to matter.
+    """
+
+    player: str
+    years: int | None = None
+    pay_last_season: int | None = None
+    waived: date | None = None
+    free_from: date | None = None
+    old_salary: int | None = None
+    traded_away_by: tuple[str, ...] = ()
+    unknown: frozenset[str] = frozenset(("waived", "traded_away_by"))
+
+
+def free_agents(
+    rows: list[Row], teams: Collection[str], players: Collection[str], signed: Collection[str]
+) -> dict[str, FreeAgent]:
+    """signed is every player with a contract this season. He can't be a free agent too."""
+    unique(rows, "player_id")
+    found = {}
+    for row in rows:
+        row.text("source")
+        player, typed = row.known("player_id", players, "players.csv"), row.cells["waived"]
+        if player in signed:
+            row.bad(f"player {player} has a contract, so nobody can sign him")
+        away = () if row.cells["traded_away_by"] == "none" else tuple(row.cells["traded_away_by"].split())
+        if not set(away) <= set(teams):
+            row.bad("traded_away_by has to list teams from teams.csv, with spaces between them, or say none")
+        waived = free_from = None
+        if typed in ("", "none"):
+            row.empty(["free_from", "old_salary"], "unless he was waived this season")
+        else:
+            waived, free_from = row.day("waived"), row.day("free_from")
+            if waived and free_from and free_from < waived:
+                row.bad("free_from is before the day he was waived")
+        found[player] = FreeAgent(
+            player=player,
+            years=row.number("years", "Use a whole number, or leave it empty if it isn't known"),
+            pay_last_season=row.dollars("pay_last_season"),
+            waived=waived,
+            free_from=free_from,
+            old_salary=0 if row.cells["old_salary"] == "two-way" else row.dollars("old_salary"),
+            traded_away_by=away,
+            unknown=frozenset(c for c in ("waived", "traded_away_by") if not row.cells[c]),
+        )
+    return found
 
 
 def _pick(row: Row, teams: Collection[str]) -> Pick:
@@ -438,3 +520,61 @@ def team_results(rows: list[Row], teams: Collection[str]) -> dict[tuple[str, str
             row.bad("wins has to be from 0 to 82")
         results[team, season] = TeamResult(wins or 0, row.one_of("reached", REACHED))
     return results
+
+
+POSTSEASON_STATUSES = ("missed", "still in", "out")
+MOST_ON_ROSTER = 15  # by-laws, 1(20) and 6.05
+
+
+@dataclass(frozen=True)
+class Postseason:
+    """How far a team's season has come, once the regular season is over. out_on is the day of its last game.
+
+    roster is the players on its postseason roster. Empty means we don't have it.
+    """
+
+    status: str
+    out_on: date | None
+    roster: frozenset[str]
+    checked_on: date | None  # for a team still in: only sure on that day
+
+
+def _day_after_season(row: Row, column: str, season: str, as_of: date | None) -> date | None:
+    day, amounts = row.day(column), figures(season)
+    if day and as_of and day > as_of:
+        row.bad(f"{column} is after the data's own date in league.json")
+    elif day and (season_of(day) != season or (amounts and day <= date.fromisoformat(amounts["regular_season_ends"]))):
+        row.bad(f"{column} has to be after the regular season and before the next one")
+    return day
+
+
+def postseason(
+    rows: list[Row], teams: Collection[str], as_of: date | None, two_way: dict[tuple[str, str, str], bool]
+) -> dict[tuple[str, str], Postseason]:
+    """two_way has the team, player and season of every contract, waived ones too, and whether it is a two-way deal."""
+    unique(rows, "team", "season")
+    found = {}
+    for row in rows:
+        row.text("source")
+        team, season = row.known("team", teams, "teams.csv"), row.season()
+        status, roster, out_on = row.one_of("status", POSTSEASON_STATUSES), row.cells["roster"].split(), None
+        checked_on = None
+        if status == "out":
+            out_on = _day_after_season(row, "out_on", season, as_of)
+        else:
+            row.empty(["out_on"], "unless the team is out")
+        if status == "still in":
+            checked_on = _day_after_season(row, "checked_on", season, as_of)
+        else:
+            row.empty(["checked_on"], "unless the team is still in")
+        if status == "missed":
+            row.empty(["roster"], "for a team that missed it")
+        if len(set(roster)) > MOST_ON_ROSTER:
+            row.bad(f"roster has {len(set(roster))} players. It can have at most {MOST_ON_ROSTER}")
+        for player in roster if status == "still in" else ():  # once it's out, a player can have moved on
+            if (team, player, season) not in two_way:
+                row.bad(f"player {player} on the roster has no contract with {team}")
+            elif two_way[team, player, season]:
+                row.bad(f"player {player} is on a two-way deal, so he can't be on the roster")
+        found[team, season] = Postseason(status, out_on, frozenset(roster), checked_on)
+    return found

@@ -1,0 +1,181 @@
+"""Waiver claims go through the daily job. The new team takes over the whole contract, and his old team owes nothing."""
+
+import json
+from datetime import date
+
+import pytest
+from test_daily_signings import NOW, day_of, edited, exception, fine, rows, says
+from test_daily_signings import start as start  # the fixture
+
+from nba_cap.daily import run
+from nba_cap.dates import claim_wait
+
+MINIMUM_PLAYER, WINTERBOURNE = "9073", "9070"  # both on the Herons, for $2,449,421 and $3,612,737
+
+
+def moved(kind, team, day, player, id_):
+    text = f"{team} {'waived' if kind == 'waive' else 'claimed'} him."
+    return {"id": id_, "day": day, "kind": kind, "team": team, "player_id": player, "text": text}
+
+
+def claimed(player=MINIMUM_PLAYER, by="HCG", of="PNH", day="2026-12-29", **more):
+    lines = [
+        moved("waive", of, "2026-12-28", player, "Waive 11"),
+        moved("claim", by, day, player, "AwardedOnWaivers 12"),
+    ]
+    return day_of(*lines, **{"today": "2026-12-31"} | more)
+
+
+def test_the_new_team_takes_over_the_contract(start):
+    result = fine(run(*claimed(), start, {}))
+    assert rows(result, MINIMUM_PLAYER) == [f"HCG,{NOW},9073,active,2449421,0,0,,yes,"]
+    # Day 30 is January 28, so he can be traded the day after (T16), and combined from two months on (T13)
+    assert rows(result, MINIMUM_PLAYER, "trade_facts.csv") == [
+        "9073,yes,0,0,no,2027-01-29,T16,2027-03-01,no,none,none,,"
+    ]
+    (changed,) = result.report["changed"]
+    assert changed["what"] == "The Gulls claimed Montague Saltmarsh off waivers from the Herons"
+    # a minimum deal of one or two seasons fits the minimum exception
+    for name in ("exceptions.csv", "hard_caps.csv", "free_agents.csv"):
+        assert result.files[name] == start[name]
+    assert not result.report["to_check"]
+
+
+def test_a_claim_the_day_after_the_waiver_was_saved_takes_the_dead_money_back(start):
+    _, evidence = claimed()
+    first = run("2026-12-28", evidence, start, {})
+    assert [row.split(",")[3] for row in rows(first, MINIMUM_PLAYER)] == ["waived"]
+    second = fine(run("2026-12-31", evidence, start, first.records))
+    at_once = run("2026-12-31", evidence, start, {})
+    for name in second.files:
+        assert sorted(second.files[name].splitlines()) == sorted(at_once.files[name].splitlines()), name
+    assert not run("2026-12-31", evidence, start, second.records).report["changed"]
+
+
+def test_every_season_moves_with_him(start):
+    start = edited(start, f"PNH,{NOW},9070,", f"PNH,2027-28,9070,active,3700000,,,,no,,made up\nPNH,{NOW},9070,")
+    result = fine(run(*claimed(WINTERBOURNE), start, {}))
+    assert sorted(rows(result, WINTERBOURNE)) == [
+        f"HCG,{NOW},9070,active,3612737,0,0,,yes,",
+        "HCG,2027-28,9070,active,3700000,,,,no,",
+    ]
+
+
+def test_a_two_way_player_can_be_claimed(start):
+    result = fine(run(*claimed("9017", by="PNH", of="HCG"), start, {}))
+    assert rows(result, "9017") == [f"PNH,{NOW},9017,two-way,,,,,,"]
+    assert result.files["exceptions.csv"] == start["exceptions.csv"]
+
+
+def test_what_paid_for_a_claim_is_being_checked_until_somebody_says(start):
+    result = fine(run(*claimed(WINTERBOURNE), start, {}))
+    assert "claim Emeric Winterbourne" in exception(result.files, "HCG", "bi-annual")[2]
+    big, small = [line for line in result.files["exceptions.csv"].splitlines() if line.startswith(f"HCG,{NOW},trade")]
+    assert ",6500000," in big and "still being checked" in big
+    assert small in start["exceptions.csv"]  # too small for him
+    assert not result.report["to_check"]  # whatever it was, the Gulls are locked under the first apron already
+
+
+def test_two_sources_say_a_trade_exception_took_him(start):
+    said = [says("exception", player=WINTERBOURNE, team="HCG", says="trade")]
+    result = fine(run(*claimed(WINTERBOURNE, story=said, caps=said), start, {}))
+    big = next(line for line in result.files["exceptions.csv"].splitlines() if line.startswith(f"HCG,{NOW},trade"))
+    assert ",2887263," in big and "checked" not in big  # 6,500,000 less 3,612,737
+    assert "HCG,2026-27,first apron,S16,Used the trade exception to claim " in result.files["hard_caps.csv"]
+
+
+def bigger_mid_level(files, amount):
+    old = "PNH,2026-27,full mid-level,available,3000000"
+    return edited(files, old, f"PNH,2026-27,full mid-level,available,{amount}", "exceptions.csv")
+
+
+@pytest.mark.parametrize(("credit", "fits"), [(3_362_737, True), (3_362_736, False)])
+def test_he_can_cost_250000_more_than_the_trade_exception(start, credit, fits):
+    start = edited(start, f"HCG,{NOW},trade,available,6500000", f"HCG,{NOW},trade,available,{credit}", "exceptions.csv")
+    said = [says("exception", player=WINTERBOURNE, team="HCG", says="trade")]
+    result = fine(run(*claimed(WINTERBOURNE, story=said, caps=said), start, {}))
+    assert (f"HCG,{NOW},trade,used up,0," in result.files["exceptions.csv"]) == fits
+
+
+def test_the_mid_level_is_the_only_one_that_fits(start):
+    # The Gulls' ninth player makes $5,000,000. The Herons could open $4,000,000 of cap room, which isn't enough
+    result = fine(run(*claimed("9009", by="PNH", of="HCG"), bigger_mid_level(start, 5_500_000), {}))
+    status, left, unclear = exception(result.files, "PNH", "full mid-level")
+    assert (status, left) == ("available", "500000") and "still being checked" in unclear
+    assert not [line for line in result.files["hard_caps.csv"].splitlines() if line.startswith("PNH")]
+    assert "probably used the full mid-level to claim" in result.report["to_check"][0]
+    assert rows(result, "9009", "trade_facts.csv")[0].split(",")[5:7] == ["2027-01-29", "T16"]  # later than January 15
+
+
+def test_a_claim_our_rules_would_not_allow_is_pointed_out(start):
+    result = fine(run(*claimed(WINTERBOURNE, by="RDG"), start, {}))
+    assert "our rules say they couldn't" in result.report["to_check"][0]
+
+
+@pytest.mark.parametrize(
+    ("day", "why"),
+    [
+        (claimed("9002", by="PNH", of="HCG"), "bonuses"),  # they can count for one team and not for the other
+        (day_of(moved("claim", "HCG", "2026-12-29", MINIMUM_PLAYER, "AwardedOnWaivers 12")), "waived"),
+        (day_of(moved("claim", "HCG", "2026-12-29", "9999", "AwardedOnWaivers 12")), "waived"),
+    ],
+)
+def test_claims_the_job_leaves_to_the_owner(start, day, why):
+    result = run(*day, start, {})
+    assert why in result.report["needs_owner"][0] and result.files == start
+
+
+def test_a_claim_of_a_player_waived_from_a_big_deal_has_to_be_looked_at(start):
+    start = edited(start, "HCM,2026-27,9021,active,18000000", "HCM,2026-27,9021,active,15044001")
+    start = edited(
+        start,
+        "PNH,2026-27,full mid-level,available,3000000",
+        "PNH,2026-27,full mid-level,available,15044000",
+        "exceptions.csv",
+    )
+    result = run(*claimed("9021", by="PNH", of="HCM"), start, {})
+    assert any("counts as signing him" in one for one in result.report["to_check"])
+
+
+def test_the_record_names_both_lines_of_the_log(start):
+    result = run(*claimed(), start, {})
+    assert set(result.records) == {"2026-12-29"}
+    (move,) = json.loads(result.records["2026-12-29"])["moves"]
+    assert move["log"] == ["Waive 11", "AwardedOnWaivers 12"]
+
+
+def test_a_claim_after_a_later_waiver_is_not_the_first_ones(start):
+    """Nobody claimed him the first time. Then he signed elsewhere, was waived again and was claimed."""
+    lines = [
+        moved("waive", "PNH", "2026-12-26", MINIMUM_PLAYER, "Waive 11"),
+        moved("signing", "HCG", "2026-12-28", MINIMUM_PLAYER, "Signing 12"),
+        moved("waive", "HCG", "2026-12-29", MINIMUM_PLAYER, "Waive 13"),
+        moved("claim", "RDG", "2026-12-31", MINIMUM_PLAYER, "AwardedOnWaivers 14"),
+    ]
+    lines[1]["text"] = "Harbor City Gulls signed guard Montague Saltmarsh to a Rest-of-Season Contract."
+    result = fine(run(*day_of(*lines, years=9, today="2026-12-31"), start, {}))
+    teams = [row.split(",")[:4:3] for row in rows(result, MINIMUM_PLAYER)]
+    assert sorted(teams) == [["PNH", "waived"], ["RDG", "active"]]
+
+
+def test_someone_claimed_with_cap_room_can_be_combined_at_once(start):
+    """Rule T13. Two sources say the Herons used the $4,000,000 of room they can open."""
+    start = edited(start, "9005,active,15000000", "9005,active,3600000")
+    said = [says("exception", player="9005", says="cap room")]
+    result = fine(run(*claimed("9005", by="PNH", of="HCG", story=said, caps=said), start, {}))
+    assert rows(result, "9005", "trade_facts.csv")[0].split(",")[7] == "none"
+
+
+def test_a_trade_exception_that_locks_under_the_second_apron_is_no_use_above_it(start):
+    """The Goats are over the second apron, so one from a sign-and-trade can't bring them Winterbourne."""
+    old = f"RDG,{NOW},trade,available,2000000,2027-01-20,first apron"
+    start = edited(start, old, f"RDG,{NOW},trade,available,4000000,2027-01-20,second apron", "exceptions.csv")
+    result = fine(run(*claimed(WINTERBOURNE, by="RDG"), start, {}))
+    assert "our rules say they couldn't" in result.report["to_check"][0]
+    assert result.files["exceptions.csv"] == start["exceptions.csv"]
+
+
+def test_new_years_day_can_be_a_holiday_in_december():
+    """January 1, 2028 is a Saturday, so December 31 is the holiday. Day 30 then moves on to Monday, January 3."""
+    amounts = {"regular_season_starts": "2027-10-19"}
+    assert claim_wait(date(2027, 12, 1), amounts) == date(2028, 1, 4)

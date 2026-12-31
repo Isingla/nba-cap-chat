@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with thirteen files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with sixteen files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,10 +23,10 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 7. It goes up when this page changes in a way old data can't follow |
+| `format` | 9. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
-| `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a trade is checked today, or on the day asked for |
+| `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
 
 ## teams.csv
 `team` is the id, such as PHX. `city` and `name` make the full name.
@@ -67,7 +67,8 @@ One row for each move that locked a team under an apron, or one row that says th
 | `cause`, `date` | What the team did and when. Empty for `none` |
 | `source` | Where it comes from. Never empty |
 
-A team with no row for the current season shows as "we don't know", not as free to spend.
+A team with no row for the current season shows as "we don't know", not as free to spend. Next season is the other way
+around: only a move made after the regular season can lock a team for it, so no row means no lock.
 
 ## exceptions.csv
 One row for each exception a team has, used or lost in a season. Only the current season's rows count, so a trade
@@ -80,9 +81,34 @@ exception that runs past July 1 needs a new row then. A team with no rows for th
 | `status` | `available`, `asked for` (the league hasn't answered), `used up` or `not available` |
 | `amount` | What is left. For `asked for`, what it would be. 0 when used up, empty when not available |
 | `expires` | The last day it can be used. Empty when not available |
-| `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`. The rules settle it for the others |
+| `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`, for using it during the season. Once the regular season is over, one made before that always brings the first apron, and the code sees to it. The rules settle it for the others |
 | `detail` | For `trade`, how it was made. For `not available`, why |
 | `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it |
+| `source` | Never empty |
+
+## january_10.csv
+What was left of a mid-level, room or bi-annual exception on January 10, when they start to shrink (rule S12). Only for one that
+was used after that day, because the others still have in `exceptions.csv` what they had then. A new season starts it empty.
+
+| Column | What it holds |
+|---|---|
+| `team`, `season`, `exception` | Which one. It has to be in `exceptions.csv` too, once |
+| `amount` | What was left on January 10. It has to be more than what is left now |
+| `source` | Never empty |
+
+## free_agents.csv
+One row for each player without a contract this season who can be signed, or will be once he clears waivers. For anyone who isn't
+here, `cap sign` says it can't tell.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | He can't have a contract this season |
+| `years` | Years in the league: seasons before this one with at least a day on a team's roster. It sets his minimum and maximum. Empty when it isn't settled |
+| `pay_last_season` | What he counted last season. Someone near his maximum can get 105% of it. Empty when it isn't known, or he had no regular deal |
+| `waived` | The day he was last waived this season, or `none`. Empty means we don't know |
+| `free_from` | The day he clears waivers. Empty when he wasn't waived this season |
+| `old_salary` | What the deal he was let go from counted for a full season, or `two-way`. Rule S13 needs it for someone waived after opening night |
+| `traded_away_by` | The teams that traded him since July 1, with spaces between them, or `none`. Empty means we don't know |
 | `source` | Never empty |
 
 ## holds.csv
@@ -160,7 +186,7 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 
 | Column | What it holds |
 |---|---|
-| `player_id`, `season`, `amount` | Whose bonus, when, and how much. Later seasons only matter for a player with a trade bonus, because it isn't base pay. With no row for a later season, all his pay then is base pay |
+| `player_id`, `season`, `amount` | Whose bonus, when, and how much. Next season's matter for every player, because a bonus he is expected to earn still counts when his base pay isn't guaranteed (rule T20). Seasons after that only matter for a player with a trade bonus. With no row for a later season, all his pay then is base pay |
 | `counts` | `yes` if it counts in his `cap_hit` now, or `no` if it is in `unlikely_bonus`. This season's rows have to add up to `likely_bonus` and `unlikely_bonus` |
 | `own_part` | Did the player do his own part last season: `yes` or `no`. `yes` too if there is nothing for him to do. Empty if we don't know |
 | `team_part` | What his team has to do: `round 1` (make the playoffs), `round 2`, `round 3`, `finals`, `champion` or a number like `49 wins`, with commas between them if it's more than one. `none` if it doesn't depend on the team. Empty if we don't know |
@@ -172,8 +198,24 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 `team`, `season`, `wins`, `reached` (`missed`, `round 1`, `round 2`, `round 3`, `finals` or `champion`) and `source`. Only
 last season matters. A team with no row is one we don't know, and then a team bonus can't be judged there.
 
+## postseason.csv
+Which teams are still playing once the regular season is over (rule T21), and how many players each can have (rule T15).
+One row for each team. It has no rows before that. A team with no row is one we don't know, and then a trade that sends its
+players is "can't tell". Fill it in from the day after the regular season.
+
+| Column | What it holds |
+|---|---|
+| `team`, `season` | The team's id, and the season |
+| `status` | `missed` (not even in the play-in), `still in` (the play-in or the playoffs) or `out` |
+| `out_on` | For `out`, the day of its last game. For the champion too. Empty otherwise |
+| `checked_on` | For `still in`, the last day someone checked that it is. Empty otherwise |
+| `roster` | The ids of the players on its playoff roster, up to 15, with spaces between them. Two-way players can't be on it. Empty if we don't have it, and for `missed` |
+| `source` | Never empty |
+
+`still in` is only sure on the day in `checked_on`. On a later day the team may be out, so the answer is "can't tell".
+
 ## Records of moves
-The thirteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The sixteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -190,7 +232,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the twelve csv files it's in |
+| `file` | Which of the fifteen csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
@@ -210,23 +252,51 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
 starting point's files and the records so far. It gives back the records, the league files and a report, and it never goes
-online. `made-up-days/` has an example, and the real ones are in the private repo, in `saved-days/`.
+online. `made-up-days/` has examples, and the real ones are in the private repo, in `saved-days/`.
 
 | Name | What it holds |
 |---|---|
-| `log` | `link`, and `lines` from the NBA's log. Each has `id` (the league's name for the move), `day`, `kind` (`waive`, `claim`, `signing`, `trade` or `conversion`), `team`, `player_id` (0 for a pick or cash) and `text`. The live job adds `slug`, his name in the log's links. Include older signings: a deal signed during the season is counted from that day |
+| `log` | `link`, and `lines` from the NBA's log. Each has `id` (the league's name for the move), `day`, `kind` (`waive`, `claim`, `signing`, `trade` or `conversion`), `team`, `player_id` (0 for "draft consideration") and `text`. A trade has one line for each player or pick a team got, all with one `id`, and each says who sent it in `from`. The live job adds `slug`, his name in the log's links. Include older signings: a deal signed during the season is counted from that day |
 | `stories` | A list. Each has a `link` and its `claims`. The live job adds `title`, `published` and `text` |
 | `pages` | A list. Each has a `source` (`Capsheets` or `BALLDONTLIE`), a `link` and its `rows` |
 | `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
-playing there. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says
+playing there. `trade exception` is what a team has left of one, and `player_id` is then the player it traded to get it. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says
 it got the amount from. If anything is missing or can't be read, or the log is empty, the run changes nothing and says why.
 
-A page can also have `team` and `total`, what the site says the team's players and dead money add up to. `unmatched` and
+`salary` is pay in the season named, this one or a later one. `total` is a whole deal, from `season` on, and needs
+`seasons`, how many it covers. A deal's terms have `says` in place of `amount`:
+
+| `what` | `says` |
+|---|---|
+| `exception` | What the team paid him with: `minimum`, `full mid-level`, `taxpayer mid-level`, `room mid-level`, `bi-annual`, `disabled player`, `trade`, `cap room` or `bird rights` |
+| `option` | `none`, `player option`, `team option` or `mutual option`, for that season |
+| `guaranteed` | `yes`, `no` or `partly, $1,000,000`, and it can end with `, until 2027-01-10` |
+
+What the job does with each kind of move:
+
+| Move | What changes |
+|---|---|
+| Waiver | His pay becomes dead money. If he was claimed by the time the job runs, the claim covers both |
+| Trade | Players, bonuses, exceptions, hard caps and dates. Picks a team could have sent are marked unclear |
+| Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
+| Two-way deal | The roster, and no team salary |
+| 10-day deal | 10 days of the minimum. The log has no line for its end, so the job ends it after ten days and what it paid still counts. One can last a few days longer, until the team has played three games, and we don't have the schedule |
+| Two-way turned into a regular deal | Like a signing. The tax top-up is 0 if his team held his draft rights, which the log doesn't say, so that is in `to_check` |
+| Claim | Every season of his deal moves to the new team, and his old team owes nothing |
+| Extension | This season stays as it is. If only the total is printed, the split with 8% raises is our estimate and still being checked. Raises over 8% are never confirmed, here or for a signing |
+
+These go to the owner: rookie scale and substitute deals, a regular deal turned into a two-way one, and anything signed after the regular season.
+
+A story's claim about a pick has `what` as `pick`, then `team` (whose pick it was at first), `year`, `round`, `from` and `to`.
+
+A page can also have `team`, with `total`, what the site says the team's players and dead money add up to, and `locked`: the apron
+it shows the team locked under, `first apron`, `second apron` or `none`. Its trade exceptions and `locked` count for a trade
+only once the page has the players the team got and not the ones it sent. `unmatched` and
 `not_read` are lists of what went wrong while the day was read, and they go straight into the report.
 
-The report has `changed`, `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
+The report has `changed`, `to_check` (moves that went in with something only a person can settle, such as which pick moved), `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
 doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `unmatched` (names that fit
 no player or more than one), `not_read` (sources that were down, changed or much smaller than last time) and `failed`.
 A site's total is its own rows added up, so `payrolls` is a warning and never confirms an amount.

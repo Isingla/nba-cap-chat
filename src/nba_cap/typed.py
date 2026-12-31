@@ -1,14 +1,17 @@
-"""Read a trade the way a person typed it: the players, picks, swaps, draft rights and cash each team sends."""
+"""Read a trade or a signing the way a person typed it."""
 
 import re
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from decimal import Decimal
+from fractions import Fraction
 
 from .data import League
 from .facts import draft_year
 from .names import find
 from .parcels import Asset, Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import ROUNDS, find_pick
+from .signing import MINIMUM, Offer
 
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
 PICK = re.compile(r"\b(picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights)\b", re.IGNORECASE)
@@ -30,11 +33,32 @@ SMALL_WORDS = re.compile(
 )
 # "to the Goats" ends where words about the pick itself start again, such as "from the Foxes" or "top-4 protected"
 TAKER = re.compile(
-    r"\b(?:to|with|for)\b(?P<who>.*?)(?=\b(?:to|with|for|from|via|in|top|lottery|(?:un)?protected|swaps?|cash|round|20\d\d|"
-    r"firsts?|seconds?|1st|2nd)\b|\b\d+\s*[-–]\s*\d+|[()$]|$)",
+    r"\b(?:to|with|for)\b(?P<who>.*?)(?=\b(?:to|with|for|from|via|in|top|lottery|(?:un)?protected|swaps?|cash|round|then|otherwise|or|if|becomes?|turns?|converts?|rolls?|20\d\d|"
+    r"firsts?|seconds?|1st|2nd)\b|\b\d+\s*[-–]\s*\d+|[(),$]|$)",
     re.IGNORECASE,
 )
-HOW = 'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap"'
+# What comes between a protected pick and the one it turns into: "then", "otherwise it becomes a", "rolls over to"
+_VERB = r"(?:becomes?|(?:turns?|converts?|changes?)\s+(?:in)?to|(?:rolls?|moves?|goes)\s+(?:over\s+|on\s+)?to)"
+THEN = re.compile(
+    rf"[\s,;]*\b(?:(?:and\s+)?(?:then|otherwise|or\s+else|if\s+not|or(?=\s+nothing))\b[\s,]*(?:it\s+)?(?:{_VERB}\b)?"
+    rf"|(?:it\s+)?{_VERB}(?=\s+(?:an?\s+|the\s+)?20\d\d))\s*",
+    re.IGNORECASE,
+)
+NOTHING = re.compile(r"nothing(?:\s+else)?(?:\s+is)?(?:\s+owed)?[\s.]*", re.IGNORECASE)
+AND = re.compile(r"\s*(?:\band\b|\bplus\b|&)\s*", re.IGNORECASE)
+YEAR_ONLY = re.compile(r"(?:(?:an?|the|its|their|own)\s+)*20\d\d", re.IGNORECASE)
+WAITS = re.compile(
+    r"\b(?:years?|drafts?|seasons?)\s+(?:after|later|following)\b|\b(?:once|after|when)\b.*\b(?:sent|conveyed|conveys|goes)\b",
+    re.IGNORECASE,
+)
+PUT_OFF = re.compile(
+    r"\b(?:defer\w*|delay\w*|postpone\w*|option\s+to|choos\w+|chose|put(?:s|ting)?\s+(?:\w+\s+){0,2}off|at\s+(?:its|their)\s+(?:choice|option))\b",
+    re.I,
+)
+HOW = (
+    'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected", '
+    '"2029 first top-4 protected, then 2030 second" or "2029 first swap"'
+)
 
 
 class _Unread(Exception):
@@ -49,13 +73,54 @@ def _cash(typed: str) -> Cash:
     left = re.sub(r"\b(in|of|cash|considerations?)\b", " ", typed, flags=re.IGNORECASE).strip()
     if not left:
         return Cash(None)
-    found = DOLLARS.fullmatch(left)
-    if not found or not re.fullmatch(r"\d+|\d{1,3}(,\d{3})+", found[1].split(".")[0]):
+    amount = _dollars(left)
+    if amount is None:
         raise _Unread('isn\'t an amount we can read. Write it like "$1,000,000", or just "cash"')
-    amount = Decimal(found[1].replace(",", "")) * TIMES.get((found[2] or "").lower(), 1)
     if amount < 1 or amount != int(amount):
         raise _Unread("isn't an amount we can read. Use whole dollars")
     return Cash(int(amount))
+
+
+def _dollars(typed: str) -> Decimal | None:
+    found = DOLLARS.fullmatch(typed.strip())
+    if not found or not re.fullmatch(r"\d+|\d{1,3}(,\d{3})+", found[1].split(".")[0]):
+        return None
+    return Decimal(found[1].replace(",", "")) * TIMES.get((found[2] or "").lower(), 1)
+
+
+def read_offer(league: League, move: dict, pick, questions: list[dict], team_names: dict, player_names: dict):
+    """The signing as typed, or None if something in it has to be cleared up first. Then questions says what."""
+    had = len(questions)
+
+    def ask(typed: object, about: str, problem: str, options: list[dict] | None = None) -> None:
+        questions.append({"asked": str(typed), "about": about, "problem": problem, "options": options or []})
+
+    def money(typed: object, about: str, least: int) -> int:
+        amount = _dollars(str(typed))
+        if amount is None or amount < least or amount != int(amount):
+            ask(typed, about, 'isn\'t an amount we can read. Write it in whole dollars, like "$5,000,000"')
+            return least
+        return int(amount)
+
+    teams, players = pick(move["team"], "team", team_names), pick(move["player"], "player", player_names)
+    for player in players:
+        if contract := league.contract(player):
+            team = league.teams[contract.team].full_name
+            option = {"id": player, "name": league.players[player].name, "team": team}
+            ask(move["player"], "player", "is under contract, so he can't be signed", [option])
+    salary = MINIMUM
+    if str(move["salary"]).strip().lower() not in ("minimum", "min", "the minimum"):
+        salary = money(move["salary"], "salary", 1)
+    unlikely = money(move.get("unlikely_bonuses") or 0, "bonuses", 0)
+    seasons = str(move["seasons"]).strip()
+    if not re.fullmatch(r"[1-9]\d?", seasons):
+        ask(seasons, "seasons", "isn't a number of seasons we can read. Write it like 2, and count this season")
+    raises = str(move.get("raise") or 0).strip().removesuffix("%")
+    if not re.fullmatch(r"-?\d{1,3}(\.\d+)?", raises):
+        ask(raises, "raise", "isn't a raise we can read. Write the percent, like 5")
+    if len(questions) > had:
+        return None
+    return Offer(teams[0], players[0], salary, int(seasons), unlikely, Fraction(raises))
 
 
 def _protection(text: str, round_: int) -> tuple[tuple[int, int] | None, str]:
@@ -164,6 +229,63 @@ def _pick(league: League, team: str, other: str, typed: str, team_names: dict[st
     return PickSent(year, round_, of, swap, theirs, protected)
 
 
+def _step_picks(typed: str) -> list[str]:
+    """The picks in one step: "2030 and 2031 seconds" is two of them."""
+    typed = re.sub(r"\b(first|second)s\b", r"\1", typed, flags=re.IGNORECASE)
+    parts = [part for part in AND.split(typed) if part]
+    rest = re.sub(r"\b20\d\d\b", " ", parts[-1]) if parts else ""
+    return [f"{part} {rest}" if YEAR_ONLY.fullmatch(part.strip()) else part for part in parts] or [""]
+
+
+def _with_fallbacks(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> PickSent:
+    """A pick, and what it turns into if its protection keeps it: "2029 first top-4 protected, then 2030 second"."""
+    if WAITS.search(typed):
+        raise _Unread("ties one pick to when another one is sent. That can't be typed yet. Give each pick its own year")
+    if PUT_OFF.search(typed):
+        raise _Unread("lets a team put a pick off by choice. We don't cover that yet")
+    first, *later = THEN.split(typed)
+    if later and NOTHING.fullmatch(later[-1]):
+        later.pop()
+    if not later and first == typed:
+        return _pick(league, team, other, typed, team_names)
+    parts = [[first], *map(_step_picks, later)]
+    steps: list[tuple[PickSent, ...]] = []
+    for i, step in enumerate(parts):
+        found = []
+        for j, part in enumerate(step):
+            try:
+                found.append(_pick(league, team, other, part, team_names))
+            except _Unread as why:
+                around = [[*step[:j], "{}", *step[j + 1 :]] if k == i else one for k, one in enumerate(parts)]
+                whole = ", then ".join(" and ".join(one) for one in around)
+                options = [option | {"id": whole.replace("{}", option["id"])} for option in why.options]
+                raise _Unread(f'has "{part.strip()}" in it, which {why.problem}', options) from None
+        steps.append(tuple(found))
+    _check_order(steps)
+    after: tuple[PickSent, ...] = ()
+    for step in reversed(steps):
+        after = tuple(replace(pick, otherwise=after) for pick in step)
+    return after[0]
+
+
+def _check_order(steps: Sequence[tuple[PickSent, ...]]) -> None:
+    """Can these picks follow each other? Every step but the last needs protection, or the next could never happen.
+    A first step with nothing after it needs it too, because "then nothing" was typed."""
+    everything = [pick for step in steps for pick in step]
+    if any(pick.swap for pick in everything) and len(everything) > 1:
+        raise _Unread("has a swap and a pick that comes after another one. We can't check those together yet")
+    if any(len(step) > 1 for step in steps[:-1]) or len(steps[-1]) > 1 and any(p.protected for p in steps[-1]):
+        raise _Unread("has several picks in one step. Only the last step can have several, with no protection")
+    if any(not pick.protected for step in steps[: max(len(steps) - 1, 1)] for pick in step):
+        raise _Unread('has something after "then", but the pick before it has no protection, so it always goes')
+    keys = [key for pick in everything for key in pick.keys()]
+    if len(keys) != len(set(keys)):
+        raise _Unread("has the same pick in it twice")
+    for before, after in zip(steps, steps[1:], strict=False):
+        if any((pick.year, pick.round) < (before[0].year, before[0].round) for pick in after):
+            raise _Unread("goes back to a pick that is made before the protected one, so it would already be gone")
+
+
 def _asset(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> Asset | None:
     """A pick, a swap, draft rights or cash. None if it's none of those. Raises _Unread if it is one we can't read."""
     if CASH.search(typed):
@@ -172,7 +294,22 @@ def _asset(league: League, team: str, other: str, typed: str, team_names: dict[s
         return None
     if re.search(r"\brights\b", typed, re.IGNORECASE) and not re.search(r"\bswaps?\b|\b20\d\d\b", typed, re.IGNORECASE):
         return Rights(" ".join(re.sub(r"\b(the|draft|rights|to|of|for)\b", " ", typed, flags=re.IGNORECASE).split()))
-    return _pick(league, team, other, typed, team_names)
+    return _with_fallbacks(league, team, other, typed, team_names)
+
+
+def _together(names: Sequence[str]) -> list[str]:
+    """What was typed, with what belongs to a pick back on it, such as "then 2030 first". A comma had split them."""
+    whole: list[str] = []
+    for name in names:
+        last = THEN.split(whole[-1])[1:][-1:] if whole else []  # what was typed after the last "then"
+        only_years = bool(last) and all(YEAR_ONLY.fullmatch(part) for part in AND.split(last[0]))
+        if last and (only_years or AND.match(name)):
+            whole[-1] += f" and {AND.sub(' ', name, count=1) if AND.match(name) else name}"
+        elif whole and PICK.search(whole[-1]) and (THEN.match(name) or WAITS.search(name) or PUT_OFF.search(name)):
+            whole[-1] += f", {name}"
+        else:
+            whole.append(name)
+    return whole
 
 
 def _taker(typed: str, others: Sequence[str], team_names: dict[str, list[str]]) -> tuple[str, str | None]:
@@ -195,7 +332,7 @@ def _taker(typed: str, others: Sequence[str], team_names: dict[str, list[str]]) 
 
 def _twice(assets: Sequence[Asset]) -> bool:
     # A swap between two teams whose picks are linked has the same picks on both sides, so each asset counts once
-    keys = [key for a in assets if isinstance(a, PickSent) for key in {*a.keys(), *a.keys(theirs=True)}]
+    keys = [key for a in assets if isinstance(a, PickSent) for key in set(a.every_key())]
     return len(keys) != len(set(keys))
 
 
@@ -225,7 +362,7 @@ def read_trade(
     for team, (_, names) in zip(teams, typed, strict=True):
         others = [other for other in teams if other != team]
         ours = {id_: names_ for id_, names_ in player_names.items() if plays_for.get(id_) == team}
-        for whole in names:
+        for whole in _together(names):
             try:
                 name, taker = _taker(whole, others, team_names)
                 if not taker and len(others) > 1:

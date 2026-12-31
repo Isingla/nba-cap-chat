@@ -1,0 +1,52 @@
+{
+  "log": {
+    "link": "https://log.example/moves",
+    "lines": [
+      {
+        "id": "Trade 8",
+        "day": "2026-12-31",
+        "kind": "trade",
+        "team": "HCG",
+        "player_id": "9053",
+        "text": "Harbor City Gulls received Abner Whitlock from Ridgemont Goats.",
+        "from": "RDG"
+      },
+      {
+        "id": "Trade 8",
+        "day": "2026-12-31",
+        "kind": "trade",
+        "team": "RDG",
+        "player_id": "9006",
+        "text": "Ridgemont Goats received Jasper Fairweather from Harbor City Gulls.",
+        "from": "HCG"
+      },
+      {
+        "id": "Trade 8",
+        "day": "2026-12-31",
+        "kind": "trade",
+        "team": "RDG",
+        "player_id": "0",
+        "text": "Ridgemont Goats received draft consideration from Harbor City Gulls.",
+        "from": "HCG"
+      }
+    ]
+  },
+  "stories": [
+    {
+      "link": "https://news.example/whitlock-to-the-gulls",
+      "claims": [{"what": "pick", "team": "HCG", "year": 2028, "round": 2, "from": "HCG", "to": "RDG"}]
+    }
+  ],
+  "pages": [
+    {
+      "source": "Capsheets",
+      "link": "https://caps.example/goats",
+      "team": "RDG",
+      "locked": "none",
+      "rows": [
+        {"player_id": "9006", "team": "RDG", "season": "2026-27", "what": "salary", "amount": 12000000},
+        {"player_id": "9053", "team": "RDG", "season": "2026-27", "what": "trade exception", "amount": 1000000}
+      ]
+    }
+  ]
+}

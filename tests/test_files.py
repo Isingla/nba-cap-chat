@@ -32,6 +32,28 @@ def test_the_trade_figures_match_their_rules():
         assert f"{day:%B} {day.day}" in RULES[id_]["summary"], name
 
 
+def test_the_signing_figures_match_their_rules():
+    figures = FIGURES[max(FIGURES)]
+    for id_, name in [
+        ("S4", "full_mid_level"),
+        ("S13", "full_mid_level"),
+        ("S5", "taxpayer_mid_level"),
+        ("S6", "room_mid_level"),
+        ("S7", "bi_annual"),
+        ("S8", "highest_minimum"),
+        ("L8", "estimated_average_salary"),
+    ]:
+        assert RULES[id_]["season"] == max(FIGURES) and f"${figures[name]:,}" in RULES[id_]["figures"], (id_, name)
+    for id_, name in [
+        ("S12", "exceptions_shrink_from"),
+        ("S15", "moratorium_ends"),
+        ("S15", "regular_season_ends"),
+        ("S13", "playoffs_waived_by"),
+    ]:
+        day = date.fromisoformat(figures[name])
+        assert f"{day:%B} {day.day}" in RULES[id_]["summary"], (id_, name)
+
+
 def test_no_season_or_cap_figure_is_written_in_the_code():
     for path in (ROOT / "src").rglob("*.py"):
         code = path.read_text()

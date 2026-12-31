@@ -4,6 +4,7 @@ Only the practice copy's folder is ever written to. docs/DATA-FORMAT.md, "The pr
 """
 
 import json
+import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -15,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from . import daily, pages, records
 from .data import BadData, League
-from .facts import season_start
+from .facts import last_day, season_start
 from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
@@ -25,6 +26,7 @@ from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, NotRead
 LOG_FILE = f"https://{LOG_HOST}/js/data/playermovement/NBA_Player_Movement.json"
 LOG_PAGE = "https://www.nba.com/players/transactions"  # the same moves, for a person to open
 NEW_YORK = ZoneInfo("America/New_York")
+SHORT = re.compile(r"(Two-Way|10-Day) Contract\.$")  # these have nothing more to look up
 STORY_DAYS = 30  # how long before a move a story can be and still be about it
 # A source this much smaller than last time wasn't read properly. The log only grows. A team can lose a few players.
 SMALLEST = {"log": 0.999, "page": 0.5}
@@ -103,13 +105,19 @@ def collect(
         new = [line for line in log.lines if is_new(line["id"], line["day"])]
         for line in log.lines:
             links.names.setdefault(line["player_id"], line["slug"])  # someone who isn't in our data yet
-            links.teams.setdefault(line["player_id"], set()).add(line["team"])
-        for team in dict.fromkeys(line["team"] for line in new):
-            evidence["pages"] += _team_pages(reader, league, team, links, teams[team].balldontlie)
+            links.teams.setdefault(line["player_id"], set()).update({line["team"], line.get("from", line["team"])})
+        theirs: dict[str, str] = {}  # BALLDONTLIE's id for each player on these teams
+        for team in dict.fromkeys(team for line in new for team in (line["team"], line.get("from", line["team"]))):
+            evidence["pages"] += _team_pages(reader, league, team, links, teams[team].balldontlie, theirs)
+        for line in new:
+            if line["kind"] in ("signing", "conversion") and not SHORT.search(line["text"]):
+                evidence["pages"] += _deal_pages(reader, league, line, theirs.get(line["player_id"]))
         movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
         for line in movers.values():
             evidence["stories"] += _stories(reader, line, links.names[line["player_id"]])
-        evidence["experience"] = {player: experience[player] for player in movers if player in experience}
+        # The end of a 10-day deal isn't in the log, so nobody has moved on the day the job needs his years again.
+        short = [line["player_id"] for line in log.lines if line["text"].endswith("10-Day Contract.")]
+        evidence["experience"] = {who: experience[who] for who in dict.fromkeys([*movers, *short]) if who in experience}
     evidence |= {"unmatched": links.unmatched, "not_read": reader.not_read, "sizes": reader.sizes}
     return Day(evidence, reader.raw)
 
@@ -121,7 +129,10 @@ def _this_season(text: str, since: str) -> str:
     return "[\n" + ",\n".join(kept) + "\n]\n"
 
 
-def _team_pages(reader: _Reader, league: League, team: str, links: Links, number: str) -> list[dict]:
+def _team_pages(
+    reader: _Reader, league: League, team: str, links: Links, number: str, ids: dict[str, str]
+) -> list[dict]:
+    """Both sites' lists for one team. BALLDONTLIE's id for each player goes into ids."""
     full, season = league.teams[team].full_name, league.season
     first, found = int(season[:4]), []
     place = full.lower().replace(" ", "-")
@@ -139,7 +150,13 @@ def _team_pages(reader: _Reader, league: League, team: str, links: Links, number
             for name, what, amount in sheet.rows
             if (player := links.player(CAPSHEETS, name, name, team))
         ]
-        found.append({"source": CAPSHEETS, "link": url, "team": team, "total": sheet.total, "rows": rows})
+        rows += [
+            {"player_id": player} | about | {"what": pages.TRADE_EXCEPTION, "amount": amount}
+            for name, ends, amount in sheet.exceptions
+            if (player := _traded(links, name, ends, team, season))
+        ]
+        page = {"source": CAPSHEETS, "link": url, "team": team, "total": sheet.total, "locked": sheet.locked}
+        found.append(page | {"rows": rows})
     url = f"https://{BALLDONTLIE_HOST}/v1/contracts/teams?team_id={number}&season={first}&per_page=100"
     listed = reader.page(
         f"{BALLDONTLIE}'s list for the {full}",
@@ -148,13 +165,51 @@ def _team_pages(reader: _Reader, league: League, team: str, links: Links, number
         lambda text: pages.contracts(text, team, season),
     )
     if listed:
-        rows = [
-            {"player_id": player} | about | {"what": pages.SALARY, "amount": amount}
-            for theirs, name, amount in listed.rows
-            if (player := links.player(BALLDONTLIE, theirs, name, team))
-        ]
+        rows = []
+        for theirs, name, amount in listed.rows:
+            if player := links.player(BALLDONTLIE, theirs, name, team):
+                rows.append({"player_id": player} | about | {"what": pages.SALARY, "amount": amount})
+                ids[player] = theirs
         found.append({"source": BALLDONTLIE, "link": url, "rows": rows})
     return found
+
+
+def _deal_pages(reader: _Reader, league: League, line: dict, theirs: str | None) -> list[dict]:
+    """What BALLDONTLIE has on a new deal besides this season's pay. It's the only source that lists all of it.
+
+    theirs is its id for him. Without one it doesn't list him on that team yet.
+    """
+    if not theirs:
+        return []
+    player, team, season = line["player_id"], line["team"], league.season
+    site, about = f"https://{BALLDONTLIE_HOST}/v1/contracts/players", {"player_id": player, "team": team}
+    pay, terms = f"{site}?player_id={theirs}&per_page=100", f"{site}/aggregate?player_id={theirs}"
+    extends = line["text"].endswith("Extension.")
+    what, file, found = f"{BALLDONTLIE}'s {{}} of player {theirs}", f"balldontlie-{{}}-{player}.json", []
+    listed = reader.page(what.format("pay"), pay, file.format("pay"), lambda text: pages.later_pay(text, team, season))
+    if listed:
+        rows = [about | {"season": later, "what": pages.SALARY, "amount": amount} for later, amount in listed]
+        found.append({"source": BALLDONTLIE, "link": pay, "rows": rows})
+    said = reader.page(
+        what.format("deals"),
+        terms,
+        file.format("deal"),
+        lambda text: pages.deal_terms(text, team, season, extends),
+    )
+    if said:
+        rows = [about | {"season": when, "what": what, "says": says} for when, what, says in said]
+        found.append({"source": BALLDONTLIE, "link": terms, "rows": rows})
+    return found
+
+
+def _traded(links: Links, label: str, ends: str, team: str, season: str) -> str | None:
+    """Whose trade made this exception, from a label like "TPE (Basil Birdsong)". None if it isn't a trade exception."""
+    if not (name := re.fullmatch(r"TPE \((.+)\)", label)):
+        return None
+    if ends > last_day(season).isoformat():  # it lasts a year, so he was traded this season and the log has him there
+        return links.player(CAPSHEETS, name[1], name[1], team)
+    fits = [id_ for ids in exact(name[1], links.names) for id_ in ids]
+    return fits[0] if len(fits) == 1 else None  # he may have left the league since, which is nobody's mistake
 
 
 def _stories(reader: _Reader, line: dict, name: str) -> list[dict]:

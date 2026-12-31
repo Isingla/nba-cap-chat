@@ -1,5 +1,348 @@
-from .day import AskOwner, Done, Line, Now
+"""What a signing changes, and the end of a 10-day deal.
+
+The log says which kind of deal it is, but not what it pays or how long it is. A deal "for the rest of the season" can
+also cover the next one. So a minimum deal has two amounts it can count, and only a source tells which.
+"""
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+from fractions import Fraction
+
+from .assets import FreeAgent
+from .daily_deals import PAID_BY, Deal, end_holds, traded_away_by
+from .data import League
+from .dates import signing_wait
+from .day import AskOwner, Done, Line, Now, Said, pay_report, rows
+from .dead_money import DAYS_ON_WAIVERS
+from .facts import season_from, season_of
+from .judge import MINIMUM, Judged, Limits, judge
+from .pages import SALARY, TOTAL
+from .signing import MINIMUM as OFFER_MINIMUM
+from .signing import MOST_SEASONS, Offer, minimum_deal, routes
+
+TWO_WAY, TEN_DAY, REST, OTHER = "Two-Way Contract", "10-Day Contract", "Rest-of-Season Contract", "Contract"
+STANDARD = "NBA Contract"  # a two-way deal turned into a regular one
+DEALS = {  # the log's names for the deals the job can do, and ours
+    TWO_WAY: "to a two-way deal",
+    TEN_DAY: "to a 10-day deal",
+    REST: "for the rest of the season",
+    OTHER: "",
+    STANDARD: "",
+}
+ENDED = "10-day deal ended"  # not in the log. It's a kind of move of our own
+NAMED = re.compile(r"(?:signed|claimed|contract of) [\w-]+ (.+?) (?:to an? (.+?)|off waivers)\.?$")
+
+
+@dataclass(frozen=True)
+class Scale:
+    """What a minimum deal counts from the day it's signed, for his years in the league."""
+
+    least: int  # the least it can count, even if we don't know his years
+    exact: tuple[int, ...]  # the amounts it can count. Empty if we don't know his years
+    two_years: int  # what it counts for a player with two years in the league
+
+
+def _read_text(line: Line) -> tuple[str, str]:
+    """His name, and the kind of deal, as the log writes them."""
+    found = NAMED.search(line.text)
+    return (found[1], found[2] or "") if found else ("", "")
+
+
+def _share(amount: int, days: int, of: int) -> int:
+    """Part of an amount, to the nearest dollar."""
+    return (2 * amount * days + of) // (2 * of)
+
+
+def scale(league: League, years: int | None, amounts: dict, deal: str) -> Scale:
+    """Rule S8. A deal signed during the season pays for the days that are left, with the day it's signed."""
+    opens, ends = (date.fromisoformat(amounts[f"regular_season_{part}"]) for part in ("starts", "ends"))
+    if league.day > ends:
+        raise AskOwner("The regular season is over, and the job doesn't handle a signing after it")
+    ten_days = deal == TEN_DAY and (ends - league.day).days + 1 > 10
+
+    def counts(years: int, seasons: int) -> int:
+        if ten_days:
+            return _share(amounts["full_minimum_by_years"][min(years, 2)], 10, (ends - opens).days + 1)
+        return minimum_deal(years, seasons, league, amounts)[1]
+
+    if years is None:
+        return Scale(counts(0, 1), (), counts(2, 1))
+    # On a deal of one season the league pays the part above two years' minimum. On a longer one the team pays it all.
+    one, longer = counts(years, 1), counts(years, 2)
+    return Scale(one, (one,) if deal == TEN_DAY else tuple(dict.fromkeys((one, longer))), counts(2, 1))
 
 
 def signing(line: Line, now: Now) -> Done:
-    raise AskOwner("The job doesn't handle this kind of move yet")
+    """A signing, or a two-way deal turned into a regular one."""
+    name, deal = _read_text(line)
+    if deal not in DEALS or (line.kind == "conversion") != (deal == STANDARD):
+        raise AskOwner("The job doesn't handle this kind of deal yet")
+    contract = now.contract(line.player)
+    ends_first = []
+    if contract and contract[0].team == line.team and contract[0].status == "active" and on_10_days(now, line):
+        ends_first, contract = _ended_facts(_latest_deal(now, line.player, line.team, line.day, line.id), now), []
+    from_two_way = bool(contract) and contract[0].status == "two-way" and contract[0].team == line.team
+    if (contract and not from_two_way) or (from_two_way and deal in (TWO_WAY, TEN_DAY)):
+        raise AskOwner(f"He already plays for the {now.league.teams[contract[0].team].name} in our data")
+    if deal == STANDARD and not from_two_way:
+        raise AskOwner("He isn't on a two-way deal with that team in our data")
+    return _Signing(line, now, name, STANDARD if from_two_way else deal, ends_first).done()
+
+
+def _latest_deal(now: Now, player: str, team: str, before: str, but: str = "") -> Line | None:
+    """The last deal he signed with that team, as the log has it."""
+    lines = [one for one in now.seen.lines if (one.player, one.team, one.kind) == (player, team, "signing")]
+    return max((one for one in lines if one.day <= before and one.id != but), key=lambda one: one.day, default=None)
+
+
+def on_10_days(now: Now, line: Line) -> bool:
+    """Is his deal with that team a 10-day one? The league ends those without waivers (rule L14)."""
+    last = _latest_deal(now, line.player, line.team, line.day, line.id)
+    return last is not None and _read_text(last)[1] == TEN_DAY
+
+
+def last_days(lines: Iterable[Line]) -> list[Line]:
+    """The day after each 10-day deal, as a line of our own. The log doesn't say when one ends.
+
+    One can last longer than ten days, until the team has played three games (rule L14). We don't have the schedule, so
+    he can come off the roster a few days early. He then counts for those days too, so ten is only the least.
+    """
+    return [
+        replace(one, day=(date.fromisoformat(one.day) + timedelta(days=10)).isoformat(), kind=ENDED)
+        for one in lines
+        if one.kind == "signing" and _read_text(one)[1] == TEN_DAY
+    ]
+
+
+def ended(line: Line, now: Now) -> Done | None:
+    """A 10-day deal that is over. None if it was already taken care of, or he has signed again since."""
+    contract = now.contract(line.player)
+    deals = [one for one in now.seen.lines if (one.player, one.team, one.kind) == (line.player, line.team, "signing")]
+    deals = [one for one in deals if one.day <= line.day or one.id in now.recorded]
+    last = max(deals, key=lambda one: one.day)  # a later run has the deals he has signed since
+    if not contract or contract[0].team != line.team or contract[0].status != "active" or last.id != line.id:
+        return None
+    team, name = now.league.teams[line.team].name, now.league.players[line.player].name
+    what = f"{name}'s 10-day deal with the {team} ended"
+    move = {"what": what, "official": [_deal_link(line, now)], "facts": _ended_facts(line, now)}
+    about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": []}
+    years, before = now.seen.years.get(line.player), now.before(line.id)
+    if years is None and before:  # the list of free agents had them, until he signed
+        years = next((row["years"] for row in rows(before, "free_agents.csv", player_id=line.player)), None)
+    known = now.league.trade_facts.get(line.player)
+    away = "" if known is None or "traded_away_by" in known.unknown else " ".join(known.traded_away_by) or "none"
+    last_pay = None if known is None else known.pay_last_season
+    row = {"player_id": line.player, "years": "" if years is None else years}
+    row |= {"pay_last_season": "" if last_pay is None else last_pay, "traded_away_by": away}
+    row |= _last_waiver(line, now)
+    checked = {"sources": [now.seen.log_link], "checked": now.today}
+    move["facts"].append({"file": "free_agents.csv", "add": row, "state": "confirmed", "rule": "L14"} | checked)
+    return Done(move, about)
+
+
+def _last_waiver(line: Line, now: Now) -> dict:
+    """Rule S13 asks about the deal he was waived from this season. A 10-day deal since then doesn't change that."""
+    past = [one for one in now.seen.lines if (one.player, one.kind) == (line.player, "waive") and one.day <= line.day]
+    past = [one for one in past if season_of(date.fromisoformat(one.day)) == now.league.season]
+    if not past:
+        return {"waived": "none", "free_from": "", "old_salary": ""}
+    last = max(past, key=lambda one: one.day)
+    clears = (date.fromisoformat(last.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
+    # A two-way deal leaves no pay behind. Any other old deal's full pay isn't in the data any more.
+    paid = now.rows("salaries.csv", player_id=line.player, team=last.team, season=now.league.season, status="waived")
+    return {"waived": last.day, "free_from": clears, "old_salary": "" if paid else "two-way"}
+
+
+def _deal_link(line: Line, now: Now) -> str:
+    """The log, at this deal. Two 10-day deals in a row can cost the same, and this tells their rows apart."""
+    return f"{now.seen.log_link}#{line.id.replace(' ', '-')}"
+
+
+def _ended_facts(deal: Line, now: Now) -> list[dict]:
+    """What a 10-day deal paid still counts once it's over."""
+    player, team = deal.player, deal.team
+    (row,) = now.rows("salaries.csv", player_id=player, team=team, season=now.league.season, status="active")
+    about = {"sources": [_deal_link(deal, now)], "checked": now.today}
+    find = {"team": team, "season": now.league.season, "player_id": player, "status": "active"}
+    state = {"state": "being checked" if row["checking"] else "confirmed", "rule": "L14"}
+    paid = {"file": "salaries.csv", "change": find, "from": {"status": "active"}, "to": {"status": "waived"}}
+    gone = {"file": "trade_facts.csv", "remove": {"player_id": player}, "state": "confirmed", "rule": "L14"}
+    return [paid | state | about] + ([gone | about] if player in now.league.trade_facts else [])
+
+
+def _last_of(total: Said) -> str:
+    """The last season that a printed total covers."""
+    return season_from(int(total.season[:4]) + total.seasons - 1)
+
+
+class _Signing(Deal):
+    def __init__(self, line: Line, now: Now, name: str, deal: str, facts: list[dict]) -> None:
+        super().__init__(line, now, name)
+        self.deal, self.facts = deal, list(facts)
+        self.free = now.league.free_agents.get(line.player) or FreeAgent(line.player)
+        years = self.free.years if self.free.years is not None else now.seen.years.get(line.player)
+        self.free = replace(self.free, years=years)
+
+    def done(self) -> Done:
+        if self.new:
+            self._fact("players.csv", "add", {"player_id": self.line.player, "name": self.name}, "M2")
+        if self.line.player in self.league.free_agents:
+            self._fact("free_agents.csv", "remove", {"player_id": self.line.player}, "M2")
+        self.facts += end_holds(self.line.player, self.now, self.checked)
+        if self.deal == TWO_WAY:
+            self._two_way()
+        else:
+            self._standard()
+        what = f"The {self.team} signed {self.name} {DEALS[self.deal]}".strip()
+        if self.deal == STANDARD:
+            what = f"The {self.team} moved {self.name} from a two-way deal to a regular one"
+        return self._finish(what, [self.line.id])
+
+    def _two_way(self) -> None:
+        row = {"team": self.line.team, "season": self.season, "player_id": self.line.player, "status": "two-way"}
+        blank = {"cap_hit": "", "unlikely_bonus": 0, "min_top_up": 0, "option": "", "guaranteed": "", "checking": ""}
+        self._fact("salaries.csv", "add", row | blank, "M2")
+        self._trade_facts(self.day + timedelta(days=30), "T11", "no", 0)
+
+    def _standard(self) -> None:
+        on_scale = scale(self.league, self.free.years, self.amounts, self.deal)
+        limits = Limits(least=on_scale.least, exact=on_scale.exact)
+        seasons, share = [self.season, *self._later()], self._share()
+        judged = judge(self._claims(self.season), limits, on_scale.least)
+        rest = [judge(self._claims(season), Limits()) for season in seasons[1:]]
+        printed = judged if judged.source != MINIMUM else Judged(None, False, "")
+        split = self._split(seasons, [printed, *rest], share)
+        if split[0].amount is not None and split[0].amount >= on_scale.least:  # else a total can't tell us more
+            judged, *rest = split
+        minimum = judged.source != MINIMUM and limits.settles(judged.amount) and len(seasons) <= MOST_SEASONS["S8"]
+        # For someone whose years we don't know, less than two years' minimum can only be his own.
+        young = self.free.years is None and judged.source != MINIMUM and judged.amount < on_scale.two_years
+        by_scale = minimum or young or self.deal == TEN_DAY
+        by_scale = by_scale or (self.line.kind == "conversion" and judged.source == MINIMUM)
+        if not by_scale and judged.source != MINIMUM:  # on the minimum each season goes by his years
+            judged, *rest = self._fair_raises(seasons, [judged, *rest], share)
+        self._salary(self.season, judged, self._top_up(judged.amount, on_scale))
+        for season, one in zip(seasons[1:], rest, strict=True):
+            self._salary(season, one, "")
+        rule = "T17" if self.deal == STANDARD else "T11"
+        free = signing_wait(self.day) if minimum else self._wait(judged)
+        self._trade_facts(free, rule, "yes" if minimum else "", 0 if minimum else "", judged.confirmed)
+        self._paid_with(judged, len(seasons), by_scale)
+        if self.deal == STANDARD and on_scale.two_years > judged.amount and (self.free.years or 0) < 2:
+            self.to_check.append(
+                f"What {self.name} adds for the tax. "
+                f"It's 0 if the {self.team} held his draft rights when he first signed"
+            )
+
+    def _later(self) -> list[str]:
+        """Every later season up to the last one anybody mentions."""
+        mine = [one for one in self.now.seen.said if (one.player, one.team) == self._who()]
+        last = max((one.season for one in mine if one.what == SALARY), default=self.season)
+        last = max([last, *(_last_of(one) for one in mine if one.what == TOTAL and one.season == self.season)])
+        return [season_from(year) for year in range(int(self.season[:4]) + 1, int(last[:4]) + 1)]
+
+    def _share(self) -> Fraction:
+        """The part of this season that the deal pays for. One signed before it starts pays for all of it."""
+        opens, ends = (date.fromisoformat(self.amounts[f"regular_season_{part}"]) for part in ("starts", "ends"))
+        return Fraction((ends - max(self.day, opens)).days + 1, (ends - opens).days + 1)
+
+    def _wait(self, judged: Judged) -> date | None:
+        """The first day he can be traded (rule T11). None if a raise with Bird rights could make it later."""
+        named, longer = self._term("exception", self.season), signing_wait(self.day, big_raise=True)
+        rights = any((h.player, h.team) == self._who() for h in self.league.holds)
+        if longer == signing_wait(self.day) or not (named.says == "bird rights" if named else rights):
+            return signing_wait(self.day)
+        last = self.free.pay_last_season
+        paid = None if judged.source == MINIMUM else judged.amount
+        if None not in (last, paid) and paid <= Fraction(120, 100) * last:
+            return signing_wait(self.day)
+        if named and None not in (last, paid):
+            return longer
+        self.to_check.append(
+            f"If {self.name} got a raise of over 20% with Bird rights. Then he can't be traded before "
+            f"{longer} (rule T11)"
+        )
+        return None
+
+    def _top_up(self, amount: int, on_scale: Scale) -> int | str:
+        """Rule M8: a free agent with under two years in the league counts for the tax as if he had two.
+
+        So does a two-way player who was one. For a draft pick his own team signs it would be 0, and the log doesn't
+        tell those apart.
+        """
+        gap = max(0, on_scale.two_years - amount)
+        if self.free.years is None:
+            return "" if gap else 0
+        return gap if self.free.years < 2 else 0
+
+    def _salary(self, season: str, judged: Judged, top_up: int | str) -> None:
+        now = season == self.season
+        sure = self.deal == TEN_DAY or (now and self.line.day >= self.amounts["full_pay_counts_from"])
+        row = self._pay_cells(season, judged) | {"unlikely_bonus": 0 if now else "", "min_top_up": top_up}
+        row |= {"guaranteed": "yes"} if sure else {}
+        about = {"team": self.line.team, "season": season, "player_id": self.line.player}
+        old = self.now.rows("salaries.csv", **about, status="two-way") if self.deal == STANDARD else []
+        if old:
+            new = {"status": "active"} | {column: str(value) for column, value in row.items()}
+            changed = {column: old[0][column] for column in new if new[column] != old[0][column]}
+            change = {"change": about | {"status": "two-way"}, "from": changed}
+            self.facts.append({"file": "salaries.csv"} | change | {"to": {c: new[c] for c in changed}})
+        else:
+            self.facts.append({"file": "salaries.csv", "add": about | {"status": "active"} | row})
+        self.facts[-1] |= self._pay_fact(season, judged, "S8")
+        self.pay.append(pay_report(season, None, judged))
+
+    def _trade_facts(
+        self, free: date | None, rule: str, minimum: str, likely: int | str, confirmed: bool = True
+    ) -> None:
+        if self.line.player in self.league.trade_facts:  # from the deal before this one
+            if self.deal == STANDARD:
+                self._fact("trade_facts.csv", "remove", {"player_id": self.line.player}, rule)
+        away, last = self.free.traded_away_by, self.free.pay_last_season
+        known = self.league.trade_facts.get(self.line.player)
+        if self.deal == STANDARD and known and "traded_away_by" not in known.unknown:
+            away = known.traded_away_by
+        if last is None and known:
+            last = known.pay_last_season
+        away = tuple(dict.fromkeys([*away, *traded_away_by(self.now, self.line)]))
+        row = {"player_id": self.line.player, "minimum_deal": minimum, "likely_bonus": likely}
+        row |= {"trade_bonus": likely, "rookie_extension": "no"}
+        row |= {"tradeable_from": free.isoformat() if free else "", "wait_rule": rule if free else ""}
+        row |= {"combine_from": "none"}
+        again = "re-signed" in self.line.text  # then he may have a veto, or his team may have matched an offer (T14)
+        row |= {"can_veto": "" if again else "no", "cannot_go_to": "" if again else "none"}
+        row |= {"traded_away_by": " ".join(away) or "none", "max_percent": ""}
+        self._fact("trade_facts.csv", "add", row | {"pay_last_season": "" if last is None else last}, rule, confirmed)
+
+    def _paid_with(self, judged: Judged, seasons: int, by_scale: bool) -> None:
+        """What the team used to sign him, and the lock that comes with it."""
+        named = self._term("exception", self.season)
+        nobody_said = judged.source == MINIMUM and not by_scale
+        league = replace(self.league, free_agents=self.league.free_agents | {self.line.player: self.free})
+        offer = Offer(
+            self.line.team, self.line.player, OFFER_MINIMUM if by_scale or nobody_said else judged.amount, seasons
+        )
+        ways = {}
+        for rule, result, after in routes(league, offer):
+            ways.setdefault(rule, (result, after))
+        rule = "S8" if by_scale and not named else PAID_BY.get(named.says) if named else None
+        if named and named.says == "bird rights":
+            return
+        rights = any(h.player == self.line.player and h.team == self.line.team for h in self.league.holds)
+        only = len(ways) == 1 and not rights and not nobody_said
+        if not named and not by_scale and only:
+            (rule,) = ways
+        if rule in ways:
+            sure = (by_scale and rule == "S8") or self._sure(named, only and ways[rule][0] == "works")
+            links = list(named.links) if named else []
+            self._use(rule, ways[rule][1], sure and judged.confirmed, links)
+            return
+        if by_scale or (not ways and not rights and not nobody_said):
+            self._not_allowed()
+            return
+        locks = [[lock for lock in after.hard_caps if lock not in self.league.hard_caps] for _, after in ways.values()]
+        if locks and all(locks):  # it comes with him, however he was paid for (rule S13)
+            self._lock([lock for new in locks for lock in new if lock.rule == "S13"][:1], self.checked)
+        self._unknown(set(ways) if not named else {rule})

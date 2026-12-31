@@ -211,16 +211,19 @@ def test_a_hold_fills_an_empty_spot(herons):
     assert sheet["empty_spots"]["count"] == 0
 
 
-def test_after_the_trade_deadline_shrunk_exceptions_are_not_guessed(herons):
+def test_after_the_trade_deadline_exceptions_lose_every_day_since_january_10(herons):
+    """February 12 is day 34 of 174 from January 10. 34/174 of $3,000,000 is $586,207, and of $1,000,001 is $195,402."""
     sheet = herons(("league.json", "2026-12-26", "2027-02-11"))
     assert room(sheet) == ("no room", 0)
     assert sheet["exceptions"]["shrunk"] is False
     sheet = herons(("league.json", "2027-02-11", "2027-02-12"))
-    assert room(sheet) == ("unknown", None)
+    assert [e["amount"] for e in sheet["exceptions"]["list"]] == [2_413_793, 804_599]
     assert sheet["exceptions"]["shrunk"] is True
+    assert room(sheet) == ("room", 4_000_000)  # what is left is less than the gap now, so the team loses it
     assert sheet["warnings"] == []  # nothing is wrong with the data
     sheet = herons(("exceptions.csv", ",1000001,", ",1000000,"))
-    assert room(sheet) == ("room", 4_000_000)  # they fit even before they shrank
+    assert room(sheet) == ("room", 4_000_000)
+    assert [e["lost"] for e in sheet["exceptions"]["list"]] == [True, True]
 
 
 def test_a_trade_exception_never_shrinks_so_it_can_settle_it_after_the_deadline(herons):

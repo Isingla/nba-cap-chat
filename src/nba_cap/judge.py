@@ -62,11 +62,17 @@ class Limits:
     most: int | None = None
     best: int | None = None
     slack: int = 0  # how far outside two sources that agree can be, such as for a day we can't see
+    exact: tuple[int, ...] = ()  # amounts on the pay scale. A deal can pay more, but one that pays this is on the scale
 
     @property
     def only(self) -> int | None:
         """The one amount the rules allow, if there is just one."""
         return self.least if self.least == self.most else None
+
+    def settles(self, amount: int) -> bool:
+        """Do the rules give exactly this amount?"""
+        given = self.exact if self.only is None else (self.only,)
+        return any(abs(one - amount) <= ROUNDING for one in given)
 
     def allow(self, amount: int) -> bool:
         low = self.least is None or amount >= self.least - self.slack - ROUNDING
@@ -81,6 +87,45 @@ class Judged:
     links: tuple[str, ...] = ()
     by_rule: bool = False  # confirmed by one source and a rule, not by two sources
     notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Settled:
+    """What the sources say in words, such as the exception that paid for a deal."""
+
+    says: str
+    confirmed: bool  # by two sources. One source and a rule is for whoever knows the rule to decide
+    source: str
+    links: tuple[str, ...]
+    notes: tuple[str, ...]
+    disputed: bool = False
+
+
+def settle(claims: Sequence[tuple[str, Claim]]) -> Settled | None:
+    """The same rules as for an amount, for something that is said in words. None if nobody says anything."""
+    shown = next((one for site in SITES for one in claims if one[1].rests_on == site), None)
+    if not shown:
+        return None
+    says, first = shown
+    counted = [(what, claim) for what, claim in claims if claim.rests_on in (STORY, CAPSHEETS)]
+    agree = [claim for what, claim in counted if what == says]
+    two = {claim.rests_on for claim in agree} == {STORY, CAPSHEETS} and len({site(c.link) for c in agree}) > 1
+    disputed = len(agree) < len(counted)
+    return Settled(
+        says,
+        two and not disputed,
+        first.named,
+        tuple(dict.fromkeys(claim.link for claim in (agree if two else [first]))),
+        tuple(dict.fromkeys(f"{claim.named} says {what}" for what, claim in claims if what != says)),
+        disputed,
+    )
+
+
+def follows_from(settled: Judged, amount: int) -> Judged:
+    """Another amount that a rule works out from one that is confirmed, and that nothing else can change."""
+    return Judged(
+        amount, settled.confirmed, "" if settled.confirmed else OURS, settled.links, by_rule=settled.confirmed
+    )
 
 
 def _agree(one: Claim, other: Claim) -> bool:
@@ -107,7 +152,7 @@ def judge(claims: Sequence[Claim], limits: Limits, minimum: int | None = None) -
     counted = [claim for claim in claims if claim.rests_on in (STORY, CAPSHEETS)]
     settled = shown in counted and all(_agree(shown, c) for c in counted) and limits.allow(shown.amount)
     two = {claim.rests_on for claim in counted} == {STORY, CAPSHEETS} and len({site(c.link) for c in counted}) > 1
-    ruled = limits.only is not None and abs(limits.only - shown.amount) <= ROUNDING
+    ruled = limits.settles(shown.amount)
     backers = counted if settled and two else [shown]
     return Judged(
         shown.amount,
