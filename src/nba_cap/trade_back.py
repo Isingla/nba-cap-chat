@@ -89,17 +89,21 @@ def sent_his_rights(league: League, contract: Sequence[Salary], facts: TradeFact
     """The team that sent his draft rights to the team he is on now. Nobody if he may have come some other way.
 
     The data doesn't say who got his rights in each trade. But the last trade is last, so whoever got them then is the
-    team he first signed with. That is the team he is on unless something here says he has moved since, or that he
-    signed as a free agent because nobody had his rights any more.
+    team he first signed with. We take that to be the team he is on unless something here says he has moved since, or
+    that he may have signed as a free agent because nobody had his rights any more. The daily job does too.
     """
     away, now = facts.traded_away_by, contract[0]
     if not away or any(one.but != RIGHTS for one in away):  # traded or waived since he signed
         return set()
-    let_go = any(one.player == now.player for one in league.let_go)  # such as a 10-day deal that ran out
+    left_a_team = any(one.player == now.player for one in league.let_go)  # such as when a 10-day deal ran out
     # Rule M8: a draft pick his own team signs adds nothing for the tax. None is something we don't know.
-    free_agent = now.status != "two-way" and now.min_top_up != 0
+    free_agents_top_up = now.status != "two-way" and now.min_top_up != 0
     # Rule T11: a free agent can't be traded before December 15. A draft pick waits 30 days, so an earlier day is his.
     december = date(int(league.season[:4]), 12, 15)
-    wait = "tradeable_from" in facts.unknown or (facts.wait_rule == "T11" and facts.tradeable_from >= december)
+    free_agents_wait = "tradeable_from" in facts.unknown or (
+        facts.wait_rule == "T11" and facts.tradeable_from >= december
+    )
     claimed = facts.wait_rule == "T16"
-    return set() if let_go or free_agent or wait or claimed else {away[-1].team}
+    came_back = away[-1].team == now.team  # it can't have sent them to itself
+    other_way = left_a_team or free_agents_top_up or free_agents_wait or claimed or came_back
+    return set() if other_way else {away[-1].team}

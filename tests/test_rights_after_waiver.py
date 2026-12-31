@@ -44,7 +44,7 @@ def test_the_team_that_sent_his_rights_can_trade_for_him_after_a_claim(plan):
 
 def test_the_same_when_he_is_signed_after_the_waiver(plan):
     answer = plan(ROOM, WAIVE, SIGN, SIGNED_BACK, edits=[rookie()])
-    assert answer["moves"][2]["verdict"] in ("legal", "likely legal")
+    assert answer["moves"][2]["verdict"] == "legal"
     assert l13(answer["moves"][-1]) == []
 
 
@@ -93,6 +93,13 @@ def test_it_stays_likely_if_we_do_not_know_how_long_he_has_to_wait(plan):
     assert LIKELY in l13(last)[0]
 
 
+def test_it_stays_likely_if_the_team_that_waives_him_sent_his_rights_itself(plan):
+    """He came back to the Herons some way the data doesn't show."""
+    trade = back(to="Herons", gets="2028 second")
+    last = plan(ROOM, WAIVE, CLAIM, trade, edits=[rookie("PNH:2026-06-24:rights")])["moves"][-1]
+    assert last["verdict"] == "likely legal" and LIKELY in l13(last)[0]
+
+
 def test_a_new_draft_picks_own_wait_changes_nothing(plan):
     edits = [rookie(tradeable_from="2026-10-10", wait_rule="T11")]  # a free agent's can't end before December 15
     assert l13(plan(ROOM, WAIVE, CLAIM, back(), edits=edits)["moves"][-1]) == []
@@ -118,3 +125,18 @@ def test_it_stays_likely_when_the_data_has_a_later_trade(plan):
 def test_if_we_do_not_know_who_traded_him_that_stays_unknown(plan):
     last = plan(ROOM, WAIVE, CLAIM, back(), edits=[rookie("")])["moves"][-1]
     assert "whether the Goats already traded" in l13(last)[0]
+
+
+def test_a_two_way_player_is_no_different(plan):
+    two_way = ("salaries.csv", f"{ROOKIE},active,3612737,0,0,,yes", f"{ROOKIE},two-way,,,,,")
+    answer = plan(WAIVE, CLAIM, back(gets="9062"), edits=[rookie(), two_way])
+    assert answer["moves"][1]["verdict"] == "legal"
+    assert l13(answer["moves"][-1]) == []
+
+
+@pytest.mark.parametrize(("sender", "doubts"), [("RDG", 0), ("LKF", 1)], ids=["to the Herons", "to a team before"])
+def test_a_player_traded_under_a_contract_comes_out_as_before(plan, sender, doubts):
+    """Only the team that sent him to the Herons is free. With LKF there, the Goats traded him before the Foxes did."""
+    away = "RDG:2026-07-10" + " LKF:2026-07-20" * doubts
+    came = ("last_trades.csv", "9064,LKF", f"{ROOKIE},{sender},PNH,2026-07-20,,,made up\n9064,LKF")
+    assert len(l13(plan(ROOM, WAIVE, CLAIM, back(), edits=[rookie(away), came])["moves"][-1])) == doubts
