@@ -22,6 +22,18 @@ def _without_suffix(name: str) -> str:
     return " ".join(words[:-1] if len(words) > 1 and words[-1] in SUFFIXES else words)
 
 
+def exact(printed: str, names: dict[str, str]) -> tuple[list[str], list[str]]:
+    """The ids whose whole name is the printed one, and the ids where only one of the two has a suffix.
+
+    For names on a page, where a person can't be asked. Nothing shorter or spelled another way fits.
+    """
+    wanted, plain = _plain(printed), {id_: _plain(name) for id_, name in names.items()}
+    same = [id_ for id_, name in plain.items() if wanted and name == wanted]
+    base = _without_suffix(wanted)
+    close = [id_ for id_, name in plain.items() if base and name != wanted and _without_suffix(name) == base]
+    return same, [id_ for id_ in close if base in (wanted, plain[id_])]  # Jr. and III are two people
+
+
 def find(typed: str, names: dict[str, list[str]]) -> tuple[list[str], list[str]]:
     """Return the ids that fit, and close spellings if none do. names maps each id to its names, the full one first.
 
