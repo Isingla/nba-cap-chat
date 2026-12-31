@@ -24,6 +24,7 @@ MAIN = {
     "holds.csv": "hold",
     "picks.csv": "owner",
     "tax_history.csv": "over_tax",
+    "postseason.csv": "status",
 }
 ACTIONS = ("add", "change", "remove")
 TWICE = "Is the move in twice, in the starting point too, or resting on a day that was taken out?"

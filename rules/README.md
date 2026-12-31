@@ -18,12 +18,11 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **T7. Minimum players need no matching:** The CBA doesn't say if the length is the original or the remaining one. Hoops Rumors says original.
 - **T8. Trading a player into the mid-level, room or bi-annual exception:** That the current season counts as one of the seasons left is our reading of "remaining term".
 - **T9. Trade bonuses:** Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season.
-- **T20. Trades after the regular season:** Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled. For an expiring deal, answer "can't tell".
+- **T20. Trades after the regular season:** That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example.
 - **T13. Two-month wait before combining:** Only the NBA's own summary names waiver claims.
 - **T15. Roster size after the trade:** Whether the waiver can come after the trade call but before the trade is final. "Will have room after the Trade Call is completed" may allow it. The NBA's log has days, not times, so it can't settle it. Waiving first is right either way. That the waived player can't be one the team is getting. Only cbaguide says it outright. By-law 4.05(e) points the same way, because it asks for room for every player a team gets.
 - **T16. Waiting time after a waiver claim:** The exact day, for a claim during the season. Hoops Rumors frees a player on day 30 itself: claimed November 6, 2025, free December 6, a Saturday. The league's own text points to a day later, and later still after a weekend. No ruling or real trade we found settles it: in the NBA's log since July 2015, nobody was traded sooner than 59 days after a claim. We use the later day because it is safe either way.
 - **T17. Two-way player moved to a regular deal:** The other direction, a camp deal turned into a two-way. The CBA doesn't say if the 30 days restart. That signing a new regular deal, instead of converting the two-way, starts the same wait rests on the CBA text alone. For a camp deal turned into a two-way, answer "can't tell".
-- **T21. Playoff teams can’t trade their playoff roster:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer "can't tell".
 - **T18. Trades with three or more teams:** No CBA sentence says each team in a trade is checked on its own. cbaguide says so, and the rules are written for "a Team".
 - **T19. Three or more teams: each must "touch" two others:** It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule. Which protected picks count. cbaguide's list wants a pick that "actually conveys", but its own example counts a protected second, and Spotrac counts protected picks. Answer "can't tell" if a team's second link is only a protected pick, or a pick the sender may not get. Whether a team can only send, or only get. cbaguide says "send and/or receive". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer "can't tell" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second. Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer "can't tell".
 - **P2. Seven-draft limit:** No official text found: it is not in the CBA or the June 2024 by-laws. The quote is from cbaguide, and Hoops Rumors agrees.
@@ -297,14 +296,16 @@ From the day after the regular season to June 30, a player being sent counts at 
 - **Numbers for 2026-27:** April 12 to June 30, 2027. $20M now and $15M guaranteed next season counts as $15M. $20M now and $25M next season with $5M guaranteed counts as $5M
 - **Conflict, settled:** Hoops Rumors counted Chris Paul at next season's salary for the team getting him. No Trade Clause counted [Alex Caruso](https://notradeclause.com/caruso-for-giddey-the-trade-mechanics-and-assessing-the-market-under-the-new-cba/) at the current season's. The CBA text says current.
 - **Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8).
+- **Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). An option has to be picked up first.
+- **Bonuses:** only base pay that isn't guaranteed is left out. A bonus he is expected to earn next season stays in.
+- **New trade exceptions:** they are as big as the lower number.
 - **Not legal:** In May 2027 a team over the first apron sends only a player on $20M now and $25M next season with $5M guaranteed, and takes back $10M. He counts as $5M
 - **Quote:** "a Traded Player’s Salary will equal the lesser of: (x) the player’s Salary for the current Salary Cap Year; and (y) the player’s Salary for the subsequent Salary Cap Year reduced by the amount of the player’s unearned Base Compensation for the subsequent Salary Cap Year that, at the time of the trade, is not fully protected" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (the team getting him):** "whose post-trade Salaries for the then-current Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(j)(6)(iii), and 6(j)(1) for the team getting him](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html); [cbaguide](https://cbaguide.com/transactions/trades/tradesalary/)
-- **Not confirmed:** Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled.
-- **Not confirmed:** For an expiring deal, answer "can't tell".
-- **Blind second answer:** agrees. 2026-12-29. It agreed on what the sender counts and left the other side open. The CBA text settled that
+- **Not confirmed:** That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example.
+- **Blind second answer:** agrees. 2026-12-31. Asked again blind for what both sides count, new trade exceptions and expiring deals. All agreed
 
 ### T10. Trade deadline
 
@@ -314,10 +315,12 @@ No trades from the deadline until the regular season ends. After that, players o
 - **Numbers for 2026-27:** February 11, 2027, 3 p.m. ET. Open again from April 12
 - **Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).
 - **Covers picks too:** the by-laws close trades of players, draft rights and picks.
+- **Options:** a player and his team can also pick up an option as part of the trade itself, within 48 hours of it. Our answers don't offer that yet: they say he can't be traded until the option is picked up.
 - **Quote:** "A Team cannot trade any player after the NBA trade deadline occurring in the last Season of the player’s Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (when trades are closed):** "Transactions are permitted after 3 p.m. (eastern time) on the second Thursday prior to that Season’s All-Star Game and until the day following the last Regular Season Game" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (picking up an option as part of a trade):** "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 8(c)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 4.01(a) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [NBA key dates](https://www.nba.com/news/key-dates)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-31
 
 ### T11. Waiting time after signing
 
@@ -372,6 +375,7 @@ A team needs 14 or 15 regular players in season, with short dips to 12 allowed. 
 - **Kind:** roster. **Season:** 2026-27
 - **Numbers for 2026-27:** 15 + 3 two-way. 21 in the offseason
 - **Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal.
+- **After the regular season:** a team in the play-in or the playoffs keeps these limits until its last game. Then, and for every other team right away, the most is 21, two-way players included.
 - **Quote:** "each Team agrees to have either fourteen (14) or fifteen (15) players, in aggregate, on its Active List and Inactive List" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
 - **Quote (having 12 or 13 players):** "for no more than (A) two (2) consecutive weeks at a time, and (B) a total of twenty-eight (28) days" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
 - **Quote (counting those days):** "if the Team had fewer than fourteen (14) players, in aggregate, on its Active List and Inactive List at the end of such day" ([source](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html))
@@ -379,11 +383,12 @@ A team needs 14 or 15 regular players in season, with short dips to 12 allowed. 
 - **Quote (room before a trade):** "The Association Office will not conduct a Trade Call unless and until each party thereto has room on its Active List, Inactive List, or Two-Way List (or will have room after the Trade Call is completed) for the Player(s) whose contract(s) it is receiving in the transaction" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Quote (a waived player):** "will be removed, immediately upon receipt of such request by the Commissioner or the Commissioner’s designee, from the Member’s Player Lists" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Quote (waiving a player the team is getting):** "There must still be an open Roster Spot for the Player to first place him on the Roster prior to waiving him" ([source](https://cbaguide.com/transactions/trades/traderules/))
+- **Quote (how long the limits last):** "for Teams that qualify for the Postseason, through the Team’s last game of the Season" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Source:** [CBA Article XXIX 2](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html); [League by-laws 4.05(e), 6.03 and 6.11 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors, the Pistons waiving Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-waive-isaac-jones.html)
 - **Not confirmed:** Whether the waiver can come after the trade call but before the trade is final. "Will have room after the Trade Call is completed" may allow it. The NBA's log has days, not times, so it can't settle it. Waiving first is right either way.
 - **Not confirmed:** That the waived player can't be one the team is getting. Only cbaguide says it outright. By-law 4.05(e) points the same way, because it asks for room for every player a team gets.
-- **Blind second answer:** agrees. 2026-12-30. The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text
+- **Blind second answer:** agrees. 2026-12-30. The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text. The limits after the regular season were asked blind on 2026-12-31 and agreed
 
 ### T16. Waiting time after a waiver claim
 
@@ -423,12 +428,14 @@ Trades open again the day after the regular season (T10). But a team in the play
 - **Numbers for 2026-27:** From April 12, 2027 until each team is out
 - **Goes with:** T10 (expiring deals) and T20 (what he counts for).
 - **Play-in:** the by-laws define "Postseason" as the play-in games and the playoffs.
+- **Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10), and our data doesn't say when a two-way deal ends, so the answer is "can't tell" for now.
 - **Not legal:** On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match
 - **Quote:** "no Member whose team is participating in the Postseason may assign the contract of a Player on its Postseason Roster until the team is eliminated from the Postseason" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
-- **Source:** [League by-laws 4.01(a) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
+- **Quote (two-way players):** "a Two-Way Player is not eligible to be designated on a Member’s Postseason Roster" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (how many players):** "the list of up to fifteen (15) Players from each Member who have been designated as eligible to compete in Postseason Games" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [League by-laws 4.01(a) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [CBA Article XXIX 3 (two-way players)](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2019/06/nba-offseason-trade-restrictions-2.html)
-- **Not confirmed:** Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer "can't tell".
-- **Blind second answer:** agrees. 2026-12-29
+- **Blind second answer:** agrees. 2026-12-31. Asked again blind for two-way players. Agreed
 
 ### T18. Trades with three or more teams
 
@@ -767,9 +774,13 @@ For most apron moves made after the regular season, the team must also fit under
 
 - **Kind:** apron. **Season:** 2026-27
 - **Why later:** Nobody can trade between February 11 and April 11
+- **Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. Plain matching (T2), minimum deals (T7) and cap room (T6) don't.
+- **Once a team has made one:** no later move may take it over next season's line either.
+- **Until this is built:** a trade that needs one of those is "can't tell".
 - **Quote:** "would exceed the Applicable Apron Level (for such Subsequent Salary Cap Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (which moves):** "A Team may not engage in any transaction set forth in rows E through J of the Transaction Restrictions Table" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 2(e)(2)(ii)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-31
 
 ### L2. Non-guaranteed pay counts less for the sender
 
@@ -787,9 +798,13 @@ Outside December 15 to the deadline, only one minimum player can be combined whe
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Why later:** It is switched off until the deadline
+- **After the regular season:** who is on the minimum goes by his pay next season. Those minimums aren't out until June 30. They rise as much as the cap does, which is at most 10%, so a player paid more than that next season isn't on one.
 - **Quote:** "then no more than one (1) of such Traded Players may be a Minimum Traded Player" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 6(j)(4)(ii)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Quote (after the regular season):** "a player whose Contract provides for his applicable Minimum Player Salary in the immediately following Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (how minimums rise):** "adjusted by applying the percentage increase in the Salary Cap from the preceding Salary Cap Year to the then-current Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/definitions.html))
+- **Quote (the most the cap can rise, which isn't allowed):** "increase to an amount that exceeds one hundred ten percent (110%) of its amount for the immediately preceding Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article VII 6(j)(4)(ii)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [CBA Article I (Minimum Annual Salary Scale)](https://atlhawksfanatic.github.io/NBA-CBA/definitions.html)
+- **Blind second answer:** agrees. 2026-12-31. The part about after the regular season was asked blind on 2026-12-31. The 10% is only read from the text
 
 ### L4. Sign-and-trades
 

@@ -10,8 +10,8 @@ import pytest
 from test_trade import COMBINE, SWAP, broken, check, facts, open_rules, team
 
 NEXT_SEASON = [  # without these rows, both players' deals end this season
-    ("salaries.csv", f"{row},2026-27,{player},", f"{row},2027-28,{player},active,1000000,,,,yes,,made up\n" + now)
-    for row, player in (("HCG", "9006"), ("RDG", "9053"))
+    ("salaries.csv", f"{row},2026-27,{player},", f"{row},2027-28,{player},active,{pay},,,,yes,,made up\n" + now)
+    for row, player, pay in (("HCG", "9006", 12000000), ("RDG", "9053", 13000000))
     for now in [f"{row},2026-27,{player},"]
 ]
 
@@ -168,8 +168,8 @@ def test_no_trades_from_the_deadline_until_the_season_ends(trade, day, verdict):
             "conditions": [],
         }
     assert move["closes_at"] == ("15:00" if day == "2027-02-11" else None)
-    if verdict == "can't tell":  # what #26 will check
-        assert open_rules(move) | open_rules(move, "HCG") | open_rules(move, "RDG") == {"L1", "T20", "T21"}
+    if verdict == "can't tell":  # test_trade_after_season.py has the rest
+        assert open_rules(move) | open_rules(move, "HCG") | open_rules(move, "RDG") == {"L1", "T21"}
 
 
 @pytest.mark.parametrize(
@@ -182,7 +182,7 @@ def test_a_deal_that_could_end_this_season_cannot_be_traded_after_the_deadline(t
     if option is not None:
         (name, was, row) = NEXT_SEASON[1]
         cell = f'"{option}"' if "," in option else option
-        edits.append((name, was, row.replace("1000000,,,,yes", f"1000000,,,{cell},yes")))
+        edits.append((name, was, row.replace("13000000,,,,yes", f"13000000,,,{cell},yes")))
     for day in ("2027-02-12", "2027-04-12"):
         move = trade(*SWAP, on=day, edits=edits)
         edits = ()

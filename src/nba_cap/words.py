@@ -412,10 +412,10 @@ def _left_over(way: dict) -> list[str]:
     return said
 
 
-def _other_ways(check: dict, sends_one: bool) -> list[str]:
-    said = []
+def _other_ways(check: dict, sends_one: bool, season_over: bool) -> list[str]:
+    said, how_long = [], " " + " ".join(_how_long({"next_season": True})) if season_over else ""
     for way in check["other_ways"]:
-        lock = f". It locks the team under the {LINE_NAMES[way['locks_under']]}" if way["new_lock"] else ""
+        lock = f". It locks the team under the {LINE_NAMES[way['locks_under']]}{how_long}" if way["new_lock"] else ""
         said.append(f"Another legal way: {_rules(way['way'])}{lock}.")
         said += [f"  {line}" for line in [*_pieces(way, sends_one), *_left_over(way)]]
     return said
@@ -445,22 +445,30 @@ def _limits(check: dict) -> list[str]:
     return [f"Note: {check['note']} (rule {check['rule']})."] if check["note"] else []
 
 
-def _fix(fix: dict | None) -> list[str]:
+def _fix(fix: dict | None, season_over: bool) -> list[str]:
     if not fix or fix["take_back_less"] is None:
         return []
     least = "at least " * fix["at_least"]
     less, more = _money(fix["take_back_less"]), _money(fix["or_send_more"])
+    who = "who counts as" if season_over else "paid"  # rule T20
     said = f"To fix the money, take back {least}{less} less"
-    said += "." if fix["or_send_more"] is None else f", or add a player paid {least}{more}."
+    said += "." if fix["or_send_more"] is None else f", or add a player {who} {least}{more}."
     if rules := fix["smaller_change_by"]:
         said += f" A smaller change might do, but we can't be sure (rules: {', '.join(rules)})."
     return [said]
 
 
+def _how_long(lock: dict) -> tuple[str, str]:
+    """How long a new lock lasts, and the rules that say so."""
+    if lock["next_season"]:
+        return "for the rest of this season and all of the next", "(rules M4 and L1)"
+    return "for the rest of the season", "(rule M4)"
+
+
 def _lock(locks: dict | None) -> list[str]:
     if not locks or not locks["new"]:
         return []
-    said = f"This trade locks the team under the {LINE_NAMES[locks['line']]} for the rest of the season (rule M4)."
+    said = f"This trade locks the team under the {LINE_NAMES[locks['line']]} {' '.join(_how_long(locks))}."
     if locks["may_be_avoided_by"]:
         rules = ", ".join(locks["may_be_avoided_by"])
         said += f" There may be a way that avoids it, but we can't be sure (rules: {rules})."
@@ -539,9 +547,9 @@ def _picks_and_cash(team: dict) -> list[str]:
             why = [f"{doubt['what']}." for doubt in check["rests_on"]]
             said.append(f"LIKELY NOT LEGAL: {check['what']} (rule {check['rule']}). {' '.join(why)}")
     if lock := team["cash_lock"]:
-        line = f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} for the rest of the season"
-        already = {True: "", False: ". It is already locked under an apron", None: ""}[lock["new"]]
-        said.append(f"{line}{already} (rule {lock['rule']}).")
+        already = ". It is already locked under an apron" if lock["new"] is False else ""
+        long, rules = _how_long(lock)
+        said.append(f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} {long}{already} {rules}.")
     return said
 
 
@@ -619,7 +627,10 @@ def _when(move: dict) -> list[str]:
             said.append(f"The money only works if {lose}.")
     if not (first := move["first_day"]):
         return said
-    if first["because"]:
+    if first["rule"] == "T21":
+        teams = _list([f"the {team['name']}" for team in first["because"]])
+        said.append(f"It has to wait until {teams} are knocked out, and nobody can say when that is (rule T21).")
+    elif first["because"]:
         names = _list([f"{p['name']}'s" for p in first["because"]])
         deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
         said.append(f"It can't happen this season, because {names} {deals} with it (rule {first['rule']}).")
@@ -642,6 +653,8 @@ def _trade_date(check: dict) -> str:
     name, rule = check["name"], f"(rule {check['rule']})"
     if check["why"] == "has to wait":
         return f"NOT LEGAL: {name} can't be traded until {_day(check['first_day'])} {rule}."
+    if check["why"] == "still in the playoffs":
+        return f"NOT LEGAL: {name} can't be traded while the {check['team_name']} are still in the playoffs {rule}."
     if check["why"] == "deal could end":
         return f"NOT LEGAL: {name}'s deal ends this season or could, so he can't be traded after the deadline {rule}."
     offer = f"his team matched an offer the {check['offer_from']} made him"
@@ -686,6 +699,31 @@ def _counts(team: dict) -> list[str]:
     return said
 
 
+def _after_season(counted: dict | None) -> list[str]:
+    """Why a player counts for one amount for the team sending him and another for the team getting him (rule T20)."""
+    said = []
+    for player in counted["sends"] if counted else ():
+        name, counts, now = player["name"], player["counts"], player["this_season"]
+        if counts is not None and counts != now:
+            why = "all of his pay next season that is guaranteed"
+            if bonus := player["bonus_next_season"]:
+                why = (
+                    f"the guaranteed part of his pay next season plus {_money(bonus)} in bonuses he is expected to earn"
+                )
+            said.append(
+                f"{name} counts as {_money(counts)} for the team sending him, not {_money(now)}, because that is {why} "
+                f"(rule {player['rule']})."
+            )
+    for player in counted["gets"] if counted else ():
+        name, here, there = player["name"], player["counts"], player["on_old_team"]
+        if None not in (here, there) and there != player["this_season"]:
+            said.append(
+                f"{name} counts at his full {_money(here)} here, not the {_money(there)} he counts as for the "
+                f"{player['from_team']} (rule {player['rule']})."
+            )
+    return said
+
+
 def _move(move: dict) -> list[str]:
     legal_if = f", if {_condition(move['conditions'])}" if _is_legal(move["verdict"]) and move["conditions"] else ""
     said = [f"{move['verdict'].upper()}{legal_if}, checked as of {_day(move['day'])}"]
@@ -693,18 +731,18 @@ def _move(move: dict) -> list[str]:
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
     said += [f"  Note: {note['what']} (rule {note['rule']})." for note in move["notes"]] + [""]
     for team in move["teams"]:
-        checks = {check["about"]: check for check in team["checks"]}
+        checks, season_over = {check["about"]: check for check in team["checks"]}, team["after_season"] is not None
         lines = _sends_and_gets(team) + _touch(checks.get("touch"))
         lines += _picks_and_cash(team)
-        lines += _counts(team)
+        lines += _counts(team) + _after_season(team["after_season"])
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
         on_picks = [doubt for check in team["checks"] for doubt in check.get("rests_on", ())]
         figures = [doubt for doubt in team["rests_on"] if doubt not in on_picks]
         lines += [f"This rests on our best figures. {_doubt(doubt)}" for doubt in figures]
         lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
-        lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2)
-        lines += _fix(team["fix"]) + _lock(team["locks"])
+        lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2, season_over)
+        lines += _fix(team["fix"], season_over) + _lock(team["locks"])
         lines += [*map(_doubt, team["unclear"]), _after(team["after"], checks["roster"])]
         said += [team["team"]["name"], *(f"  {line}" for line in lines), ""]
     if move["teams"]:

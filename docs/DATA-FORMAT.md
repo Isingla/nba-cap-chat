@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with thirteen files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with fourteen files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 7. It goes up when this page changes in a way old data can't follow |
+| `format` | 8. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a trade is checked today, or on the day asked for |
@@ -67,7 +67,8 @@ One row for each move that locked a team under an apron, or one row that says th
 | `cause`, `date` | What the team did and when. Empty for `none` |
 | `source` | Where it comes from. Never empty |
 
-A team with no row for the current season shows as "we don't know", not as free to spend.
+A team with no row for the current season shows as "we don't know", not as free to spend. Next season is the other way
+around: only a move made after the regular season can lock a team for it, so no row means no lock.
 
 ## exceptions.csv
 One row for each exception a team has, used or lost in a season. Only the current season's rows count, so a trade
@@ -80,7 +81,7 @@ exception that runs past July 1 needs a new row then. A team with no rows for th
 | `status` | `available`, `asked for` (the league hasn't answered), `used up` or `not available` |
 | `amount` | What is left. For `asked for`, what it would be. 0 when used up, empty when not available |
 | `expires` | The last day it can be used. Empty when not available |
-| `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`. The rules settle it for the others |
+| `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`, for using it during the season. Once the regular season is over, one made before that always brings the first apron, and the code sees to it. The rules settle it for the others |
 | `detail` | For `trade`, how it was made. For `not available`, why |
 | `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it |
 | `source` | Never empty |
@@ -160,7 +161,7 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 
 | Column | What it holds |
 |---|---|
-| `player_id`, `season`, `amount` | Whose bonus, when, and how much. Later seasons only matter for a player with a trade bonus, because it isn't base pay. With no row for a later season, all his pay then is base pay |
+| `player_id`, `season`, `amount` | Whose bonus, when, and how much. Next season's matter for every player, because a bonus he is expected to earn still counts when his base pay isn't guaranteed (rule T20). Seasons after that only matter for a player with a trade bonus. With no row for a later season, all his pay then is base pay |
 | `counts` | `yes` if it counts in his `cap_hit` now, or `no` if it is in `unlikely_bonus`. This season's rows have to add up to `likely_bonus` and `unlikely_bonus` |
 | `own_part` | Did the player do his own part last season: `yes` or `no`. `yes` too if there is nothing for him to do. Empty if we don't know |
 | `team_part` | What his team has to do: `round 1` (make the playoffs), `round 2`, `round 3`, `finals`, `champion` or a number like `49 wins`, with commas between them if it's more than one. `none` if it doesn't depend on the team. Empty if we don't know |
@@ -172,8 +173,24 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 `team`, `season`, `wins`, `reached` (`missed`, `round 1`, `round 2`, `round 3`, `finals` or `champion`) and `source`. Only
 last season matters. A team with no row is one we don't know, and then a team bonus can't be judged there.
 
+## postseason.csv
+Which teams are still playing once the regular season is over (rule T21), and how many players each can have (rule T15).
+One row for each team. It has no rows before that. A team with no row is one we don't know, and then a trade that sends its
+players is "can't tell". Fill it in from the day after the regular season.
+
+| Column | What it holds |
+|---|---|
+| `team`, `season` | The team's id, and the season |
+| `status` | `missed` (not even in the play-in), `still in` (the play-in or the playoffs) or `out` |
+| `out_on` | For `out`, the day of its last game. For the champion too. Empty otherwise |
+| `checked_on` | For `still in`, the last day someone checked that it is. Empty otherwise |
+| `roster` | The ids of the players on its playoff roster, up to 15, with spaces between them. Two-way players can't be on it. Empty if we don't have it, and for `missed` |
+| `source` | Never empty |
+
+`still in` is only sure on the day in `checked_on`. On a later day the team may be out, so the answer is "can't tell".
+
 ## Records of moves
-The thirteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The fourteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -190,7 +207,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the twelve csv files it's in |
+| `file` | Which of the thirteen csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
