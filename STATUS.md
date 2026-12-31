@@ -79,14 +79,14 @@ Updated: 2026-12-31
   trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`, or real teams once `NBA_CAP_DATA` is set (format 7). A waiver claim blocks
   trades through day 30 (T16). "Likely" verdicts cover only partly published bonuses, some protection on picks (P4, P5) and T19. Since #24 picks,
   swaps, draft rights and cash count, but cash is "can't tell" until #75 is built. Since #25 (2026-12-30) a trade can have any number of teams (T19 is
-  only on cap sites): `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls"`. #26 is due 2027-04-12. New 2026-12-31: #75 (yearly cash limit), then #76 (draft rights). Since #77 a protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
+  only on cap sites): `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls"`. #32 (2026-12-31): the private
+  repo's `history/` gives the league before each of this season's 22 real trades, for #33. 18 tried, none "not legal", many "can't tell". #26 is due 2027-04-12. New 2026-12-31: #75 (yearly cash limit), then #76 (draft rights). Since #77 a protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `src/nba_cap/daily.py` works
   out a waived player from a saved day (#52), and #27 has to use the same `dead_money.py`. Since #53 (2026-12-30) `python3 run_day.py` in the private
   repo reads the four live sources and changes only `practice/`. Stories' amounts aren't read until #54, so few new amounts are confirmed. Next: #54,
   #55 and #56, in any order. The trial (#59) has to start by about 2027-01-27.
-- Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
-  money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
-  counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left the league
+- Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money separately.
+  Publish no letter grade until it passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left the league
   in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 
 ## Waiting on Ishaan
