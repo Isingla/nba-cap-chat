@@ -1,4 +1,5 @@
-"""Who can be traded on a day, and the first day a trade could happen. Rules L9, T10 to T14, T16, T17 and L17.
+"""Who can be traded on a day, and the first day a trade could happen. Rules L9, L13, T10 to T14, T16, T17 and
+L17.
 
 The data holds each player's own days (docs/DATA-FORMAT.md). The league's days come from the figures for the season.
 """
@@ -8,15 +9,12 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
+from . import trade_back
 from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
 from .facts import FIRST, last_day, season_after, season_of, season_start
 from .matching import Doubt
 from .unconfirmed import Fact, let_go_fact, unused_option_fact
-
-
-def day_in_words(day: date) -> str:
-    return f"{day:%B} {day.day}, {day.year}"
 
 
 def trade_facts_of(league: League, player: str) -> TradeFacts:
@@ -134,13 +132,50 @@ def freeze_notes(day: date, amounts: dict) -> list[dict]:
     return [{"rule": "L17", "what": "the July freeze on trades ends this day, so the trade has to be after noon ET"}]
 
 
+IN_TRADE = ", picked up in this trade"  # after the kind of option, while a trade that picks it up is worked out
+LAST_DAY = 6, 29  # Article XII 4: an option has to be used by 5 p.m. ET that day
+
+
+def open_option(league: League, player: str) -> Salary | None:
+    """Next season's option, if nobody has picked it up. A later one often can't be used yet (Article VIII 1)."""
+    rows = (s for s in league.salaries if s.player == player and s.status != "waived")
+    row = next((s for s in rows if s.season == season_after(league.season)), None)
+    return row if row and row.option and "picked up" not in row.option else None
+
+
+def kind(row: Salary) -> str:
+    """Such as "player option"."""
+    return " ".join(row.option.split(",")[0].split()[:2])
+
+
+def option_day(league: League, month_and_day: tuple[int, int]) -> date:
+    return date(season_start(league.season).year + 1, *month_and_day)
+
+
+def ran_out(league: League, player: str) -> bool:
+    """Is it too late to use the option on next season?"""
+    return bool(open_option(league, player)) and league.day > option_day(league, LAST_DAY)
+
+
+def can_use_option(league: League, player: str) -> bool:
+    return bool(open_option(league, player)) and not ran_out(league, player)
+
+
 def could_end(league: League, player: str) -> bool | None:
     """Could his contract end this season, counting an option nobody has picked up? None if we don't know."""
     rows = [s for s in league.salaries if s.player == player and s.season >= league.season and s.status != "waived"]
     later = min((s for s in rows if s.season > league.season), key=lambda s: s.season, default=None)
     if later:
         return "option" in later.option and "picked up" not in later.option
-    return None if any(s.status == "two-way" for s in rows) else True  # the data only has a two-way deal's first season
+    if any(s.status == "two-way" for s in rows):  # salaries.csv never has a row for its second season
+        ends = trade_facts_of(league, player).two_way_ends
+        return None if ends is None else ends == league.season
+    return True
+
+
+def _trade_bans(league: League, team: str, player: str, amounts: dict) -> list[dict | Doubt | None]:
+    """What stops a team from trading for someone it let go or traded away (rules L9 and L13)."""
+    return [getting_back(league, team, player, trade=True), trade_back.ban(league, team, player, amounts)]
 
 
 def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict) -> list[dict]:
@@ -153,19 +188,24 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
             day = own.tradeable_from.isoformat()
             found.append(check | {"rule": own.wait_rule, "why": "has to wait", "first_day": day})
         if late and could_end(league, salary.player):
-            found.append(check | {"rule": "T10", "why": "deal could end", "first_day": None})
+            option = open_option(league, salary.player)
+            found.append(
+                check
+                | {"rule": "T10", "why": "deal could end", "first_day": None}
+                | {"option": option and kind(option), "can_use_option": can_use_option(league, salary.player)}
+                | {"turned_down": False, "use_option_by": option_day(league, LAST_DAY).isoformat()}
+            )
         if to in own.cannot_go_to:
             team = league.teams[to].name
             found.append(check | {"rule": "T14", "why": "offer sheet", "first_day": None, "offer_from": team})
-        if isinstance(ban := getting_back(league, to, salary.player, trade=True), dict):
-            found.append(ban)
+        found += [ban for ban in _trade_bans(league, to, salary.player, amounts) if isinstance(ban, dict)]
         if ban := league_ban(league, to, salary.player):
             found.append(ban | {"about": "trade date"})
     return found
 
 
 def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict) -> list[Doubt]:
-    """What we don't know about who can be traded, and rule L13, which isn't checked yet."""
+    """What we don't know about who can be traded."""
     doubts = []
     for salary in sent:
         own, name = trade_facts_of(league, salary.player), league.players[salary.player].name
@@ -181,11 +221,7 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
         if "traded_away_by" in own.unknown:
             what = f"whether the {league.teams[to].name} already traded {name} away this season"
             doubts.append(Doubt("L13", what, missing=True))
-        elif to in own.traded_away_by:
-            what = f"the {league.teams[to].name} traded {name} away this season and may not be able to get him back"
-            doubts.append(Doubt("L13", what))
-        if isinstance(ban := getting_back(league, to, salary.player, trade=True), Doubt):
-            doubts.append(ban)
+        doubts += [ban for ban in _trade_bans(league, to, salary.player, amounts) if isinstance(ban, Doubt)]
     return doubts
 
 
@@ -231,7 +267,7 @@ def _july_after(season: str) -> date:
 
 def deal_ends(contract: Sequence[Salary]) -> str | None:
     """The last season of a deal, for rules L9 and L13. None if it has an option nobody has picked up, or is a two-way
-    deal, because the data only has the first season of those."""
+    deal: those rules don't use two_way_ends yet."""
     option = contract[-1].option
     unsettled = "option" in option and "picked up" not in option
     return None if unsettled or contract[0].status == "two-way" else contract[-1].season
@@ -382,21 +418,30 @@ def first_day(league: League, checks: Sequence[dict], sent: Iterable[Salary], am
     """The first day that all the broken date rules allow, or None if no date rule is broken.
 
     checks are the broken ones, each with a first_day. If no day up to June 30 would do, day is None, and because lists
-    the players whose deals could end this season. rule is T10 if that, or the weeks without trades, decided it. If
+    the players whose deals could end this season. rule is T10 if that, or the weeks without trades, decided it. It's
+    L13 if it's only waiting for the season's last Finals game, whose day isn't known yet. If
     it's only waiting for teams to be knocked out of the playoffs, day is None, rule is T21 and because lists them.
     """
     if not checks:
         return None
     nothing = {"day": None, "verdict": None, "because": [], "rule": None, "conditions": []}
-    ends = [{"player": s.player, "name": league.players[s.player].name} for s in sent if could_end(league, s.player)]
-    if any(check["first_day"] is None and check["rule"] not in ("T10", "T21") for check in checks):
+    ends = [
+        {"player": s.player, "name": league.players[s.player].name, "can_use_option": can_use_option(league, s.player)}
+        for s in sent
+        if could_end(league, s.player)
+    ]
+    open_finals = [c for c in checks if c["rule"] == "L13" and not c["first_day"] and c["until"] == trade_back.THIS]
+    never = [c for c in checks if c["first_day"] is None and c["rule"] not in ("T10", "T21") and c not in open_finals]
+    if never:
         return nothing
     day = max((date.fromisoformat(check["first_day"]) for check in checks if check["first_day"]), default=None)
     playing = {c["team"]: c["team_name"] for c in checks if c["rule"] == "T21"}
-    if ends and (day is None or day > deadline(amounts)):
+    if ends and (day is None or open_finals or day > deadline(amounts)):
         return nothing | {"because": ends, "rule": "T10"}
     if day and day > last_day(league.season):
         return nothing
+    if open_finals:  # no team can still be playing after it
+        return nothing | {"rule": "L13"}
     if playing:
         return nothing | {"because": [{"team": id_, "name": name} for id_, name in playing.items()], "rule": "T21"}
     if moved := _closed(day, amounts):

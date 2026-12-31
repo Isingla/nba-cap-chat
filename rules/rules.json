@@ -861,7 +861,8 @@
         }
       ],
       "not_confirmed": [
-        "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season."
+        "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season.",
+        "Whether an option year counts toward the bonus when the option is picked up in the trade itself. The CBA leaves out an option year \"if not yet exercised\" and doesn't cover this case. A blind second answer leaned only slightly towards counting it, so when it matters we say \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
@@ -880,7 +881,8 @@
       "details": [
         "**Conflict, settled:** Hoops Rumors counted Chris Paul at next season's salary for the team getting him. No Trade Clause counted [Alex Caruso](https://notradeclause.com/caruso-for-giddey-the-trade-mechanics-and-assessing-the-market-under-the-new-cba/) at the current season's. The CBA text says current.",
         "**Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8).",
-        "**Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). An option has to be picked up first.",
+        "**Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). With an option picked up, before the trade or in it, he counts like anyone else.",
+        "**Option years:** as much of one is guaranteed as of the season before it (Article XII 1 and 2), so when nobody has reported it we go by that and say \"likely\". A deal from the second-round pick exception doesn't have to follow that, so for a player on the minimum we say we don't know.",
         "**Bonuses:** only base pay that isn't guaranteed is left out. A bonus he is expected to earn next season stays in.",
         "**New trade exceptions:** they are as big as the lower number."
       ],
@@ -894,12 +896,21 @@
           "text": "whose post-trade Salaries for the then-current Salary Cap Year",
           "about": "the team getting him",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "shall be unchanged from those that applied to the last year of the stated term of such Contract (including, but not limited to, the percentage of Base Compensation that is protected)",
+          "about": "how much of an option year is guaranteed",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 6(j)(6)(iii), and 6(j)(1) for the team getting him",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article XII 1 and 2, for option years",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "second_sources": [
@@ -913,7 +924,8 @@
         }
       ],
       "not_confirmed": [
-        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example."
+        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example.",
+        "How much of an option year is guaranteed when nobody has reported it. Going by the season before is our reading of the CBA, a blind second answer read it the same way, and an older RealGM guide says a team's option year is always fully guaranteed."
       ],
       "second_check": {
         "result": "agrees",
@@ -932,7 +944,9 @@
       "details": [
         "**Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).",
         "**Covers picks too:** the by-laws close trades of players, draft rights and picks.",
-        "**Options:** a player and his team can also pick up an option as part of the trade itself, within 48 hours of it. Our answers don't offer that yet: they say he can't be traded until the option is picked up."
+        "**Options:** a player and his team can also pick up a player or team option as part of the trade itself, within 48 hours of it. He has to agree, even to a team option. After the season our answer to that is \"likely legal\", with both sides below. Before the deadline it is firm. An early termination option isn't in that line of the CBA. Turning an option down after the season doesn't help, because his deal then ends.",
+        "**Last day:** an option has to be picked up by 5 p.m. ET on June 29 (Article XII 4), or before June 25 if he would become a restricted free agent without it.",
+        "**Two-way players:** the same rule holds for them, and a two-way deal can't have an option. It covers two seasons at most (CBA II 11(d)). If nobody has said yet when his deal ends, the answer is \"can't tell\"."
       ],
       "quotes": [
         {
@@ -945,9 +959,24 @@
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         },
         {
-          "text": "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option",
+          "text": "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option contained in the Contract by a player or Team (as the case may be)",
           "about": "picking up an option as part of a trade",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "no such agreement may be made during the period from the last day of the last Regular Season covered by the Contract (or the last day of any Regular Season that could be the last Regular Season covered by the Contract based upon the exercise or non-exercise of an Option or ETO) through the following June 30",
+          "about": "the line that can be read against it",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "Any Option must be exercised by 5:00 p.m. eastern time on the June 29 immediately prior to the Season covered by the Option, except that an Option in favor of a player who would become a Restricted Free Agent if the Option were not exercised must be exercised prior to the June 25 immediately prior to the Season covered by such Option",
+          "about": "the last day to pick up an option",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+          },
+          {
+          "text": "The term of a Two-Way Contract may not exceed two (2) Seasons in length and may not include any Option Year or Early Termination Option.",
+          "about": "two-way deals",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
         }
       ],
       "sources": [
@@ -956,18 +985,76 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         },
         {
+          "name": "CBA Article II 11(d) (two-way deals)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
           "name": "League by-laws 4.01(a) (June 2024)",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         },
         {
           "name": "NBA key dates",
           "url": "https://www.nba.com/news/key-dates"
+        },
+        {
+          "name": "CBA Article XII 4, for the last day",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-31"
-      }
+      },
+      "likely": [
+        {
+          "id": "T10-option-in-trade",
+          "question": "Can an option be picked up as part of a trade after the season that could be his last?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "The CBA allows it when the trade follows within 48 hours, and sets no dates (Article VII 7(d)(4))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "cbaguide says an option can be exercised as a condition of a trade after the season. Its example is Kristaps Porzingis, Wizards to Celtics, June 2023, under the older CBA, which had the same two lines",
+              "url": "https://cbaguide.com/transactions/trades/traderules/"
+            },
+            {
+              "text": "ESPN reported then that he opted in once the deal was done",
+              "url": "https://www.espn.com/nba/story/_/id/37896379"
+            }
+          ],
+          "against": [
+            {
+              "text": "Another line says two teams can't agree to change a deal and then trade it, from the end of a season that could be his last to June 30 (Article VII 8(e)(2)(i)). It doesn't say options are left out",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "We can't tell if Porzingis picked up his option in the trade itself or on its own just before"
+            }
+          ],
+          "would_settle": "The league or the CBA saying which of the two lines wins, or a trade after the season reported as having the option in it",
+          "sure_way": "pick up the option first, then trade him",
+          "second_check": {
+            "likely": "legal",
+            "date": "2026-12-31",
+            "note": "It was about 90% sure that picking it up in the trade works"
+          }
+        }
+      ],
+      "not_confirmed": [
+        "Whether an option can be picked up as part of a trade between the end of the season and June 30. One line of the CBA allows it and another can be read against it, so we say \"likely legal\". Both sides are below."
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, for June 29",
+          "url": "https://hoopsrumors.com/2025/04/nba-team-option-decisions-for-2025-26.html"
+        },
+        {
+          "name": "cbaguide, for options after the season and in a trade",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
+        }
+      ]
     },
     {
       "id": "T11",
@@ -1294,7 +1381,7 @@
       "details": [
         "**Goes with:** T10 (expiring deals) and T20 (what he counts for).",
         "**Play-in:** the by-laws define \"Postseason\" as the play-in games and the playoffs.",
-        "**Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10), and our data doesn't say when a two-way deal ends, so the answer is \"can't tell\" for now."
+        "**Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10)."
       ],
       "must_block": "On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match",
       "quotes": [
@@ -1373,12 +1460,15 @@
       "kind": "trade",
       "status": "now",
       "season": "2026-27",
-      "summary": "In a trade with three or more teams, each team has to send something to, or get something from, at least two of the others. A player, draft rights, a pick that is sure to be delivered, or $1,100,000 in cash counts. The right to swap picks likely doesn't count on its own.",
+      "summary": "In a trade with three or more teams, each team has to send something to, or get something from, at least two of the others. A player, draft rights, a pick that is sure to be delivered, or $1,100,000 in cash counts. The right to swap picks likely doesn't count on its own. Each team also has to send something and get something. Less is enough for that: any one player, pick or swap, or $110,000 in cash in total.",
       "details": [
         "**Cash amount:** cbaguide and Yahoo both say $1.1M.",
-        "**Swaps:** cbaguide lists swap rights for two-team trades but not for bigger ones. Yahoo says the Clippers added $1.1M to a swap in the 2023 Harden trade because the swap wasn't enough. So a team whose second link is only a swap gets \"likely not legal\"."
+        "**Swaps:** cbaguide lists swap rights for two-team trades but not for bigger ones. Yahoo says the Clippers added $1.1M to a swap in the 2023 Harden trade because the swap wasn't enough. So a team whose second link is only a swap gets \"likely not legal\".",
+        "**Sending and getting:** a team that only sends or only gets something is \"likely not legal\". Cash is added up over all the teams it goes to, or comes from. Draft rights as the only thing are \"can't tell\" until we have a list of who owns them (#76), and so is cash with no amount.",
+        "**What is enough for that:** the list is the [CBA FAQ](http://www.cbafaq.com/salarycap17.htm)'s, question 84. Real trades fit it: the Jazz sent [$55,000 to each of two teams](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) in February 2025, and in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
+        "**A pick that can vanish:** if all a team sends or gets is a pick in the very next draft that can end with nothing going, it may not count once the season has started. Only cbaguide says so, so the answer mentions it but doesn't change."
       ],
-      "must_block": "A trades with B, B trades with C, nothing between A and C",
+      "must_block": "A trades with B, B trades with C, nothing between A and C. Or C gets a player from A and from B, and sends nothing",
       "quotes": [
         {
           "text": "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams.",
@@ -1412,13 +1502,13 @@
       "not_confirmed": [
         "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
         "Which picks count. Guides want a pick that really arrives, but cbaguide's own example counts a protected second, and Spotrac counts protected picks. If a team's second link is only a pick that might never go, it's our own call: we say it's not legal.",
-        "Whether a team can only send, or only get. cbaguide says \"send and/or receive\". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer \"can't tell\" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
+        "That each team has to both send and get something. The [CBA FAQ](http://www.cbafaq.com/salarycap17.htm) (2017 CBA), [CBA 101](https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf) and [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) (the page was gone on 2026-12-31) all say so, and Spotrac says every team has to send. They could share a source. cbaguide says \"send and/or receive\", which could mean one is enough. Answer \"likely not legal\". CBA 101's list of what counts is stricter: $1.1M, or a pick that will be delivered.",
         "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30",
-        "note": "Checked again when the parts on swaps, draft rights and one-way teams were added. It had already seen the main rule, but not those parts"
+        "date": "2026-12-31",
+        "note": "Asked again about teams that only send or only get, and about $110,000 in total. It agreed, about 85% and 80% sure, and leaned the same way on a pick or a swap. It had seen the title of the ticket, so it wasn't fully blind"
       },
       "leans": [
         {
@@ -1575,10 +1665,11 @@
       "kind": "draft pick",
       "status": "now",
       "season": "2026-27",
-      "summary": "Teams can no longer put top-12, top-13, top-14 or top-15 protection on a pick they trade. So \"lottery protected\" is out for new trades. Older protections are not covered by the ban.",
+      "summary": "Teams can no longer put top-12, top-13, top-14 or top-15 protection on a first in the 2027, 2028 or 2029 draft when they trade it. So \"lottery protected\" is out for new trades. Whether the ban covers 2030 and later isn't known. Older protections are not covered by it.",
       "figures": "Part of the lottery system for the 2027, 2028 and 2029 drafts",
       "details": [
-        "**New:** the league added this in 2026."
+        "**New:** the league added this in 2026.",
+        "**Picks that move to a later year:** each year is judged on its own. Top-14 on a 2029 first is not legal, or likely not legal if another pick turns into it. Top-14 on a 2030 first is \"can't tell\"."
       ],
       "quotes": [
         {
@@ -1594,16 +1685,21 @@
         {
           "name": "NBA release",
           "url": "https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/"
+        },
+        {
+          "name": "NBA one-page summary",
+          "url": "https://ak-static.cms.nba.com/wp-content/uploads/sites/46/2026/05/NBA-3-2-1-Draft-Lottery.pdf"
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. The release doesn't mention swaps, or ranges that end at 12 to 15 or run past them, such as 5-14 and 5-30, and a blind second check didn't lean either way. Answer \"can't tell\". That older deals keep their protections comes from ESPN.",
-        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, so we answer \"likely not legal\". That is our reading."
+        "Whether the ban covers picks in 2030 and later. The league's [one-page summary](https://ak-static.cms.nba.com/wp-content/uploads/sites/46/2026/05/NBA-3-2-1-Draft-Lottery.pdf) lists it in a plan with \"Sunset after 2029 draft\". Its [release](https://www.nba.com/news/nba-board-governors-approve-new-draft-lottery-system) bans it on \"newly traded draft picks\" and names no years for the ban. Both are the league, so that is one source, and no trade tests it. Answer \"can't tell\".",
+        "The league's exact rule text hasn't been seen, only its release and summary. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. The release doesn't mention swaps, or ranges that end at 12 to 15 or run past them, such as 5-14 and 5-30, and a blind second check didn't lean either way. Answer \"can't tell\". That older deals keep their protections comes from ESPN.",
+        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, but no source says so outright, so we answer \"likely not legal\" for a 2027 to 2029 one. That is our reading."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-31",
-        "note": "The ban on a pick that another one turns into: it also reads the ban as covering it, with low to medium confidence"
+        "note": "For 2030 and later it also said it can't be known, leaning 60 to 40 towards a ban, but it had seen the title of the ticket. For a 2029 first that another pick turns into it said not legal, 85 to 90% sure. An earlier check said the same with low to medium confidence"
       }
     },
     {
@@ -2905,13 +3001,15 @@
         }
       ],
       "not_confirmed": [
-        "Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source.",
-        "Check this before building it."
+        "The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-28"
-      }
+      },
+      "details": [
+        "**Rookie extensions are exempt:** the text names only veteran ones (7(a)), and the [CBA FAQ](http://www.cbafaq.com/salarycap17.htm) (2017 CBA), question 101, note 5, says the same."
+      ]
     },
     {
       "id": "L17",
@@ -3097,11 +3195,31 @@
       "id": "L13",
       "name": "Getting a player back",
       "kind": "trade",
-      "status": "later",
+      "status": "now",
       "season": "2026-27",
-      "summary": "A team cannot trade for a player it traded away this season. If the team it sent him to waives him, it cannot sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.",
-      "why": "Rare request. The signing and claiming part is built (#27). The trade part is #84",
+      "summary": "A team can't trade for a player it traded away until the season's last Finals game is over. If the team it sent him to waives him, it can trade for him again, but it can't sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.",
+      "must_block": "The team that traded him away on July 10 trades for him in January",
       "quotes": [
+        {
+          "text": "A Member who has assigned its rights to the services of a Player may not reacquire such rights prior to the end of the Season in which the assignment occurred, or, if the assignment occurred between Seasons, prior to the end of the next succeeding Season",
+          "about": "trades",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "event that the assignee shall have first offered the services of such Player to all other Members through the waiver procedure",
+          "about": "once he is waived",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "ending at the end of the day on which the last Playoff Game is played",
+          "about": "when a season ends",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "The rule also doesn’t apply to players whose draft rights were traded",
+          "about": "draft rights",
+          "url": "https://www.hoopsrumors.com/2020/01/players-who-cant-be-traded-to-specific-teams-this-season.html"
+        },
         {
           "text": "the assignor Team shall not be permitted to sign the player to a new Contract",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
@@ -3114,12 +3232,22 @@
       ],
       "sources": [
         {
-          "name": "CBA Article VII 8(h)",
-          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
-        },
-        {
           "name": "League by-laws 4.05 (June 2024)",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "name": "CBA Article VII 8(h)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors",
+          "url": "https://www.hoopsrumors.com/2020/01/players-who-cant-be-traded-to-specific-teams-this-season.html"
+        },
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
       "second_check": {
@@ -3127,10 +3255,16 @@
         "date": "2026-12-31"
       },
       "details": [
-        "**Who it stops:** Only the team that traded him straight to the team that waived him. If a later team waives him, the first one can sign him right away.",
+        "**Trades:** It doesn't matter which team has him now. A trade made after the last Finals game (June 13, 2026) counts toward the next season, also before July 1. The day of the last Finals game is still too early.",
+        "**When it ends early:** If the team it sent him to waives him, it can trade for him again once another team has him. If a team he went to later waives him, we say \"likely legal\".",
+        "**In June:** Until the day of the 2027 Finals' last game is filled in, the answer from June 1 is \"can't tell\".",
+        "**Signings and claims:** Only the team that traded him straight to the team that waived him. If a later team waives him, the first one can sign him right away.",
         "**After another waiver:** If the team it sent him to waived him, the wait goes on even if one more team signs him and waives him too."
       ],
       "not_confirmed": [
+        "Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to.",
+        "Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say \"likely legal\".",
+        "That it covers two-way players. The by-law makes no exception for them, and we found no other source.",
         "The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league.",
         "Which season counts as the last one when his deal had an option nobody had picked up yet. We say \"can't tell\" there.",
         "Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it."

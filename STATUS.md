@@ -19,7 +19,7 @@ Updated: 2026-12-31
 
 ## Done
 - Audit of the old analyzer: keep its ideas, wins formula and 2026-27 cap figures. Rebuild the data, rules and grade.
-- CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-31: 55 to build now, 15 later, 13
+- CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-31: 56 to build now, 14 later, 13
   skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
   83 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
@@ -66,18 +66,18 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #92, #107, #108 and #109 are done.
-  Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). Real teams
-  load once `NBA_CAP_DATA` is set (format 13). By 2027-04-12 build L1 and fill in `postseason.csv`.
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #80, #84, #92, #93, #96, #107, #108 and #109 are done.
+  Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights) and #81 (protection added to a pick). Real teams
+  load once `NBA_CAP_DATA` is set (format 14). By 2027-04-12 build L1 and fill in `postseason.csv`.
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
-  sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
-  12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
+  sites). With three or more, a team that only sends or only gets is "likely not legal" (T19), and top-12 to top-15 protection on a 2030 or later first is "can't tell" (P4, #80, 2026-12-31). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
+  12 to June 30 a deal that could end can't be traded (T10), unless its option is picked up: "Whitlock with his option picked up" is likely legal (#96, 2026-12-31). Nor can a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1). Since #93 (2026-12-31) the data says when 88 of the 90 two-way deals end (Hoops Rumors, compared with a second site). The other two are "can't tell". Next on this: #94.
   Cash is "can't tell" until #75. No trade from July 1 to 5, and one on July 6 has to be after noon ET (L17, #107, 2026-12-31). A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - How sure (#61): a move that rests on an unconfirmed amount is "likely" and names it. Since #108 (2026-12-31) this season's pay from one source is tried 10% or $500,000 off,
   whichever is more. ESPN alone, a new deal's first report, pay after a trade bonus (`just_changed` in the data) and everything else can be any amount.
   Eight "we say" calls (T5, two on T6, T19, S13 and S16 on claims, S3 and S12 on restricted free agents) are in `rules/rules.json`, scored in `rules/scorecard.json`. #30 has to use `certainty.py` and `limits.verdict`.
-- Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
-  new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
+- Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
+- Trading for a player back (#84, 2026-12-31): a team that traded him away can't until the day after the season's last Finals game (L13). If a later team waived him, or only his draft rights were traded, it's "likely legal". From 2027-06-01 it's "can't tell" until `finals_ended` is filled in, in `rules/figures.json`. Draft rights that moved more than once on draft night only show the last team that sent them.
 - Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim
   could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Nor one it bought out or stretched, for a while (L9, #109). `let_go.csv` says who, and the daily update asks after each waiver. Not checked: who has the worst record. A team can't get a player the league barred it from getting, by any move (L18, #92): `rules/bans.json`, so far Trent and the Bucks.
 - Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal and 1 is "can't tell", with the ten old salaries confirmed in the private repo.

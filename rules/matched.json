@@ -33,6 +33,7 @@
         "54861cca01d5436b",
         "570a7e9b78d4253f",
         "594e441443bdb188",
+        "59b1110b831a60f2",
         "59ff872dd63c7719",
         "5a0e617ff37c55ba",
         "5af8ea93b7b2f939",
@@ -76,11 +77,11 @@
         "cff268fb9a4cc9f4",
         "d0ed7533ccaed1e4",
         "d5fd32404f302944",
-        "da7a1b98d0b0f1c2",
         "dad6046971cfb3f1",
         "db9a4fe625398287",
         "ddae80d7710f93f1",
         "de8c4c67643fc68c",
+        "df1971bd3b2d79ac",
         "e1a2cdf32df19142",
         "e7961c08ce881612",
         "ea5ac02e340ae130",
@@ -193,6 +194,7 @@
       "saved": "2026-12-29",
       "copy_sha256": "cfba5bb3262569a7a19b60ad4ed08555dabb9e0efb7ceb8980690deac97fbbf0",
       "quotes": [
+        "212f545b10420866",
         "277d7861e588de68",
         "546a72f830636e8f",
         "55e941e084425162",
@@ -212,12 +214,14 @@
       "quotes": [
         "5084c057452d9809",
         "5ab28c0a79a24878",
+        "8d9a3f88d845e918",
         "9eafafcef6d2e62b",
         "a0354453f7932634",
         "a2acb045a7c50c5b",
         "b8454d5d51153067",
         "bb0337c293907e08",
-        "cd449aa0c2aaeb9b"
+        "cd449aa0c2aaeb9b",
+        "f1ad87b8e6ccb52c"
       ]
     },
     {
@@ -257,6 +261,7 @@
         "640db289545f613f",
         "645a52a5f71f00a4",
         "6b79f489d342d443",
+        "7a17277051da6438",
         "880c71a8e6159ef7",
         "8955e81ddca25962",
         "a3216290753c1934",
@@ -264,9 +269,19 @@
         "b30219ca2139898c",
         "c0e66ed1f26fe672",
         "c55f65900526a80d",
+        "d7050296078551f4",
         "dabee3777efcca76",
         "e9c92081f9352bd2",
-        "ee68d309b92994fe"
+        "ee68d309b92994fe",
+        "f71d4bdc3334b391"
+      ]
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2020/01/players-who-cant-be-traded-to-specific-teams-this-season.html",
+      "saved": "2026-12-31",
+      "copy_sha256": "98e33efb8233d5a0923f60cbc40519b6994e3af204f44ac13ca2df6c0d858a2f",
+      "quotes": [
+        "76f5a614da524cc2"
       ]
     },
     {

@@ -17,6 +17,10 @@ LOCKS = {
 RULES = Path(__file__).resolve().parents[2] / "rules"
 
 
+def day_in_words(day: date) -> str:
+    return f"{day:%B} {day.day}, {day.year}"
+
+
 @cache
 def _figures() -> dict:
     return json.loads((RULES / "figures.json").read_text(encoding="utf-8"))
@@ -36,6 +40,12 @@ def figures(season: str) -> dict | None:
 def questions() -> dict:
     """The unclear rules we have a lean on, by the name the code uses. leans.py says which are switched on."""
     return {q["id"]: q | {"rule": id_} for id_, rule in _rules().items() for q in rule.get("leans", [])}
+
+
+def both_sides(question: str) -> dict:
+    """What is for and against an unclear reading of a rule that we call likely, and what would settle it."""
+    found = next(q for rule in _rules().values() for q in rule.get("likely", []) if q["id"] == question)
+    return {key: found[key] for key in ("question", "for", "against", "would_settle", "sure_way", "second_check")}
 
 
 def is_rule(rule_id: object) -> bool:

@@ -652,7 +652,7 @@ def test_a_call_one_team_needs_does_not_change_how_another_matches(one_side, ask
     with (league.folder / "players.csv").open("a") as file:
         file.write("".join(f"{9200 + i},Extra Player{i}\n" for i in range(8)))
     path = league.folder / "trade_facts.csv"
-    known = [f"{id_},no,0,0,no,none,,none,no,none,none,,,made up\n" for id_ in range(9018, 9028)]
+    known = [f"{id_},no,0,0,no,none,,none,no,none,none,,,,made up\n" for id_ in range(9018, 9028)]
     path.write_text("".join([row for row in path.open() if not "9018" <= row[:4] <= "9027"] + known))
 
     def herons(lock):
@@ -669,23 +669,23 @@ def test_a_call_one_team_needs_does_not_change_how_another_matches(one_side, ask
 
 # How the rules combine, in the order they are looked at
 
-PAIRS = ("Gulls", "9006 to Goats, {} to Herons", "Goats", "9053 to Gulls, 9055 to Herons{}", "Herons", "9070 to Goats")
+PAIRS = ("Gulls", "9006 to Goats, {} to Herons", "Goats", "9053 to Gulls, 9055 to Herons{}", "Herons")
 MAY_NOT_GO = "2027 second top-40 protected"
 
 
-def linked(trade, thing=MAY_NOT_GO, more="", edits=()):
+def linked(trade, thing=MAY_NOT_GO, more="", herons="9070 to Goats", edits=()):
     sides = [side.format(thing if i == 1 else more) for i, side in enumerate(PAIRS)]
-    return trade(*sides, edits=edits)
+    return trade(*sides, herons, edits=edits)
 
 
 def test_a_broken_rule_comes_before_everything(trade):
-    move = linked(trade, more=", 2031 first top-14 protected to Gulls, 2034 second to Gulls")
+    move = linked(trade, more=", 2034 second to Gulls", herons="nothing")
     results = {c["result"] for t in move["teams"] for c in t["checks"]}
     assert {"broken", "likely broken", "unclear"} <= results and move["verdict"] == "not legal"
 
 
 def test_a_likely_broken_rule_comes_before_our_own_call(trade):
-    move = linked(trade, more=", 2031 first top-14 protected to Gulls")
+    move = linked(trade, herons="nothing")
     results = {c["result"] for t in move["teams"] for c in t["checks"]}
     assert {"likely broken", "unclear"} <= results and move["verdict"] == "likely not legal"
 
@@ -759,7 +759,7 @@ def test_the_first_day_can_rest_on_our_own_call(needs, one_side, league, words, 
 
 def test_the_first_day_can_be_one_we_say_is_not_legal(league, words):
     sides = [side.format(MAY_NOT_GO if i == 1 else "") for i, side in enumerate(PAIRS)]
-    said = words("trade", *sides, "--data", league(*wait(9053)))
+    said = words("trade", *sides, "9070 to Goats", "--data", league(*wait(9053)))
     assert "The dates allow it from January 15, 2027, but we say it still wouldn't be legal then." in said
 
 

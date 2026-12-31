@@ -87,17 +87,20 @@ Decided by Ishaan. Add a date when something changes.
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
   checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
 - Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
-  turn out counts. A top-12 to top-15 protection on a later pick is "likely not legal". On a swap, or as a range such as 5-14, it's
-  "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came
+  turn out counts. Each pick is judged by its own year: top-12 to top-15 protection is "not legal" on a 2027 to 2029 first, "likely not legal"
+  if it is a fallback, because no source says that outright, and "can't tell" on a later one (#80). On a swap, or as a range such as 5-14, it's "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came
   from another team on terms, or when older terms may send the first pick to someone else before it, because no source says what
   happens then. A swap can't be part of one of these yet. One that always ends in a pick counts as dealing with the other
   team (T19). One that can end with nothing doesn't count, like any protected pick, by our own call (2026-12-31).
 - Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
   (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second
-  link is only a protected pick, we say not legal (2026-12-31). If it's only draft rights or an unknown amount of cash, or a team only sends or only gets, the answer is
-  "can't tell". If it's only a pick swap, it's "likely not legal" (2026-12-30).
+  link is only a protected pick, we say not legal (2026-12-31). If it's only draft rights or an unknown amount of cash, the answer is
+  "can't tell". A team that only sends or only gets something is "likely not legal". Any player, pick or swap is enough there, or $110,000 in cash in total (#80, agreed 2026-12-30). If it's only a pick swap, it's "likely not legal" (2026-12-30).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
+- A trade can pick up a player's option or turn it down ("Whitlock with his option picked up"). After the season, picking one up is
+  "likely legal", with both sides shown. He has to agree, and the trade has to follow within 48 hours. Only next season's option
+  can be used (#96, 2026-12-31).
 - If the only thing wrong with a trade is too many players, the answer is legal if the team first waives enough players it
   isn't trading. We don't pick who (2026-12-30, agreed by merging it).
 - "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,

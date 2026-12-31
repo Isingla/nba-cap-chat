@@ -9,7 +9,8 @@ from fractions import Fraction
 from .data import League
 from .facts import draft_year
 from .names import find
-from .parcels import Asset, Cash, Deal, Parcel, PickSent, Rights
+from .options import problem_with
+from .parcels import PICKED_UP, TURNED_DOWN, Asset, Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import ROUNDS, find_pick
 from .signing import MINIMUM, Offer
 
@@ -55,6 +56,24 @@ PUT_OFF = re.compile(
     r"\b(?:defer\w*|delay\w*|postpone\w*|option\s+to|choos\w+|chose|put(?:s|ting)?\s+(?:\w+\s+){0,2}off|at\s+(?:its|their)\s+(?:choice|option))\b",
     re.I,
 )
+# "with his option picked up", "picks up his player option", "opts in", and the same for turning it down
+_WITH = r"[\s,(]*\b(?:(?:and|who|with|if|after|once|he|they|by)\s+)*"
+_OPTION = r"(?:(?:his|her|their|the|a|an)\s+)?(?:(?:player|team|club|mutual)\s+)?option"
+_BE = r"(?:\s+(?:is|gets|being|has\s+been|was))?\s+"
+_END = r"\b[\s)]*"
+OPTIONS = {
+    TURNED_DOWN: re.compile(
+        rf"{_WITH}(?:{_OPTION}{_BE}(?:not\s+picked\s+up|turned\s+down|declined)|(?:turn(?:s|ing)?\s+down|declin(?:es?|ing))\s+"
+        rf"{_OPTION}|opt(?:s|ing)?\s+out){_END}",
+        re.IGNORECASE,
+    ),
+    PICKED_UP: re.compile(
+        rf"{_WITH}(?:{_OPTION}{_BE}(?:picked\s+up|exercised)|(?:pick(?:s|ing)?\s+up|exercis(?:es?|ing))\s+{_OPTION}"
+        rf"|opt(?:s|ing)?\s+in){_END}",
+        re.IGNORECASE,
+    ),
+}
+EARLY_END = re.compile(r"\bearly[\s-]+termination\b|\bETO\b", re.IGNORECASE)
 HOW = (
     'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected", '
     '"2029 first top-4 protected, then 2030 second" or "2029 first swap"'
@@ -299,6 +318,14 @@ def _asset(league: League, team: str, other: str, typed: str, team_names: dict[s
     return _with_fallbacks(league, team, other, typed, team_names)
 
 
+def _option(typed: str) -> tuple[str, str | None]:
+    """What was typed without "with his option picked up", and which of the two it said, if any."""
+    for how, shape in OPTIONS.items():
+        if found := shape.search(typed):
+            return f"{typed[: found.start()]} {typed[found.end() :]}".strip(), how
+    return typed, None
+
+
 def _together(names: Sequence[str]) -> list[str]:
     """What was typed, with what belongs to a pick back on it, such as "then 2030 first". A comma had split them."""
     whole: list[str] = []
@@ -307,6 +334,8 @@ def _together(names: Sequence[str]) -> list[str]:
         only_years = bool(last) and all(YEAR_ONLY.fullmatch(part) for part in AND.split(last[0]))
         if last and (only_years or AND.match(name)):
             whole[-1] += f" and {AND.sub(' ', name, count=1) if AND.match(name) else name}"
+        elif whole and not PICK.search(whole[-1]) and _option(name)[1] and not _option(name)[0]:
+            whole[-1] += f" {name}"
         elif whole and PICK.search(whole[-1]) and (THEN.match(name) or WAITS.search(name) or PUT_OFF.search(name)):
             whole[-1] += f", {name}"
         else:
@@ -361,10 +390,19 @@ def read_trade(
     plays_for = {id_: salary.team for id_ in player_names if (salary := league.contract(id_))}
     players: dict[tuple[str, str], list[str]] = {}
     assets: dict[tuple[str, str], list[Asset]] = {}
+    decided: dict[str, str] = {}
     for team, (_, names) in zip(teams, typed, strict=True):
         others = [other for other in teams if other != team]
         ours = {id_: names_ for id_, names_ in player_names.items() if plays_for.get(id_) == team}
         for whole in _together(names):
+            without, how = _option(whole)
+            is_player = not PICK.search(without)
+            if is_player and EARLY_END.search(whole):
+                problem = "has an early termination option in it. The CBA only lets a trade pick up or turn down a "
+                problem += "player or team option (rule T10), so he can't be traded until that is given up"
+                questions.append({"asked": whole, "about": "option", "problem": problem, "options": []})
+                continue
+            whole, how = (without, how) if is_player else (whole, None)
             try:
                 name, taker = _taker(whole, others, team_names)
                 if not taker and len(others) > 1:
@@ -390,6 +428,12 @@ def read_trade(
             if found := pick(name, "player", ours if fits else player_names):
                 if fits:
                     players.setdefault((team, other), []).extend(found)
+                    if how and (problem := problem_with(league, found[0], how)):
+                        asked_name = player_names[found[0]][0]
+                        questions.append({"asked": asked_name, "about": "option", "problem": problem, "options": []})
+                    elif how and decided.setdefault(found[0], how) != how:
+                        problem = "can't have his option both picked up and turned down"
+                        questions.append({"asked": name, "about": "option", "problem": problem, "options": []})
                 else:
                     options = [{"id": found[0], "name": player_names[found[0]][0]}]
                     options[0]["team"] = league.teams[plays_for[found[0]]].full_name if found[0] in plays_for else None
@@ -412,4 +456,4 @@ def read_trade(
         Parcel(*way, tuple(dict.fromkeys(players.get(way, ()))), tuple(assets.get(way, ())))
         for way in {**players, **assets}
     ]
-    return Deal(tuple(teams), tuple(parcels))
+    return Deal(tuple(teams), tuple(parcels), tuple(sorted(decided.items())))

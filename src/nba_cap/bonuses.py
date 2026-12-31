@@ -9,7 +9,7 @@ from math import inf
 
 from .assets import MOST_TRADE_BONUS, REACHED, Bonus, TeamResult
 from .data import League, Salary
-from .dates import trade_facts_of
+from .dates import IN_TRADE, trade_facts_of
 from .dead_money import UNTIL
 from .facts import seasons_before
 from .matching import Doubt, Range
@@ -173,6 +173,18 @@ def _bonus_for(league: League, now: Salary, rows: Sequence[Salary], amounts: dic
         shares = {season: amount * share / uncut for season, amount in shares.items()}
     if facts.trade_bonus is None:  # it could be anything from nothing to the most the rules allow
         return TradeBonus({}, 0, (Range(unknown, up=_whole(high)),))
+    if any(row.option.endswith(IN_TRADE) for row in covered):  # XXIV 2(a)(ii): "if not yet exercised"
+        without = [replace(r, option=r.option.removesuffix(IN_TRADE)) for r in rows]
+        other = _bonus_for(league, now, without, amounts).seasons.get(now.season, 0)
+        if other != round(share):
+            doubts.append(
+                Doubt(
+                    "T9",
+                    f"whether an option year picked up in the trade itself counts toward {name}'s trade bonus",
+                    missing=True,
+                )
+            )
+            low, high = min(low, other), max(high, other)
     ranges = tuple(Range(d, down=_whole(share - low), up=_whole(high - share)) for d in doubts)
     if len(ranges) > 1:  # they all move the same amount, so together they can't move it further than one would
         ranges = (Range(_amount(name), ranges[0].down, ranges[0].up),)

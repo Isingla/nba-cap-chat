@@ -16,6 +16,7 @@ from nba_cap.daily import names_of, run
 LOG, NEWS, CAPS, BDL = (f"https://{site}.example/x" for site in ("log", "news", "caps", "bdl"))
 FREE, NEW = "9074", "9100"  # Dexter Coalbrook has no team. The other isn't in our data yet
 GULL_TWO_WAY = "9017"
+ENDS_IN_2028 = "9017,no,0,0,no,none,,none,no,none,none,,,2027-28,"
 NOW = "2026-27"
 REST = 1_478_099  # 105 / 174 of $2,449,421
 
@@ -81,7 +82,7 @@ def test_a_two_way_deal_changes_the_roster_and_no_team_salary(start):
     result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
     assert rows(result) == [f"PNH,{NOW},9074,two-way,,0,0,,,"]
     # 30 days after he signs (rule T11)
-    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,"]
+    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,,"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Herons signed Dexter Coalbrook to a two-way deal"
     assert changed["pay"] == [] and all(fact["state"] == "confirmed" for fact in facts(result))
@@ -154,12 +155,14 @@ def converted(day="2026-12-28"):
 
 @pytest.mark.parametrize("line", [converted(), signed("Rest-of-Season Contract", player="9017", team="HCG")])
 def test_a_two_way_player_moved_to_a_regular_deal(start, line):
-    """By the team's option, or by signing a new deal. Both wait like a new signing (rule T17)."""
+    """By the team's option, or by signing a new deal. Both wait like a new signing (rule T17), and his two-way deal is
+    over, so its last season goes too."""
+    start = edited(start, "9017,no,0,0,no,none,,none,no,none,none,,,,", ENDS_IN_2028, "trade_facts.csv")
     claim = says(player="9017", team="HCG", amount=819_340)
     result = fine(run(*day_of(line, caps=[claim], years=0), start, {}))
     # $1,478,099 for two years in the league less his $819,340 also counts for the tax
     assert rows(result, "9017") == [f"HCG,{NOW},9017,active,819340,0,658759,,not reported,"]
-    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,"]
+    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,,"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls moved Ignatius Birdsong from a two-way deal to a regular one"
     assert changed["pay"][0]["was"] is None
@@ -646,7 +649,7 @@ def test_who_traded_him_away_comes_from_the_log(start):
     trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "RDG", "player_id": FREE}
     trade |= {"text": "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes."}
     result = fine(run(*day_of(trade, signed("Two-Way Contract")), start, {}))
-    assert rows(result, name="trade_facts.csv")[0].split(",")[10] == "LKF"
+    assert rows(result, name="trade_facts.csv")[0].split(",")[10] == "LKF:2026-08-01"
 
 
 def test_a_waiver_ends_the_ban_on_trading_for_him(start):
@@ -665,6 +668,39 @@ def test_a_waiver_ends_the_ban_on_trading_for_him(start):
     ten_days = signed("10-Day Contract", "2027-01-06")
     playing = fine(run(*day_of(trade, waived, ten_days, today="2027-01-07"), start, {}))
     assert rows(playing, name="trade_facts.csv")[0].split(",")[10] == "none"
+
+
+def moved(kind, team, day, text="Waived."):
+    return {"id": f"{kind} {day}", "day": day, "kind": kind, "team": team, "player_id": FREE, "text": text}
+
+
+GOATS_GOT = moved("trade", "RDG", "2026-08-01", "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes.")
+GULLS_GOT = moved(
+    "trade", "HCG", "2026-09-01", "Harbor City Gulls received guard Dexter Coalbrook from Ridgemont Goats."
+)
+
+
+@pytest.mark.parametrize(
+    ("lines", "cell"),
+    [
+        ([GOATS_GOT, GULLS_GOT], "LKF:2026-08-01 RDG:2026-09-01"),
+        ([GULLS_GOT | {"day": "2026-08-01"}, GOATS_GOT], "LKF:2026-08-01 RDG:2026-08-01"),
+        # The Goats sent him to the team that waived him, so they are free. For the Foxes the by-law isn't clear
+        ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-10-01")], "LKF:2026-08-01:waived"),
+        ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-09-01")], "LKF:2026-08-01:waived"),
+        ([GOATS_GOT, moved("waive", "RDG", "2026-08-02"), GULLS_GOT], "RDG:2026-09-01"),
+        # The Goats' deal ran out, so it was the Gulls' own deal that they waived. The Foxes didn't send him there
+        (
+            [GOATS_GOT, moved("signing", "HCG", "2026-09-01", "Signed."), moved("waive", "HCG", "2026-10-01")],
+            "LKF:2026-08-01:waived",
+        ),
+        ([GOATS_GOT | {"day": "2026-06-14"}], "LKF:2026-06-14"),  # the day after last season's last Finals game
+        ([GOATS_GOT | {"day": "2026-06-13"}], "none"),
+    ],
+)
+def test_who_may_not_trade_for_him_again(start, lines, cell):
+    result = fine(run(*day_of(*lines, signed("Two-Way Contract")), start, {}))
+    assert rows(result, name="trade_facts.csv")[0].split(",")[10] == cell
 
 
 def test_a_waiver_only_our_list_knows_about_ends_the_trade_ban_too(start):
@@ -850,3 +886,38 @@ def test_a_season_nobody_can_price_is_still_open(start):
     blank = [row for row in rows(result) if row.split(",")[4] == ""]
     told = [fact for fact in result.report["open"][0]["facts"] if "no amount yet" in fact]
     assert len(told) == len(blank) > 0
+
+
+def test_draft_rights_the_log_leaves_out_stay_when_a_two_way_deal_becomes_a_regular_one(start):
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9017,")]
+    cells = row.split(",")
+    changed = ",".join([*cells[:10], "RDG:2026-06-24:rights LKF:2026-08-01", *cells[11:]])
+    trade = moved("trade", "HCG", "2026-08-01", "Harbor City Gulls received Ignatius Birdsong from Lakeport Foxes.")
+    day = day_of(trade | {"player_id": "9017"}, converted())
+    result = fine(run(*day, edited(start, row, changed, "trade_facts.csv"), {}))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:rights LKF:2026-08-01"
+
+
+@pytest.mark.parametrize(
+    ("cell", "waived_by", "after"),
+    [
+        ("PNH:2026-06-24", "LKF", "PNH:2026-06-24:waived"),  # the job reads the log from July 1, so it can't see June
+        ("PNH:2026-06-24:rights", "LKF", "PNH:2026-06-24:waived"),
+        ("PNH:2026-06-24:rights", "HCG", "none"),  # they sent his rights to the team that waived him
+        ("PNH:2026-06-24", "", "PNH:2026-06-24"),
+    ],
+)
+def test_trades_the_log_leaves_out_still_count_when_he_signs_again(start, cell, waived_by, after):
+    """The Gulls had him first. If the Foxes waived him, the Gulls traded him there, so they are free."""
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9017,")]
+    cells = row.split(",")
+    begin = edited(start, row, ",".join([*cells[:10], cell, *cells[11:]]), "trade_facts.csv")
+    begin["last_trades.csv"] += "9017,PNH,HCG,2026-06-24,,,made up\n"
+    signs = moved("signing", "HCG", "2026-07-08", "Signed.")
+    traded = moved("trade", "LKF", "2026-08-01", "Lakeport Foxes received Ignatius Birdsong from Harbor City Gulls.")
+    lines = [signs, *([traded] if waived_by == "LKF" else [])]
+    if waived_by:
+        lines += [moved("waive", waived_by, "2026-12-20")]
+    lines = [line | {"player_id": "9017"} for line in lines]
+    result = fine(run(*day_of(*lines, converted()), begin, {}))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after

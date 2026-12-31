@@ -10,7 +10,7 @@ from math import inf
 
 from .assets import CapException, LetGo
 from .data import League, Salary
-from .facts import season_of
+from .facts import both_sides, season_of
 from .judge import MINIMUM, SITES, site
 from .matching import Doubt, Range
 
@@ -36,19 +36,20 @@ class Fact:
     links: tuple[str, ...]
     off_by: int | None = None
     whose: str = ""  # what the number is, such as "Ann's salary"
+    question: str | None = None  # an unclear rule, with both sides in rules.json
 
     def plain(self) -> dict:
         figure = {"amount": self.amount, "source": self.source, "links": list(self.links), "off_by": self.off_by}
-        about = {"rule": self.rule, "what": self.what, "missing_fact": True, "link": None, "question": None}
-        return about | {"figure": figure}
+        about = {"rule": self.rule, "what": self.what, "missing_fact": True, "link": None, "question": self.question}
+        return about | {"figure": figure} | ({"both_sides": both_sides(self.question)} if self.question else {})
 
 
-def _links(source: str) -> tuple[str, ...]:
+def links_in(source: str) -> tuple[str, ...]:
     return tuple(part for part in source.split() if site(part))
 
 
 def _sites(source: str) -> str:
-    return " and ".join(dict.fromkeys(map(site, _links(source)))) or "our data"
+    return " and ".join(dict.fromkeys(map(site, links_in(source)))) or "our data"
 
 
 def _salary_key(s: Salary) -> tuple[str, ...]:
@@ -58,7 +59,7 @@ def _salary_key(s: Salary) -> tuple[str, ...]:
 def let_go_fact(league: League, one: LetGo, did: str) -> Fact:
     """That a team bought a player out or stretched him, when that isn't confirmed. did is which, in words."""
     what = f"that the {league.teams[one.team].name} {did}"
-    return Fact(("let go", one.team, one.player), "L9", what, None, one.going_by, _links(one.source))
+    return Fact(("let go", one.team, one.player), "L9", what, None, one.going_by, links_in(one.source))
 
 
 def unused_option_fact(league: League, one: LetGo) -> Fact:
@@ -160,7 +161,7 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
             amount += found[key].amount
             both = off_by, found[key].off_by
             off_by = None if None in both else sum(both)
-        found[key] = Fact(key, rule, what, amount, source, _links(links), off_by, whose)
+        found[key] = Fact(key, rule, what, amount, source, links_in(links), off_by, whose)
 
     for s in league.salaries:
         ours = s.team in teams and s.season == league.season
