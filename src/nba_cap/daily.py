@@ -5,6 +5,7 @@ So far it does waived players and trades (daily_trades.py). Every other line in 
 """
 
 import json
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -64,7 +65,7 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
 
     is_new = new_since(start, records, day)
     new = {line.id: line for line in reversed(seen.lines) if is_new(line.id, line.day)}
-    for line in sorted(new.values(), key=lambda line: (line.day, line.id)):
+    for line in sorted(new.values(), key=_in_order):
         try:
             done = _move(line, Now(files, league_of(files), seen, day, partial(_without, start, records)))
             added = records | {line.day: _with(records.get(line.day), done.move)}
@@ -79,6 +80,12 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
     report["payrolls"] = _payrolls(league_of(files), seen)
     report["to_check"] += _locks(league_of(files), seen)
     return Outcome(records, files, report)
+
+
+def _in_order(line: Line) -> tuple[str, str, int, str]:
+    """The league numbers each kind of move by itself, so Trade 9 comes before Trade 10."""
+    number = re.search(r"\d+$", line.id)
+    return line.day, line.kind, int(number[0]) if number else 0, line.id
 
 
 def new_since(start: dict[str, str], records: dict[str, str], today: str) -> Callable[[str, str], bool]:

@@ -286,9 +286,16 @@ def test_a_lock_that_a_site_shows_differently_is_for_a_person_to_check(start):
     )
 
 
-def test_a_team_that_was_not_locked_loses_that_row(start):
+@pytest.fixture
+def unlocked(start):
+    """The Gulls have no hard cap yet."""
     old = "HCG,2026-27,first apron,S4,Used the full mid-level to sign a free agent,2026-07-06,made up"
-    files = edited(start, "hard_caps.csv", old, "HCG,2026-27,none,,,,made up")
+    return edited(start, "hard_caps.csv", old, "HCG,2026-27,none,,,,made up")
+
+
+def test_a_team_that_was_not_locked_loses_that_row(unlocked):
+    unclear = [line for line in unlocked["exceptions.csv"].splitlines() if "Ansel Rookwood" in line]
+    files = edited(unlocked, "exceptions.csv", unclear[0] + "\n", "")  # or it might have been used in place of T1
     result = run(*saved(*SWAP), files, {})
     done(result)
     assert [(r["hard_cap"], r["rule_id"]) for r in rows(result, "hard_caps.csv", team="HCG")] == [("first apron", "T1")]
@@ -347,10 +354,103 @@ def test_a_team_with_two_trade_exceptions_of_enough_size_waits(start):
     assert changed and all(fact["state"] == "being checked" for fact in changed)
 
 
-def test_the_new_teams_season_decides_his_likely_bonuses_and_nobody_is_on_two_teams(start):
-    result = run(*saved(*SWAP), start, {})
+def test_a_lock_that_is_not_sure_is_never_saved_as_one(unlocked):
+    """An exception of disputed size could have been used in place of rule T1. So we don't know if they are locked."""
+    result = run(*saved(*SWAP), unlocked, {})
+    done(result)
+    assert rows(result, "hard_caps.csv", team="HCG") == []
+    assert any("The Gulls are probably locked under the first apron" in one for one in result.report["to_check"])
+
+
+def test_a_lock_the_teams_page_does_not_show_is_not_confirmed(unlocked):
+    unclear = [line for line in unlocked["exceptions.csv"].splitlines() if "Ansel Rookwood" in line]
+    files = edited(unlocked, "exceptions.csv", unclear[0] + "\n", "")
+    caps = {"HCG": ([pay("HCG", WHITLOCK, 13_000_000)], "none")}
+    assert rows(run(*saved(*SWAP, caps=caps), files, {}), "hard_caps.csv", team="HCG") == []
+
+
+def test_the_team_that_sends_a_trade_bonus_does_not_wait_for_it(start):
+    """It counts only for his new team. The Goats send a 10% trade bonus and get less back, so they keep $1,000,000."""
+    files = edited(start, "trade_facts.csv", "9053,no,0,0,", "9053,no,0,10,")
+    result = run(*saved(*SWAP, caps=LEFT), files, {})
+    assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"] == ("1000000", "2027-12-28", False)
+
+
+def test_a_team_whose_exceptions_we_do_not_know_stays_that_way(start):
+    ours = [line for line in start["exceptions.csv"].splitlines(keepends=True) if not line.startswith("RDG,")]
+    result = run(*saved(*SWAP), start | {"exceptions.csv": "".join(ours)}, {})
+    done(result)
+    assert rows(result, "exceptions.csv", team="RDG") == []
+    assert any("we don't know their other exceptions" in one for one in result.report["to_check"])
+
+
+def test_who_traded_him_away_stays_unknown_if_it_was(start):
+    old = "9006,no,0,0,no,none,,none,no,none,none,"
+    files = edited(start, "trade_facts.csv", old, "9006,no,0,0,no,none,,none,no,none,,")
+    result = run(*saved(*SWAP), files, {})
+    done(result)
+    assert rows(result, "trade_facts.csv", player_id=FAIRWEATHER)[0]["traded_away_by"] == ""
+    assert any("we don't know who else did" in one for one in result.report["to_check"])
+
+
+def test_trade_9_comes_before_trade_10(start):
+    """The Goats got Fairweather in one and sent him on in the other, on the same day."""
+    log = got(FAIRWEATHER, "RDG", "LKF", "Trade 10"), got(FAIRWEATHER, "HCG", "RDG", "Trade 9")
+    result = run(*saved(*log), start, {})
+    assert result.report["needs_owner"] == [] and teams_of(result, FAIRWEATHER) == {"LKF"}
+
+
+@pytest.mark.parametrize(
+    ("day", "until"),
+    [
+        ("2026-12-16", "2027-02-10"),  # free the day before the deadline, not two months on
+        ("2026-12-17", "2027-02-17"),
+        ("2026-12-31", "2027-03-01"),  # there is no February 31
+    ],
+)
+def test_when_they_can_be_combined_with_others(start, day, until):
+    files = {name: text.replace('"as_of": "2026-12-26"', '"as_of": "2026-12-15"') for name, text in start.items()}
+    log = [one | {"day": day} for one in SWAP]
+    result = run(*saved(*log, day="2027-01-02"), files, {})
+    assert rows(result, "trade_facts.csv", player_id=FAIRWEATHER)[0]["combine_from"] == until
+
+
+@pytest.mark.parametrize(
+    ("day", "text"), [("2027-02-20", "it couldn't be done that day (T10)"), ("2027-06-20", "a hard cap can cover next")]
+)
+def test_a_trade_on_an_odd_day_goes_in_with_a_warning(start, day, text):
+    result = run(*saved(*[one | {"day": day} for one in SWAP], day="2027-06-25"), start, {})
+    done(result)
+    assert any(text in one for one in result.report["to_check"])
+
+
+def test_the_new_teams_season_decides_his_bonuses(start):
+    """The Miners reached the Finals last season and the Gulls didn't, so $1,500,000 more is likely now (M9)."""
+    result = run(*saved(got("9002", "HCG", "HCM")), start, {})
+    assert result.report["failed"] == result.report["needs_owner"] == []
+    finals, defense = rows(result, "bonuses.csv", player_id="9002")
+    assert (finals["counts"], defense["counts"]) == ("yes", "no")
+    old = next(r for r in csv.DictReader(start["salaries.csv"].splitlines()) if r["player_id"] == "9002")
+    (row,) = rows(result, "salaries.csv", player_id="9002", season="2026-27")
+    assert int(row["cap_hit"]) - int(old["cap_hit"]) == 1_500_000 and row["unlikely_bonus"] == "500000"
+    assert rows(result, "trade_facts.csv", player_id="9002")[0]["likely_bonus"] == "1500000"
+
+
+def test_two_bonuses_that_look_the_same_go_to_the_owner(start):
+    row = "9002,2026-27,1500000,no,yes,finals,yes,His team reaches the Finals,made up\n"
+    files = edited(start, "bonuses.csv", row, row + row)
+    files = edited(files, "salaries.csv", "9002,active,36000000,2000000", "9002,active,36000000,3500000")
+    result = run(*saved(got("9002", "HCG", "HCM")), files, {})
+    assert "look the same" in result.report["needs_owner"][0]
+
+
+def test_every_player_and_pick_is_on_one_team(start):
+    result = run(*saved(*SWAP, got(PICK, "HCG", "RDG"), got("9017", "HCG", "RDG")), start, {})
     playing = {}
     for row in rows(result, "salaries.csv"):
         if row["status"] != "waived":
             playing.setdefault((row["player_id"], row["season"]), []).append(row["team"])
     assert all(len(teams) == 1 for teams in playing.values())
+    picks = rows(result, "picks.csv")
+    assert len(picks) == len({(row["team"], row["year"], row["round"]) for row in picks})
+    assert all(bool(row["owner"]) != bool(row["unclear"] or row["could_go_to"]) for row in picks)

@@ -134,6 +134,28 @@ def after_season_doubts(league: League, team: str, sent: Sequence[Salary], amoun
     ]
 
 
+FREE_BY = 12, 16  # someone who came by this day of the season is free the day before the deadline
+
+
+def combine_from(day: date, amounts: dict) -> date:
+    """Rule T13: when someone who came in a trade that day can be combined with others. It's two months on, or the
+    first of the next month if that day doesn't exist."""
+    month = day.month + 2
+    year, month = day.year + (month > 12), (month - 1) % 12 + 1
+    try:
+        free = date(year, month, day.day)
+    except ValueError:
+        free = date(year, month + 1, 1)
+    if day <= date(date.fromisoformat(amounts["regular_season_starts"]).year, *FREE_BY):
+        free = min(free, deadline(amounts) - timedelta(days=1))
+    return free
+
+
+def a_year_on(day: date) -> date:
+    """The last day of a trade exception made that day (rule T3)."""
+    return date(day.year + 1, day.month, min(day.day, 28) if day.month == 2 else day.day)
+
+
 def combine_days(league: League, sent: Sequence[Salary]) -> dict[str, date]:
     """Rule T13: the players who can't be combined with others yet, and the first day they can be."""
     days = {s.player: trade_facts_of(league, s.player).combine_from for s in sent}

@@ -7,7 +7,7 @@ The log never says which pick moved, only "draft consideration", and it never sh
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date
 from fractions import Fraction
 from itertools import groupby
 from math import inf
@@ -18,7 +18,7 @@ from .bonuses import Arrival, arrives
 from .data import League, Salary
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_of
-from .judge import CAPSHEETS, Claim, Judged, Limits, judge
+from .judge import CAPSHEETS, Claim, Judged, Limits, follows_from, judge
 from .names import exact
 from .pages import SALARY, TRADE_EXCEPTION
 from .parcels import Deal, Parcel
@@ -34,7 +34,6 @@ CAUSES = {
     "T4": "Combined salaries to get",
     "T8": "Used a signing exception to get",
 }
-FREE_BY = date(2000, 12, 16)  # rule T13: someone who came by this day of the season is free just before the deadline
 CHECKED_BY_US = ("salary matching", "hard cap", "trade date", "trade deadline", "roster")  # needs no pick or cash
 
 
@@ -60,13 +59,22 @@ class _Move:
     parts: list[dict]
     to_check: list[str]
 
-    def add(self, file: str, action: dict, judged: Judged | bool, rule: str, note: str = "") -> None:
-        """judged is True for something that follows from the log and that rule, and False if it doesn't for sure."""
+    def add(
+        self,
+        file: str,
+        action: dict,
+        judged: Judged | bool,
+        rule: str,
+        note: str = "",
+        links: Sequence[str] = (),
+    ) -> None:
+        """judged is True for something that follows from the log and that rule, and False if it doesn't for sure. links
+        are the other pages that it then rests on."""
         by_log = isinstance(judged, bool)
         sure = judged if by_log else judged.confirmed
-        links = [] if by_log else list(judged.links)
+        cited = [self.seen.log_link, *links] if by_log else list(judged.links) or [self.seen.log_link]
         fact = {"file": file} | action | {"state": "confirmed" if sure else "being checked"}
-        fact |= {"sources": links or [self.seen.log_link], "checked": self.today}
+        fact |= {"sources": cited, "checked": self.today}
         if by_log or judged.by_rule:
             fact["rule"] = rule
         notes = ([note] if note else []) + ([] if by_log else list(judged.notes))
@@ -110,7 +118,7 @@ def traded(line: Line, now: Now) -> Done:
     _waits(move, deal, sides)
     for giver, taker in considered:
         _picks(move, giver, taker)
-    _look_at(move, deal, considered, teams, amounts)
+    _look_at(move, deal, considered, result, amounts)
 
     what = _in_words(move, deal, considered)
     about = {"what": what, "day": lines[0].day, "teams": list(deal.teams), "pay": move.pay, "parts": move.parts}
@@ -241,8 +249,8 @@ def _pays(
             later = {}
             for row, before in zip(arrival.rows[1:], _seasons(league, player)[1:], strict=True):
                 if row.cap_hit is not None and row.cap_hit != before.cap_hit:
-                    by_rule = Judged(row.cap_hit, True, "", now.links if now else (), by_rule=True)
-                    later[row.season] = by_rule if settled else judge([], Limits(best=row.cap_hit))
+                    follows = follows_from(now, row.cap_hit) if settled else judge([], Limits(best=row.cap_hit))
+                    later[row.season] = follows
             pays[player] = _Pay(arrival, now, later)
     return pays
 
@@ -268,6 +276,10 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
                 {"player": player, "team": parcel.taker} | pay_report(before.season, before.cap_hit, judged)
             )
             _change(move, "salaries.csv", row | {"team": parcel.taker}, old, new, judged, "T9")
+        elif after.unlikely_bonus != before.unlikely_bonus:  # his pay isn't known, but his bonuses still have to add up
+            known = all(bonus.all_known for bonus in pay.arrival.changes)
+            new["unlikely_bonus"] = after.unlikely_bonus
+            _change(move, "salaries.csv", row | {"team": parcel.taker}, old, new, known, "M9")
 
     facts = move.league.trade_facts.get(player)
     if not facts:
@@ -277,8 +289,11 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
     if facts.trade_bonus != 0:
         old = "" if facts.trade_bonus is None else _percent(facts.trade_bonus)
         _change(move, "trade_facts.csv", about, {"trade_bonus": old}, {"trade_bonus": 0}, True, "T9")
-    old = "" if "traded_away_by" in facts.unknown else " ".join(facts.traded_away_by) or "none"
-    if parcel.giver not in facts.traded_away_by:
+    old = " ".join(facts.traded_away_by) or "none"
+    if "traded_away_by" in facts.unknown:  # one team would look like all of them
+        giver = move.team(parcel.giver)
+        move.to_check.append(f"The {giver} traded {move.name(player)} away, and we don't know who else did this season")
+    elif parcel.giver not in facts.traded_away_by:
         new = " ".join((*facts.traded_away_by, parcel.giver))
         _change(move, "trade_facts.csv", about, {"traded_away_by": old}, {"traded_away_by": new}, True, "L13")
     if pay.arrival.changes and facts.likely_bonus is not None:
@@ -287,11 +302,18 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
         sure = all(bonus.all_known for bonus in pay.arrival.changes)
         _change(move, "trade_facts.csv", about, {"likely_bonus": facts.likely_bonus}, new, sure, "M9")
     for b in pay.arrival.changes:
-        row = about | {"season": b.season, "amount": b.amount, "condition": b.condition}
+        row = about | {"season": b.season, "amount": b.amount, "condition": b.condition, "own_part": _cell(b.own_part)}
+        row |= {"team_part": "" if b.team_part is None else " ".join(b.team_part) or "none"}
+        if move.league.bonuses.count(b) > 1:
+            raise AskOwner(f"Two bonuses of {move.name(player)}'s look the same in bonuses.csv, and they change")
         old, new = ({"counts": "yes" if counts else "no"} for counts in (b.counts, not b.counts))
         _change(move, "bonuses.csv", row, old, new, b.all_known, "M9")
     if facts.can_veto:
         move.to_check.append(f"{move.name(player)} could block a trade before this one. Check if he still can")
+
+
+def _cell(known: bool | None) -> str:
+    return "" if known is None else "yes" if known else "no"
 
 
 def _percent(percent: Fraction) -> str:
@@ -300,13 +322,21 @@ def _percent(percent: Fraction) -> str:
 
 
 def _change(
-    move: _Move, file: str, row: dict, old: dict, new: dict, judged: Judged | bool, rule: str, note: str = ""
+    move: _Move,
+    file: str,
+    row: dict,
+    old: dict,
+    new: dict,
+    judged: Judged | bool,
+    rule: str,
+    note: str = "",
+    links: Sequence[str] = (),
 ) -> None:
     """A change to one row, if anything in it is new. None is an empty cell."""
     old, new = ({k: "" if v is None else v for k, v in cells.items()} for cells in (old, new))
     if changed := [column for column in new if str(new[column]) != str(old[column])]:
         cells = {"from": {c: old[c] for c in changed}, "to": {c: new[c] for c in changed}}
-        move.add(file, {"change": row} | cells, judged, rule, note)
+        move.add(file, {"change": row} | cells, judged, rule, note, links)
 
 
 # What each team used and got: exceptions (T3, T8), cap room (T6) and hard caps (M4)
@@ -325,22 +355,31 @@ class _Side:
         str, list[Claim]
     ]  # what each source says is left of its trade exceptions, by the player it traded for them
     up_to_date: bool  # Capsheets' page for the team already has this trade in it
-    pay_known: bool
+    pay_known: bool  # his old pay for someone it sent, and his new pay for someone it got
+    pages: tuple[str, ...]  # the pages that rule out a way
+    contradicted: bool  # its page rules out every way we know
 
 
 def _side(move: _Move, league: League, team: dict, pays: dict[str, _Pay]) -> _Side:
     id_, match = team["team"]["id"], team["checks"][0]
     sent, got = ([one["player"] for one in team[part] if not one["two_way"]] for part in ("sends", "gets"))
-    page = {s.player for s in move.seen.said if (s.team, s.what, s.claim.source) == (id_, SALARY, CAPSHEETS)}
+    theirs = [s for s in move.seen.said if (s.team, s.what, s.claim.source) == (id_, SALARY, CAPSHEETS)]
+    page = {one.player for one in theirs}
     up_to_date = bool(page) and set(got) <= page and not set(sent) & page
     printed = _printed(move, id_, sent, got, up_to_date)
     ways = [match, *match["other_ways"]] if match["result"] == "pass" else []
+    pages, contradicted = (), False
     if up_to_date:  # a way that locks the team tighter than the page shows isn't the one it used
         shown = [STRICTER.index(LOCKED_UNDER[line]) for _, team_, line in move.seen.locks if team_ == id_]
-        ways = [way for way in ways if all(STRICTER.index(way["locks_under"]) <= one for one in shown)] or ways
+        fit = [way for way in ways if all(STRICTER.index(way["locks_under"]) <= one for one in shown)]
+        contradicted = bool(ways) and not fit
+        if fit and len(fit) < len(ways):
+            pages = tuple(dict.fromkeys(one.claim.link for one in theirs))
+        ways = fit or ways
     way = max(ways, key=lambda way: _fits(way, league, printed), default=None)
-    pay_known = not any(_pay_open(move.league, player, pays[player]) for player in (*sent, *got))
-    return _Side(id_, sent, got, ways, way, printed, up_to_date, pay_known)
+    checking = any(move.league.contract(player).checking for player in (*sent, *got))
+    pay_known = not checking and all(pays[player].now is None or pays[player].now.confirmed for player in got)
+    return _Side(id_, sent, got, ways, way, printed, up_to_date, pay_known, pages, contradicted)
 
 
 def _team(move: _Move, league: League, deal: Deal, side: _Side, team: dict) -> None:
@@ -356,10 +395,6 @@ def _team(move: _Move, league: League, deal: Deal, side: _Side, team: dict) -> N
         broken = match["result"] == "broken"
         why = "By our rules it isn't legal for them" if broken else "Something it needs isn't known"
         move.to_check.append(f"How the salaries match for the {name}, with any exception or hard cap. {why}")
-
-
-def _pay_open(league: League, player: str, pay: _Pay) -> bool:
-    return pay.now is not None and not pay.now.confirmed or bool(league.contract(player).checking)
 
 
 def _printed(
@@ -418,7 +453,7 @@ def _new_exceptions(move: _Move, deal: Deal, side: _Side) -> None:
     gives settles which way it was."""
     went_to = {player: parcel.taker for parcel in deal.out_of(side.id) for player in parcel.players}
     new = {e["player"]: e["amount"] for e in side.way["new_exceptions"]} if side.way else {}
-    ends = _a_year_on(move.day).isoformat()
+    ends = dates.a_year_on(move.day).isoformat()
     for player in side.sent:
         claims = side.printed.get(player, [])
         if not claims and player not in new:
@@ -426,16 +461,16 @@ def _new_exceptions(move: _Move, deal: Deal, side: _Side) -> None:
         judged = _judge_exception(side, claims, new.get(player, 0 if side.way else None), side.pay_known)
         if judged.amount == 0:
             continue
+        said = f"The {move.team(side.id)} have a new trade exception for {move.name(player)}, until {ends}"
+        move.part(said, judged.amount, judged)
+        if not any((e.team, e.season) == (side.id, move.league.season) for e in move.league.exceptions):
+            # One row would look like all the exceptions it has.
+            move.to_check.append(f"{said}. It isn't in our data, because we don't know their other exceptions")
+            continue
         what = f"Made by trading {move.name(player)} to {went_to[player]}"
         row = {"team": side.id, "season": move.league.season, "exception": "trade", "status": "available"}
         row |= {"amount": "" if judged.amount is None else judged.amount, "expires": ends, "locks_under": "none"}
         move.add("exceptions.csv", {"add": row | {"detail": what, "unclear": _still(judged)}}, judged, "T3")
-        said = f"The {move.team(side.id)} have a new trade exception for {move.name(player)}, until {ends}"
-        move.part(said, judged.amount, judged)
-
-
-def _a_year_on(day: date) -> date:
-    return date(day.year + 1, day.month, min(day.day, 28) if day.month == 2 else day.day)
 
 
 def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
@@ -486,58 +521,64 @@ def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
 
 
 def _lock(move: _Move, side: _Side, team: dict, match: dict) -> None:
-    way, id_ = side.way, side.id
+    """hard_caps.csv can't say that a lock isn't sure, so one that isn't only takes away that the team has none. Then
+    nobody can call it free to spend."""
+    way, season = side.way, move.league.season
     if not (line := way["locks_under"]):
         return
-    sure = side.pay_known and all(one["locks_under"] == line for one in side.ways)
+    sure = side.pay_known and not side.contradicted and all(one["locks_under"] == line for one in side.ways)
     sure = sure and not match["lock_may_be_avoided_by"] and not match["depends_on"]
-    season, rule = move.league.season, way["lock_rule"]
-    if any((cap.team, cap.season, cap.line) == (id_, season, None) for cap in move.league.hard_caps):
-        gone = {"team": id_, "season": season, "hard_cap": "none"}
-        move.add("hard_caps.csv", {"remove": gone}, sure, rule)
+    had = [cap.line for cap in move.league.hard_caps if (cap.team, cap.season) == (side.id, season)]
+    if not sure and any(STRICTER.index(one) >= STRICTER.index(line) for one in had):
+        return  # an earlier move locked it at least this tight, so nothing is open
+    said, rule = f"locked under the {LINES[line]} (rule {way['lock_rule']})", way["lock_rule"]
+    move.part(f"The {move.team(side.id)} are {said}", None, sure)
+    if None in had:
+        gone = {"team": side.id, "season": season, "hard_cap": "none"}
+        move.add("hard_caps.csv", {"remove": gone}, sure, rule, links=side.pages)
+    if not sure:
+        move.to_check.append(f"The {move.team(side.id)} are probably {said}. It isn't in our data until someone checks")
+        return
     names = _listed([one["name"] for one in team["gets"] if not one["two_way"]])
-    row = {"team": id_, "season": season, "hard_cap": LINES[line], "rule_id": rule}
+    row = {"team": side.id, "season": season, "hard_cap": LINES[line], "rule_id": rule}
     row |= {"cause": f"{CAUSES[rule]} {names}", "date": move.day.isoformat()}
-    move.add("hard_caps.csv", {"add": row}, sure, rule)
-    move.part(f"The {move.team(id_)} are locked under the {LINES[line]} (rule {rule})", None, sure)
+    move.add("hard_caps.csv", {"add": row}, True, rule, links=side.pages)
 
 
 # Waiting dates (T13)
 
 
 def _waits(move: _Move, deal: Deal, sides: dict[str, _Side]) -> None:
-    until = _can_combine_from(move.day, figures(move.league.season)).isoformat()
+    until = dates.combine_from(move.day, figures(move.league.season)).isoformat()
     for parcel in deal.parcels:
-        ways = sides[parcel.taker].ways
+        side = sides[parcel.taker]
+        ways = side.ways
         for player in parcel.players:
             facts = move.league.trade_facts.get(player)
             if not facts or move.league.contract(player).status == "two-way":
                 continue
             by_room = [any(p["rule"] == "T6" and _has(p, player) for p in way["pieces"]) for way in ways]
-            sure = bool(ways) and len(set(by_room)) == 1
+            sure = bool(ways) and len(set(by_room)) == 1 and not side.contradicted
             new = "none" if by_room and all(by_room) else until  # the longer wait is the safe one
             old = "" if "combine_from" in facts.unknown else str(facts.combine_from or "none")
             about = {"player_id": player}
-            _change(move, "trade_facts.csv", about, {"combine_from": old}, {"combine_from": new}, sure, "T13")
+            _change(
+                move,
+                "trade_facts.csv",
+                about,
+                {"combine_from": old},
+                {"combine_from": new},
+                sure,
+                "T13",
+                links=side.pages,
+            )
+            if not sure:
+                why = f"or he can be combined with others now if the {move.team(side.id)} used cap room (rule T13)"
+                move.to_check.append(f"{move.name(player)} waits until {until}, {why}")
 
 
 def _has(piece: dict, player: str) -> bool:
     return any(one["player"] == player for one in piece["gets"])
-
-
-def _can_combine_from(day: date, amounts: dict) -> date:
-    """Two months on, or the first of the next month if that day doesn't exist. Someone who came by December 16 is free
-    from the day before the deadline."""
-    month = day.month + 2
-    year, month = day.year + (month > 12), (month - 1) % 12 + 1
-    try:
-        free = date(year, month, day.day)
-    except ValueError:
-        free = date(year, month + 1, 1)
-    starts = date.fromisoformat(amounts["regular_season_starts"])
-    if day <= FREE_BY.replace(year=starts.year):
-        free = min(free, dates.deadline(amounts) - timedelta(days=1))
-    return free
 
 
 # Picks. Nothing here decides who owns one
@@ -597,9 +638,7 @@ def _open(move: _Move, pick: Pick, taker: str, why: str, named: PickSaid | None)
     _change(move, "picks.csv", row, old, new, judged, "P1")
 
 
-def _look_at(
-    move: _Move, deal: Deal, considered: Sequence[tuple[str, str]], teams: dict[str, dict], amounts: dict
-) -> None:
+def _look_at(move: _Move, deal: Deal, considered: Sequence[tuple[str, str]], result: dict, amounts: dict) -> None:
     """What a person has to look at, because the log doesn't show it or our rules don't fit it."""
     for id_ in deal.teams:
         if not any(id_ == giver for giver, _ in considered) and not any(p.players for p in deal.out_of(id_)):
@@ -609,12 +648,14 @@ def _look_at(
     def broken(check: dict) -> bool:
         return check["result"] == "broken" and check["about"] in CHECKED_BY_US
 
-    for id_, team in teams.items():
+    for check in filter(broken, result["checks"]):
+        move.to_check.append(f"The league approved it, and by our dates it couldn't be done that day ({check['rule']})")
+    for team in result["teams"]:
         rules = sorted({check.get("rule") or "matching" for check in team["checks"] if broken(check)})
         if rules:
             move.to_check.append(
-                f"The league approved it, and by our data the {move.team(id_)} couldn't do it ({', '.join(rules)}). "
-                "Something in our data or rules is wrong"
+                f"The league approved it, and by our data the {team['team']['name']} couldn't do it "
+                f"({', '.join(rules)}). Something in our data or rules is wrong"
             )
     if dates.after_season(move.day, amounts):
         move.to_check.append("It came after the regular season, so a hard cap can cover next season too (rule L1)")
