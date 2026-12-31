@@ -3,10 +3,10 @@
 import re
 from collections.abc import Collection
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 
-from .facts import FIRST, SECOND, figures, season_of
+from .facts import DAYS_ON_WAIVERS, FIRST, SECOND, figures, season_of
 from .rows import Row, unique
 
 
@@ -332,12 +332,15 @@ def last_trades(rows: list[Row], teams: Collection[str], players: Collection[str
     return tuple(found)
 
 
+UNUSED_OPTION = ", an unused option"  # after the season in deal_ends
+
+
 @dataclass(frozen=True)
 class LetGo:
     """How a team let a player go, for the ban on getting him back (rule L9). None is something we don't know.
 
-    ended is the day his deal ended, which is when he cleared waivers. deal_ends is its last season. going_by is whose
-    word it is while it isn't confirmed.
+    ended is the day his deal ended, which is when he cleared waivers. deal_ends is its last season, and unused_option
+    is if that is an option year nobody had picked up. going_by is whose word it is while it isn't confirmed.
     """
 
     team: str
@@ -346,6 +349,7 @@ class LetGo:
     stretched: bool | None
     bought_out: bool | None
     deal_ends: str | None = None
+    unused_option: bool = False
     going_by: str = ""
     source: str = ""
 
@@ -358,10 +362,12 @@ def let_go(rows: list[Row], teams: Collection[str], players: Collection[str]) ->
         if row.cells["going_by"] and True not in ways:
             row.bad("going_by says whose word it is that he was stretched or bought out, and neither says yes")
         team, player = row.known("team", teams, "teams.csv"), row.known("player_id", players, "players.csv")
+        unused = row.cells["deal_ends"].endswith(UNUSED_OPTION)
+        row.cells["deal_ends"] = row.cells["deal_ends"].removesuffix(UNUSED_OPTION)
         ended, ends = row.day("ended"), row.season("deal_ends") if row.cells["deal_ends"] else None
-        if ended and ends and ends < season_of(ended):
-            row.bad("deal_ends is a season that was over before his deal ended")
-        found.append(LetGo(team, player, ended, *ways, ends, row.cells["going_by"], row.text("source")))
+        if ended and ends and ends < season_of(ended - timedelta(days=DAYS_ON_WAIVERS)):
+            row.bad("deal_ends is a season that was over before he was waived")
+        found.append(LetGo(team, player, ended, *ways, ends, unused, row.cells["going_by"], row.text("source")))
     return tuple(found)
 
 

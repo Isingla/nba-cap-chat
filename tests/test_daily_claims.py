@@ -153,6 +153,19 @@ def test_a_claimed_player_was_not_bought_out_or_stretched(start):
         assert ",9064," not in run("2026-12-31", evidence, start, records).files["let_go.csv"]
 
 
+def test_a_claim_still_goes_in_after_someone_said_how_he_was_let_go(start):
+    """The answer is about a waiver that didn't end his deal, so it goes with it (rule L9)."""
+    _, evidence = claimed("9064", by="HCM")
+    (day, text), *_ = run("2026-12-28", evidence, start, {}).records.items()
+    fact = {"file": "let_go.csv", "change": {"team": "PNH", "player_id": "9064", "ended": "2026-12-30"}}
+    fact |= {"from": {"bought_out": "", "stretched": ""}, "to": {"bought_out": "no", "stretched": "no"}}
+    fact |= {"state": "confirmed", "sources": ["https://a.example/1", "https://b.example/2"], "checked": day}
+    answer = {"what": "He was only waived", "official": ["https://a.example/1"], "facts": [fact]}
+    records = {day: json.dumps({"moves": [*json.loads(text)["moves"], answer]})}
+    result = fine(run("2026-12-31", evidence, start, records))
+    assert ",9064," not in result.files["let_go.csv"] and "HCM,2026-27,9064,active" in result.files["salaries.csv"]
+
+
 def test_the_record_names_both_lines_of_the_log(start):
     result = run(*claimed(), start, {})
     assert set(result.records) == {"2026-12-29"}

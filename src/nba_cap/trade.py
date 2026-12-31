@@ -56,6 +56,11 @@ NEW_EXCEPTIONS = {
     "what": "trade exceptions this trade would make or use up, because we can't tell how the salaries match",
     "changes": [],
 }
+BUYOUT_AND_TRADES = {
+    "rule": "L9",
+    "what": "whether a buyout also stops a trade. The CBA only names signing and claiming him, so we say it doesn't",
+    "changes": [],
+}
 SEND_SOMETHING = Doubt("X12", "each team has to send something. Only one cap site says so, so it isn't confirmed")
 FEW_MINIMUMS = Doubt("L3", "only one player on a minimum deal can be combined at this time of year")
 CASH_LIMIT = Doubt("L11", "whether the cash fits in what a team can send and get in cash in a season")
@@ -795,6 +800,13 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     move["notes"] = touch.notes(deal)
     if any(t["checks"][0]["result"] == UNCLEAR for t in teams):
         move["not_counted_yet"] = [DISPUTED_PAY, NEW_EXCEPTIONS]
+    bought_out = [
+        BUYOUT_AND_TRADES
+        for parcel in deal.parcels
+        for player in parcel.players
+        if dates.bought_out_only(league, parcel.taker, player)
+    ]
+    move["not_counted_yet"] = [*move["not_counted_yet"], *bought_out[:1]]
     move["checks"] = dates.league_checks(league.day, amounts)
     move["conditions"] = [part for team in teams for part in team.pop("conditions")]
     move["closes_at"] = dates.closes_at(league.day, amounts)
@@ -850,5 +862,6 @@ def rules_in(move: dict) -> set[str]:
             rules |= {"M7"} if check["gives_up"] else set()
             rules |= {rule for way in check["other_ways"] for rule in way["way"]}
             rules |= {*check["lock_may_be_avoided_by"], *check["smaller_change_by"]}
+    rules |= {"L9"} if BUYOUT_AND_TRADES in move["not_counted_yet"] else set()
     rules |= {"T18"} if move["notes"] else set()  # only a trade with three or more teams has them
     return rules - {None}

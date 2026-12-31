@@ -145,7 +145,7 @@ in the last year whom the team owes nothing only shows if he is here, so a missi
 | `ended` | The day his deal ended: when he cleared waivers, or the last day of a 10-day deal |
 | `stretched` | `yes` if the team spread what it owes him over more years, `no`, or empty when we don't know |
 | `bought_out` | `yes` if he gave up pay to be let go, `no`, or empty when we don't know |
-| `deal_ends` | The last season of that deal. An option nobody had used counts after a stretch. After a buyout, leave this empty then, because the CBA doesn't say. Can be empty if he was neither |
+| `deal_ends` | The last season of that deal. Write `2026-27, an unused option` if that is an option year nobody had picked up: after a stretch the answer is then "likely not legal", and after a buyout "can't tell" once a year has passed. Can be empty if he was neither |
 | `going_by` | Whose word it is that he was bought out or stretched, while that isn't confirmed. Empty when it is |
 | `source` | Never empty |
 

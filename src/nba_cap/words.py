@@ -668,9 +668,10 @@ def _when(move: dict) -> list[str]:
     elif first["because"]:
         names = _list([f"{p['name']}'s" for p in first["because"]])
         deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
-        said.append(f"It can't happen this season, because {names} {deals} with it (rule {first['rule']}).")
+        cannot = "likely can't" if _rests_on_one_source(move) else "can't"
+        said.append(f"It {cannot} happen this season, because {names} {deals} with it (rule {first['rule']}).")
     elif not first["day"]:
-        said.append(f"{'Likely no' if 'likely' in move['verdict'] else 'No'} day this season would do.")
+        said.append(f"{'Likely no' if _rests_on_one_source(move) else 'No'} day this season would do.")
     elif _is_legal(first["verdict"]):
         needs = [condition for condition in first["conditions"] if condition["rule"] != "T14"]
         legal_if = f", if {_condition(needs)}" if needs else ""
@@ -684,6 +685,16 @@ def _when(move: dict) -> list[str]:
         closed = f" Trades are closed from the deadline until then (rule {first['rule']})." if first["rule"] else ""
         said.append(f"The dates allow it from {_day(first['day'])}, but {but} legal then.{closed}")
     return said
+
+
+def _rests_on_one_source(move: dict) -> bool:
+    """Whether the longest wait comes from a date rule that a fact which isn't confirmed breaks (rule L9)."""
+    checks = [check for team in move["teams"] for check in team["checks"] if "first_day" in check]
+    waits = {
+        result: [c["first_day"] or "never" for c in checks if c["result"] == result]
+        for result in ("broken", "likely broken")
+    }
+    return max(waits["likely broken"], default="") > max(waits["broken"], default="")
 
 
 def _let_go(check: dict) -> str:

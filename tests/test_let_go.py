@@ -114,7 +114,6 @@ def test_on_the_first_day_it_can_nothing_stops_it(move, row, day):
         ("HCG,9104,2026-01-20,no,yes,2026-27,,made up", "bought him out", "2027-07-01"),
         # Both, on a deal that ended in 2027: the year comes later than that July 1
         ("HCG,9104,2026-10-10,yes,yes,2026-27,,made up", "bought him out", "2027-10-10"),
-        # A deal that an unused option could have made longer (CBA VII 7(d)(6)(iii)(B), "any Option Year")
         ("HCG,9104,2025-08-31,yes,yes,2027-28,,made up", "stretched him", "2028-07-01"),
     ],
 )
@@ -225,3 +224,75 @@ def test_without_the_deals_last_season_a_buyout_still_lasts_a_year(move, words, 
 def test_a_player_who_would_be_waived_now_was_neither(move):
     answer = move("claim", "Gulls", "Greywater")
     assert not doubts(answer) and not checks(answer)
+
+
+UNUSED = "2026-27, an unused option"
+
+
+@pytest.mark.parametrize(
+    ("row", "typed", "what"),
+    [
+        # The one thing nobody has said is if they stretched him, and a buyout alone doesn't stop a trade
+        (WHITLOCK.format(",yes", ""), TRADE, "whether the Gulls stretched what they owe Abner Whitlock."),
+        ("HCG,9104,2026-01-20,yes,,2025-26,,made up", CLAIM, "whether the Gulls bought Fergus Quimby out."),
+        # The day is open, and that he was stretched rests on one reporter
+        (f"HCG,9104,2026-10-01,yes,no,,{JAKE.replace(',', '')},made up", CLAIM, f"going by {JAKE.replace(',', '')}"),
+    ],
+)
+def test_a_doubt_says_what_is_open(move, row, typed, what):
+    answer = move(*typed, edits=[let_go(row)])
+    (said,) = doubts(answer)
+    assert answer["verdict"] == "can't tell" and what in said
+
+
+def test_a_stretch_that_rests_on_an_unused_option_is_only_likely(move, words, league):
+    """The CBA counts "any Option Year" (VII 7(d)(6)(iii)(B)), and no second source applies it to one nobody used."""
+    row = f'HCG,9104,2025-08-31,yes,no,"{UNUSED}",,made up'
+    answer = move(*CLAIM, edits=[let_go(row)])
+    assert (answer["verdict"], checks(answer)) == (
+        "likely not legal",
+        [("stretched him", "likely broken", "2027-07-01")],
+    )
+    said = words(*CLAIM, "--data", league.folder)
+    assert "that an option year nobody used counts as the last season of the deal Fergus Quimby had" in said
+
+
+def test_an_unused_option_changes_nothing_while_the_deal_would_run_anyway(move):
+    row = 'HCG,9104,2026-10-01,yes,no,"2027-28, an unused option",,made up'
+    answer = move(*CLAIM, edits=[let_go(row)])
+    assert (answer["verdict"], checks(answer)) == ("not legal", [("stretched him", "broken", "2027-07-01")])
+
+
+@pytest.mark.parametrize(
+    ("ended", "verdict", "first"),
+    [("2026-01-20", "not legal", "2027-01-20"), ("2025-10-01", "can't tell", None)],
+)
+def test_a_buyout_with_an_unused_option_lasts_a_year_and_then_nobody_knows(move, ended, verdict, first):
+    """The CBA doesn't say if the option year counts there (VII 7(d)(5))."""
+    answer = move(*CLAIM, edits=[let_go(f'HCG,9104,{ended},no,yes,"{UNUSED}",,made up')])
+    assert (answer["verdict"], [day for *_, day in checks(answer)]) == (verdict, [first] if first else [])
+    assert len(doubts(answer)) == (first is None)
+
+
+def test_a_trade_after_a_buyout_says_that_letting_it_through_is_our_reading(move):
+    answer = move(*TRADE, edits=[let_go(WHITLOCK.format("no,yes", ""))])
+    assert [part["rule"] for part in answer["not_counted_yet"]].count("L9") == 1
+    assert "L9" in answer["rules"]
+
+
+@pytest.mark.parametrize(
+    ("ours", "his", "said"),
+    [("9004", "9049", "Likely no day this season would do"), ("9005", "9053", "It likely can't happen this season")],
+)
+def test_a_day_that_rests_on_one_source_stays_likely_when_the_money_fails(move, words, league, ours, his, said):
+    """A trade that isn't legal for another reason still can't say for sure that no day would do."""
+    typed = ("trade", "Gulls", ours, "Goats", his)
+    answer = move(*typed, edits=[let_go(f"HCG,{his},2026-08-31,yes,no,2026-27,Someone,made up")])
+    assert (answer["verdict"], checks(answer)[0][1]) == ("not legal", "likely broken")
+    assert said in words(*typed, "--data", league.folder)
+
+
+def test_a_deal_can_end_just_after_its_last_season(move):
+    """Waived on June 30, he clears waivers on July 2."""
+    answer = move(*SIGN, "--on", "2026-12-28", edits=[let_go("HCG,9104,2026-07-02,no,yes,2025-26,,made up")])
+    assert checks(answer) == [("bought him out", "broken", "2027-07-02")]

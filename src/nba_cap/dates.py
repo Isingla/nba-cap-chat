@@ -5,13 +5,14 @@ The data holds each player's own days (docs/DATA-FORMAT.md). The league's days c
 
 from calendar import monthrange
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
 from .facts import FIRST, last_day, season_after, season_of, season_start
 from .matching import Doubt
-from .unconfirmed import let_go_fact
+from .unconfirmed import Fact, let_go_fact, unused_option_fact
 
 
 def day_in_words(day: date) -> str:
@@ -204,8 +205,8 @@ def _july_after(season: str) -> date:
 
 
 def deal_ends(contract: Sequence[Salary]) -> str | None:
-    """The last season of a deal, for rule L13. None if it has an option nobody has picked up, or is a two-way deal,
-    because the data only has the first season of those."""
+    """The last season of a deal, for rules L9 and L13. None if it has an option nobody has picked up, or is a two-way
+    deal, because the data only has the first season of those."""
     option = contract[-1].option
     unsettled = "option" in option and "picked up" not in option
     return None if unsettled or contract[0].status == "two-way" else contract[-1].season
@@ -233,25 +234,67 @@ def return_ban(league: League, team: str, player: str) -> dict | Doubt | None:
     return max(bans, key=lambda check: check["first_day"], default=None) or next(iter(doubts), None)
 
 
-def _bans(one: LetGo, *, trade: bool) -> list[tuple[str, date, bool]]:
-    """Rule L9: what stops the team, the first day it no longer does, and if that day could still be a later one.
+@dataclass(frozen=True)
+class _Ban:
+    """Rule L9: what stops the team, and the first day it no longer does. at_least means it could be later still.
+    facts are the ones it rests on that aren't confirmed."""
 
-    A stretch stops it until the July 1 after the deal's last season, for trades too (CBA VII 7(d)(6)). A buyout stops
-    a signing or a claim until then or a year after the deal ended, whichever is later (VII 7(d)(5)).
-    """
-    year, july = a_year_on(one.ended), _july_after(one.deal_ends) if one.deal_ends else None
-    found = [("stretched him", july, False)] if one.stretched and july else []
+    row: LetGo
+    why: str
+    first: date
+    at_least: bool = False
+    facts: tuple[Fact, ...] = ()
+
+
+def _return_days(one: LetGo) -> tuple[date, date | None, date | None]:
+    """A year after his deal ended, the July 1 after its last season, and the same without an option nobody used."""
+    july = _july_after(one.deal_ends) if one.deal_ends else None
+    sure = july.replace(year=july.year - 1) if july and one.unused_option else july
+    return a_year_on(one.ended), july, sure
+
+
+def _bans(league: League, one: LetGo, *, trade: bool) -> list[_Ban]:
+    """A stretch stops it until the July 1 after the deal's last season, for trades too (CBA VII 7(d)(6)). A buyout
+    stops a signing or a claim until then or a year after the deal ended, whichever is later (VII 7(d)(5))."""
+    year, july, sure = _return_days(one)
+    name = league.players[one.player].name
+    found = []
+    if one.stretched and july:
+        # The CBA counts "any Option Year". That this holds for one nobody used is only our reading
+        by_option = sure <= league.day and one.unused_option
+        facts = (unused_option_fact(league, one),) if by_option else ()
+        facts += (let_go_fact(league, one, f"stretched what they owe {name}"),) if one.going_by else ()
+        first = july if by_option else sure
+        found.append(_Ban(one, "stretched him", first, first < july, facts))
     if one.bought_out and not trade:
-        found.append(("bought him out", max(year, july or year), july is None))
-    return found
+        facts = (let_go_fact(league, one, f"bought {name} out"),) if one.going_by else ()
+        first = max(year, sure or year)
+        found.append(_Ban(one, "bought him out", first, july is None or july > first, facts))
+    return [ban for ban in found if league.day < ban.first]
 
 
-def _could_be_barred(one: LetGo, day: date, *, trade: bool) -> bool:
-    """Whether something we don't know about how he left could stop the team on this day."""
-    year, july = a_year_on(one.ended), _july_after(one.deal_ends) if one.deal_ends else None
-    by_stretch = one.stretched is not False and (july is None or day < july)
-    by_buyout = one.bought_out is not False and not trade and (july is None or day < max(year, july))
-    return by_stretch or by_buyout
+def _still_open(one: LetGo, day: date, *, trade: bool) -> list[str]:
+    """What nobody has said about how he left that could stop the team on this day, as words that follow "whether"."""
+    year, july, _ = _return_days(one)
+    ways = [("stretched", one.stretched, july)]
+    if not trade:
+        ways.append(("bought out", one.bought_out, july and max(year, july)))
+    return [way for way, did, until in ways if did is not False and (until is None or day < until)]
+
+
+def _not_known(league: League, one: LetGo | None, team: str, player: str, *, trade: bool) -> str:
+    """The rest of "We don't know" when that could stop the team. one is None if no row says how he left."""
+    old, name = f"the {league.teams[team].name}", league.players[player].name
+    left = _still_open(one, league.day, trade=trade) if one else ["stretched", "bought out"][: 1 if trade else 2]
+    did = {"stretched": one and one.stretched, "bought out": one and one.bought_out}
+    if one and any(did[way] for way in left):
+        whose = f", going by {one.going_by}" if one.going_by else ""
+        how = "bought him out" if one.bought_out and not trade and not one.stretched else "stretched what they owe him"
+        what = f"when the deal {name} had with {old} counts as over. They {how}{whose}"
+        return what + ", so they have to wait at least until the July 1 after its last season"
+    words = {"stretched": f"stretched what they owe {name}", "bought out": f"bought {name} out"}
+    both = f"bought {name} out or stretched what they owe him"
+    return f"whether {old} {both if len(left) > 1 else words[left[0]]}. Then they have to wait to get him back"
 
 
 def getting_back(league: League, team: str, player: str, *, trade: bool = False) -> dict | Doubt | None:
@@ -261,28 +304,33 @@ def getting_back(league: League, team: str, player: str, *, trade: bool = False)
     let_go.csv is a doubt, because it could have done either.
     """
     rows = [one for one in league.let_go if (one.team, one.player) == (team, player)]
-    old, name = f"the {league.teams[team].name}", league.players[player].name
-    bans = [(one, *ban) for one in rows for ban in _bans(one, trade=trade) if league.day < ban[1]]
-    if bans:
-        one, why, first, at_least = max(bans, key=lambda ban: (not ban[0].going_by, ban[2]))
-        did = {"stretched him": f"stretched what they owe {name}", "bought him out": f"bought {name} out"}[why]
-        check = {"rule": "L9", "about": "trade date" if trade else "date", "why": why, "result": "broken"}
-        check |= {"first_day": first.isoformat(), "at_least": at_least, "ended": one.ended.isoformat()}
-        check |= {"player": player, "name": name, "by": league.teams[team].name, "rests_on": []}
-        if one.going_by:
-            check |= {"result": "likely broken", "rests_on": [let_go_fact(league, one, did).plain()]}
-        return check
-    unsure = [one for one in rows if _could_be_barred(one, league.day, trade=trade)]
-    now = {"team": team, "player": player, "status": "waived"}
-    pays = any(s.season >= league.season for s in league.salaries if now.items() <= vars(s).items())
-    if not unsure and (rows or not pays):
+    if bans := [ban for one in rows for ban in _bans(league, one, trade=trade)]:
+        ban = max(bans, key=lambda ban: (not ban.facts, ban.first))
+        check = {"rule": "L9", "about": "trade date" if trade else "date", "why": ban.why}
+        check |= {
+            "result": "likely broken" if ban.facts else "broken",
+            "rests_on": [fact.plain() for fact in ban.facts],
+        }
+        check |= {"first_day": ban.first.isoformat(), "at_least": ban.at_least, "ended": ban.row.ended.isoformat()}
+        return check | {"player": player, "name": league.players[player].name, "by": league.teams[team].name}
+    unsure = next((one for one in rows if _still_open(one, league.day, trade=trade)), None)
+    owed = any(
+        (s.team, s.player, s.status) == (team, player, "waived") and s.season >= league.season for s in league.salaries
+    )
+    if unsure is None and (rows or not owed):
         return None
-    if unsure and all(one.stretched or one.bought_out for one in unsure):
-        what = f"when the deal that {name} had with {old} ends. They have to wait at least until the July 1 after that"
-    else:
-        did = "stretched what they owe {}" if trade else "bought {} out or stretched what they owe him"
-        what = f"whether {old} {did.format(name)}. Then they have to wait to get him back"
-    return Doubt("L9", what, missing=True)
+    return Doubt("L9", _not_known(league, unsure, team, player, trade=trade), missing=True)
+
+
+def return_bans(league: League, team: str, player: str) -> list[dict | Doubt | None]:
+    """What stops a team from signing or claiming someone it let go or traded away (rules L9 and L13)."""
+    return [getting_back(league, team, player), return_ban(league, team, player)]
+
+
+def bought_out_only(league: League, team: str, player: str) -> bool:
+    """Whether a buyout would stop the team from signing him today. That it doesn't stop a trade is our reading (L9)."""
+    ban = getting_back(league, team, player)
+    return isinstance(ban, dict) and ban["why"] == "bought him out"
 
 
 def combine_days(league: League, sent: Sequence[Salary]) -> dict[str, date]:

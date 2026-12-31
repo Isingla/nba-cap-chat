@@ -49,6 +49,13 @@ def let_go_fact(league: League, one: LetGo, did: str) -> Fact:
     return Fact(("let go", one.team, one.player), "L9", what, None, one.going_by, _links(one.source))
 
 
+def unused_option_fact(league: League, one: LetGo) -> Fact:
+    """That the CBA's "any Option Year" also means one nobody picked up. No second source says so (rule L9)."""
+    what = "that an option year nobody used counts as the last season of the deal "
+    what += f"{league.players[one.player].name} had with the {league.teams[one.team].name}"
+    return Fact(("unused option", one.team, one.player), "L9", what, None, "our own reading of the CBA", ())
+
+
 def _exception_key(e: CapException) -> tuple[str, ...]:
     return "exception", e.team, e.kind, e.detail, str(e.expires), str(e.amount)
 

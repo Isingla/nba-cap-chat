@@ -458,7 +458,7 @@ class _Worked:
 def _work_out(league: League, team: str, held: Waived, clears: date, move: dict, all_ways: bool) -> Tried[_Worked]:
     """move is the answer so far. The league has him on waivers, and his old team owes him nothing."""
     player, amounts = held.contract[0].player, figures(league.season)
-    bans = [ban(league, team, player) for ban in (dates.getting_back, dates.return_ban)]
+    bans = dates.return_bans(league, team, player)
     his, rows = _what_he_counts(league, held, team, amounts)
     sheet, two_way = cap_sheet(league, league.teams[team]), rows[0].status == "two-way"
     before = limits.apron(sheet, (), ranges_on(league, team))

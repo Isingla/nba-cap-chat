@@ -532,6 +532,12 @@ def test_an_answer_says_whose_word_it_is_only_while_it_is_being_checked(start, s
     assert "going_by has to" in run(*saved("2026-12-29"), start, records).report["failed"][0]
 
 
+def test_an_option_nobody_had_used_is_marked_as_one(start):
+    later = "PNH,2027-28,9070,active,3700000,,,team option,no,,made up\n"
+    result = run(*saved("2026-12-29", HIM, player=WINTERBOURNE), edited(start, WINTER, later + WINTER), {})
+    assert 'PNH,9070,2026-12-30,,,"2027-28, an unused option",,' in result.files["let_go.csv"]
+
+
 def test_a_two_way_player_leaves_nothing_to_ask(start):
     result = run(*saved("2026-12-29", line("Waive 8", "2026-12-28", team="HCG", player=TWO_WAY)), start, {})
     assert result.files["let_go.csv"] == start["let_go.csv"]

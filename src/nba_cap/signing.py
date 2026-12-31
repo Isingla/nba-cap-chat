@@ -706,7 +706,7 @@ def _status_doubts(league: League, offer: Offer) -> list[Doubt]:
 
 def _bans(league: League, offer: Offer) -> list[dict | Doubt | None]:
     """What the rules on getting back a player the team bought out, stretched (L9) or traded away (L13) say."""
-    return [ban(league, offer.team, offer.player) for ban in (dates.getting_back, dates.return_ban)]
+    return dates.return_bans(league, offer.team, offer.player)
 
 
 def _assumed_years(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> int | None:
