@@ -1435,8 +1435,12 @@
               "url": "https://sports.yahoo.com/why-does-it-seem-like-there-are-more-multi-team-deals-in-the-nba-because-there-are-141158193.html"
             },
             {
-              "text": "Two CBA guides, by Larry Coon and CBA 101, say the same. All four may go back to one league source",
+              "text": "Larry Coon's CBA guide says the same",
               "url": "http://www.cbafaq.com/salarycap17.htm"
+            },
+            {
+              "text": "So does the CBA 101 guide. All four may go back to one league source",
+              "url": "https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf"
             }
           ],
           "against": [
@@ -1449,7 +1453,7 @@
               "url": "https://cbaguide.com/transactions/trades/traderules/"
             }
           ],
-          "would_settle": "The league's own text, or an approved trade where such a pick was a team's only second link",
+          "would_settle": "The league's own text, or an approved trade where such a pick was all a team had with a second team",
           "second_check": {
             "leans": "not legal",
             "date": "2026-12-30",

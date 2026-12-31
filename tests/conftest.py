@@ -78,7 +78,8 @@ def one_side(ask, league):
     """The Goats' result when they start at a set apron salary and swap players paid these amounts with the Herons.
 
     checking has the players whose pay isn't confirmed. The Goats' are 9048 and up, and the Herons' 9063 and up.
-    no_combining has players who came too recently to be combined. The whole answer is in one_side.move.
+    no_combining has players who came too recently to be combined.
+    others is what the rest of the Herons are paid. The whole answer is in one_side.move.
     """
 
     def run(
@@ -92,6 +93,7 @@ def one_side(ask, league):
         checking=(),
         no_combining=(),
         exception=None,
+        others=100_000_000,
     ):
         def rows(team, first, pays):
             return [
@@ -101,7 +103,7 @@ def one_side(ask, league):
 
         rest = players - len(sends) - 1
         goats = rows("RDG", 9048, [*sends, before - sum(sends), *[0] * rest])
-        herons = rows("PNH", 9063, [*gets, 100_000_000])
+        herons = rows("PNH", 9063, [*gets, others])
         path = league.folder / "salaries.csv"
         kept = [row for row in path.open() if not row.startswith(("RDG", "PNH"))]
         path.write_text("".join([*kept, *goats, *herons]))

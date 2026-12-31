@@ -44,7 +44,7 @@ def _salary_key(s: Salary) -> tuple[str, ...]:
 
 
 def _exception_key(e: CapException) -> tuple[str, ...]:
-    return "exception", e.team, e.kind, e.detail
+    return "exception", e.team, e.kind, e.detail, str(e.expires), str(e.amount)
 
 
 def _bonus_key(player: str) -> tuple[str, ...]:
@@ -58,6 +58,12 @@ def salary_is_open(league: League, s: Salary) -> bool:
 def exception_is_open(league: League, e: CapException) -> bool:
     """Is its amount in dispute, or not known at all?"""
     return e.amount is None or bool(e.unclear) and _exception_key(e) not in league.trusted
+
+
+def exception_can_be_used(league: League, e: CapException) -> bool:
+    """Not if it's used up, unless a source says some of it is left."""
+    in_dispute = e.status == "used up" and bool(e.unclear) and exception_is_open(league, e)
+    return e.status in ("available", "asked for") or in_dispute
 
 
 def bonus_is_open(league: League, player: str) -> bool:
@@ -102,11 +108,14 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
         if (ours or moves) and salary_is_open(league, s):
             add(_salary_key(s), "M2", _salary_is_right(league, s), s.cap_hit, s.checking, s.source)
     for e in league.exceptions:
-        if e.team in teams and e.season == league.season and e.unclear and e.amount and exception_is_open(league, e):
+        if e.team in teams and e.season == league.season and e.unclear and exception_is_open(league, e):
+            amount = 0 if e.status == "used up" else e.amount
+            if amount is None:
+                continue  # there is no figure to go by
             about = f" ({e.detail})" if e.detail else ""
             what = f"how much is left of the {league.teams[e.team].name}' {e.kind} exception{about}"
             rule = {"trade": "T3", "disabled player": "L15"}.get(e.kind, "T8")
-            add(_exception_key(e), rule, what, e.amount, _sites(e.source), e.source)
+            add(_exception_key(e), rule, what, amount, _sites(e.source), e.source)
     for b in league.bonuses:
         if b.player in players and b.season == league.season and not b.all_known and bonus_is_open(league, b.player):
             what = f"what the rest of {league.players[b.player].name}'s bonuses are for. By the ones that are "

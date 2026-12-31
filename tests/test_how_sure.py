@@ -9,6 +9,7 @@ import pytest
 from nba_cap import facts, leans
 
 M = 1_000_000
+CAP = facts.figures("2026-27")["cap"]
 GULLS, HERONS, GOATS = "HCG", "PNH", "RDG"
 FIRST_LOCK, SECOND_LOCK = (f"{line} apron,M4,An earlier move,2026-07-10" for line in ("first", "second"))
 
@@ -102,6 +103,62 @@ def test_a_likely_answer_says_the_fact_the_number_and_its_source_in_words(one_si
     assert f"{fact} We have $24,015,001, from Capsheets." in said
 
 
+def test_an_unconfirmed_salary_can_decide_if_a_team_starts_over_the_cap(one_side):
+    """By our number they start $1M under the cap, so using the room this trade opens isn't in doubt."""
+    goats = one_side(CAP - 1 * M, [20 * M], [21 * M], checking=[9048], lock=TAXPAYER)
+    assert (one_side.move["verdict"], len(goats["rests_on"])) == ("likely legal", 1)
+
+
+def test_an_unconfirmed_salary_can_decide_how_big_a_trade_bonus_is(one_side, ask, league):
+    one_side(200 * M, [20 * M], [20 * M], checking=[9063], lock=FIRST_LOCK)
+    folder = league("trade_facts.csv", "9063,no,0,0,no", "9063,no,0,10,no")
+    (move,) = ask("trade", *one_side.sides, "--data", folder)["moves"]
+    assert move["verdict"] == "likely legal"
+    assert any("Leopold Marchbanks's salary" in what for what in names(team(move, GOATS)))
+
+
+def test_an_unconfirmed_salary_for_a_later_season_counts_for_his_trade_bonus(one_side, ask, league):
+    """His bonus is a percent of both seasons' pay, so more pay next season takes the Goats over their line."""
+    one_side(200 * M, [20 * M], [20 * M], lock=FIRST_LOCK)
+    league("trade_facts.csv", "9063,no,0,0,no", "9063,no,0,10,no")
+    with (league.folder / "salaries.csv").open("a") as file:
+        file.write(f"PNH,2027-28,9063,active,{20 * M},,,,yes,Capsheets,made up\n")
+    (move,) = ask("trade", *one_side.sides, "--data", league.folder)["moves"]
+    assert (move["verdict"], names(team(move, GOATS))) == (
+        "likely legal",
+        ["whether Leopold Marchbanks's 2027-28 salary is right"],
+    )
+
+
+def test_more_cap_room_than_we_think_cannot_break_a_trade(one_side):
+    """If a player who stays is paid less, the Goats have room and can't match. The room itself is enough then."""
+    goats = one_side(CAP + 1 * M, [40 * M], [5 * M], checking=[9049])
+    assert (one_side.move["verdict"], goats["rests_on"]) == ("legal", [])
+
+
+def test_a_salary_just_over_the_minimum_that_is_not_confirmed_makes_it_likely(one_side, ask, league):
+    """On a minimum deal he needs no matching. By our number he is paid a dollar too much for that."""
+    one_side(215 * M, [1 * M], [3_876_530], checking=[9063], players=13)
+    folder = league("trade_facts.csv", "9063,no,", "9063,yes,")
+    (move,) = ask("trade", "Goats", "2029 second", "Herons", "9063", "--data", folder)["moves"]
+    assert (move["verdict"], len(names(team(move, GOATS)))) == ("likely not legal", 1)
+
+
+@pytest.mark.parametrize("guaranteed", ["yes", ""])
+def test_an_unconfirmed_salary_counts_after_the_season_too(one_side, ask, league, guaranteed):
+    """$10M this season and $12M next. He counts for the lower one, so more pay this season could make it match."""
+    one_side(215 * M, [10 * M], [11 * M], checking=[9048])
+    with (league.folder / "salaries.csv").open("a") as file:
+        file.write(f"RDG,2027-28,9048,active,{12 * M},,,,{guaranteed},,made up\n")
+        file.write(f"PNH,2027-28,9063,active,{12 * M},,,,yes,,made up\n")
+    nobody_in = "".join(f"{id_},2026-27,missed,,,,made up\n" for id_ in ("HCG", "HCM", "LKF", "RDG", "PNH"))
+    head = "team,season,status,out_on,checked_on,roster,source\n"
+    (league.folder / "postseason.csv").write_text(head + nobody_in)
+    (move,) = ask("trade", *one_side.sides, "--on", "2027-04-20", "--data", league.folder)["moves"]
+    assert move["verdict"] == "likely not legal"
+    assert [what for what in names(team(move, GOATS)) if what.endswith("salary is right")]
+
+
 # Signings
 
 
@@ -125,6 +182,29 @@ def test_a_signing_rests_on_an_unconfirmed_salary_too(sign, words, league, over,
 def test_a_signing_that_works_whatever_he_is_paid_stays_legal(sign):
     move = sign("Goats", "Dovetail", "minimum", "1", edits=[goats_at(215 * M)])
     assert (move["verdict"], move["rests_on"]) == ("legal", [])
+
+
+FULL = 15_044_000
+
+
+@pytest.mark.parametrize(
+    ("apron", "kind", "left", "salary", "verdict"),
+    [
+        (162 * M, "full mid-level", FULL, 8 * M, "likely legal"),  # had it used any, it couldn't use the room one
+        (210 * M, "full mid-level", 3 * M, 5 * M, "likely not legal"),  # with more left, it's a taxpayer one too
+        (190 * M, "taxpayer mid-level", 2 * M, 10 * M, "likely not legal"),  # with all of it left, it's a full one too
+        (190 * M, "full mid-level", 0, 4_500_000, "likely not legal"),
+        (190 * M, "full mid-level", 3 * M, FULL + 1, "not legal"),  # more than it can ever hold
+    ],
+)
+def test_a_signing_rests_on_an_exception_whose_size_is_disputed(one_side, sign, apron, kind, left, salary, verdict):
+    row = f"{kind},{'available' if left else 'used up'},{left},2027-04-11"
+    one_side(apron, [1 * M], [1 * M], exception=row)
+    edit = ("exceptions.csv", f"RDG,2026-27,{row},,,,", f'RDG,2026-27,{row},,,"Reports differ",')
+    move = sign("Goats", "Dovetail", str(salary), "1", edits=[edit])
+    assert move["verdict"] == verdict
+    named = [(f"how much is left of the Goats' {kind} exception", left)] if "likely" in verdict else []
+    assert [(fact["what"], fact["figure"]["amount"]) for fact in move["rests_on"]] == named
 
 
 # Our own calls on unclear rules
@@ -236,6 +316,37 @@ def test_a_surer_way_to_match_is_used_first(needs, one_side):
     assert (one_side.move["verdict"], one_side.move["leans"]) == ("legal", [])
 
 
+def test_a_call_one_team_needs_does_not_change_how_another_matches(one_side, ask, league):
+    """The Goats need two groups, because they can't use the bigger rule. The Herons can, and it locks them less."""
+    fours = "9048 to Miners, 9049 to Miners, 9050 to Miners, 9051 to Miners, 9052 to Herons"
+    sides = ("Goats", fours, "Herons", "9063 to Miners, 9064 to Miners, 9065 to Miners, 9066 to Miners, 9067 to Goats")
+    sides += ("Miners", "9018 to Goats, 9019 to Goats, 9020 to Herons, 9021 to Herons")
+    pays = [10 * M] * 4 + [5 * M]
+    one_side(205 * M, pays, pays, others=155 * M)
+    path = league.folder / "salaries.csv"
+    miners = [
+        f"HCM,2026-27,{9018 + i},active,{pay},0,0,,yes,,made up\n" for i, pay in enumerate([20_250_000] * 4 + [M])
+    ]
+    more = [f"PNH,2026-27,{9200 + i},active,0,0,0,,yes,,made up\n" for i in range(8)]
+    path.write_text("".join([row for row in path.open() if not row.startswith("HCM")] + miners + more))
+    with (league.folder / "players.csv").open("a") as file:
+        file.write("".join(f"{9200 + i},Extra Player{i}\n" for i in range(8)))
+    path = league.folder / "trade_facts.csv"
+    known = [f"{id_},no,0,0,no,none,,none,no,none,none,,,made up\n" for id_ in range(9018, 9028)]
+    path.write_text("".join([row for row in path.open() if not "9018" <= row[:4] <= "9027"] + known))
+
+    def herons(lock):
+        folder = league("hard_caps.csv", *lock)
+        (move,) = ask("trade", *sides, "--data", folder)["moves"]
+        part = team(move, HERONS)
+        return move["verdict"], check(part, "salary matching")["way"], part["locks"]["line"]
+
+    free, barred = "RDG,2026-27,none,,,", f"RDG,2026-27,{TAXPAYER}"
+    verdict, *without = herons((free, free))
+    assert verdict == "legal" and without[1] == "first_apron"
+    assert herons((free, barred)) == ("we say legal", *without)
+
+
 # How the rules combine, in the order they are looked at
 
 PAIRS = ("Gulls", "9006 to Goats, {} to Herons", "Goats", "9053 to Gulls, 9055 to Herons{}", "Herons", "9070 to Goats")
@@ -264,6 +375,12 @@ def test_our_own_call_against_it_comes_before_cant_tell(trade):
     move = linked(trade, edits=veto)
     assert team(move, GOATS)["unclear"] and move["verdict"] == "we say not legal"
     assert [call["id"] for call in move["leans"]] == ["T19-pick-that-might-not-go"]
+
+
+@pytest.mark.parametrize("too", ["rights to Some Guy", "cash"])
+def test_something_unknown_beside_a_pick_that_might_not_go_is_cant_tell(trade, too):
+    move = linked(trade, f"{MAY_NOT_GO} to Herons, {too}")
+    assert (move["verdict"], move["leans"]) == ("can't tell", [])
 
 
 @pytest.mark.parametrize("change", ["nothing", "unconfirmed", "unknown"])
@@ -322,3 +439,18 @@ def test_the_first_day_can_be_one_we_say_is_not_legal(league, words):
     sides = [side.format(MAY_NOT_GO if i == 1 else "") for i, side in enumerate(PAIRS)]
     said = words("trade", *sides, "--data", league(*wait(9053)))
     assert "The dates allow it from January 15, 2027, but we say it still wouldn't be legal then." in said
+
+
+@pytest.mark.parametrize("checking", [[], [9048]])
+def test_a_trade_that_is_likely_not_legal_has_a_first_day_too(one_side, ask, words, league, checking):
+    """Two $10M players for one of $20M, but one of them can't be combined until January 15."""
+    one_side(215 * M, [10 * M, 10 * M], [20 * M], checking=checking, no_combining=[9048])
+    folder = league("trade_facts.csv", "9048,no,0,0,no,none,,2027-02-20", "9048,no,0,0,no,none,,2027-01-15")
+    (move,) = ask("trade", *one_side.sides, "--data", folder)["moves"]
+    then = "likely legal" if checking else "legal"
+    assert (move["verdict"], move["first_day"]["day"]) == (
+        "likely not legal" if checking else "not legal",
+        "2027-01-15",
+    )
+    assert move["first_day"]["verdict"] in (then, "legal")
+    assert "January 15, 2027" in words("trade", *one_side.sides, "--data", folder)

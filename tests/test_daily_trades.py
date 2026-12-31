@@ -476,3 +476,13 @@ def test_every_player_and_pick_is_on_one_team(start):
     picks = rows(result, "picks.csv")
     assert len(picks) == len({(row["team"], row["year"], row["round"]) for row in picks})
     assert all(bool(row["owner"]) != bool(row["unclear"] or row["could_go_to"]) for row in picks)
+
+
+def test_a_match_that_rests_on_a_disputed_exception_is_for_a_person_to_check(start):
+    """The Gulls can only take him in with an exception that sources disagree on, so nothing is taken off it."""
+    row = "HCG,2026-27,trade,available,6500000,2027-02-05,first apron,Made by trading Dexter Coalbrook,"
+    files = edited(start, "exceptions.csv", row, f'{row}"One report says $400,000 more"')
+    files = edited(files, "salaries.csv", f"{CHEAP},active,2837738", f"{CHEAP},active,6000000")
+    result = run(*saved(got(CHEAP, "RDG", "HCG"), got("9012", "HCG", "RDG")), files, {})
+    (left,) = rows(result, "exceptions.csv", team="HCG", detail="Made by trading Dexter Coalbrook")
+    assert left["amount"] != "500000" and left["unclear"]

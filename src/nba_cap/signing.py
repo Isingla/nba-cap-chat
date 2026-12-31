@@ -16,9 +16,9 @@ from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
 from .facts import FIRST, SECOND, figures
 from .matching import Amount, Doubt
-from .room import empty_spots, left_after_shrinking, maximum, may_have_room
+from .room import empty_spots, left_after_shrinking, maximum
 from .sheet import DISPUTED_PAY, cap_sheet
-from .unconfirmed import exception_is_open, facts_for, ranges_on, trusting
+from .unconfirmed import exception_can_be_used, exception_is_open, facts_for, ranges_on, trusting
 
 MINIMUM = "minimum"  # an offer of whatever his minimum is
 MOST_SEASONS = {"S1": 4, "S4": 4, "S5": 2, "S6": 3, "S7": 2, "S8": 2, "L15": 1}
@@ -72,6 +72,7 @@ class _Tool:
     doubts: tuple[Doubt, ...] = ()
     barred_by: str | None = None
     shrunk: bool = False  # rule S12 has taken something off it
+    whole: float = inf  # the most it could ever hold, when we don't know how much is left
 
     @property
     def lock(self) -> str | None:
@@ -113,12 +114,17 @@ def _read(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> _Deal
     return _Deal(pays, counts, offer.unlikely, top_up, at_minimum, offer.seasons)
 
 
+def _how_much_left(e: CapException) -> Doubt:
+    rule = MID_LEVELS.get(e.kind, "S7")
+    return Doubt(rule, f"how much is left of its {e.kind} exception", missing=True)
+
+
 def _mid_level(league: League, sheet: dict, key: int, e: CapException, amounts: dict) -> list[_Tool]:
     """A full mid-level that hasn't been used can be used as the taxpayer one instead, and the other way round."""
     rule, left = MID_LEVELS[e.kind], left_after_shrinking(e, league.day, amounts)
-    doubts = (Doubt(rule, f"how much is left of its {e.kind} exception", missing=True),)
     if exception_is_open(league, e):
-        return [_Tool(rule, inf, key, doubts=doubts)]
+        ways = ("S6",) if rule == "S6" else ("S4", "S5")
+        return [_Tool(way, inf, key, doubts=(_how_much_left(e),), whole=amounts[SIZES[way]]) for way in ways]
     if rule == "S6":
         return [_Tool("S6", left, key)]
     sizes = {kind: amounts[SIZES[kind]] for kind in ("S4", "S5")}
@@ -173,11 +179,11 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
         renounced = tuple(h["player"] for h in others)
         ways.append((gap + sum(h["amount"] or 0 for h in others) - empty(renounced), renounced))
     kinds = {e.kind: e for _, e in ours}
-    spent = [
-        kind
-        for kind, rule in (("full mid-level", "S4"), ("taxpayer mid-level", "S5"), ("bi-annual", "S7"))
-        if kind in kinds and _used_some(kinds[kind], amounts[SIZES[rule]])
-    ]
+    others_used = [kinds[kind] for kind in ("full mid-level", "taxpayer mid-level", "bi-annual") if kind in kinds]
+    in_dispute = [e for e in others_used if exception_can_be_used(league, e) and exception_is_open(league, e)]
+    not_known = [_how_much_left(e) for e in in_dispute]
+    sizes = {e.kind: amounts[SIZES[MID_LEVELS.get(e.kind, "S7")]] for e in others_used}
+    spent = any(_used_some(e, sizes[e.kind]) for e in others_used if e not in in_dispute)
     tools = []
     for amount, renounced in ways:
         if amount <= 0:
@@ -187,6 +193,7 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
         if not spent and "room mid-level" not in kinds and sheet["exceptions"]["status"] == "known":
             size = CapException(offer.team, league.season, "room mid-level", "available", amounts["room_mid_level"])
             left = left_after_shrinking(size, league.day, amounts)
+            about["doubts"] += tuple(not_known)  # it only gets this one if it hasn't used any of those
             tools.append(_Tool("S6", left, shrunk=left != size.amount, **about))
     return tools
 
@@ -207,28 +214,25 @@ def _tools(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     if sheet["exceptions"]["status"] == "unknown":
         return [*tools, *(_Tool(rule, amounts[SIZES[rule]], doubts=(NO_EXCEPTIONS_KNOWN,)) for rule in SIZES)]
     lost = sheet["cap_room"]["status"] == "room"  # rule M7
-    may_be_lost = may_have_room(league, offer.team, amounts, sheet)
     taxpayer = limits.used_taxpayer(league, sheet)
     for key, e in limits.current_exceptions(league, offer.team):
-        if e.status not in ("available", "asked for") or e.kind == "trade":
+        if not exception_can_be_used(league, e) or e.kind == "trade":
             continue
-        uses_room = EXCEPTION_KINDS[e.kind].uses_room
-        if lost and uses_room and not may_be_lost:
+        if lost and EXCEPTION_KINDS[e.kind].uses_room:
             continue
         first = len(tools)
         if e.kind in MID_LEVELS:
             tools += _mid_level(league, sheet, key, e, amounts)
         elif e.kind == "bi-annual":
             left = left_after_shrinking(e, league.day, amounts)
-            doubt = Doubt("S7", "how much is left of its bi-annual exception", missing=True)
-            sure = not exception_is_open(league, e)
-            tools.append(_Tool("S7", left if sure else inf, key, doubts=() if sure else (doubt,)))
+            not_sure = {"doubts": (_how_much_left(e),), "whole": amounts["bi_annual"]}
+            is_open = exception_is_open(league, e)
+            tools.append(_Tool("S7", inf, key, **not_sure) if is_open else _Tool("S7", left, key))
         else:
             doubt = Doubt("L15", "it may be able to use an injured player exception")
             tools.append(_Tool("L15", inf if e.amount is None else e.amount, key, doubts=(doubt,)))
         shrunk = left_after_shrinking(e, league.day, amounts) != e.amount
-        more = (may_be_lost,) if may_be_lost and uses_room else ()
-        tools[first:] = [replace(tool, shrunk=shrunk, doubts=(*tool.doubts, *more)) for tool in tools[first:]]
+        tools[first:] = [replace(tool, shrunk=shrunk) for tool in tools[first:]]
     if taxpayer is True:
         return [replace(t, barred_by="S5") if t.lock == FIRST else t for t in tools]
     return [replace(t, doubts=(*t.doubts, TAXPAYER)) if taxpayer and t.lock == FIRST else t for t in tools]
@@ -275,9 +279,9 @@ def _try(
     held = _hard_cap_line(sheet, tool)
     line = FIRST if FIRST in (lock, held) else lock or held
     after = replace(before, usual=before.usual + deal.uses + deal.top_up)
-    most = tool.limit
-    if deal.uses > tool.limit:
-        why.append({"why": "too much", "by": int(deal.uses - tool.limit), "line": None})
+    most = min(tool.limit, tool.whole)
+    if deal.uses > most:
+        why.append({"why": "too much", "by": int(deal.uses - most), "line": None})
     if deal.seasons > MOST_SEASONS[tool.rule]:
         why.append({"why": "too long", "by": deal.seasons - MOST_SEASONS[tool.rule], "line": None})
     if tool.rule == "S8" and not deal.at_minimum:

@@ -32,10 +32,13 @@ class Tried[Result]:
 @dataclass(frozen=True)
 class Weighed[Result]:
     """best is the answer to give, and careful is the same with every unconfirmed figure open. rests_on has the facts
-    that could change each part. leans are the calls it needs, and our_calls the parts they settle."""
+    that could change each part. leans are the calls it needs, and our_calls the parts they settle. plain and
+    plain_careful are the same two without any of our calls, for the parts that don't need one."""
 
     best: Result
     careful: Result
+    plain: Result
+    plain_careful: Result
     rests_on: dict[Hashable, list[Fact]]
     leans: tuple[str, ...]
     our_calls: frozenset[Hashable]
@@ -60,14 +63,16 @@ def weigh[Result](
     plain = look()
     leans, too_many = _leans_needed(plain, lambda leans: look((), leans))
     used = () if too_many else leans
-    best, careful = look((), used), look(facts, used)
+    best = look((), used)
+    ours = frozenset(part for part in best.parts if used and best.parts[part] != plain.parts.get(part))
 
     def could_change(part: Hashable) -> list[Fact]:
-        return named(facts, lambda some: look(some, used).parts.get(part) != best.parts.get(part))
+        calls = used if part in ours else ()
+        return named(facts, lambda some: look(some, calls).parts.get(part) != best.parts.get(part))
 
     rests_on = {part: could_change(part) for part in best.parts}
-    ours = frozenset(part for part in best.parts if used and best.parts[part] != plain.parts.get(part))
-    return Weighed(best.result, careful.result, rests_on, leans, ours)
+    without = plain.result, look(facts).result
+    return Weighed(best.result, look(facts, used).result, *without, rests_on, leans, ours)
 
 
 def _leans_needed(plain: Tried, look: Callable[[Sequence[str]], Tried]) -> tuple[tuple[str, ...], bool]:

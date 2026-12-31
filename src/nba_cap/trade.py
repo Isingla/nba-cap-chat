@@ -30,9 +30,16 @@ from .limits import (
 )
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
 from .parcels import Cash, Deal, Parcel
-from .room import may_have_room
 from .sheet import DISPUTED_PAY, by_pay, cap_sheet
-from .unconfirmed import exception_is_open, facts_for, ranges_on, salary_doubt, salary_is_open, salary_ranges
+from .unconfirmed import (
+    exception_can_be_used,
+    exception_is_open,
+    facts_for,
+    ranges_on,
+    salary_doubt,
+    salary_is_open,
+    salary_ranges,
+)
 from .ways import Room
 
 EXCEPTION_RULES = {
@@ -123,7 +130,7 @@ def _has(
     found = []
     for key, e in ours:
         rule = EXCEPTION_RULES.get(e.kind)
-        if e.status not in ("available", "asked for") or not rule:
+        if not exception_can_be_used(league, e) or not rule:
             continue
         what = f"{e.kind} exception{f' ({e.detail})' if e.detail else ''}"
         doubt, limit = None, e.amount
@@ -189,6 +196,9 @@ def _rooms(
         if our_call == leans.NOT_LEGAL:
             return ()
         doubt = None if our_call else ROOM_IT_OPENS
+    starts = ranges_on(league, before["team"]["id"])  # with the players it sends, who decide if it starts under the cap
+    if not doubt and starts and has["amount"] - sum(int(r.down) for r in starts) < amounts["cap"]:
+        doubt = starts[0].doubt
     if not doubt and unconfirmed:
         doubt = unconfirmed[0].doubt
     rooms = [MaybeRoom(Room(room, gives_up), doubt)] * (room > 0)
@@ -282,9 +292,7 @@ def _side(
         has=_has(league, team, comes, into, amounts),
         rooms=_rooms(league, before, after, on_arrival, amounts, ranges_on(after_league, team, but=paid)),
         can_match=before["cap_room"]["status"] != "room",
-        maybe_room=ROOM_UNKNOWN
-        if before["cap_room"]["status"] == "unknown"
-        else may_have_room(league, team, amounts, before),
+        maybe_room=ROOM_UNKNOWN if before["cap_room"]["status"] == "unknown" else None,
         barred=_barred(league, counts),
         minimums=tuple(few),
         minimums_why=None if opens <= league.day <= closes else FEW_MINIMUMS,
@@ -724,10 +732,22 @@ def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Trie
     )
 
 
-def _say_how_sure(weighed: Weighed[_Worked]) -> list[str]:
+def _shown(weighed: Weighed[_Worked]) -> tuple[list[dict], list[dict]]:
+    """The answer to show for each team, and the same with every unconfirmed figure open. Only a team that needs one of
+    our own calls gets the answer that uses it, so it can't change how another team matches, or its lock."""
+    best, careful = [], []
+    ways = weighed.best, weighed.careful, weighed.plain, weighed.plain_careful
+    for ours, ours_careful, plain_, plain_careful in zip(*(way.teams for way in ways), strict=True):
+        needs = any(weighed.is_our_call(key) for key in _outcomes(ours))
+        best.append(ours if needs else plain_)
+        careful.append(ours_careful if needs else plain_careful)
+    return best, careful
+
+
+def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict]) -> list[str]:
     """Put on every check what it rests on, and give what each one comes to."""
     came_to = []
-    for team in weighed.best.teams:
+    for team in teams:
         for key, check in _keyed(team):
             facts, ours = weighed.rests_on[key], weighed.is_our_call(key)
             rests_on = [fact.plain() for fact in facts] if check["result"] != UNCLEAR else []
@@ -747,9 +767,9 @@ def _say_how_sure(weighed: Weighed[_Worked]) -> list[str]:
     return came_to
 
 
-def _with_safe_locks(weighed: Weighed[_Worked]) -> None:
+def _with_safe_locks(teams: list[dict], careful_teams: list[dict]) -> None:
     """If the salaries match whatever the unconfirmed amounts are, show the way that surely works, and its lock."""
-    for team, careful in zip(weighed.best.teams, weighed.careful.teams, strict=True):
+    for team, careful in zip(teams, careful_teams, strict=True):
         match, safe = team["checks"][0], careful["checks"][0]
         sure = match["result"] == safe["result"] == "pass" and not match["rests_on"] and not match["leans"]
         if sure:
@@ -772,8 +792,9 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
     facts = facts_for(league, deal.teams, [salary.player for salary in sent])
     weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, all_ways))
-    came_to, teams, unclear = _say_how_sure(weighed), weighed.best.teams, weighed.best.unclear
-    _with_safe_locks(weighed)
+    (teams, careful), unclear = _shown(weighed), weighed.best.unclear
+    came_to = _say_how_sure(weighed, teams)
+    _with_safe_locks(teams, careful)
     move |= {"teams": teams, "unclear": plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
     move["notes"] = touch.notes(deal)
     if any(t["checks"][0]["result"] == UNCLEAR for t in teams):
@@ -786,7 +807,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         team.pop("not_in_a_check")
         team["broken"] = any(check["result"] == BROKEN for check in team["checks"])
     move["verdict"] = verdict([*came_to, *(check["result"] for check in move["checks"]), *[UNCLEAR] * bool(unclear)])
-    if move["verdict"] == "not legal":
+    if "not legal" in move["verdict"]:
         first = dates.first_day(league, _date_checks(move), sent, amounts)
         if first and first["day"]:
             then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), deal)
@@ -797,8 +818,6 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
             if then["first_day"]:  # another wait only shows up by then, such as when an exception has run out
                 first = then["first_day"]
         return move | {"first_day": first}, league
-    if "not legal" in move["verdict"]:
-        return move, league
     after = replace(weighed.best.after, trusted=league.trusted, leaning=league.leaning)
     return move, _settled(after, teams)
 

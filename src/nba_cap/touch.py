@@ -41,14 +41,14 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
         return "sure", ""
     if any(sure_to_go(league, parcel.giver, pick) for pick in picks):
         return "sure", ""
-    if whole := [pick for pick in picks if not pick.swap]:
-        if not any(might_go(league, parcel.giver, pick) for pick in whole):
-            return "maybe", "a pick, and it isn't clear that the team sending it has it"
-        return "might go", "a pick that might not go. Cap sites disagree on whether that counts"
     if any(isinstance(asset, Rights) for asset in parcel.assets):
         return "maybe", "draft rights, which only count if the player was picked not too long ago"
     if None in cash:
         return "maybe", f"cash, which has to be at least ${least_cash:,} to count"
+    if whole := [pick for pick in picks if not pick.swap]:
+        if not any(might_go(league, parcel.giver, pick) for pick in whole):
+            return "maybe", "a pick, and it isn't clear that the team sending it has it"
+        return "might go", "a pick that might not go. Cap sites disagree on whether that counts"
     if picks:
         return "swap", ""
     return "no", f"${sum(cash):,} in cash is too little to count, because it takes ${least_cash:,}"

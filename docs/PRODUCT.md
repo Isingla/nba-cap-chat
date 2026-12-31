@@ -61,7 +61,7 @@ Decided by Ishaan. Add a date when something changes.
     against the move, the weakest answer wins: can't tell, then we say legal, then likely legal.
   - Our own calls so far, each agreed by Ishaan 2026-12-31. We say legal: combining salaries for two groups in one trade (T5),
     using room the trade itself opens (T6), and cap room with the room mid-level (T6, only our own reading). We say not legal: a
-    pick that might never go as a team's only link to a second team (T19). They are in `rules/rules.json`, each with a day it was
+    pick that might never go as all a team has with a second team (T19). They are in `rules/rules.json`, each with a day it was
     agreed, and the code reads them from there.
   - Built this way in #61, not decided by Ishaan: nobody knows how far an unconfirmed amount could be off, so we try any
     amount, down to zero and up without a limit. A disputed exception goes by the figure in our data. If salaries match in a
