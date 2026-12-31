@@ -303,6 +303,17 @@ def test_one_source_is_enough_when_no_other_exception_could_pay(start):
     )
 
 
+@pytest.mark.parametrize(("day", "was"), [("2027-01-09", []), ("2027-01-10", [f"HCG,{NOW},bi-annual,5477000"])])
+def test_what_an_exception_was_on_january_10_is_kept_when_a_signing_uses_it(start, day, was):
+    """From that day it shrinks by what was unused then (rule S12), so $1,477,000 left isn't enough to go by."""
+    said = {"story": [says(team="HCG", amount=4_000_000), says("exception", team="HCG", says="bi-annual")]}
+    said |= {"caps": [says(team="HCG", amount=4_000_000)], "today": "2027-01-12"}
+    result = fine(run(*day_of(signed("Rest-of-Season Contract", day, team="HCG"), **said), start, {}))
+    assert exception(result.files, "HCG", "bi-annual") == ("available", "1477000", "")
+    kept = result.files["january_10.csv"].splitlines()[1:]
+    assert [line.rsplit(",", 1)[0] for line in kept if line.startswith("HCG")] == was
+
+
 @pytest.mark.parametrize("sources", [["story"], []])
 def test_an_exception_one_source_names_or_we_worked_out_is_being_checked(start, sources):
     """One source for a team with two that fit, or no source and only one that fits."""
