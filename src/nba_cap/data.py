@@ -5,6 +5,7 @@ import re
 from collections.abc import Collection
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -127,7 +128,8 @@ class League:
     results: standings.Results = standings.Results()  # this season's games, for who comes first on a claim (S16)
     reported: tuple["Reported", ...] = ()  # trades in the news that aren't official yet
     reported_signings: tuple["ReportedSigning", ...] = ()  # and signings
-    # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
+    # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls.
+    # Only ask if something is in them, or add to them: remember.py puts its own kind here, which does nothing else
     trusted: frozenset[tuple[str, ...]] = frozenset()
     leaning: frozenset[str] = frozenset()
     # Only set between made-up moves: teams one of them leaves with too many players, until they waive someone (T15)
@@ -135,7 +137,7 @@ class League:
     # And each (player, season) of a made-up deal we count as guaranteed only because nobody said how much of it is
     taken_as_guaranteed: frozenset[tuple[str, str]] = frozenset()
 
-    @property
+    @cached_property
     def season(self) -> str:
         return season_of(self.day)
 
