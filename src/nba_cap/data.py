@@ -246,8 +246,8 @@ def load(folder: Path) -> League:
     counted |= {(player, True): facts.likely_bonus for player, facts in trade_facts.items()}
     bonuses = assets.bonuses(tables["bonuses.csv"], players, now, counted)
     team_results = assets.team_results(tables["team_results.csv"], teams)
-    playing = {(s.player, s.season): (s.team, s.status == "two-way") for _, s in salaries if s.status != "waived"}
-    postseason = assets.postseason(tables["postseason.csv"], teams, as_of, playing)
+    two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
+    postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
     if problems:
         raise BadData(problems)
     return League(

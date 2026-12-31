@@ -161,7 +161,7 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 
 | Column | What it holds |
 |---|---|
-| `player_id`, `season`, `amount` | Whose bonus, when, and how much. Later seasons only matter for a player with a trade bonus, because it isn't base pay. With no row for a later season, all his pay then is base pay |
+| `player_id`, `season`, `amount` | Whose bonus, when, and how much. Next season's matter for every player, because a bonus he is expected to earn still counts when his base pay isn't guaranteed (rule T20). Seasons after that only matter for a player with a trade bonus. With no row for a later season, all his pay then is base pay |
 | `counts` | `yes` if it counts in his `cap_hit` now, or `no` if it is in `unlikely_bonus`. This season's rows have to add up to `likely_bonus` and `unlikely_bonus` |
 | `own_part` | Did the player do his own part last season: `yes` or `no`. `yes` too if there is nothing for him to do. Empty if we don't know |
 | `team_part` | What his team has to do: `round 1` (make the playoffs), `round 2`, `round 3`, `finals`, `champion` or a number like `49 wins`, with commas between them if it's more than one. `none` if it doesn't depend on the team. Empty if we don't know |
@@ -183,10 +183,11 @@ players is "can't tell". Fill it in from the day after the regular season.
 | `team`, `season` | The team's id, and the season |
 | `status` | `missed` (not even in the play-in), `still in` (the play-in or the playoffs) or `out` |
 | `out_on` | For `out`, the day of its last game. For the champion too. Empty otherwise |
+| `checked_on` | For `still in`, the last day someone checked that it is. Empty otherwise |
 | `roster` | The ids of the players on its playoff roster, up to 15, with spaces between them. Two-way players can't be on it. Empty if we don't have it, and for `missed` |
 | `source` | Never empty |
 
-`still in` is only sure on the day the data is from. On a later day the team may be out, so the answer is "can't tell".
+`still in` is only sure on the day in `checked_on`. On a later day the team may be out, so the answer is "can't tell".
 
 ## Records of moves
 The fourteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and

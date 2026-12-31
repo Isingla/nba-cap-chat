@@ -13,7 +13,7 @@ from .dates import trade_facts_of as _facts
 from .facts import FIRST, SECOND, figures, season_after
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
 from .parcels import Cash, Deal, Parcel
-from .sheet import DISPUTED_PAY, FACT_NAMES, LINE_NAMES, by_pay, cap_sheet
+from .sheet import DISPUTED_PAY, FACT_NAMES, by_pay, cap_sheet
 from .ways import Room
 
 # Rule T15.
@@ -248,8 +248,7 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], arrival
         apron=_apron(after, tuple(got.values())),
         used_taxpayer=any(cause["rule"] == "S5" for cause in before["hard_cap"]["causes"]),
         maybe_taxpayer=USED_TAXPAYER if before["hard_cap"]["status"] == "unknown" else None,
-        # Once the season is over, a lock also covers the next one, so this season's doesn't make another one free (L1)
-        locked=after_season.next_lock(league, before["team"]["id"]) if is_over else before["hard_cap"]["line"],
+        locked=_locked(league, before, amounts),
         has=_has(league, before["team"]["id"], comes, into, amounts),
         rooms=_rooms(league, before, after, [a.rows[0] for a in paid.values()], amounts),
         can_match=room_status != "room",
@@ -380,10 +379,19 @@ def _cash_lock(before: dict) -> dict | None:
     return {"line": SECOND, "rule": "M4", "new": None if status == "unknown" else status == "not locked"}
 
 
-def _new_lock(before: dict, line: str | None) -> bool:
-    order = list(LINE_NAMES)
-    now = before["hard_cap"]["line"]
-    return line is not None and (now is None or order.index(line) < order.index(now))
+def _locked(league: League, before: dict, amounts: dict) -> str | None:
+    """The line it can't go over whatever way it matches, so a lock there costs nothing more.
+
+    Once the season is over a new lock also covers the next one, so this season's doesn't make it free (rule L1).
+    """
+    if not dates.after_season(league.day, amounts):
+        return before["hard_cap"]["line"]
+    cash = SECOND if before["hard_cap"].get("sends_cash") else None
+    return after_season.tightest(after_season.next_lock(league, before["team"]["id"]), cash)
+
+
+def _new_lock(locked: str | None, line: str | None) -> bool:
+    return line is not None and after_season.tightest(line, locked) != locked
 
 
 def _names(league: League, players: Sequence[str]) -> list[dict]:
@@ -399,7 +407,7 @@ def _used(league: League, after_league: League, piece: dict) -> dict:
     return about | {"uses": used, "left": max(0, e.amount - used)}
 
 
-def _way(league: League, after_league: League, before: dict, after: dict, way: dict) -> dict:
+def _way(league: League, after_league: League, before: dict, after: dict, way: dict, locked: str | None) -> dict:
     """A way with names, what it uses of each exception, and the trade exceptions it leaves."""
     pieces = [
         piece
@@ -424,7 +432,7 @@ def _way(league: League, after_league: League, before: dict, after: dict, way: d
     if new and under is not None and 0 < under >= sum(left.values()) + sum(e["amount"] or 0 for e in new):
         new = []
     return way | {
-        "new_lock": _new_lock(before, way["locks_under"]),
+        "new_lock": _new_lock(locked, way["locks_under"]),
         "pieces": pieces,
         "new_exceptions": new,
         "gives_up": [
@@ -586,8 +594,9 @@ def _team(
     counts = [_counts(league, id_, a, uncut[p], given_up.get(p, 0)) for p, a in part.arrivals.items()]
     counts = [c for c in counts if c]
     match, rests_on = _match(side, all_ways)
-    ways = [_way(league, after_league, before, after, w) for w in match["other_ways"]]
-    match = _way(league, after_league, before, after, {"about": "salary matching", **match} | {"other_ways": ways})
+    ways = [_way(league, after_league, before, after, w, side.locked) for w in match["other_ways"]]
+    match = {"about": "salary matching", **match, "other_ways": ways}
+    match = _way(league, after_league, before, after, match, side.locked)
     match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
     checks = [match, *filter(None, [_lock_check(before, side.apron, amounts)])]
     checks.append(roster := _roster_check(league, before, after, amounts))
@@ -599,8 +608,12 @@ def _team(
     is_over = dates.after_season(league.day, amounts)
     unclear += after_season.player_doubts(league, id_, sent, amounts)
     if is_over and match["result"] != "broken":
-        could_bring = match["locks_under"] if match["result"] == "pass" else matching.could_lock(side)
-        unclear += after_season.next_season_doubts(league, id_, could_bring, bool(sent or got))
+        sure = match["result"] == "pass"
+        line = match["locks_under"] if sure else matching.could_lock(side)
+        moves_players = bool(sent or got)
+        unclear += after_season.next_season_doubts(
+            league, id_, line, sure=sure, moves_players=moves_players, cash=bool(cash)
+        )
     if cash:
         unclear.append(CASH_LIMIT)
         unclear += [CASH_NEXT_SEASON] * is_over
@@ -609,13 +622,13 @@ def _team(
     checks = [check | {key: _plain(check[key]) for key in ("unclear", "rests_on") if key in check} for check in checks]
     checks += [c for salary in sent for c in dates.player_checks(league, [salary], goes_to[salary.player], amounts)]
     checks += after_season.player_checks(league, sent, amounts)
-    line = match["locks_under"]
+    line, new_lock = match["locks_under"], _new_lock(side.locked, match["locks_under"])
     lock = {
         "line": line,
         "rule": match["lock_rule"],
-        "new": _new_lock(before, line),
+        "new": new_lock,
         "next_season": is_over,
-        "may_be_avoided_by": match["lock_may_be_avoided_by"] if is_over or _new_lock(before, line) else [],
+        "may_be_avoided_by": match["lock_may_be_avoided_by"] if new_lock else [],
     }
     return {
         "team": {"id": team.id, "name": team.full_name},
@@ -647,7 +660,7 @@ def _team(
         "unclear": _plain(unclear),
         "fix": _fix(checks),
         "locks": lock if line else None,
-        "cash_lock": lock | {"next_season": is_over} if (lock := _cash_lock(before)) else None,
+        "cash_lock": by_cash | {"next_season": is_over} if (by_cash := _cash_lock(before)) else None,
         "after": {
             "players": len(after["players"]),
             "two_way": len(after["two_way"]),
@@ -685,11 +698,10 @@ def _settled(league: League, teams: list[dict]) -> League:
         id_, match = team["team"]["id"], team["checks"][0]
         names = " and ".join(p["name"] for p in (*team["gets"], *team["gets_assets"]))
         if lock := team["locks"]:
-            cap = HardCap(id_, league.season, lock["line"], lock["rule"], f"Traded for {names}", league.day)
-            caps += [cap, *([replace(cap, season=season_after(league.season))] * lock["next_season"])]
+            why = f"Traded for {names}"
+            caps.append((HardCap(id_, league.season, lock["line"], lock["rule"], why, league.day), lock))
         if lock := team["cash_lock"]:
-            cap = HardCap(id_, league.season, SECOND, "M4", "Sent cash in a trade", league.day)
-            caps += [cap, *([replace(cap, season=season_after(league.season))] * lock["next_season"])]
+            caps.append((HardCap(id_, league.season, SECOND, "M4", "Sent cash in a trade", league.day), lock))
         for used in filter(None, (piece["exception"] for piece in match["pieces"])):
             status = "available" if used["left"] else "used up"
             changed[used["key"]] = replace(changed[used["key"]], amount=used["left"], status=status)
@@ -707,7 +719,9 @@ def _settled(league: League, teams: list[dict]) -> League:
             unclear = "" if e["sure"] else "The amount depends on something we don't know"
             row = (e["amount"], date.fromisoformat(e["expires"]), None, f"Made by trading {e['name']}", unclear)
             new.append(CapException(id_, league.season, "trade", "available", *row))
-    return replace(league, hard_caps=(*league.hard_caps, *caps), exceptions=(*changed.values(), *new))
+    later = season_after(league.season)
+    lasting = [cap for cap, _ in caps] + [replace(cap, season=later) for cap, lock in caps if lock["next_season"]]
+    return replace(league, hard_caps=(*league.hard_caps, *lasting), exceptions=(*changed.values(), *new))
 
 
 def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, League]:

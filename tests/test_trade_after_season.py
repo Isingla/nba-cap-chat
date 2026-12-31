@@ -10,7 +10,7 @@ from test_trade import FIRST, NOT_LOCKED, SECOND, M, broken, check, open_rules, 
 LAST_DAY, DAY_AFTER = "2027-04-11", "2027-04-12"
 MAY = "2027-05-05"
 TRADE = ("Gulls", "9006", "Goats", "9053")  # Fairweather for Whitlock
-NOBODY_IN = "".join(f"{id_},2026-27,missed,,,made up\n" for id_ in ("HCG", "HCM", "LKF", "RDG", "PNH"))
+NOBODY_IN = "".join(f"{id_},2026-27,missed,,,,made up\n" for id_ in ("HCG", "HCM", "LKF", "RDG", "PNH"))
 
 
 @pytest.fixture
@@ -45,7 +45,9 @@ def after(ask, league, pay):
 
     def run(*sides, on=DAY_AFTER, as_of=None, playoffs=NOBODY_IN, edits=()):
         league("league.json", '"2026-12-26"', f'"{as_of or on}"')
-        league.folder.joinpath("postseason.csv").write_text("team,season,status,out_on,roster,source\n" + playoffs)
+        league.folder.joinpath("postseason.csv").write_text(
+            "team,season,status,out_on,checked_on,roster,source\n" + playoffs
+        )
         for edit in edits:
             league(*edit)
         args = ("trade", *(sides or TRADE), "--on", on, "--data", league.folder)
@@ -57,9 +59,11 @@ def after(ask, league, pay):
 
 
 def playoffs(**teams):
-    """The postseason file with these teams in it, such as RDG="still in,,9053"."""
+    """The postseason file with these teams in it, such as RDG="still in,,9053", which was checked on May 5."""
     rows = {id_: "missed,," for id_ in ("HCG", "HCM", "LKF", "RDG", "PNH")} | teams
-    return "".join(f"{id_},2026-27,{row},made up\n" for id_, row in rows.items() if row)
+    checked = {id_: MAY if row.startswith("still in") else "" for id_, row in rows.items()}
+    parts = {id_: row.rsplit(",", 1) for id_, row in rows.items() if row}  # status and out_on, then the roster
+    return "".join(f"{id_},2026-27,{one},{checked[id_]},{two},made up\n" for id_, (one, two) in parts.items())
 
 
 # The two sides count a player differently (T20)
@@ -77,6 +81,7 @@ def test_trades_open_again_the_day_after_the_season_and_can_be_legal(after, day,
         (20 * M, 25 * M, "partly, $5,000,000", 5 * M),
         (20 * M, 25 * M, "no", 0),
         (20 * M, 25 * M, "no, until 2027-07-15", 0),
+        (20 * M, 25 * M, "no, until 2027-04-12", 20 * M),
         (10 * M, 12 * M, "yes", 10 * M),
         (10 * M, 12 * M, "partly, $10,000,001", 10 * M),
     ],
@@ -201,6 +206,37 @@ def test_a_team_locked_for_next_season_already_has_to_fit_whatever_the_trade_is(
     assert move["verdict"] == "can't tell" and "already locked" in l1(move, "RDG")[0] and not l1(move, "HCG")
 
 
+def goats_combine(after, pay, *more, edits=()):
+    pay("9054", 9 * M, 9 * M)
+    pay("9004", 20 * M, 20 * M)
+    pay("9050", 25 * M, None)  # so that the Goats are under both aprons
+    return after("Goats", ", ".join(["9053", "9054", *more]), "Gulls", "9004", edits=edits)
+
+
+def test_the_tighter_of_two_locks_is_the_one_it_has_to_fit_under(after, pay):
+    """They are held under next season's first apron already, so combining's second-apron lock adds nothing."""
+    row = "RDG,2026-27,none,,,,made up\n"
+    lock = "RDG,2027-28,first apron,T1,Took back more in one trade,2027-04-12,made up\n"
+    move = goats_combine(after, pay, edits=[("hard_caps.csv", row, row + lock)])
+    (doubt,) = l1(move, "RDG")
+    assert "still fits under next season's first apron" in doubt
+    assert check(move, "RDG")["way"] == ["T4"] and team(move, "RDG")["locks"]["new"] is False
+
+
+def test_sending_cash_already_brings_the_lock_that_combining_does(after, pay):
+    side = team(goats_combine(after, pay, "$1,000,000"), "RDG")
+    assert side["checks"][0]["way"] == ["T4"] and side["locks"]["new"] is False and side["cash_lock"]["next_season"]
+    assert len([d for d in side["unclear"] if d["rule"] == "L1"]) == 1
+
+
+def test_a_lock_it_may_need_names_l1_too(after, pay):
+    """If $11,000,000 of Fairweather's pay is guaranteed, getting $12,000,000 back needs the bigger rule."""
+    pay("9006", 12 * M, 12 * M, "not reported")
+    move = after()
+    assert move["verdict"] == "can't tell" and open_rules(move, "HCG") >= {"T20", "L1"}
+    assert "depending on how the salaries match" in l1(move, "HCG")[0]
+
+
 def test_a_way_without_a_lock_is_picked_even_for_a_team_locked_this_season(after, pay):
     """The Gulls are locked until June 30. Next season's lock would be new, so plain matching is better."""
     pay("9010", 7 * M, 7 * M)  # with the bigger rule he covers it alone, and leaves a bigger trade exception
@@ -300,6 +336,18 @@ def test_the_roster_limit_goes_up_once_a_team_is_out(after, pay, row, result):
     assert check(move, "HCG", "roster")["result"] == result
 
 
+def test_a_team_was_still_in_on_the_day_it_was_checked_not_whenever_the_data_moves_on(after):
+    """Someone else's move brings the data to May 8. Nobody has looked at the Goats since May 5."""
+    move = after(as_of="2027-05-08", on="2027-05-08", playoffs=playoffs(RDG="still in,,9053"))
+    (doubt,) = [d for d in team(move, "RDG")["unclear"] if d["rule"] == "T21"]
+    assert move["verdict"] == "can't tell" and "May 5, 2027" in doubt["what"]
+
+
+def test_a_team_still_playing_can_waive_a_player_from_its_playoff_roster(after):
+    waived = ("salaries.csv", "2026-27,9054,active", "2026-27,9054,waived")
+    assert after(on=MAY, playoffs=playoffs(RDG="still in,,9054"), edits=[waived])["verdict"] == "legal"
+
+
 # In words
 
 
@@ -314,6 +362,22 @@ def test_why_a_player_counts_differently_in_words(after, pay, words):
     assert "Abner Whitlock counts at his full $20,000,000 here, not the $5,000,000 he counts as for the Goats" in said
     assert "It sends $5,000,000 and takes back $12,000,000." in said
     assert "or add a player who counts as $" in said
+
+
+def test_a_bonus_in_the_lower_number_in_words(after, pay, words, league):
+    pay("9053", 10 * M, 12 * M, "no")
+    path = league.folder / "bonuses.csv"
+    path.write_text(path.read_text() + f"9053,2027-28,{M},yes,yes,none,yes,Plays 60 games,made up\n")
+    after()
+    said = words(*after.args)
+    assert "the guaranteed part of his pay next season plus $1,000,000 in bonuses he is expected to earn (rule" in said
+
+
+def test_another_way_to_match_says_its_lock_lasts_too(after, pay, words):
+    pay("9010", 7 * M, 7 * M)
+    after("Gulls", "9006, 9010", "Goats", "9053")
+    said = words(*after.args, "--all-ways")
+    assert "(rule T1). It locks the team under the first apron for the rest of this season and all of the next" in said
 
 
 def test_a_lock_that_reaches_into_next_season_in_words(after, pay, words):
@@ -332,23 +396,26 @@ def test_a_lock_that_reaches_into_next_season_in_words(after, pay, words):
 @pytest.mark.parametrize(
     ("rows", "says"),
     [
-        ("RDG,2026-27,alive,,,made up", "status is 'alive'"),
-        ("RDG,2026-27,out,,,made up", "out_on is ''"),
-        ("RDG,2026-27,out,2027-05-06,,made up", "out_on is after the data's own date"),
-        ("RDG,2026-27,out,2027-04-11,,made up", "out_on has to be after the regular season"),
-        ("RDG,2026-27,still in,2027-05-01,,made up", "out_on has to be empty"),
-        ("RDG,2026-27,missed,,9053,made up", "roster has to be empty"),
-        ("RDG,2026-27,still in,,9999,made up", "9999"),
-        ("RDG,2026-27,still in,,9062,made up", "two-way"),
-        ("RDG,2026-27,still in,,9001,made up", "9001"),
-        ("RDG,2026-27,still in,," + " ".join(map(str, range(9048, 9064))) + ",made up", "at most 15"),
-        ("RDG,2026-27,missed,,,made up\nRDG,2026-27,out,2027-05-01,,made up", "already on line 2"),
-        ("RDG,2026-27,missed,,,", "source is empty"),
+        ("RDG,2026-27,alive,,,,made up", "status is 'alive'"),
+        ("RDG,2026-27,out,,,,made up", "out_on is ''"),
+        ("RDG,2026-27,out,2027-05-06,,,made up", "out_on is after the data's own date"),
+        ("RDG,2026-27,out,2027-04-11,,,made up", "out_on has to be after the regular season"),
+        ("RDG,2026-27,out,2027-05-01,2027-05-01,,made up", "checked_on has to be empty"),
+        ("RDG,2026-27,still in,2027-05-01,2027-05-05,,made up", "out_on has to be empty"),
+        ("RDG,2026-27,still in,,,,made up", "checked_on is ''"),
+        ("RDG,2026-27,still in,,2027-05-06,,made up", "checked_on is after the data's own date"),
+        ("RDG,2026-27,missed,,,9053,made up", "roster has to be empty"),
+        ("RDG,2026-27,still in,,2027-05-05,9999,made up", "9999"),
+        ("RDG,2026-27,still in,,2027-05-05,9062,made up", "two-way"),
+        ("RDG,2026-27,still in,,2027-05-05,9001,made up", "9001"),
+        ("RDG,2026-27,still in,,2027-05-05," + " ".join(map(str, range(9048, 9064))) + ",made up", "at most 15"),
+        ("RDG,2026-27,missed,,,,made up\nRDG,2026-27,out,2027-05-01,,,made up", "already on line 2"),
+        ("RDG,2026-27,missed,,,,", "source is empty"),
     ],
 )
 def test_a_wrong_line_in_the_postseason_file_is_named(words, league, rows, says):
     folder = league("league.json", "2026-12-26", MAY)
-    (folder / "postseason.csv").write_text(f"team,season,status,out_on,roster,source\n{rows}\n")
+    (folder / "postseason.csv").write_text(f"team,season,status,out_on,checked_on,roster,source\n{rows}\n")
     said = words("sheet", "Goats", "--data", folder, code=1)
     assert "postseason.csv line" in said and says in said
 

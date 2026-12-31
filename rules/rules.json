@@ -1073,7 +1073,7 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-30",
-        "note": "The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text"
+        "note": "The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text. The limits after the regular season were asked blind on 2026-12-31 and agreed"
       },
       "details": [
         "**Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal.",
@@ -1216,6 +1216,11 @@
         {
           "text": "a Two-Way Player is not eligible to be designated on a Member’s Postseason Roster",
           "about": "two-way players",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "the list of up to fifteen (15) Players from each Member who have been designated as eligible to compete in Postseason Games",
+          "about": "how many players",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
@@ -2278,20 +2283,35 @@
           "text": "a player whose Contract provides for his applicable Minimum Player Salary in the immediately following Salary Cap Year",
           "about": "after the regular season",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "adjusted by applying the percentage increase in the Salary Cap from the preceding Salary Cap Year to the then-current Salary Cap Year",
+          "about": "how minimums rise",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+        },
+        {
+          "text": "increase to an amount that exceeds one hundred ten percent (110%) of its amount for the immediately preceding Salary Cap Year",
+          "about": "the most the cap can rise, which isn't allowed",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 6(j)(4)(ii)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article I (Minimum Annual Salary Scale)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31",
+        "note": "The part about after the regular season was asked blind on 2026-12-31. The 10% is only read from the text"
       },
       "details": [
-        "**After the regular season:** who is on the minimum goes by his pay next season."
+        "**After the regular season:** who is on the minimum goes by his pay next season. Those minimums aren't out until June 30. They rise as much as the cap does, which is at most 10%, so a player paid more than that next season isn't on one."
       ]
     },
     {

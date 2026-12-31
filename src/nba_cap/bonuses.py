@@ -10,6 +10,7 @@ from math import inf
 from .assets import MOST_TRADE_BONUS, REACHED, Bonus, TeamResult
 from .data import League, Salary
 from .dates import trade_facts_of
+from .dead_money import UNTIL
 from .facts import seasons_before
 from .matching import Doubt, Range
 
@@ -65,8 +66,10 @@ def arrives(league: League, player: str, team: str, amounts: dict, gives_up: int
     return Arrival(tuple(moved), bonus, (*bonus.ranges, *ranges), changes)
 
 
-def protected(row: Salary) -> Fraction | None:
-    """The part of that season's pay that is guaranteed, or None if we don't know."""
+def protected(row: Salary, day: date) -> Fraction | None:
+    """The part of that season's pay that is guaranteed on this day, or None if we don't know."""
+    if (until := UNTIL.search(row.guaranteed)) and day >= date.fromisoformat(until[1]):
+        return Fraction(1)
     if known := re.match(r"(yes|no)\b", row.guaranteed):
         return Fraction(known[1] == "yes")
     dollars = row.guaranteed.partition("$")[2].replace(",", "")
@@ -100,7 +103,7 @@ def _trade_bonus(league: League, now: Salary, rows: Sequence[Salary], amounts: d
     base[now.season] *= _days_left(league.day, amounts)
     percent = Fraction(MOST_TRADE_BONUS) if facts.trade_bonus is None else facts.trade_bonus
     total = percent / 100 * sum(base.values())
-    parts = [protected(row) for row in covered]
+    parts = [protected(row, league.day) for row in covered]
     if league.day >= date.fromisoformat(amounts["full_pay_counts_from"]):  # rule L2: from then on this season's is
         parts[0] = Fraction(1)
     even = [Fraction(1) if part is None else part for part in parts]

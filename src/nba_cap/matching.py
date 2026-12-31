@@ -5,6 +5,7 @@ A team matches only if it does with the worst values, and fails only if it does 
 answer is unclear. ways.py looks for the ways to match once the values are set.
 """
 
+from bisect import bisect_left
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from math import inf
@@ -170,6 +171,9 @@ class Side:
         )
 
 
+PARTS = 1000  # how finely an amount we don't know is tried
+
+
 def limits(figures: dict) -> Limits:
     return Limits(figures[FIRST], figures[SECOND], figures["matching_extra"], figures["bigger_matching_extra"])
 
@@ -286,10 +290,29 @@ def _left(side: Side, way: Way) -> list[dict]:
     return [e for e in left if e["amount"] is None or e["amount"] > 0]
 
 
+def _just_enough(best: Case, worst: Case) -> list[Case]:
+    """What it sends as low as it can be and still match. Some locks only come in between the least and the most."""
+    if best.sent == worst.sent or inf in best.sent:
+        return []
+    found = []
+    for case in (best, worst):
+
+        def sends(part: int, case: Case = case) -> Case:
+            sent = tuple(low + (high - low) * part // PARTS for low, high in zip(worst.sent, best.sent, strict=True))
+            return replace(case, sent=sent)
+
+        if can(sends(PARTS)):
+            found.append(sends(bisect_left(range(PARTS), True, key=lambda part: can(sends(part)))))
+    return found
+
+
 def could_lock(side: Side) -> str | None:
-    """The lock on the lightest way it could match, if every doubt went in its favour."""
-    best = search(side.case(side.doubts(), True)).best
-    return best.lock if best else None
+    """The tightest lock that the lightest way to match could bring, however the doubts are settled."""
+    doubts = side.doubts()
+    cases = [side.case(settled, kind) for settled in (doubts, *([d] for d in doubts)) for kind in (True, False)]
+    cases += _just_enough(*cases[:2])
+    locks = {best.lock for case in cases if (best := search(case).best) and best.lock}
+    return min(locks, key=(FIRST, SECOND).index, default=None)
 
 
 def matches(side: Side) -> bool:

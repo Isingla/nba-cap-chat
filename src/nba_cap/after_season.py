@@ -9,12 +9,14 @@ from collections.abc import Sequence
 from .bonuses import Arrival, bonuses_in, protected
 from .data import League, Salary
 from .dates import after_season, could_end, day_in_words
-from .facts import season_after
+from .facts import SECOND, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
 
 NO_PART_GUARANTEED = 0
-MOST_THE_CAP_RISES = 110  # percent, from one season to the next (Article VII 2(a)). Minimum salaries rise with it
+MOST_THE_CAP_RISES = (
+    110  # percent, from one season to the next (Article VII 2(a)). Minimum salaries rise with it (Article I)
+)
 
 
 def next_season(league: League, player: str) -> Salary | None:
@@ -25,7 +27,7 @@ def next_season(league: League, player: str) -> Salary | None:
 
 def _guaranteed(league: League, later: Salary) -> int | None:
     """Next season's salary without the base pay that isn't guaranteed. His bonuses stay in. None if we don't know."""
-    part = protected(later)
+    part = protected(later, league.day)
     if part == NO_PART_GUARANTEED:
         return bonuses_in(league, later)
     if part is None or later.cap_hit is None:
@@ -66,7 +68,8 @@ def counts(league: League, sent: Sequence[Salary], arrivals: Sequence[Arrival]) 
         settled = amount.known and not amount.ranges
         about = {"rule": "T20", "player": player, "name": league.players[player].name, "this_season": salary.cap_hit}
         about["from_team"] = league.teams[salary.team].name
-        return about | {"counts": amount.usual if settled else None}
+        bonus = bonuses_in(league, next_season(league, player))
+        return about | {"counts": amount.usual if settled else None, "bonus_next_season": bonus}
 
     gets = []
     for new in (arrival.rows[0] for arrival in arrivals):
@@ -90,7 +93,7 @@ def still_playing(league: League, team: str) -> bool | None:
         return None
     if found.status != "still in":
         return False
-    return True if league.day == league.as_of else None  # it can be knocked out on any later day
+    return True if league.day == found.checked_on else None  # it can be knocked out on any later day
 
 
 def _on_roster(league: League, salary: Salary) -> bool | None:
@@ -121,8 +124,8 @@ def player_doubts(league: League, team: str, sent: Sequence[Salary], amounts: di
         return []
     if playing is None:
         what = f"whether the {name} are still in the playoffs, where a team can't trade its playoff roster"
-        if (team, league.season) in league.postseason:
-            what += f". On {day_in_words(league.as_of)} they were"
+        if known := league.postseason.get((team, league.season)):
+            what += f". On {day_in_words(known.checked_on)} they were"
         return [Doubt("T21", what, missing=True)]
     doubts = []
     for salary in sent:
@@ -135,16 +138,23 @@ def player_doubts(league: League, team: str, sent: Sequence[Salary], amounts: di
 def next_lock(league: League, team: str) -> str | None:
     """The line it is already locked under next season, by a move it made since this regular season ended."""
     later = season_after(league.season)
-    lines = {h.line for h in league.hard_caps if (h.team, h.season) == (team, later) and h.line}
-    return min(lines, key=list(LINE_NAMES).index, default=None)
+    return tightest(*(h.line for h in league.hard_caps if (h.team, h.season) == (team, later)))
 
 
-def next_season_doubts(league: League, team: str, line: str | None, moves_players: bool) -> list[Doubt]:
-    """Rule L1. line is the tightest lock that matching the salaries brings, or could bring."""
-    if line:
-        what = f"whether it fits under next season's {LINE_NAMES[line]} too, which it has to with this way of matching"
+def tightest(*lines: str | None) -> str | None:
+    return min(filter(None, lines), key=list(LINE_NAMES).index, default=None)
+
+
+def next_season_doubts(
+    league: League, team: str, line: str | None, *, sure: bool, moves_players: bool, cash: bool
+) -> list[Doubt]:
+    """Rule L1. line is the tightest lock that matching the salaries brings, or could bring if it isn't sure."""
+    locked = next_lock(league, team)
+    if line and tightest(line, locked) != locked and not (cash and line == SECOND):  # cash says the same by itself
+        what = f"whether it fits under next season's {LINE_NAMES[line]} too, which it "
+        what += "has to with this way of matching" if sure else "may have to, depending on how the salaries match"
         return [Doubt("L1", what)]
-    if moves_players and (locked := next_lock(league, team)):
+    if moves_players and locked:
         what = f"whether it still fits under next season's {LINE_NAMES[locked]}. It is already locked under it"
         return [Doubt("L1", what)]
     return []
