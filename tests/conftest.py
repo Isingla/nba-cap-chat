@@ -10,6 +10,8 @@ from nba_cap import facts
 from nba_cap.cli import main
 
 LEAGUE = Path(__file__).resolve().parent.parent / "made-up-league"
+CASH_DAYS = ("2026-08-15", "2026-09-10")  # for a test that puts the league on a day before these payments
+NO_CASH_YET = [("cash.csv", day, f"2026-06-0{i}") for i, day in enumerate(CASH_DAYS, 1)]
 
 
 @pytest.fixture(autouse=True)

@@ -50,6 +50,24 @@ def test_a_confirmed_amount_further_off_than_we_allow_for_is_written_down(start,
     assert again.records == result.records and again.report["to_check"] == []
 
 
+def test_cash_that_a_person_added_stays_and_does_not_hold_back_a_better_amount(start, unsure):  # noqa: F811
+    moves = json.loads(unsure.records["2026-12-28"])
+    about = {"state": "confirmed", "rule": "L11", "sources": ["https://a.test"], "checked": "2026-12-29"}
+    cash = {"date": "2026-12-28", "from_team": "PNH", "to_team": "RDG", "amount": 1_000_000, "checking": ""}
+    lock = {"team": "PNH", "season": "2026-27", "hard_cap": "second apron", "rule_id": "M4", "cause": "Sent cash"}
+    moves["moves"][0]["facts"] += [
+        {"file": "cash.csv", "add": cash} | about,
+        {"file": "hard_caps.csv", "remove": {"team": "PNH", "season": "2026-27", "hard_cap": "none"}} | about,
+        {"file": "hard_caps.csv", "add": lock | {"date": "2026-12-28"}} | about,
+    ]
+    by_hand = replace(unsure, records=unsure.records | {"2026-12-28": json.dumps(moves)})
+    result = later(by_hand, start, story=OWED, caps=OWED)
+    assert result.report["failed"] == []
+    assert rows(result.files) == [PAID.format(OWED, "")]
+    assert "2026-12-28,PNH,RDG,1000000,," in result.files["cash.csv"]
+    assert "PNH,2026-27,second apron,M4" in result.files["hard_caps.csv"]
+
+
 def test_what_is_still_open_is_listed_every_day(start, unsure):  # noqa: F811
     result = later(unsure, start, caps=ODD)
     assert (result.records, result.files) == (unsure.records, unsure.files)  # not even the day it was checked

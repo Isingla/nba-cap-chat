@@ -105,6 +105,8 @@ def look_again(
     if one.number:
         before[one.day] = as_record(moves[: one.number])
     done = redo(before)
+    if done is not None:
+        _keep_cash(one.move, done.move)
     if done is None or not _better(one.move, done.move):
         return None
     done.move["log"] = one.log
@@ -123,6 +125,20 @@ def look_again(
         after = league_days.undone(after, who, one.day)
         build(start, after)
     return after, done
+
+
+def _keep_cash(old: dict, new: dict) -> None:
+    """Carry over the cash a person added, and the lock it brought. The log never shows cash."""
+
+    def lock(fact: dict, part: str) -> dict:
+        return fact.get(part, {}) if fact["file"] == "hard_caps.csv" else {}
+
+    paid = {lock(fact, "add").get("team") for fact in old["facts"] if lock(fact, "add").get("rule_id") == "M4"} - {None}
+    kept = [_changes(fact) for fact in new["facts"]]
+    for fact in old["facts"]:
+        by_hand = fact["file"] == "cash.csv" or lock(fact, "add").get("rule_id") == "M4"
+        if (by_hand or lock(fact, "remove").get("team") in paid) and _changes(fact) not in kept:
+            new["facts"].append(fact)
 
 
 def keep_misses(old: dict, new: dict) -> None:

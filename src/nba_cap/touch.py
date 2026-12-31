@@ -1,5 +1,5 @@
 """Rule T19: in a trade with three or more teams, each one has to deal with at least two of the others, and has to send
-something and get something.
+something and get something. Rule X12: with two teams, each one has to send something.
 
 No official text we found has this rule, only cap sites. So does the list of what counts as dealing with a team: a
 player, a pick that is sure to go, draft rights to a player picked not too long ago, or enough cash. Less is enough to
@@ -38,9 +38,9 @@ def notes(deal: Deal) -> list[dict]:
 
 
 def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
-    """Two checks for each team, or none at all in a trade between two."""
+    """Two checks for each team. In a trade between two, one for a team that doesn't send enough."""
     if not deal.is_multi_team:
-        return {team: [] for team in deal.teams}
+        return {team: _sends_something(deal, team, amounts["send_or_get_cash"]) for team in deal.teams}
     return {
         team: [_check(league, deal, team, amounts["touch_cash"]), _both_ways(league, deal, team, amounts)]
         for team in deal.teams
@@ -97,6 +97,33 @@ def _check(league: League, deal: Deal, team: str, least_cash: int) -> dict:
     if len(sure | maybe | swaps) >= 2:
         return result | {"result": "likely broken", "what": what, "rests_on": [Doubt("T19", SWAP_BASIS)]}
     return result | {"result": "broken", "what": what}
+
+
+SMALL_EXTRA = (
+    "it isn't confirmed that cash under ${least:,} is fine next to something else. Hoops Rumors calls that the least "
+    "in any trade, and also lists an approved trade among seven teams with less"
+)
+
+
+def _sends_something(deal: Deal, team: str, least_cash: int) -> list[dict]:
+    """Rule X12. What one of two teams sends is all the other one gets, so this covers getting something too."""
+    parcels = deal.out_of(team)
+    if any(isinstance(asset, Rights) for parcel in parcels for asset in parcel.assets):
+        return []  # rule P5 already asks who owns them
+    result = {"rule": "X12", "about": "send and get", "result": "unclear", "what": None, "note": None, "unclear": []}
+    came_to = _something(parcels, least_cash)
+    if came_to == "yes":
+        small = 0 < _cash(parcels) < least_cash
+        unknown = any(isinstance(a, Cash) and a.amount is None for parcel in parcels for a in parcel.assets)
+        return (
+            [result | {"result": "pass", "note": SMALL_EXTRA.format(least=least_cash)}] if small and not unknown else []
+        )
+    if came_to == "no":
+        what = f"it {_too_little('sends', parcels, least_cash)}. In a trade between two teams, each one has to send "
+        what += f"a player, a pick or at least ${least_cash:,} in cash"
+        return [result | {"result": "broken", "what": what}]
+    doubt = Doubt("X12", f"whether it sends enough: all it sends is {came_to}", missing=True)
+    return [result | {"unclear": [doubt]}]
 
 
 def _both_ways(league: League, deal: Deal, team: str, amounts: dict) -> dict:

@@ -302,14 +302,14 @@ def test_sending_cash_keeps_a_team_under_the_second_apron(trade, over, result):
     move = trade("Goats", "$1 million", "Herons", "2029 second", edits=goats_at(SECOND_APRON + over))
     found = check(move, "RDG", "hard cap")
     assert (found["result"], found["over_by"], found["line"]) == (result, over or None, "second_apron")
-    assert move["verdict"] == ("not legal" if over else "can't tell")
+    assert move["verdict"] == ("not legal" if over else "legal")
 
 
-def test_sending_cash_locks_only_the_team_that_sends_it_and_the_limit_is_not_checked(trade):
+def test_sending_cash_locks_only_the_team_that_sends_it(trade):
     move = trade("Herons", "Fennimore, $1,000,000", "Goats", "Abner Whitlock")
     assert team(move, "PNH")["cash_lock"] == {"line": "second_apron", "rule": "M4", "new": True, "next_season": False}
     assert team(move, "RDG")["cash_lock"] is None
-    assert open_rules(move, "PNH") == {"L11"} and move["verdict"] == "can't tell"
+    assert open_rules(move) == set() and move["verdict"] == "legal"
 
 
 def test_cash_after_the_season_says_it_also_counts_next_season(trade):
@@ -423,7 +423,7 @@ def test_picks_and_cash_in_words(words):
         "Sends Jasper Fairweather $12,000,000, 2028 second, $1,000,000 in cash",
         "Gets Abner Whitlock $13,000,000, 2027 first from the Gulls, top-4 protected",
         "Sending cash locks a team under the second apron for the rest of the season. It is already locked",
-        "Not checked yet: whether the cash fits in what a team can send and get in cash in a season (rule L11).",
+        "After this it can send $7,495,000 more in cash this season (rule L11).",
         "The 2027 first stays if it lands 1-4. Then nothing else is owed.",
     ]:
         assert line in said

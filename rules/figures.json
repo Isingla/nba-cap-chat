@@ -40,6 +40,7 @@
     "regular_season_ends": "2027-04-11",
     "trade_deadline": "2027-02-11",
     "trade_deadline_time": "15:00",
+    "cash_limit": 8495000,
     "touch_cash": 1100000,
     "send_or_get_cash": 110000,
     "draft_not_before": "2027-06-15",
@@ -64,6 +65,7 @@
       "https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform",
       "https://www.hoopsrumors.com/2026/10/key-in-season-nba-dates-deadlines-for-2026-27.html",
       "https://cbaguide.com/transactions/trades/traderules/",
+      "https://www.hoopsrumors.com/2026/08/cash-sent-received-in-nba-trades-for-2026-27.html",
       "https://sports.yahoo.com/why-does-it-seem-like-there-are-more-multi-team-deals-in-the-nba-because-there-are-141158193.html"
     ]
   }

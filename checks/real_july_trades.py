@@ -23,7 +23,7 @@ TRADES = {
     "Trade 2026003": ("Thunder", "Isaiah Joe", "Pistons", "MIN 2030 second, DET 2031 second"),
     "Trade 2026004": (
         *("Rockets", "Dorian Finney-Smith, MEM 2027 second, HOU 2028 second, HOU 2033 second"),
-        *("Hornets", "cash"),
+        *("Hornets", "$110,000"),
     ),
 }
 

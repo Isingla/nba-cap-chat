@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with nineteen files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with twenty files. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 14. It goes up when this page changes in a way old data can't follow |
+| `format` | 15. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -255,8 +255,21 @@ players is "can't tell". Fill it in from the day after the regular season.
 
 `still in` is only sure on the day in `checked_on`. On a later day the team may be out, so the answer is "can't tell".
 
+## cash.csv
+Every payment of cash in a trade since July 1, one row for each (rule L11). The league's log never shows cash, so this comes from
+reports. A team with no row has sent and gotten none that we know of. The totals can't be over the yearly limit, and a team that
+sent cash this season can't have `none` in `hard_caps.csv` (rule M4). In a day's record, both rows go in the trade's own move.
+
+| Column | What it holds |
+|---|---|
+| `date` | The day of the trade. Only this season's payments count |
+| `from_team`, `to_team` | Who paid, and who got it. Two payments between the same teams on one day go in one row |
+| `amount` | In dollars. Empty if cash moved and nobody said how much: a trade that adds to that total is then "can't tell", unless it's over the limit without it |
+| `checking` | Empty when the amount is confirmed or unknown. If only one source has it, which kind: `news story`, `Capsheets`, `BALLDONTLIE` or `ESPN`. Near the limit the answer is then "likely" |
+| `source` | Never empty |
+
 ## Records of moves
-The nineteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The twenty files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -273,7 +286,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the eighteen csv files it's in |
+| `file` | Which of the nineteen csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
@@ -291,6 +304,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   is then "likely legal" or "likely not legal". How far off it can be depends on `checking`, `just_changed` and the season
   (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
+- In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
 - In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends` in `trade_facts.csv` says it in the cell itself.
 
 ## Saved days

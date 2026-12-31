@@ -95,6 +95,7 @@ class League:
     last_trades: tuple[assets.LastTrade, ...]
     let_go: tuple[assets.LetGo, ...]
     postseason: dict[tuple[str, str], assets.Postseason]
+    cash: tuple[assets.CashPaid, ...]
     bans: tuple[league_bans.LeagueBan, ...]
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
     trusted: frozenset[tuple[str, ...]] = frozenset()
@@ -120,7 +121,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 14
+FORMAT = 15
 NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
@@ -318,6 +319,10 @@ def load(folder: Path) -> League:
     let_go = assets.let_go(tables["let_go.csv"], teams, players)
     two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
     postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
+    paid = assets.cash(tables["cash.csv"], teams, as_of, problems)
+    free = {(cap.team, cap.season) for cap in hard_caps if not cap.line}
+    for giver in sorted({one.giver for one in paid if one.day and (one.giver, season_of(one.day)) in free}):
+        problems.append(f"hard_caps.csv says {giver} has no hard cap, but it sent cash, which brings one (rule M4)")
     bans = league_bans.read(teams, {id_: player.name for id_, player in players.items()}, problems)
     if problems:
         raise BadData(problems)
@@ -336,5 +341,6 @@ def load(folder: Path) -> League:
         last_trades=last_trades,
         let_go=let_go,
         postseason=postseason,
+        cash=paid,
         bans=bans,
     )

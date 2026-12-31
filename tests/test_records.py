@@ -294,3 +294,17 @@ def test_something_else_about_his_contract_can_be_checked_while_his_pay_is_confi
     fact = {"file": "salaries.csv", "state": "being checked", "sources": LINKS[:1], "checked": "2026-12-30"} | terms
     files = build(start, {"2026-12-28": day(fact)})
     assert ",9073,active,2449421,0,0,,no,," in files["salaries.csv"]
+
+
+def test_cash_in_a_trade_goes_in_and_says_when_one_source_has_it(start):
+    paid = {"date": "2026-12-28", "from_team": "HCG", "to_team": "PNH", "amount": 500000, "checking": "news story"}
+    fact = {"file": "cash.csv", "add": paid, "state": "being checked", "sources": LINKS[:1], "checked": "2026-12-30"}
+    files = build(start, {"2026-12-28": day(fact)})
+    assert "2026-12-28,HCG,PNH,500000,news story," in files["cash.csv"]
+    said = problems(start, {"2026-12-28": day(fact | {"add": paid | {"checking": ""}})})
+    assert "is being checked, so checking has to say where" in said
+    said = problems(start, {"2026-12-28": day(fact | {"state": "confirmed", "sources": LINKS})})
+    assert "is confirmed, so checking has to be empty" in said
+    assert "to_team XYZ isn't in teams.csv" in problems(
+        start, {"2026-12-28": day(fact | {"add": paid | {"to_team": "XYZ"}})}
+    )
