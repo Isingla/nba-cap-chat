@@ -370,7 +370,8 @@ def test_the_ban_counts_when_his_team_would_waive_him(move):
 
 
 def test_the_cap_sheet_after_a_claim(ask):
-    (sheet,) = ask("claim", "Gulls", "Quimby")["cap_sheets"]
+    sheet, old_team = ask("claim", "Gulls", "Quimby")["cap_sheets"]
+    assert (sheet["team"]["id"], old_team["team"]["id"], old_team["dead_money"]) == ("HCG", "LKF", [])
     assert sheet["apron_salary"]["amount"] == 205_291_658
     assert 2_300_000 in {e["amount"] for e in sheet["exceptions"]["list"]}
 

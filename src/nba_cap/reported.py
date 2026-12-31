@@ -11,7 +11,7 @@ from .data import League
 from .names import find
 from .parcels import Deal
 from .rows import Row, read_rows
-from .typed import known_names, pieces, read_trade
+from .typed import DRAFT_OVER, NOT_ON, SEVERAL, known_names, pieces, read_trade
 
 FILE = "reported.csv"
 COLUMNS = ["trade", "reported_on", "team", "sends", "reporter", "link"]
@@ -81,16 +81,18 @@ def _deal(league: League, id_: str, sends: tuple, first: Row) -> tuple[Deal | No
         return []
 
     deal = read_trade(league, sends, exact, questions, *known_names(league))
-    past = [q for q in questions if _is_past(q["problem"])]
+    moved = any(q["problem"].startswith(NOT_ON) for q in questions)
+    past = [q for q in questions if _is_past(q["problem"], moved)]
     for question in questions:
         if question not in past:
             first.bad(f"trade {id_}: {question['asked']} {question['problem']}")
     return deal, "; ".join(f"{_name(league, q['asked'])} is {q['problem'].removeprefix('is ')}" for q in past)
 
 
-def _is_past(problem: str) -> bool:
-    """Whether the world moved on, and not the person who keeps the list made a mistake."""
-    return problem.startswith(("not on the ", "is from a draft that is over"))
+def _is_past(problem: str, moved: bool) -> bool:
+    """Whether the world moved on, and not the person who keeps the list made a mistake. moved is whether a player in
+    the trade has changed teams: then its picks may have too, and "2028 second" can come to fit several."""
+    return problem.startswith(NOT_ON) or DRAFT_OVER in problem or moved and SEVERAL in problem
 
 
 def _name(league: League, asked: str) -> str:

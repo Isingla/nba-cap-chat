@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import replace
+from datetime import date
 
 from .data import League
 from .facts import figures
@@ -32,8 +33,9 @@ def settled(before: League, after: League, move: dict) -> League:
     return replace(after, day=before.day, owes_waivers=after.owes_waivers | owes)
 
 
-def in_short(league: League, moves: int, stopped: dict | None) -> dict:
-    """How many moves there were, the one it stopped at and why, and the teams that still have too many players."""
+def in_short(league: League, moves: int, stopped: dict | None, start: date, end: date) -> dict:
+    """How many moves there were, the one it stopped at and why, the teams that still have too many players, and
+    the days that started_from and cap_sheets are for."""
     amounts, waive = figures(league.season), []
     for team in sorted(league.owes_waivers) if amounts else ():
         sheet = cap_sheet(league, league.teams[team])
@@ -41,4 +43,7 @@ def in_short(league: League, moves: int, stopped: dict | None) -> dict:
         if found["too_many"] or found["too_many_two_way"]:
             about = {"team": {"id": team, "name": league.teams[team].full_name}, "rule": "T15"}
             waive.append(about | {"players": found["too_many"], "two_way": found["too_many_two_way"]})
-    return {"moves": moves, "stopped_at": stopped, "still_to_waive": waive}
+    return {"moves": moves, "stopped_at": stopped, "still_to_waive": waive} | {
+        "started_on": start.isoformat(),
+        "ended_on": end.isoformat(),
+    }

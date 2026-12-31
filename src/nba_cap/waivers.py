@@ -166,6 +166,7 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
             replace(row, cap_hit=amount, unlikely_bonus=0 if row.unlikely_bonus else row.unlikely_bonus, **gone)
         )
     facts, known = dates.trade_facts_of(league, player), league.free_agents.get(player, FreeAgent(player))
+    known = replace(known, years=dict(league.years).get(player, known.years))
     pay = 0 if now.status == "two-way" else now.cap_hit
     free = replace(known, pay_last_season=facts.pay_last_season, waived=league.day, free_from=_clears(league.day))
     ends = dates.deal_ends(contract)
@@ -180,7 +181,7 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
             one.team for one in league.last_trades if (one.player, one.to, one.waived) == (player, now.team, None)
         }
         facts = replace(facts, traded_away_by=after_waiver(facts.traded_away_by, senders))
-    held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, facts)
+    held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, facts, tuple(left))
     return replace(
         league,
         salaries=(*(s for s in league.salaries if s not in contract), *left),
@@ -405,6 +406,18 @@ def _who_first(league: League, team: str, old_team: str, waived: date) -> dict:
     return about
 
 
+def _nothing_owed(salaries: Sequence[Salary], held: Waived) -> tuple[Salary, ...]:
+    """The salaries once his old team no longer owes him that contract. It can still owe him for an earlier one."""
+    if held.dead_money is None:
+        now, seasons = held.contract[0], {row.season for row in held.contract}
+        gone = (now.player, now.team, "waived")
+        return tuple(s for s in salaries if (s.player, s.team, s.status) != gone or s.season not in seasons)
+    left = list(salaries)
+    for row in held.dead_money:
+        left.remove(row)
+    return tuple(left)
+
+
 def claim(league: League, team: str, player: str, all_ways: bool = False) -> tuple[dict, League]:
     """The answer, and the league once the claim is won. If it isn't legal, or nothing could pay for it, it stays as
     it was. counted_as is the same as for a signing."""
@@ -428,12 +441,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         waived = league
     held, free = waived.on_waivers[player], waived.free_agents[player]
     old_team, clears = held.contract[0].team, free.free_from or _clears(free.waived)
-    seasons = {row.season for row in held.contract}
-    others = tuple(  # his old team no longer owes him anything
-        s
-        for s in waived.salaries
-        if not (s.player == player and s.team == old_team and s.status == "waived" and s.season in seasons)
-    )
+    others = _nothing_owed(waived.salaries, held)
     waived, his_rows = replace(waived, salaries=others), tuple(replace(row, team=team) for row in held.contract)
     move |= {
         "from_team": _team(league, old_team),
@@ -612,8 +620,6 @@ def _won(
         facts = replace(facts, tradeable_from=wait, wait_rule="T16")
     if facts.likely_bonus is not None:
         facts = replace(facts, likely_bonus=facts.likely_bonus + likely_bonus_change(his.changes))
-    old_team = held.contract[0].team  # he never was a free agent, so the rules on getting back one it let go don't fit
-    let_go = tuple(one for one in league.let_go if (one.team, one.player, one.ended) != (old_team, player, clears))
     return replace(
         league,
         salaries=(*(s for s in league.salaries if s.player != player or s.status == "waived"), *rows),
@@ -623,7 +629,6 @@ def _won(
         trade_facts=league.trade_facts | {player: facts},
         free_agents={p: f for p, f in league.free_agents.items() if p != player},
         on_waivers={p: w for p, w in league.on_waivers.items() if p != player},
-        let_go=let_go,
         bonuses=judged_again(league.bonuses, his.changes),
     )
 

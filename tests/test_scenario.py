@@ -4,19 +4,6 @@ import pytest
 from test_signing_own import hold
 
 
-@pytest.fixture
-def plan(ask, league):
-    """Line up moves, each typed the way it would be on its own."""
-
-    def run(*moves, edits=(), code=0):
-        for edit in edits:
-            league(*edit)
-        typed = [word for i, move in enumerate(moves) for word in (["then"] * bool(i) + [*move])]
-        return ask("scenario", *typed, "--data", league.folder, code=code)
-
-    return run
-
-
 def verdicts(answer):
     return [move["verdict"] for move in answer["moves"]]
 
@@ -424,3 +411,34 @@ def test_the_way_an_unsettled_signing_counts_is_said(words, league):
     said = words("scenario", *move, "then", "waive", "Herons", "9073", "--data", league.folder)
     assert "The next moves count Crispin Dovetail as paid with its room mid-level exception (rule S6)." in said
     assert "The next moves" not in words(*move, "--data", league.folder)
+
+
+@pytest.mark.parametrize("move", [("trade", "Herons", "9054", "Gulls", "9007"), ("waive", "Herons", "9054")])
+def test_someone_who_thinks_the_reported_trade_happened_gets_the_note(ask, move):
+    answer = ask(*move, code=1)
+    assert answer["questions"] and reported(answer) == ["goats-herons"]
+
+
+def test_a_pick_that_moved_with_the_trade_does_not_stop_anything(ask, league):
+    # The Herons get two more 2028 seconds, so once the trade is official "2028 second" fits either of those
+    league("picks.csv", "LKF,2028,2,LKF,", "LKF,2028,2,PNH,")
+    league("picks.csv", "RDG,2028,2,RDG,", "RDG,2028,2,PNH,")
+    assert reported(ask("player", "9054", "--data", league.folder)) == ["goats-herons"]
+    league("picks.csv", "PNH,2028,2,PNH,", "PNH,2028,2,RDG,")
+    league("salaries.csv", "PNH,2026-27,9068", "PNX,2026-27,9068")
+    league("salaries.csv", "RDG,2026-27,9054", "PNH,2026-27,9054")
+    league("salaries.csv", "PNX,2026-27,9068", "RDG,2026-27,9068")
+    assert reported(ask("player", "9054", "--data", league.folder)) == []
+
+
+def test_a_draft_that_is_over_does_not_stop_anything_either(ask, league):
+    league(
+        "reported.csv", HERONS_ROW, 'goats-herons,2026-12-25,PNH,"9068, 2026 first top-4 protected; then 2028 second",'
+    )
+    assert reported(ask("player", "9054", "--data", league.folder)) == []
+
+
+def test_the_days_of_the_start_and_the_end_are_said_when_they_differ(say):
+    said = say(("waive", "Gulls", "9014"), ("waive", "Gulls", "9013", "--on", "2027-04-20"))
+    assert "Start is December 26, 2026 and end is April 20, 2027" in said
+    assert "Start is December" not in say(("waive", "Gulls", "9014"), ("waive", "Gulls", "9013"))

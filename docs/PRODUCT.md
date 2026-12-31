@@ -113,7 +113,7 @@ Decided by Ishaan. Add a date when something changes.
   later date we assume rosters and contracts stay as they are now, and say so (2026-12-29).
 - People can line up several moves in a row, such as a rebuild, and see where their team ends up. Each move is checked
   against where the earlier ones left the teams. If one isn't legal, we stop there and say which one (2026-12-29).
-  Built this way (2026-12-31, #31):
+  Built this way (2026-12-31, #31). The first point is from the ticket, the others are our suggestion, not decided:
   - "Likely" and "we say" not legal stop it too. After anything less sure than "legal" it carries on, and each later answer
     names the moves it builds on.
   - When we can't tell how a signing or claim is paid for, he still goes on the team. We count the way that limits the team

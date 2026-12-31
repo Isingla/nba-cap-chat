@@ -928,7 +928,7 @@ def _move(move: dict) -> list[str]:
 
 
 def in_words(answer: dict) -> str:
-    from . import scenario_words as rows  # these use the helpers above, so they can't be loaded before them
+    from . import scenario_words  # these use the helpers above, so they can't be loaded before them
     from .signing_words import signing
     from .waiver_words import claiming, waiving
 
@@ -937,19 +937,19 @@ def in_words(answer: dict) -> str:
     questions = [line for question in answer["questions"] for line in [*_question(question), ""]]
     count = answer["scenario"]["moves"]
     in_a_row = count > 1
-    said = rows.summary(answer["scenario"]) if in_a_row else questions
+    said = scenario_words.summary(answer["scenario"]) if in_a_row else questions
     for move in answer["moves"]:
-        said += rows.before_a_move(move, count) if in_a_row else []
-        said += rows.reported_move(move)
+        said += scenario_words.before_a_move(move, count) if in_a_row else []
+        said += scenario_words.reported_move(move)
         said += by_kind.get(move["kind"], _move)(move)
-        said += rows.after_a_move(move, count)
+        said += scenario_words.after_a_move(move, count)
     if in_a_row:
-        said += questions + rows.start_and_end(answer)
+        said += questions + scenario_words.start_and_end(answer)
     for sheet in answer["cap_sheets"] if not answer["moves"] else []:  # a move already says where its teams end up
         said += _sheet(sheet, answer["rules"])
     for player in answer["players"]:
         said += _player(player)
-    said += rows.reported_notes(answer)
+    said += scenario_words.reported_notes(answer)
     used = {rule for move in answer["moves"] for rule in move["rules"]} if answer["moves"] else set(answer["rules"])
     if used:
         said += ["Rules used"]

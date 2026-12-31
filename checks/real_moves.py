@@ -1,6 +1,7 @@
 """Run the real command line and compare it with answers worked out by hand.
 
-So far that is cap sheets, trades, signings, waivers and several moves in a row for the made-up league. What it can't check yet is printed, so a pass
+So far that is cap sheets, trades, signings, waivers and several moves in a row for the made-up league. What it can't
+check yet is printed, so a pass
 never looks like more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in
 real_teams.py.
 """

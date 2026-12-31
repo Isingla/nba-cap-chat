@@ -86,6 +86,9 @@ def answer(
     before = [cap_sheet(replace(league, day=now), league.teams[id_]) for id_ in dict.fromkeys(done.teams)]
     added = [move["reported"]["trade"] for move in done.checked if move.get("reported")]
     asked_about = [one["player"]["id"] for one in found] + [id_ for move in done.checked for id_ in _players_in(move)]
+    # "He isn't on that team" is about someone too, but a spelling that comes close isn't
+    said = [q["options"] for q in questions if q["about"] == "player" and q["problem"] != "not found"]
+    asked_about += [options[0]["id"] for options in said if len(options) == 1]
     rules = set().union(*map(rules_used, sheets), *(move["rules"] for move in done.checked))
     return {
         "data": {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()},
@@ -137,7 +140,7 @@ def _line_up(league: League, moves: Sequence[dict], typed: _Typed, now: date, al
                 why, league = result["verdict"], before
         stopped = {"move": number, "why": why}
         break
-    return _Done(checked, teams, league, in_short(league, len(moves), stopped))
+    return _Done(checked, teams, league, in_short(league, len(moves), stopped, now, earliest))
 
 
 def _check(league: League, move: dict, typed: _Typed, all_ways: bool) -> tuple[dict, League, list[str]] | None:
@@ -170,6 +173,7 @@ def _check(league: League, move: dict, typed: _Typed, all_ways: bool) -> tuple[d
             result, after = waive(league, found[0], who[0])
         else:
             result, after = claim(league, found[0], who[0], all_ways)
+            found = [*found, *([result["from_team"]["id"]] if result["from_team"] else [])]
         return result | {"rules": sorted(waiver_rules(result))}, after, found
     if move["kind"] == "reported":
         if not (one := reported.look_up(league, move["trade"], pick, questions)):

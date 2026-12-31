@@ -663,6 +663,9 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
     if (held := league.on_waivers.get(offer.player)) and held.facts and "traded_away_by" not in held.facts.unknown:
         away = held.facts.traded_away_by
         facts = replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
+    years = league.free_agents[offer.player].years if offer.player in league.free_agents else None
+    if years is None and his_hold:
+        years = his_hold.years
     return replace(
         league,
         salaries=(*league.salaries, *rows),
@@ -671,6 +674,8 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         holds=_holds_without(league, gone),
         trade_facts=league.trade_facts | {offer.player: facts},
         free_agents={p: f for p, f in league.free_agents.items() if p != offer.player},
+        bonuses=tuple(b for b in league.bonuses if b.player != offer.player),  # those were in his old contract
+        years=league.years if years is None else (*league.years, (offer.player, years)),
         on_waivers={p: w for p, w in league.on_waivers.items() if p != offer.player},
     )
 

@@ -69,13 +69,14 @@ class Waived:
     """The contract of a player on waivers, which a team that claims him takes over. contract has this season first.
 
     minimum_deal and likely_bonus are what trade_facts.csv had for him. facts is everything we knew about trading him,
-    which only a made-up waiver keeps.
+    which only a made-up waiver keeps, and so is dead_money: the rows it left behind, which go if he is claimed.
     """
 
     contract: tuple[Salary, ...]
     minimum_deal: bool | None = None
     likely_bonus: int | None = None
     facts: assets.TradeFacts | None = None
+    dead_money: tuple[Salary, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,8 @@ class League:
     leaning: frozenset[str] = frozenset()
     # Only set between made-up moves: teams one of them leaves with too many players, until they waive someone (T15)
     owes_waivers: frozenset[str] = frozenset()
+    # And the years in the league of the players one of them signed, for if he is waived again
+    years: tuple[tuple[str, int], ...] = ()
 
     @property
     def season(self) -> str:

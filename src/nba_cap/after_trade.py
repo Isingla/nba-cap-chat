@@ -9,7 +9,8 @@ from dataclasses import replace
 from . import dates
 from .assets import Bonus, LastTrade
 from .bonuses import arrives
-from .data import TRADE_BONUS, League
+from .data import TRADE_BONUS, League, Salary
+from .judge import OURS
 from .parcels import Deal
 from .trade_back import traded_away
 
@@ -20,7 +21,7 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
     before is the league without the trade. by_room is the players who came with cap room, who can be combined with
     others at once (rule T13).
     """
-    facts, paid_a_bonus, judged = dict(after.trade_facts), set(), set()
+    facts, paid_a_bonus, not_sure, judged = dict(after.trade_facts), set(), set(), set()
     trades = list(after.last_trades)
     for parcel in deal.parcels:
         for player in parcel.players:
@@ -28,8 +29,11 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
             trades.append(LastTrade(player, *_way(parcel), before.day))
             if not (his := facts.get(player)):  # still someone we know nothing about
                 continue
-            changes = arrives(before, player, parcel.taker, amounts).changes
+            arrival = arrives(before, player, parcel.taker, amounts)
+            changes = arrival.changes
             judged.update(changes)
+            if his.trade_bonus is None or arrival.ranges:
+                not_sure.add(player)
             if his.trade_bonus != 0:
                 paid_a_bonus.add(player)
             facts[player] = replace(
@@ -48,10 +52,7 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
         trade_facts=facts,
         last_trades=tuple(trades),
         bonuses=judged_again(after.bonuses, judged),
-        salaries=tuple(
-            replace(s, just_changed=TRADE_BONUS) if s.player in paid_a_bonus and s.checking and _plays(s) else s
-            for s in after.salaries
-        ),
+        salaries=tuple(_paid(s, s.player in paid_a_bonus, s.player in not_sure) for s in after.salaries),
     )
 
 
@@ -69,5 +70,10 @@ def _way(parcel) -> tuple[str, str]:
     return parcel.giver, parcel.taker
 
 
-def _plays(salary) -> bool:
-    return salary.status != "waived"
+def _paid(salary: Salary, had_a_bonus: bool, not_sure: bool) -> Salary:
+    """His pay on the new team. If we don't know what he gets for being traded, the amount is only our estimate, and it
+    can be further off than a report of his old one."""
+    if salary.status == "waived" or salary.cap_hit is None:
+        return salary
+    source = salary.checking or (OURS if not_sure else "")
+    return replace(salary, checking=source, just_changed=TRADE_BONUS) if source and had_a_bonus | not_sure else salary

@@ -58,6 +58,9 @@ def start_and_end(answer: dict) -> list[str]:
         if start := before.get(sheet["team"]["id"]):
             said += [_row(sheet["team"]["name"], "Start", "End").strip(), *_team(start, sheet)]
             said += _still_to_waive(waive.get(sheet["team"]["id"])) + [""]
+    first, last = answer["scenario"]["started_on"], answer["scenario"]["ended_on"]
+    if said and first != last:
+        said.append(f"Start is {_day(first)} and end is {_day(last)}, so an exception can have run out in between.")
     return [*said, "These moves are made up. The real rosters stay as they are.", ""] if said else []
 
 
