@@ -216,12 +216,14 @@ def test_sending_nothing_in_words(words):
     said = words("trade", *GETS_ONLY, "nothing")
     assert (
         "LIKELY NOT LEGAL: it gets something and sends nothing. Cap guides say every team in a trade has to send "
-        "something and get something (rule T19). We found it in no official text."
+        "something and get something (rule T19). We found it in no official text, and cbaguide says"
     ) in said
     said = words("trade", *GETS_ONLY, "$54,999 to Gulls, $55,000 to Goats")
-    assert "all it sends is $109,999 in cash, and it takes $110,000 to count" in said
+    assert "it gets something and sends only $109,999 in cash, when it takes $110,000 to count" in said
     said = words("trade", *GETS_ONLY[:2], "Goats", "9053 to Gulls, $50,000 to Herons", "Herons", "9070 to Gulls")
-    assert "LIKELY NOT LEGAL: all it gets" not in said  # the Gulls' player is enough
+    assert "gets only" not in said  # the Goats' player is enough
+    said = words("trade", "Gulls", "9006 to Goats", "Goats", "9053 to Gulls", "Herons", "nothing")
+    assert "LIKELY NOT LEGAL: it sends nothing and gets nothing. Cap guides say" in said
 
 
 @pytest.mark.parametrize(

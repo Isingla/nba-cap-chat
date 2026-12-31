@@ -389,13 +389,16 @@ def _protection(asset: PickSent, amounts: dict) -> dict:
     if low > last or high < first or (low == 1 and high > last):
         return _result("P4")
     named = f"{low}-{high}" if low > 1 else f"top-{high}"
-    what = f"whether {named} protection is allowed{' on a swap' * asset.swap}"
+    what = f"whether {named} protection is allowed"
     if asset.year not in ban["drafts"]:
-        what += f" on a {asset.year} first. The league banned top-{first} to top-{last} protection on newly traded "
-        what += f"picks, but hasn't clearly said if that lasts past the {max(ban['drafts'])} draft"
+        what += (
+            f" on a {asset.year} first{' swap' * asset.swap}. The league banned top-{first} to top-{last} protection "
+        )
+        what += f"on newly traded picks, but hasn't clearly said if that lasts past the {max(ban['drafts'])} draft"
         return _result("P4", unclear=[Doubt("P4", what, missing=True)])
     if high > last or low > 1 or asset.swap:
-        what += f". The league only names top-{first} to top-{last}{' on newly traded picks' * asset.swap}"
+        what += f"{' on a swap' * asset.swap}. The league only names top-{first} to top-{last}"
+        what += " on newly traded picks" * asset.swap
         return _result("P4", unclear=[Doubt("P4", what, missing=True)])
     return _result("P4", f"top-{high} protection isn't allowed on a newly traded first", "broken")
 

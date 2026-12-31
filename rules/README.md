@@ -493,7 +493,7 @@ In a trade with three or more teams, each team has to send something to, or get 
   - **Against:** Spotrac counts protected picks ([source](https://www.spotrac.com/news/_/id/1700/nba-trade-rules-to-know-as-trade-season-opens)); cbaguide's own example counts a protected second ([source](https://cbaguide.com/transactions/trades/traderules/))
   - **What would settle it:** The league's own text, or an approved trade where such a pick was all a team had with a second team
   - **Blind second check:** leans the same way. 2026-12-30. It said it doesn't count, and was 75 to 80% sure
-- **Blind second answer:** agrees. 2026-12-30. Checked again when the parts on swaps, draft rights and one-way teams were added. It had already seen the main rule, but not those parts
+- **Blind second answer:** agrees. 2026-12-31. Asked again about teams that only send or only get, and about $110,000 in total. It agreed, about 85% and 80% sure, and leaned the same way on a pick or a swap. It had seen the title of the ticket, so it wasn't fully blind
 
 ### P1. Stepien rule
 
@@ -544,7 +544,7 @@ Teams can no longer put top-12, top-13, top-14 or top-15 protection on a first i
 - **Not confirmed:** Whether the ban covers picks in 2030 and later. The league's [one-page summary](https://ak-static.cms.nba.com/wp-content/uploads/sites/46/2026/05/NBA-3-2-1-Draft-Lottery.pdf) lists it in a plan with "Sunset after 2029 draft". Its [release](https://www.nba.com/news/nba-board-governors-approve-new-draft-lottery-system) bans it on "newly traded draft picks" and names no years for the ban. Both are the league, so that is one source, and no trade tests it. Answer "can't tell".
 - **Not confirmed:** The league's exact rule text hasn't been seen, only its release and summary. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. The release doesn't mention swaps, or ranges that end at 12 to 15 or run past them, such as 5-14 and 5-30, and a blind second check didn't lean either way. Answer "can't tell". That older deals keep their protections comes from ESPN.
 - **Not confirmed:** Whether the ban covers the picks a protected pick can turn into. "Newly traded draft picks" seems to, so a 2027 to 2029 one gets the same "not legal" as any other. That is our reading.
-- **Blind second answer:** agrees. 2026-12-31. The ban on a pick that another one turns into: it also reads the ban as covering it, with low to medium confidence
+- **Blind second answer:** agrees. 2026-12-31. For 2030 and later it also said it can't be known, leaning 60 to 40 towards a ban, but it had seen the title of the ticket. For a 2029 first that another pick turns into it said not legal, 85 to 90% sure. An earlier check said the same with low to medium confidence
 
 ### P5. Does the team really own the pick?
 

@@ -194,7 +194,9 @@ def test_likely_not_legal_says_what_it_rests_on(trade):
         "Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons", "Herons", "nothing"
     )
     assert move["verdict"] == "likely not legal"
-    assert [doubt["what"] for doubt in team(move, "PNH")["rests_on"]] == ["We found it in no official text"]
+    assert [doubt["what"] for doubt in team(move, "PNH")["rests_on"]] == [
+        'We found it in no official text, and cbaguide says "send and/or receive", which could mean one is enough'
+    ]
 
 
 def test_a_broken_rule_beats_a_likely_one(trade):

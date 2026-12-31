@@ -737,7 +737,7 @@ def test_the_first_day_can_rest_on_our_own_call(needs, one_side, league, words, 
 
 def test_the_first_day_can_be_one_we_say_is_not_legal(league, words):
     sides = [side.format(MAY_NOT_GO if i == 1 else "") for i, side in enumerate(PAIRS)]
-    said = words("trade", *sides, "--data", league(*wait(9053)))
+    said = words("trade", *sides, "9070 to Goats", "--data", league(*wait(9053)))
     assert "The dates allow it from January 15, 2027, but we say it still wouldn't be legal then." in said
 
 

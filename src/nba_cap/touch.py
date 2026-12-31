@@ -3,16 +3,17 @@ something and get something.
 
 No official text we found has this rule, only cap sites. So does the list of what counts as dealing with a team: a
 player, a pick that is sure to go, draft rights to a player picked not too long ago, or enough cash. Less is enough to
-have sent or gotten something: any pick, a swap, or a tenth of the cash, added up over all the teams.
+have sent or gotten something: any pick, a swap, or less cash, added up over all the teams.
 """
 
+from dataclasses import replace
 from datetime import date
 
 from .data import League
 from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
-from .parcels import Cash, Deal, Parcel, PickSent, Rights
+from .parcels import Asset, Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import and_, might_go, sure_to_go
 
 ONLY_ON_CAP_SITES = {
@@ -24,7 +25,9 @@ MIGHT_GO = "T19-pick-that-might-not-go"  # a question in rules/rules.json that w
 SWAP_BASIS = (
     "One report says a swap doesn't count on its own, and a cap site leaves it off its list. No official text says"
 )
-NOT_IN_ANY_TEXT = "We found it in no official text"
+SEND_AND_GET_BASIS = (
+    'We found it in no official text, and cbaguide says "send and/or receive", which could mean one is enough'
+)
 MAY_VANISH = (
     "a {year} pick that can end with nothing going may not count once the season has started. Only cbaguide says so"
 )
@@ -99,24 +102,19 @@ def _check(league: League, deal: Deal, team: str, least_cash: int) -> dict:
 def _both_ways(league: League, deal: Deal, team: str, amounts: dict) -> dict:
     """Does the team send something and get something? Every guide but one says it has to do both."""
     result = {"rule": "T19", "about": "send and get", "result": "pass", "what": None, "note": None, "unclear": []}
-    ways = [("sends", "gets", deal.out_of(team)), ("gets", "sends", deal.into(team))]
-    least_cash = amounts["send_or_get_cash"]
-    came_to = {verb: _something(parcels, least_cash) for verb, _, parcels in ways}
-    for verb, other, parcels in ways:
-        if came_to[verb] != "no":
-            continue
-        cash = sum(asset.amount for parcel in parcels for asset in parcel.assets)  # anything else would count
-        what = f"it {other} something and {verb} nothing"
-        if cash:
-            what = f"all it {verb} is ${cash:,} in cash, and it takes ${least_cash:,} to count"
+    ways, least_cash = {"sends": deal.out_of(team), "gets": deal.into(team)}, amounts["send_or_get_cash"]
+    came_to = {verb: _something(parcels, least_cash) for verb, parcels in ways.items()}
+    if missing := [verb for verb in ways if came_to[verb] == "no"]:
+        fine = [f"{verb} something" for verb in ways if came_to[verb] == "yes"]
+        what = "it " + and_([*fine, *(_too_little(verb, ways[verb], least_cash) for verb in missing)])
         what += ". Cap guides say every team in a trade has to send something and get something"
-        return result | {"result": "likely broken", "what": what, "rests_on": [Doubt("T19", NOT_IN_ANY_TEXT)]}
+        return result | {"result": "likely broken", "what": what, "rests_on": [Doubt("T19", SEND_AND_GET_BASIS)]}
     doubts = [
         Doubt("T19", f"whether it {verb} anything that counts: all it {verb} is {came_to[verb]}", missing=True)
-        for verb, _, _ in ways
+        for verb in ways
         if came_to[verb] != "yes"
     ]
-    if any(_only_may_vanish(league, parcels, amounts) for _, _, parcels in ways):
+    if any(_rests_on_one_that_may_vanish(league, parcels, amounts) for parcels in ways.values()):
         result["note"] = MAY_VANISH.format(year=draft_year(league.season))
     return result | {"result": "unclear" if doubts else "pass", "unclear": doubts}
 
@@ -124,31 +122,40 @@ def _both_ways(league: League, deal: Deal, team: str, amounts: dict) -> dict:
 def _something(parcels: tuple[Parcel, ...], least_cash: int) -> str:
     """Do these add up to something? "yes", "no", or the thing that leaves it open."""
     assets = [asset for parcel in parcels for asset in parcel.assets]
-    cash = [asset.amount for asset in assets if isinstance(asset, Cash)]
     if any(parcel.players for parcel in parcels) or any(isinstance(asset, PickSent) for asset in assets):
         return "yes"
-    if sum(amount or 0 for amount in cash) >= least_cash:
+    if _cash(parcels) >= least_cash:
         return "yes"
     if any(isinstance(asset, Rights) for asset in assets):
         return "draft rights, which only count if the player was picked not too long ago"
-    return f"cash, which has to be at least ${least_cash:,} in total" if None in cash else "no"
+    return f"cash, which has to be at least ${least_cash:,} in total" if Cash(None) in assets else "no"
 
 
-def _only_may_vanish(league: League, parcels: tuple[Parcel, ...], amounts: dict) -> bool:
-    """Is all of it picks in the very next draft that may not go, with nothing owed then, after the season started?"""
-    if league.day < date.fromisoformat(amounts["regular_season_starts"]) or any(parcel.players for parcel in parcels):
+def _cash(parcels: tuple[Parcel, ...]) -> int:
+    return sum(asset.amount or 0 for parcel in parcels for asset in parcel.assets if isinstance(asset, Cash))
+
+
+def _too_little(verb: str, parcels: tuple[Parcel, ...], least_cash: int) -> str:
+    """Why what it sends or gets isn't enough. Cash is the only thing that can be too little."""
+    if cash := _cash(parcels):
+        return f"{verb} only ${cash:,} in cash, when it takes ${least_cash:,} to count"
+    return f"{verb} nothing"
+
+
+def _rests_on_one_that_may_vanish(league: League, parcels: tuple[Parcel, ...], amounts: dict) -> bool:
+    """After the season started, would there be nothing sure left without the picks in the very next draft that may not
+    go, with nothing owed then?"""
+    if league.day < date.fromisoformat(amounts["regular_season_starts"]):
         return False
-    sent = [(parcel.giver, asset) for parcel in parcels for asset in parcel.assets]
-    if any(isinstance(asset, Rights) for _, asset in sent):
-        return False
-    if sum(asset.amount or 0 for _, asset in sent if isinstance(asset, Cash)) >= amounts["send_or_get_cash"]:
-        return False
-    picks = [(giver, asset) for giver, asset in sent if isinstance(asset, PickSent)]
-    return bool(picks) and all(
-        pick.year == draft_year(league.season)
-        and not pick.swap
-        and not pick.otherwise
-        and might_go(league, giver, pick)
-        and not sure_to_go(league, giver, pick)
-        for giver, pick in picks
-    )
+
+    def may_vanish(giver: str, asset: Asset) -> bool:
+        return (
+            isinstance(asset, PickSent)
+            and asset.year == draft_year(league.season)
+            and not (asset.swap or asset.otherwise)
+            and might_go(league, giver, asset)
+            and not sure_to_go(league, giver, asset)
+        )
+
+    rest = tuple(replace(p, assets=tuple(a for a in p.assets if not may_vanish(p.giver, a))) for p in parcels)
+    return rest != parcels and _something(rest, amounts["send_or_get_cash"]) != "yes"
