@@ -46,8 +46,8 @@ Updated: 2026-12-31
 - Decided 2026-12-28: draft picks are priced in five tiers (1-3, 4-14, 15-30, 31-45, 46-60) with the odds shown. A bad
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
-- Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or "+24% of the cap". How he plays is a dollar range,
-  display still open (docs/PRODUCT.md). Percent of the cap beat percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test,
+- Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or "+24% of the cap". How he plays is our
+  estimate with its range under it (2026-12-31, docs/PRODUCT.md). How the site looks is saved in `DESIGN.md` (2026-12-31). Percent of the cap beat percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test,
   run once.
 - Decided 2026-12-29: the player ranking stays as it is. Our top 30 shares 22 names with EPM, 19 with Basketball
   Reference's formula, which we ran ourselves, and 18 with DARKO. It is built from EPM, so that match isn't independent.

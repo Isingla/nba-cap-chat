@@ -273,10 +273,13 @@ Decided by Ishaan. Add a date when something changes.
   is in the story, and reading each source's page (2026-12-30).
 
 ## How we say what a player is paid (2026-12-29)
-- Say what he's playing like as a range, never one exact number. Example: "We estimate Embiid is overpaid this season.
-  He's paid $58M and playing like a $15M to $40M player." This replaces "overpaid by about $31M" and the cap percentages.
-- **Still open: how it's displayed.** The sentence above isn't final. One idea is the word first, such as "overpaid",
-  with the range smaller below.
+- Decided 2026-12-31: show what he's playing like as our estimate, to the nearest $1M, big, with the range small right under
+  it. Example: "$49M" and under it "$35M to $60M". Always call it our estimate, for this season. Never show the estimate
+  without its range, and never say an exact amount such as "overpaid by about $31M" or a percent of the cap.
+- Pay words, the same for pay and play (decided 2026-12-31), as a share of the cap: superstar 35%, star 24%, high-end starter 18%,
+  starter 10%, rotation player 3%, bench player below that. Our own test, run once. Only star and superstar have awards behind
+  them (All-Star and All-NBA picks), the rest is our judgement. Redo them after the step 4 refit.
+- The label below comes from the range, never from the estimate alone. How it looks is in `DESIGN.md`.
 - The range is $10M either way, widened to the nearest $5M and never below $0. It averages about $23M wide, because the
   player ratings disagree that much.
 - Pay above the range is "overpaid", below it is "underpaid", and inside it is "paid about right".
