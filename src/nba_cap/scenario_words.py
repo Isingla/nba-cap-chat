@@ -220,8 +220,9 @@ def _reported_signing(one: dict) -> list[str]:
     if one["salary"] is not None:
         amount = "his minimum" if one["salary"] == MINIMUM else _money(one["salary"])
         pay = f", at {amount} this season,"
+    now = "is on a two-way deal with them" if one["two_way"] else "has no team"
     return [
-        f"On the real rosters {name} has no team. A deal of {_seasons(one['seasons'])} with the {one['team']['name']}"
+        f"On the real rosters {name} {now}. A deal of {_seasons(one['seasons'])} with the {one['team']['name']}"
         f"{pay} was reported on {day}. It isn't official yet, so the details could change.",
         f"  From {one['reporter']}: {one['link']}",
         *([f"  {NO_PAY}."] if one["salary"] is None else []),

@@ -1,4 +1,4 @@
-"""Can a team sign a free agent, and with which tool? Rules S1 to S15.
+"""Can a team sign a free agent, and with which tool? Rules S1 to S16 and S18.
 
 Each tool is a way to sign him. A way works, doesn't, or is unclear because of a fact we don't have. The one that limits
 the team least comes first. What a player's own team can do on top, and what it can do when he signs somewhere else, is
@@ -12,7 +12,7 @@ from datetime import date
 from itertools import product
 from math import inf
 
-from . import dates, leans, limits, own
+from . import dates, leans, limits, own, two_way
 from .any_years import DEPENDS, combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
@@ -79,6 +79,7 @@ class _Deal:
     seasons: int
     sure_seasons: int  # without an option year
     raise_percent: float
+    maybe_top_up: int = 0  # what top_up is if he signed his two-way deal as a free agent, when we don't know if he did
 
     @property
     def uses(self) -> int:
@@ -147,9 +148,10 @@ def _read(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> _Deal
     at_minimum = pays == minimum and not offer.unlikely and not raises
     if not at_minimum:
         counts, top_up = pays, max(0, _minimum(2, league, amounts) - pays) if free.years < 2 else 0
-    return _Deal(
-        pays, counts, offer.unlikely, top_up, at_minimum, offer.seasons, offer.sure_seasons, offer.raise_percent
-    )
+    length = offer.seasons, offer.sure_seasons
+    maybe = top_up if free.signed_as_free_agent is None else 0
+    top_up = top_up if free.signed_as_free_agent else 0
+    return _Deal(pays, counts, offer.unlikely, top_up, at_minimum, *length, offer.raise_percent, maybe)
 
 
 def _how_much_left(e: CapException) -> Doubt:
@@ -621,6 +623,16 @@ def _without_offer(before: Amount, sheet: dict, player: str) -> Amount:
     return replace(before, usual=before.usual - his)
 
 
+def _before(league: League, sheet: dict, player: str, deal: _Deal) -> Amount:
+    """The team's apron salary without him, with everything that could still change it."""
+    before = _without_offer(_apron(league, sheet), sheet, player)
+    if not deal.maybe_top_up:
+        return before
+    what = f"whether {league.players[player].name} signed his two-way deal as a free agent. If he did, he counts for "
+    doubt = Doubt("M3", what + f"${deal.maybe_top_up:,} more", missing=True)
+    return replace(before, ranges=(*before.ranges, Range(doubt, up=deal.maybe_top_up)))
+
+
 def _apron(league: League, sheet: dict) -> Amount:
     return limits.apron(sheet, (), ranges_on(league, sheet["team"]["id"]))
 
@@ -630,7 +642,7 @@ def _minimum_fix(league: League, sheet: dict, offer: Offer, free: FreeAgent, dea
     offer = replace(offer, salary=MINIMUM, unlikely=0, seasons=min(offer.seasons, MOST_SEASONS["S8"]))
     least, buyout = _read(league, offer, free, amounts), _buyout(league, free, amounts)
     taxpayer = limits.used_taxpayer(league, sheet)
-    before = _without_offer(_apron(league, sheet), sheet, offer.player)
+    before = _before(league, sheet, offer.player, least)
     way = _try(league, sheet, _Tool("S8", inf), least, buyout, before, amounts, taxpayer)
     if way.result != "works":
         return None
@@ -655,7 +667,7 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
     for i in range(offer.seasons):
         later = None if deal.at_minimum else round(deal.pays * (1 + offer.raise_percent / 100 * i))
         season = f"{start + i}-{(start + i + 1) % 100:02d}"
-        extra = (deal.unlikely, deal.top_up) if not i else (0, 0)
+        extra = (deal.unlikely, None if deal.maybe_top_up else deal.top_up) if not i else (0, 0)
         rows.append(
             Salary(offer.team, season, offer.player, "active", deal.counts if not i else later, *extra, "", "yes")
         )
@@ -673,20 +685,25 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
     december = date(start, 12, 15)
     his_hold = own.hold_on(league, offer.player)
     again = his_hold is not None and his_hold.team == team  # rule T14: he may be able to block a trade then
+    free, was = league.free_agents.get(offer.player), league.trade_facts.get(offer.player)
+    off_two_way = bool(free) and free.off_two_way
+    veto = None if again or (off_two_way and free.years != 0 and offer.sure_seasons == 1) else False
     facts = TradeFacts(
         minimum_deal=deal.at_minimum,
         likely_bonus=0,
         rookie_extension=False,
         tradeable_from=max(december, _three_months(league.day)),  # rule T11
-        wait_rule="T11",
-        can_veto=None if again else False,
+        wait_rule="T17" if off_two_way else "T11",
+        can_veto=veto,
         unknown=frozenset(["traded_away_by", *["cannot_go_to"] * again]),  # rule T13 is only for trades and claims
     )
+    if off_two_way and was and "traded_away_by" not in was.unknown:  # he never left the team
+        facts = replace(facts, traded_away_by=was.traded_away_by, unknown=facts.unknown - {"traded_away_by"})
     # Waived by an earlier made-up move: then we still know who traded him away
     if (held := league.on_waivers.get(offer.player)) and held.facts and "traded_away_by" not in held.facts.unknown:
         away = held.facts.traded_away_by
         facts = replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
-    if free := league.free_agents.get(offer.player):
+    if free:
         facts = replace(facts, years=free.years, years_by=free.years_by)
     if facts.years is None and his_hold:
         facts = replace(facts, years=his_hold.years)
@@ -763,6 +780,9 @@ def _status_doubts(league: League, offer: Offer) -> list[Doubt]:
 
 def _bans(league: League, offer: Offer) -> list[dict | Doubt | None]:
     """What the rules on getting back a player the team bought out, stretched (L9) or traded away (L13) say, and L18."""
+    free = league.free_agents.get(offer.player)
+    if free and free.off_two_way:  # he is on the team already
+        return []
     return dates.return_bans(league, offer.team, offer.player)
 
 
@@ -799,13 +819,47 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
     move = {"kind": "sign", "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
     move |= {"conditions": [], "checks": [], "first_day": None, "closes_at": None}
     move |= {"team": {"id": team.id, "name": team.full_name}, "player": {"id": player, "name": name}}
-    empty = "deal", "way", "fix", "after", "lock", "lock_if_off", "way_if_off", "match", "most_offer", "counted_as"
+    empty = (
+        "from_two_way",
+        "deal",
+        "way",
+        "fix",
+        "after",
+        "lock",
+        "lock_if_off",
+        "way_if_off",
+        "match",
+        "most_offer",
+        "counted_as",
+    )
     move |= dict.fromkeys(empty)
     move |= {"rests_on": [], "also_unconfirmed": [], "leans": []}
     return move | {"other_ways": [], "more_ways": 0, "tried": [], "notes": [], "not_counted_yet": []}
 
 
 def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, League]:
+    """The answer, and the league after he signs, the way _sign has them. For a two-way player his own team moves to a
+    regular deal, from_two_way says which way that is (two_way.route). No other team can sign him."""
+    if theirs := two_way.elsewhere(league, offer.team, offer.player):
+        return _on_another_team(league, offer, theirs), league
+    ready = two_way.ready(league, offer.team, offer.player)
+    move, after = _for_his_years(ready, offer, all_ways)
+    if ready is league:
+        return move, after
+    if move["deal"]:
+        move |= {"from_two_way": two_way.route(league, offer.player, move)}
+    return move, after if after.contract(offer.player) else league
+
+
+def _on_another_team(league: League, offer: Offer, theirs: str) -> dict:
+    """Rule S18: only the team he is on a two-way deal with can give him a regular one."""
+    team = {"id": theirs, "name": league.teams[theirs].full_name}
+    check = {"about": "two-way", "result": "broken", "rule": "S18", "why": "another team's", "team": team}
+    move = _blank(league, offer.team, offer.player, league.players[offer.player].name)
+    return move | {"verdict": "not legal", "checks": [check | {"first_day": None}]}
+
+
+def _for_his_years(league: League, offer: Offer, all_ways: bool) -> tuple[dict, League]:
     """The answer, and the league after he signs, the way _sign has them. If only one source has his years in the
     league, it's also worked out for every other number, and an answer that could change says it rests on that."""
     move, after = _sign(league, offer, all_ways)
@@ -927,7 +981,7 @@ def _work_out(
     years, amounts, standing = free.years, figures(league.season), own.standing(league, offer.team, offer.player)
     deal, minimum = _read(league, offer, free, amounts), _minimum(years, league, amounts)
     sheet, buyout = cap_sheet(league, league.teams[offer.team]), _buyout(league, free, amounts)
-    before = _without_offer(_apron(league, sheet), sheet, offer.player)
+    before = _before(league, sheet, offer.player, deal)
     most = maximum(free.pay_last_season or 0, years, amounts)
     higher = own.higher_maximum(standing, years, offer.seasons, offer.sure_seasons, amounts) or 0
     usual_most, his_most = most, higher if most < deal.pays + deal.unlikely <= higher else most
@@ -970,6 +1024,7 @@ def _work_out(
             "counts": deal.counts,
             "unlikely_bonuses": deal.unlikely,
             "top_up": deal.top_up,
+            "maybe_top_up": deal.maybe_top_up,
             "at_minimum": deal.at_minimum,
             "seasons": offer.seasons,
             "raise_percent": float(offer.raise_percent),
@@ -1031,6 +1086,7 @@ def turning_points(league: League, team: str, player: str, seasons: int) -> set[
     """Every salary where the answer for a deal this long could change, going by our figures: what each tool holds, the
     room under each line, and the most he can be paid. Between two of them the answer is the same. If we don't know his
     years in the league, they're the ones for any number of years."""
+    league = two_way.ready(league, team, player)
     amounts, free, hold = figures(league.season), league.free_agents[player], own.hold_on(league, player)
     years = hold.years if free.years is None and hold else free.years
     any_years = _years_he_may_have(league, player, amounts) if years is None else [years]
@@ -1044,9 +1100,10 @@ def _turning_points(league: League, team: str, free: FreeAgent, seasons: int, am
     usual = maximum(own.last_pay(own.hold_on(league, player), free.pay_last_season) or 0, years, amounts)
     higher = own.higher_maximum(standing, years, seasons, seasons, amounts) or 0
     points = {_minimum(years, league, amounts), usual, higher, standing.most_pay or 0, amounts["full_mid_level"]}
-    before = _without_offer(_apron(league, sheet), sheet, player)
+    offer = Offer(team, player, usual, seasons)
+    before = _before(league, sheet, player, _read(league, offer, free, amounts))
     points |= {amounts[line] - total for line in (FIRST, SECOND) for total in (before.low, before.high)}
-    offer, buyout = Offer(team, player, usual, seasons), _buyout(league, free, amounts)
+    buyout = _buyout(league, free, amounts)
     deal, taxpayer = _read(league, offer, free, amounts), limits.used_taxpayer(league, sheet)
     tools = _tools(league, sheet, offer, amounts)
     for most in {usual, higher or usual}:
@@ -1210,10 +1267,12 @@ def rules_in(move: dict) -> set[str]:
     if deal := move["deal"]:
         rules |= {"S10"} | ({"S11"} if deal["unlikely_bonuses"] else set())
         rules |= {"S8"} if deal["at_minimum"] else set()
-        rules |= {"M3"} if deal["top_up"] else set()
+        rules |= {"M3"} if deal["top_up"] or deal["maybe_top_up"] else set()
     rules |= {rule for check in move["checks"] for rule in check.get("rules", ())}
     if move["lock"]:
         rules.add(move["lock"]["rule"])
+    if his := move["from_two_way"]:
+        rules |= {his["rule"]}
     if match := move["match"]:
         rules |= {match["rule"], *(about["rule"] for about in (*match["unclear"], *match["rests_on"]))}
         rules |= {match["ban"]["rule"]} if match["ban"] else set()

@@ -87,6 +87,8 @@ def standing(league: League, team: str, player: str) -> Standing:
         return Standing(hold=hold)
     if hold:
         return Standing(restricted_by=hold if hold.offer else None)
+    if (free := league.free_agents.get(player)) and free.off_two_way:
+        return Standing()  # rule S18: none to use while his two-way deal runs
     return Standing(maybe=not any(h.team == team and h.season == league.season for h in league.holds))
 
 

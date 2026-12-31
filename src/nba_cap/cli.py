@@ -108,7 +108,12 @@ def main(argv: list[str] | None = None) -> int:
     known.add_argument("name", metavar="PLAYER", help="a player in it, or its name on our lists")
     known.add_argument("--all-ways", action="store_true", help="show the other legal ways to do it too")
     known.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
-    sign = commands.add_parser("sign", parents=[shared], help="check signing a free agent", usage=SIGN_USAGE)
+    sign = commands.add_parser(
+        "sign",
+        parents=[shared],
+        help="check signing a free agent, or moving a two-way player to a regular deal",
+        usage=SIGN_USAGE,
+    )
     for name in ("team", "player"):
         sign.add_argument(name)
     for name in ("salary", "years"):
