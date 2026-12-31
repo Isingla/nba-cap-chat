@@ -16,6 +16,7 @@ import pytest
 from conftest import LEAGUE
 
 from nba_cap import assets, changes, daily, data, records, standings
+from nba_cap.words import NOT_IN_DATA
 
 ROOT = LEAGUE.parent
 WAIVE_AND_SIGN = "scenario waive Goats 9054 then sign Herons 9054 minimum 1 --on 2027-01-15".split()
@@ -96,7 +97,7 @@ def problems(ask, folder):
 
 def test_the_made_up_league_has_every_change():
     league = data.load(LEAGUE)
-    assert league.not_yet == ()
+    assert league.not_yet == {}
     assert {path.stem.removeprefix("format-") for path in LEAGUE.glob("format-*")} == {
         path.stem for path in changes.FOLDER.glob("*.json")
     }
@@ -112,8 +113,13 @@ def silent(words, full: Path, spare: Path) -> list[str]:
         folder, try_it = spare / path.stem, change["without_it"]
         shutil.copytree(full, folder)
         drop(folder, change, path.stem)
+        for other in changes.FOLDER.glob("*.json"):  # one that adds to its files can't be there without it either
+            if change.get("files", {}).keys() & (needs := json.loads(other.read_text())).get("columns", {}).keys():
+                (folder / f"format-{other.stem}.txt").unlink()
+                assert "both_halves" not in needs
         without, having = (words(*try_it["ask"], "--data", data) for data in (folder, full))
-        if try_it["says"] not in without or try_it["says"] in having:
+        own_words = without.split(NOT_IN_DATA)[0]  # the line that every answer ends with isn't enough
+        if try_it["says"] not in own_words or try_it["says"] in having:
             found.append(path.stem)
     return found
 
@@ -133,7 +139,26 @@ def test_a_change_that_no_answer_says_anything_about_is_found(words, define, lea
     assert silent(words, league.folder, tmp_path / "spare") == ["quiet"]
 
 
+def test_a_change_can_add_to_the_file_of_another_one(words, define, league, tmp_path):
+    games = GAMES | {"files": {"games.csv": [column for column in standings.COLUMNS if column != "source"]}}
+    sources = GAMES | {"files": {}, "columns": {"games.csv": {"source": "not known"}}}
+    define(games=games, sources=sources)
+    mark(league.folder, "games", "sources")
+    assert silent(words, league.folder, tmp_path / "spare") == ["sources"]  # no answer shows a game's source
+
+
 # Data that is one change behind
+
+
+def test_every_answer_says_what_the_data_does_not_have_yet(ask, words, define, league):
+    """So one that takes an empty file for "none" never does it without a word."""
+    assert "not_yet" not in ask("sheet", "Gulls")["data"] and NOT_IN_DATA not in words("sheet", "Gulls")
+    cash = YEARS | {"adds": "Cash paid in trades", "files": {"cash.csv": assets.COLUMNS["cash.csv"]}, "columns": {}}
+    define(cash=cash)
+    drop(league.folder, cash)
+    trade = ("trade", "Foxes", "$1,500,000", "Goats", "2028 second", "--data", league.folder)
+    assert ask(*trade)["data"]["not_yet"] == {"cash": "Cash paid in trades"}
+    assert words(*trade).rstrip().endswith(f"{NOT_IN_DATA}Cash paid in trades.")
 
 
 def test_a_column_the_data_does_not_have_yet_is_not_known(ask, define, league):
@@ -143,7 +168,7 @@ def test_a_column_the_data_does_not_have_yet_is_not_known(ask, define, league):
     move = ask(*WAIVE_AND_SIGN, "--data", league.folder)["moves"][1]
     assert move["verdict"] == "can't tell"
     assert "how long Horace Inkwell has been in the league" in str(move["unclear"])
-    assert data.load(league.folder).not_yet == ("years",)
+    assert data.load(league.folder).not_yet == {"years": YEARS["adds"]}
 
 
 def test_a_file_the_data_does_not_have_yet_is_not_known(ask, words, define, league):
@@ -153,16 +178,19 @@ def test_a_file_the_data_does_not_have_yet_is_not_known(ask, words, define, leag
     without = ask("claim", "Herons", "Quimby", "--data", league.folder)["moves"][0]
     assert without["who_first"]["record"] is None
     assert GAMES["without_it"]["says"] in words("claim", "Herons", "Quimby", "--data", league.folder)
-    assert data.load(league.folder).not_yet == ("games",)
+    assert data.load(league.folder).not_yet == {"games": GAMES["adds"]}
 
 
 def test_answers_that_do_not_need_the_change_stay_the_same(ask, define, league):
-    before = [ask("sheet", "Gulls"), ask("trade", "Gulls", "9006", "Goats", "9053")]
+    asked = [("sheet", "Gulls"), ("trade", "Gulls", "9006", "Goats", "9053")]
+    before = [ask(*one) for one in asked]
     define(games=GAMES, years=YEARS)
     drop(league.folder, GAMES)
     drop(league.folder, YEARS)
-    folder = ("--data", league.folder)
-    assert [ask("sheet", "Gulls", *folder), ask("trade", "Gulls", "9006", "Goats", "9053", *folder)] == before
+    after = [ask(*one, "--data", league.folder) for one in asked]
+    for answer in after:
+        assert set(answer["data"].pop("not_yet")) == {"games", "years"}
+    assert after == before
 
 
 def test_the_order_in_which_the_data_gets_two_changes_makes_no_difference(ask, define, league):
@@ -193,11 +221,12 @@ def test_a_change_the_code_does_not_know_is_refused_by_name(ask, league):
 
 
 def test_a_change_both_halves_need_is_refused_without_it(ask, define, league):
+    before = ask("sheet", "Gulls")
     define(plain_pay=NEW_MEANING)
     (said,) = problems(ask, league.folder)
     assert "plain-pay" in said and NEW_MEANING["both_halves"] in said
     mark(league.folder, "plain-pay")
-    assert ask("sheet", "Gulls", "--data", league.folder) == ask("sheet", "Gulls", "--data", league.folder)
+    assert ask("sheet", "Gulls", "--data", league.folder) == before
 
 
 @pytest.mark.parametrize("behind", [False, True])
@@ -362,12 +391,10 @@ def test_two_changes_on_two_branches_merge_in_both_orders(define, monkeypatch, t
     git(repo, "checkout", "-q", "main")
     for name in order:
         git(repo, "merge", "--no-ff", "-qm", f"Merge {name}", name)  # a conflict fails here
-        assert data.load(repo / "league").not_yet == tuple(
-            sorted({"games", "years"} - {*order[: order.index(name) + 1]})
-        )
+        assert set(data.load(repo / "league").not_yet) == {"games", "years"} - {*order[: order.index(name) + 1]}
     monkeypatch.setattr(changes, "FOLDER", repo / "format-changes")
     changes._texts.cache_clear()
-    assert data.load(repo / "league").not_yet == ()
+    assert data.load(repo / "league").not_yet == {}
 
 
 # The checks that need the private data
@@ -413,6 +440,19 @@ def test_a_check_waits_for_the_change_it_needs_and_never_passes(tmp_path, marks,
 def test_a_check_runs_once_the_data_has_the_change(tmp_path):
     code, said = check(tmp_path, NEEDS_BOTH, "games", "years")
     assert (code, said.split()[0]) == (0, "PASS") and "waiting" not in said
+
+
+def test_a_check_on_a_league_inside_the_data_goes_by_that_one(tmp_path):
+    body = """
+from pathlib import Path
+import os, shutil
+top = Path(os.environ["NBA_CAP_DATA"])
+shutil.copytree(top, top / "hand-checked")
+(top / "hand-checked" / "format-years.txt").unlink()
+folder_or_stop("one day", "games", "years", inside="hand-checked")
+"""
+    code, said = check(tmp_path, body, "games", "years")
+    assert code == 0 and said.startswith("WAITING FOR THE DATA  one") and "doesn't have the change years yet" in said
 
 
 def test_a_check_that_waits_for_one_part_and_fails_another_fails(tmp_path):

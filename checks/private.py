@@ -10,15 +10,16 @@ from files import ROOT
 SETTING = "NBA_CAP_DATA"  # the command line reads the same one
 
 
-def folder_or_stop(what: str, *needs: str) -> Path:
+def folder_or_stop(what: str, *needs: str, inside: str = "") -> Path:
     """Without the setting, say NOT RUN HERE and stop without failing. That line has to be all the check prints.
 
+    inside is the folder in the private data, if the check reads a league of its own there, such as hand-checked.
     needs has the format changes this check can't do without (docs/DATA-FORMAT.md, "Changing the format").
     """
     if not (setting := os.environ.get(SETTING)):
         print(f"NOT RUN HERE: {what}, because {SETTING} doesn't say where the private data is")
         sys.exit(0)
-    folder = Path(setting).resolve()
+    folder = Path(setting).resolve() / inside
     stop_without(folder, what, *needs)
     return folder
 

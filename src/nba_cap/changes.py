@@ -6,7 +6,7 @@ Each change is one file in format-changes/. Data says that it has one with a fil
 import json
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 
@@ -167,7 +167,4 @@ def layout(base: Columns, names: Iterable[str], problems: list[str]) -> Layout:
             elif file in made.later_files:
                 needed = made.later_files[file]
                 problems.append(f"{mark(change.name)}: it adds to {file}, so it needs the change {needed} too")
-    return Layout(
-        *[made.columns, made.not_known, made.later_files, made.later_columns],
-        not_yet=tuple(change for change in known if change.name not in here),
-    )
+    return replace(made, not_yet=tuple(change for change in known if change.name not in here))

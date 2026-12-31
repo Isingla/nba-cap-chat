@@ -64,6 +64,8 @@ def answer(
     league keeps its own. After the trade deadline has passed that day, a trade with no day is checked on the next one.
     A later move with no day is on the day of the one before it.
     Without a clock, and always for a made-up league, today is the day the rosters are from.
+
+    "data" has "not_yet" only if the data is behind this code: what each missing format change adds, by its name.
     """
     questions = []
     team_names, player_names = known_names(league)
@@ -101,8 +103,11 @@ def answer(
     said = [q["options"] for q in questions if q["about"] == "player" and q["problem"] != "not found"]
     asked_about += [options[0]["id"] for options in said if len(options) == 1]
     rules = set().union(*map(rules_used, sheets), *(move["rules"] for move in done.checked))
+    about = {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()}
+    if league.not_yet:  # so no answer can leave it out without a word, whatever the move's own code says
+        about["not_yet"] = league.not_yet
     return {
-        "data": {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()},
+        "data": about,
         "moves": done.checked,
         "scenario": done.scenario,
         "started_from": before,

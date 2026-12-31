@@ -77,6 +77,7 @@ squashes, writes the commit message itself, and reads the result.
 1. The step's end-to-end check in `checks/checks.json` runs and passes.
 2. Claude folds in the status notes and moves "Current step" in STATUS.md. The checks fail if the step's own check doesn't run.
    One that needs the private data has to be run where that data is: elsewhere it only says NOT RUN HERE.
+   A check that says WAITING FOR THE DATA hasn't passed, so the step isn't finished until the data half is merged.
 3. Ishaan asks Claude to look back at the step. Claude reads the merged pull requests, lists what went wrong, and
    suggests a new check for each one a check could catch, or a line in CLAUDE.md or `skills.md` if not.
 4. After steps 3 and 4, Ishaan types `/improve-codebase-architecture`.

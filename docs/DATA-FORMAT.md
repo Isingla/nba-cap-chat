@@ -54,13 +54,14 @@ for people, such as `The season's finished games (#111)`.
 **To make a change:**
 1. Write its file in `format-changes/`. Leave `COLUMNS` in `src/nba_cap/data.py` and `assets.py` alone: they are format 21.
 2. Think about what an empty cell means before you write one. In `checking`, `unclear` and `going_by` it means "confirmed", so for a column like those the
-   cell has to say something else, or both halves need the change. A new file without rows can mean "none" instead of "not known" (`cash.csv`). The code can
-   then ask if the change's name is in `league.not_yet`.
+   cell has to say something else, or both halves need the change. A new file without rows can mean "none" instead of "not known" (`cash.csv`), and
+   then an answer can say "legal" too easily. So in every place that reads the file, ask if the change's name is in `league.not_yet`. As a backstop, every
+   answer on data that is behind ends with what the data doesn't have.
 3. Give an existing column a new meaning, rename it or take it out only with `both_halves`. So is a new value in it, if older code would read that wrong
    without a word. If older code refuses the value anyway, that needs no change here.
 4. Add it to `made-up-league/`, with its `format-NAME.txt`. That league always has every change, and a test fails if it doesn't.
 5. Explain the file or column on this page, in its own part.
-6. If a check on the real teams can't do without it, give the name to `folder_or_stop` in `checks/private.py`. It then says WAITING FOR THE DATA until the
+6. If a check on the real teams can't do without it, give the name to `folder_or_stop` in `checks/private.py`, with `inside` for a league of its own such as `hand-checked/`. It then says WAITING FOR THE DATA until the
    data has the change.
 7. The half here merges first, and the data half any time after. The steps for that one are in the private repo's README, "A new data format".
 

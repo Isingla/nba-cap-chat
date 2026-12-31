@@ -20,6 +20,7 @@ TOTAL_NOTES = {
 }
 LINE_WORDS = {"team_salary": "cap", "tax_salary": "tax", "apron_salary": "apron"}
 WIDTH = 34
+NOT_IN_DATA = "Not in this data yet, so not counted: "  # a format change it doesn't have (docs/DATA-FORMAT.md)
 
 
 def _day(text: str) -> str:
@@ -1069,4 +1070,5 @@ def in_words(answer: dict) -> str:
     if data["made_up"]:
         said.append(f"{data['name']}, not real teams.")
     said.append(f"Data from {_day(data['as_of'])}. Moves after that day aren't counted.")
+    said += [f"{NOT_IN_DATA}{adds}." for adds in data.get("not_yet", {}).values()]
     return "\n".join(said)

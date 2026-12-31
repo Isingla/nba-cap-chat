@@ -118,6 +118,6 @@ def problems(league: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    found = problems(folder_or_stop("protected picks from real trades") / "hand-checked")
+    found = problems(folder_or_stop("protected picks from real trades", inside="hand-checked"))
     print("\n".join(found) or f"All {len(TRADES)} trades with fallback picks give the owners in our picks list")
     sys.exit(1 if found else 0)
