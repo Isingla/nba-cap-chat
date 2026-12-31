@@ -1,13 +1,15 @@
-"""Read a trade the way a person typed it: the players, picks, swaps, draft rights and cash each team sends."""
+"""Read a trade or a signing the way a person typed it."""
 
 import re
 from collections.abc import Callable, Sequence
 from decimal import Decimal
+from fractions import Fraction
 
 from .data import League
 from .facts import draft_year
 from .names import find
 from .pick_trades import ROUNDS, Asset, Cash, PickSent, Rights, find_pick
+from .signing import MINIMUM, Offer
 from .trade import Sends
 
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
@@ -43,13 +45,54 @@ def _cash(typed: str) -> Cash:
     left = re.sub(r"\b(in|of|cash|considerations?)\b", " ", typed, flags=re.IGNORECASE).strip()
     if not left:
         return Cash(None)
-    found = DOLLARS.fullmatch(left)
-    if not found or not re.fullmatch(r"\d+|\d{1,3}(,\d{3})+", found[1].split(".")[0]):
+    amount = _dollars(left)
+    if amount is None:
         raise _Unread('isn\'t an amount we can read. Write it like "$1,000,000", or just "cash"')
-    amount = Decimal(found[1].replace(",", "")) * TIMES.get((found[2] or "").lower(), 1)
     if amount < 1 or amount != int(amount):
         raise _Unread("isn't an amount we can read. Use whole dollars")
     return Cash(int(amount))
+
+
+def _dollars(typed: str) -> Decimal | None:
+    found = DOLLARS.fullmatch(typed.strip())
+    if not found or not re.fullmatch(r"\d+|\d{1,3}(,\d{3})+", found[1].split(".")[0]):
+        return None
+    return Decimal(found[1].replace(",", "")) * TIMES.get((found[2] or "").lower(), 1)
+
+
+def read_offer(league: League, move: dict, pick, questions: list[dict], team_names: dict, player_names: dict):
+    """The signing as typed, or None if something in it has to be cleared up first. Then questions says what."""
+    had = len(questions)
+
+    def ask(typed: object, about: str, problem: str, options: list[dict] | None = None) -> None:
+        questions.append({"asked": str(typed), "about": about, "problem": problem, "options": options or []})
+
+    def money(typed: object, about: str, least: int) -> int:
+        amount = _dollars(str(typed))
+        if amount is None or amount < least or amount != int(amount):
+            ask(typed, about, 'isn\'t an amount we can read. Write it in whole dollars, like "$5,000,000"')
+            return least
+        return int(amount)
+
+    teams, players = pick(move["team"], "team", team_names), pick(move["player"], "player", player_names)
+    for player in players:
+        if contract := league.contract(player):
+            team = league.teams[contract.team].full_name
+            option = {"id": player, "name": league.players[player].name, "team": team}
+            ask(move["player"], "player", "is under contract, so he can't be signed", [option])
+    salary = MINIMUM
+    if str(move["salary"]).strip().lower() not in ("minimum", "min", "the minimum"):
+        salary = money(move["salary"], "salary", 1)
+    unlikely = money(move.get("unlikely_bonuses") or 0, "bonuses", 0)
+    seasons = str(move["seasons"]).strip()
+    if not re.fullmatch(r"[1-9]\d?", seasons):
+        ask(seasons, "seasons", "isn't a number of seasons we can read. Write it like 2, and count this season")
+    raises = str(move.get("raise") or 0).strip().removesuffix("%")
+    if not re.fullmatch(r"-?\d{1,3}(\.\d+)?", raises):
+        ask(raises, "raise", "isn't a raise we can read. Write the percent, like 5")
+    if len(questions) > had:
+        return None
+    return Offer(teams[0], players[0], salary, int(seasons), unlikely, Fraction(raises))
 
 
 def _protection(text: str, round_: int) -> tuple[tuple[int, int] | None, str]:

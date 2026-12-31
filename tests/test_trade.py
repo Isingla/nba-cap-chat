@@ -728,7 +728,7 @@ def test_the_word_pick_never_means_a_player_called_pickett(trade, ask, league):
     assert (question["asked"], question["about"]) == ("pick", "pick")
 
 
-@pytest.mark.parametrize("kind", ["sign", "waive", "claim", "extend", "sign-and-trade"])
+@pytest.mark.parametrize("kind", ["waive", "claim", "extend", "sign-and-trade"])
 def test_other_moves_say_they_are_not_checked_yet(ask, words, kind):
     (move,) = ask(kind, "Gulls", "9001")["moves"]
     assert move["verdict"] == "can't tell" and "we don't check" in move["unclear"][0]["what"]

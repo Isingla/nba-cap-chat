@@ -157,7 +157,7 @@ def _exceptions(exceptions: dict) -> list[str]:
         return ["We don't know which exceptions this team has left.", ""]
     if not exceptions["list"]:
         return ["No exceptions left.", ""]
-    shrunk = "  All but trade and disabled player exceptions have shrunk since January 10 (rule S12). Less is left."
+    shrunk = "  Some have shrunk since January 10 (rule S12). These are the amounts left."
     return ["Exceptions", *map(_exception, exceptions["list"]), *[shrunk] * exceptions["shrunk"], ""]
 
 
@@ -679,9 +679,11 @@ def _move(move: dict) -> list[str]:
 
 
 def in_words(answer: dict) -> str:
+    from .signing_words import signing  # it uses the helpers above, so it can't be loaded before them
+
     said = [line for question in answer["questions"] for line in [*_question(question), ""]]
     for move in answer["moves"]:
-        said += _move(move)
+        said += signing(move) if move["kind"] == "sign" else _move(move)
     for sheet in answer["cap_sheets"] if not answer["moves"] else []:  # a move already says where its teams end up
         said += _sheet(sheet, answer["rules"])
     for player in answer["players"]:
