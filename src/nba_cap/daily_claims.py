@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import replace
+from datetime import date
 
 from .assets import FreeAgent
 from .daily_deals import PAID_BY, Deal, off_waivers, waived_after_trade
