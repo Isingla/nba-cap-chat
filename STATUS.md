@@ -66,15 +66,15 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #92, #93, #107 and #109 are done.
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #92, #93, #107, #108 and #109 are done.
   Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). Real teams
   load once `NBA_CAP_DATA` is set (format 14). By 2027-04-12 build L1 and fill in `postseason.csv`.
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1). Since #93 (2026-12-31) the data says when 88 of the 90 two-way deals end (Hoops Rumors, compared with a second site). The other two are "can't tell". Next on this: #94.
   Cash is "can't tell" until #75. No trade from July 1 to 5, and one on July 6 has to be after noon ET (L17, #107, 2026-12-31). A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
-- How sure (#61): a move that rests on an unconfirmed amount is "likely" and names it. Since #108 this season's pay from Capsheets or BALLDONTLIE is tried 10% or $500,000 off,
-  whichever is more, and anything else at any amount. #108 is half done: a new data column (format 13, after #109) has to mark new deals and trade bonuses.
+- How sure (#61): a move that rests on an unconfirmed amount is "likely" and names it. Since #108 (2026-12-31) this season's pay from one source is tried 10% or $500,000 off,
+  whichever is more. ESPN alone, a new deal's first report, pay after a trade bonus (`just_changed` in the data) and everything else can be any amount.
   Eight "we say" calls (T5, two on T6, T19, S13 and S16 on claims, S3 and S12 on restricted free agents) are in `rules/rules.json`, scored in `rules/scorecard.json`. #30 has to use `certainty.py` and `limits.verdict`.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".

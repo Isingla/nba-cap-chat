@@ -46,7 +46,8 @@ One row for each player, team and season. Seasons before the current one are ign
 | `min_top_up` | The extra amount that counts for the tax and the aprons when a free agent with under two years in the league signs for the minimum |
 | `option` | Empty, or starts with `player option`, `team option` or `mutual option`. Add `, picked up` once it is: until then his deal could end the season before, and rule T10 stops a trade after the deadline |
 | `guaranteed` | Empty, or starts with `yes`, `no`, `partly` or `not reported` |
-| `checking` | Empty when the amount is confirmed or unknown. If not, whose number it is: `news story`, `Capsheets`, `BALLDONTLIE`, `our estimate`, or `minimum` for the least it can be, which shows as "at least" |
+| `checking` | Empty when the amount is confirmed or unknown. If not, whose number it is: `news story`, `Capsheets`, `BALLDONTLIE`, `ESPN` for a story there or one that credits it, `our estimate`, or `minimum` for the least it can be, which shows as "at least" |
+| `just_changed` | Why pay that isn't confirmed could still be far off: `new deal` if this is the first report of one, or `trade bonus` if he was traded with one, or might have been. Then any amount is tried, instead of 10% or $500,000 more or less. Goes once the amount is confirmed. Empty otherwise |
 | `source` | Where the amount comes from. Never empty |
 
 - `unlikely_bonus` and `min_top_up` only matter for the current season. Leave them empty for later ones.
@@ -117,7 +118,7 @@ row goes once he clears waivers or is claimed. He is also in `free_agents.csv`, 
 | Column | What it holds |
 |---|---|
 | `team` | The team that waived him |
-| `season`, `player_id`, `status`, `cap_hit`, `unlikely_bonus`, `min_top_up`, `option`, `guaranteed`, `checking` | As in `salaries.csv`, before he was waived |
+| `season`, `player_id`, `status`, `cap_hit`, `unlikely_bonus`, `min_top_up`, `option`, `guaranteed`, `checking`, `just_changed` | As in `salaries.csv`, before he was waived |
 | `minimum_deal`, `likely_bonus` | As in `trade_facts.csv`. Empty in later seasons |
 | `source` | Never empty |
 
@@ -287,7 +288,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   teams, a row is added twice, an old value doesn't match, or the files that come out don't follow this page.
 - It can't see a move that is only half written down, such as a trade that leaves out the new waiting dates.
 - A salary that is being checked needs `checking` in its row, so a cap sheet or a player's contract can say so. A trade or signing that rests on it
-  is then "likely legal" or "likely not legal". How far off it can be depends on `checking` and the season
+  is then "likely legal" or "likely not legal". How far off it can be depends on `checking`, `just_changed` and the season
   (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
 - In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal".

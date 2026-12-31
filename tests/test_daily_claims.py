@@ -62,7 +62,7 @@ def test_a_claim_the_day_after_the_waiver_was_saved_takes_the_dead_money_back(st
 
 
 def test_every_season_moves_with_him(start):
-    start = edited(start, f"PNH,{NOW},9070,", f"PNH,2027-28,9070,active,3700000,,,,no,,made up\nPNH,{NOW},9070,")
+    start = edited(start, f"PNH,{NOW},9070,", f"PNH,2027-28,9070,active,3700000,,,,no,,,made up\nPNH,{NOW},9070,")
     result = fine(run(*claimed(WINTERBOURNE), start, {}))
     assert sorted(rows(result, WINTERBOURNE)) == [
         f"HCG,{NOW},9070,active,3612737,0,0,,yes,",

@@ -102,7 +102,7 @@ COLUMNS = {
     "free_agents.csv": [*["player_id", "years", "pay_last_season", "waived", "free_from", "old_salary", "source"]],
     "on_waivers.csv": [
         *["team", "season", "player_id", "status", "cap_hit", "unlikely_bonus", "min_top_up", "option", "guaranteed"],
-        *["checking", "minimum_deal", "likely_bonus", "source"],
+        *["checking", "just_changed", "minimum_deal", "likely_bonus", "source"],
     ],
     "last_trades.csv": ["player_id", "team", "traded_to", "day", "waived", "deal_ends", "source"],
     "let_go.csv": ["team", "player_id", "ended", "stretched", "bought_out", "deal_ends", "going_by", "source"],

@@ -264,7 +264,15 @@ class _Signing(Deal):
 
     def _two_way(self) -> None:
         row = {"team": self.line.team, "season": self.season, "player_id": self.line.player, "status": "two-way"}
-        blank = {"cap_hit": "", "unlikely_bonus": 0, "min_top_up": 0, "option": "", "guaranteed": "", "checking": ""}
+        blank = {
+            "cap_hit": "",
+            "unlikely_bonus": 0,
+            "min_top_up": 0,
+            "option": "",
+            "guaranteed": "",
+            "checking": "",
+            "just_changed": "",
+        }
         self._fact("salaries.csv", "add", row | blank, "M2")
         self._trade_facts(self.day + timedelta(days=30), "T11", "no", 0)
 

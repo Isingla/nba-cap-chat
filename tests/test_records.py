@@ -125,8 +125,8 @@ def test_a_new_amount_replaces_its_links_and_any_other_change_adds_to_them(start
     old, new = {"status": "active", "cap_hit": 2_449_421}, {"status": "waived", "cap_hit": 1_200_000}
     waived = fact("salaries.csv", change={"player_id": "9072"}, **{"from": old}, to=new)
     files = build(start, {"2026-12-28": day(waived, TO_HERONS)})
-    assert f"PNH,2026-27,9072,waived,1200000,0,0,,yes,,{' '.join(LINKS)}\n" in files["salaries.csv"]
-    assert f"PNH,2026-27,9057,active,2837738,0,0,,yes,,{' '.join(LINKS)} made up\n" in files["salaries.csv"]
+    assert f"PNH,2026-27,9072,waived,1200000,0,0,,yes,,,{' '.join(LINKS)}\n" in files["salaries.csv"]
+    assert f"PNH,2026-27,9057,active,2837738,0,0,,yes,,,{' '.join(LINKS)} made up\n" in files["salaries.csv"]
 
 
 def test_an_unknown_player_or_team_stops_the_build(start):
@@ -144,7 +144,8 @@ def test_a_player_left_on_two_teams_stops_the_build(start):
     row = {"team": "PNH", "season": "2026-27", "player_id": "9057", "status": "active", "cap_hit": 2_837_738}
     again = fact(
         "salaries.csv",
-        add=row | {"unlikely_bonus": 0, "min_top_up": 0, "option": "", "guaranteed": "yes", "checking": ""},
+        add=row
+        | {"unlikely_bonus": 0, "min_top_up": 0, "option": "", "guaranteed": "yes", "checking": "", "just_changed": ""},
     )
     said = problems(start, {"2026-12-28": day(again)})
     assert said == "2026-12-28.json move 1: leaves Cormac Quillfeather on two teams in 2026-27, PNH and RDG"

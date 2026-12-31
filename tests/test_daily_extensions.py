@@ -53,7 +53,7 @@ def test_a_split_nobody_printed_is_our_estimate(start):
     said = [total(48_600_000, 3)]
     result = fine(run(*extended(story=said, caps=said), start, {}))
     assert rows(result, EXPIRING) == [THIS] + [
-        f"HCG,{season},{EXPIRING},active,{amount},,,,not reported,our estimate"
+        f"HCG,{season},{EXPIRING},active,{amount},,,,not reported,our estimate,new deal"
         for season, amount in zip(SEASONS, (15_000_000, 16_200_000, 17_400_000), strict=False)
     ]
     assert all(pay["state"] == "being checked" for pay in result.report["changed"][0]["pay"])
@@ -64,11 +64,15 @@ def test_a_split_nobody_printed_is_our_estimate(start):
 def test_a_split_that_does_not_add_up_to_the_total_is_not_confirmed(start):
     printed = [*pays(15_000_000, 15_700_000), total(33_000_000, 2)]
     result = fine(run(*extended(story=printed, caps=printed[:2]), start, {}))
-    assert [row.split(",")[-1] for row in rows(result, EXPIRING)] == ["", "news story", "news story"]
+    assert [row.split(",", 9)[9] for row in rows(result, EXPIRING)] == [
+        "",
+        "news story,new deal",
+        "news story,new deal",
+    ]
     # a story that rounds is fine: 30.7 million is "$31MM" to the nearest million
     printed[2] = total(31_000_000, 2, rounded_to=1_000_000)
     result = fine(run(*extended(story=printed, caps=printed[:2]), start, {}))
-    assert [row.split(",")[-1] for row in rows(result, EXPIRING)] == ["", "", ""]
+    assert [row.split(",", 9)[9] for row in rows(result, EXPIRING)] == ["", "", ""]
 
 
 @pytest.mark.parametrize(
@@ -140,8 +144,8 @@ def test_extensions_the_job_leaves_to_the_owner(start, day, why):
 
 
 def test_a_dollar_of_rounding_does_not_replace_an_option_season(start):
-    old = f"HCG,{NOW},{EXPIRING},active,15000000,0,0,,yes,,made up"
-    option = f"HCG,2027-28,{EXPIRING},active,15500000,,,player option,yes,,made up"
+    old = f"HCG,{NOW},{EXPIRING},active,15000000,0,0,,yes,,,made up"
+    option = f"HCG,2027-28,{EXPIRING},active,15500000,,,player option,yes,,,made up"
     start = edited(start, old, f"{old}\n{option}")
     printed = pays(15_500_001, 16_000_000)
     result = fine(run(*extended(story=printed, caps=printed), start, {}))
@@ -159,7 +163,11 @@ def test_an_extension_from_another_season_goes_to_the_owner(start):
 def test_raises_over_8_percent_are_never_confirmed(start):
     printed = pays(15_000_000, 30_000_000)
     result = fine(run(*extended(story=printed, caps=printed), start, {}))
-    assert [row.split(",")[-1] for row in rows(result, EXPIRING)] == ["", "news story", "news story"]
+    assert [row.split(",", 9)[9] for row in rows(result, EXPIRING)] == [
+        "",
+        "news story,new deal",
+        "news story,new deal",
+    ]
     assert any("8%" in one for one in result.report["to_check"])
 
 
@@ -168,4 +176,9 @@ def test_a_total_fills_in_the_seasons_after_the_first(start):
     said = [*pays(15_000_000), total(48_600_000, 3)]
     result = fine(run(*extended(story=said, caps=said), start, {}))
     assert [row.split(",")[4] for row in rows(result, EXPIRING)[2:]] == ["16200000", "17400000"]
-    assert [row.split(",")[-1] for row in rows(result, EXPIRING)] == ["", "", "our estimate", "our estimate"]
+    assert [row.split(",", 9)[9] for row in rows(result, EXPIRING)] == [
+        "",
+        "",
+        "our estimate,new deal",
+        "our estimate,new deal",
+    ]

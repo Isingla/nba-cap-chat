@@ -78,7 +78,8 @@
             "min_top_up": "",
             "option": "",
             "guaranteed": "",
-            "checking": ""
+            "checking": "",
+            "just_changed": ""
           },
           "state": "confirmed",
           "sources": [
