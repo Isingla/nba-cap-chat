@@ -5,6 +5,7 @@ from .words import _after, _day, _doubt, _is_legal, _list, _money
 
 TOOLS = {
     "S1": "cap room",
+    "S3": "its rights to him",
     "S4": "its full mid-level exception",
     "S5": "its taxpayer mid-level exception",
     "S6": "its room mid-level exception",
@@ -12,6 +13,13 @@ TOOLS = {
     "S8": "the minimum exception",
     "L15": "an injured player exception",
 }
+
+
+RIGHTS = {"full bird": "full Bird rights", "early bird": "early Bird rights", "non-bird": "non-Bird rights"}
+
+
+def _tool(way: dict) -> str:
+    return f"its {RIGHTS[way['rights']]}" if way.get("rights") else TOOLS[way["rule"]]
 
 
 def _seasons(count: int) -> str:
@@ -25,6 +33,8 @@ def _offer(move: dict) -> list[str]:
     if deal["unlikely_bonuses"]:
         said += f" plus {_money(deal['unlikely_bonuses'])} in unlikely bonuses, which have to fit too (rule S11)"
     lines = [f"{said}."]
+    if deal["option"]:
+        lines.append("  The last season is an option.")
     if deal["seasons"] > 1 and not deal["at_minimum"]:
         change = deal["raise_percent"]
         up = (
@@ -46,8 +56,12 @@ def _most(way: dict) -> str:
 
 def _way(way: dict) -> str:
     """How the team can do it, such as "With its bi-annual exception (rule S7). $1 of it is left"."""
-    said = f"with {TOOLS[way['rule']]} (rule {way['rule']})"
-    if way["most"] is not None:
+    said = f"with {_tool(way)} (rule {way['rule']})"
+    if way["steps_down"]:
+        said += ". First it has to give up its early Bird rights, which don't fit this deal"
+    if way["rule"] == "S3":
+        said += f". The most they allow is {_most(way)}" if way["most"] is not None else ""
+    elif way["most"] is not None:
         said += f". {'There' if way['rule'] == 'S1' else 'That'} is {_most(way)}"
         said += f", and after this {_money(way['left']) if way['left'] else 'none'} of it is left"
     if way["gives_up"]:
@@ -75,6 +89,8 @@ def _why(why: dict, way: dict) -> str:
     kind, line = why["why"], LINE_NAMES.get(why["line"])
     return {
         "too much": lambda: f"the most is {_most(way)}, so this is {_money(why['by'])} too much",
+        "too short": lambda: f"it needs at least {_seasons(way['fewest_seasons'])}, not counting an option",
+        "raises too big": lambda: f"pay can only change by {way['most_raise']}% of the first year's pay each year",
         "too long": lambda: f"it allows {_seasons(way['most_seasons'])} at most",
         "not the minimum": lambda: "this isn't a plain minimum deal",
         "barred": lambda: f"not allowed (rule {way['barred_by']})",
@@ -84,7 +100,8 @@ def _why(why: dict, way: dict) -> str:
 
 
 def _tried(way: dict) -> str:
-    name = TOOLS[way["rule"]].removeprefix("its ").removeprefix("the ").removeprefix("an ").capitalize()
+    name = _tool(way).removeprefix("its ").removeprefix("the ").removeprefix("an ")
+    name = name[0].upper() + name[1:]
     why = [_why(one, way) for one in way["why_not"]]
     if not why:
         why = ["depends on what is unclear"]
@@ -106,6 +123,7 @@ def _check(check: dict, move: dict) -> list[str]:
             f"{_day(check['first_day']) if check['first_day'] else ''}",
             "on waivers": f"{name} is on waivers, so other teams can only claim him. "
             f"The first day he could sign is {_day(check['first_day']) if check['first_day'] else ''}",
+            "too late for an offer sheet": "a restricted free agent can't sign an offer sheet after March 1",
         }[why]
         return [f"NOT LEGAL: {said} {rule}."]
     money = _money(int(check["limit"]))
@@ -113,7 +131,14 @@ def _check(check: dict, move: dict) -> list[str]:
     said = {
         "under his minimum": f"{name}'s minimum for the rest of this season is {money}, so this is {by} too little",
         "over his maximum": f"the most {name} can be paid is {money}, so this is {by} too much",
-        "too many seasons": f"{check['limit']} seasons is the most, unless a team has his full Bird rights",
+        "too many seasons": f"{check['limit']} seasons is the most"
+        + ", unless a team has his full Bird rights" * (check["limit"] < 5),
+        "over his old option": f"the team turned down a rookie option worth {money}, so it can't pay him more. "
+        f"This is {by} too much",
+        "offer sheet too short": f"{name} is a restricted free agent, and an offer sheet needs at least "
+        f"{check['limit']} seasons, not counting an option",
+        "offer sheet too big": f"with one or two years in the league, {name} can be offered {money} at most, "
+        f"so this is {by} too much",
         "raises too big": f"pay can only change by {check['limit']}% of the first year's pay each year",
         "bonuses too big": f"his unlikely bonuses can be {money} at most, 15% of his salary",
     }[why]
@@ -135,14 +160,33 @@ def _fix(fix: dict | None, seasons: int) -> list[str]:
     change = " and ".join(filter(None, [shorter, f"{_money(fix['less'])} less" if fix["less"] else ""]))
     return [
         f"To make it work, offer {change}. The most the team can pay him for "
-        f"{_seasons(fix['seasons'])} is {_money(fix['most'])}, with {TOOLS[fix['rule']]} (rule {fix['rule']})."
+        f"{_seasons(fix['seasons'])} is {_money(fix['most'])}, with {_tool(fix)} (rule {fix['rule']})."
+        + " First it has to give up its early Bird rights."
+        * fix["steps_down"]
     ]
 
 
 def _legal_if(conditions: list[dict]) -> str:
-    for one in conditions:
-        return f", if the {one['name']} first waive a player (rule {one['rule']})"
-    return ""
+    does = {"T15": "first waive a player", "S14": "don't match it"}
+    said = [f"the {one['name']} {does[one['rule']]} (rule {one['rule']})" for one in conditions]
+    return f", if {' and '.join(said)}" if said else ""
+
+
+def _match(match: dict) -> list[str]:
+    """What his old team can do about an offer sheet, and by when."""
+    until, them = {when: _day(day) for when, day in match["until"].items()}, match["team"]["name"]
+    if "in the freeze" in until:
+        by = f"until 11:59 p.m. ET on {until['in the freeze']}"
+    else:
+        by = f"until 11:59 p.m. ET on {until['before noon']} if they get it before noon ET"
+        by += f", or {until['from noon']} if later"
+    said = f"He is a restricted free agent, so this is an offer sheet. The {them} can keep him by matching it, {by}"
+    can = {
+        "yes": lambda: f"They could match it {_way(match['way'])}.",
+        "no": lambda: "As things stand they can't, because they have no way to pay it.",
+        "not sure": lambda: " ".join(["We can't tell if they have a way to pay it.", *map(_doubt, match["unclear"])]),
+    }[match["can"]]()
+    return [f"{said} (rule {match['rule']}).", f"  {can}"]
 
 
 def signing(move: dict) -> list[str]:
@@ -176,6 +220,8 @@ def signing(move: dict) -> list[str]:
         no_way = move["verdict"] == "not legal"
         lines.append("NOT LEGAL: the team has no way to pay this." if no_way else "No way surely works.")
         lines += map(_tried, move["tried"])
+    if move["match"] and not broken:
+        lines += _match(move["match"])
     lines += _fix(move["fix"], move["deal"]["seasons"])
     if first := move["first_day"]:
         then = {"legal": "it would be legal", "not legal": "it still wouldn't be legal"}

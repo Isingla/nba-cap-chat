@@ -30,8 +30,11 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says "newly traded draft picks" and names no years, so we answer "likely not legal". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer "can't tell". That older deals keep their protections comes from ESPN. Whether the ban covers the picks a protected pick can turn into. "Newly traded draft picks" seems to, so we answer "likely not legal". That is our reading.
 - **P5. Does the team really own the pick?:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a freeze reaches a first that came from another team. Answer "can't tell". That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is "likely not legal". Whether a protected pick can turn into another team's pick that this team only gets on terms, and what is owed if older terms send the first pick to another team. No source we found says. Answer "can't tell". That a protected pick can end with nothing owed. No source bars it, and RealGM lists [one that can](https://basketball.realgm.com/nba/teams/Philadelphia-Sixers/22/draft-picks), but no rule text says it. We allow it.
 - **P6. A first-round pick can’t be sold for cash:** No source says what counts as "its equivalent". For cash and other picks, with no player, answer "can't tell": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that. In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer "can't tell".
-- **S12. Exceptions shrink late in the season:** How the league rounds is not published. We round to the nearest dollar.
+- **S2. Bird rights: who has them:** Whether a player who was waived and then signed again by the same team keeps the years from before. The CBA text says yes and cap sites say no, so for him we say which rights he has isn’t known.
+- **S3. Bird rights: how much:** Whether a team can step down from early Bird to non-Bird rights to a restricted free agent. The CBA has another way to give up those rights and doesn’t say how the two fit. Whether 8% raises are allowed when a team pays a player whose rookie option it turned down with its mid-level. Only the CBA text covers it.
+- **S12. Exceptions shrink late in the season:** How the league rounds is not published. We round to the nearest dollar. Whether an exception used to sign an offer sheet, not to match one, also keeps its full amount. The CBA names only matching and cbaguide.com says both. We take the CBA’s way, so an offer has to fit what is left.
 - **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
+- **S14. Restricted free agents:** Whether a team can sign an offer sheet with only the minimum exception. The CBA’s meaning of “Room” leaves it out, but Hoops Rumors says the Knicks’ offer to Moussa Cisse in July 2026 used it. They also had their taxpayer mid-level then. We say “can’t tell”. Whether a team can match with a mid-level for a player with three or more years. The CBA’s meaning of “Room” says yes, but no second source does.
 - **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone. Until that is known, check it at the claim, and say so.
 - **S17. What a waived player still counts:** The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found. Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed. Whether a player option counts. It depends on the contract's own words.
 - **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source. Check this before building it.
@@ -572,11 +575,12 @@ A team can go over the cap for its own free agents. The longer he has been there
 - **Numbers for 2026-27:** Full: 3 seasons. Early: 2. Non-Bird: 1
 - **Quote:** "played under one (1) or more Player Contracts covering some or all of each of the three (3) preceding Seasons" ([source](https://atlhawksfanatic.github.io/NBA-CBA/definitions.html))
 - **Source:** [CBA Article I (definitions)](https://atlhawksfanatic.github.io/NBA-CBA/definitions.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Not confirmed:** Whether a player who was waived and then signed again by the same team keeps the years from before. The CBA text says yes and cap sites say no, so for him we say which rights he has isn’t known.
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S3. Bird rights: how much
 
-Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a set amount if higher, 2 to 4 years, 8% raises. The two years can’t include an option year, so one year plus an option isn’t allowed. Non-Bird: 120% of his last pay or of the minimum if higher, 1 to 4 years, 5% raises.
+Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a set amount if higher, 2 to 4 years, 8% raises. The two years can’t include an option year, so one year plus an option isn’t allowed. Non-Bird: 120% of his last pay, 120% of his full-season minimum or his qualifying offer, whichever is highest, 1 to 4 years, 5% raises. A team can give up early Bird rights and use non-Bird ones. A team that turned down his rookie option can never pay him more than that option in his next deal.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** Early Bird set amount: $15,235,500
@@ -585,7 +589,9 @@ Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a se
 - **Quote:** "the new Player Contract must cover at least two (2) Seasons (not including a Season covered by an Option Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(b)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [NBA’s own summary, 2024-25](https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
-- **Blind second answer:** agrees. 2026-12-29
+- **Not confirmed:** Whether a team can step down from early Bird to non-Bird rights to a restricted free agent. The CBA has another way to give up those rights and doesn’t say how the two fit.
+- **Not confirmed:** Whether 8% raises are allowed when a team pays a player whose rookie option it turned down with its mid-level. Only the CBA text covers it.
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S4. Full mid-level
 
@@ -645,14 +651,15 @@ Any team can always sign players for the minimum, up to two years. On a one-year
 
 ### S9. Maximum salary
 
-The most a player can earn in year one, based on years in the league. All-NBA, MVP or Defensive Player of the Year can lift a player to the next level if he has stayed with his team. He can always get 105% of his last salary.
+The most a player can earn in year one, based on years in the league. All-NBA, MVP or Defensive Player of the Year can lift a player to the next level on his own team: with 4 years in the league on a deal of 4 or more seasons without an option, or with 8 or 9 years and full Bird rights on a deal of exactly 5, if he only changed teams by trade in his first four seasons. He can always get 105% of his last salary. We have no list of awards, so a deal that needs one is “can’t tell”.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 0-6 years $41,240,250. 7-9 $49,488,300. 10+ $57,736,350
 - **Quote:** "for any player who has completed fewer than seven (7) Years of Service, the greater of (x) twenty-five percent (25%) of the Salary Cap" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote:** "shall be eligible to receive from his Prior Team up to thirty percent (30%) of the Salary Cap in effect at the time the Contract is executed if the player has met at least one of the following criteria" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
 - **Source:** [CBA Article II 7(a)](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html)
 - **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S10. Contract length and raises
 
@@ -676,15 +683,17 @@ A deal must fit its exception with unlikely bonuses included. Unlikely bonuses c
 
 ### S12. Exceptions shrink late in the season
 
-From January 10 unused mid-level, room and bi-annual exceptions lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Trade exceptions, disabled player exceptions and minimum deals do not shrink.
+From January 10 unused mid-level, room and bi-annual exceptions, and full, early and non-Bird rights, lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Nothing shrinks for a team that is matching an offer sheet. Trade exceptions, disabled player exceptions and minimum deals do not shrink.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 1/174 a day. 34/174 is gone on February 12
 - **Quote:** "shall be reduced daily throughout the remainder of the Regular Season by the amount of the unused Exception as of January 10" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote:** "During the period beginning on January 10 of a Salary Cap Year through the date of the NBA trade deadline of such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "For purposes of matching an Offer Sheet" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 6(n)(4)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [NBA.com](https://www.nba.com/news/free-agency-explained); [Hoops Rumors, catch-up after the deadline](https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-mid-level-exception-7.html)
 - **Not confirmed:** How the league rounds is not published. We round to the nearest dollar.
+- **Not confirmed:** Whether an exception used to sign an offer sheet, not to match one, also keeps its full amount. The CBA names only matching and cbaguide.com says both. We take the CBA’s way, so an offer has to fit what is left.
 - **Blind second answer:** agrees. 2026-12-31
 
 ### S13. Buyout rule
@@ -702,13 +711,18 @@ A team over the first apron cannot sign a player waived this season if his old s
 
 ### S14. Restricted free agents
 
-A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. If the player signs an offer sheet elsewhere, the team has about one to two days to match.
+A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. An offer sheet needs two seasons without an option, can be signed from July 1, in the freeze too, until March 1, and can’t start above the full mid-level for a player with one or two years in the league. An offer the old team gets before noon ET has to be matched by 11:59 p.m. the next day, one from noon on by the day after that, and one in the July freeze by July 7.
 
 - **Kind:** signing. **Season:** 2026-27
-- **Numbers for 2026-27:** Offer sheet: at least 2 years, not counting an option
+- **Numbers for 2026-27:** Offer sheet: at least 2 years, not counting an option. 3 if his old team also offered the maximum after a rookie deal
 - **Quote:** "The Offer Sheet must be for a Player Contract with a term of more than one (1) Season (not including any Option Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html))
+- **Quote:** "for an Offer Sheet received by the ROFR Team prior to 12:00 p.m. eastern time on a day, by 11:59 p.m. eastern time on the day immediately following such day" ([source](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html))
+- **Quote:** "The ROFR Team may match an Offer Sheet by using, as applicable, Room, a Veteran Free Agent Exception set forth in Article VII, Section 6(b), or the Minimum Player Salary Exception" ([source](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html))
 - **Source:** [CBA Article XI 4, 5](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Second source:** [Hoops Rumors, an offer sheet of July 25, 2026 and its deadline](https://www.hoopsrumors.com/2026/07/thunder-sign-nuggets-rfa-spencer-jones-to-offer-sheet.html)
+- **Not confirmed:** Whether a team can sign an offer sheet with only the minimum exception. The CBA’s meaning of “Room” leaves it out, but Hoops Rumors says the Knicks’ offer to Moussa Cisse in July 2026 used it. They also had their taxpayer mid-level then. We say “can’t tell”.
+- **Not confirmed:** Whether a team can match with a mid-level for a player with three or more years. The CBA’s meaning of “Room” says yes, but no second source does.
+- **Blind second answer:** agrees. 2026-12-31
 
 ### S15. Calendar for signings
 

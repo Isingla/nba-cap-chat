@@ -70,9 +70,9 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #26, #28 and #77 are done.
-  Next: #61 (with "we say legal", agreed 2026-12-30), #27 (waive and claim) and #29 (own free agents), then #30 (the most a team can offer), #75 (cash limit),
-  #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #26, #28, #29 and #77 are done.
+  Next: #61 (with "we say legal", agreed 2026-12-30) and #27 (waive and claim), then #30 (the most a team can offer), #75 (cash limit),
+  #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 10).
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
@@ -80,6 +80,10 @@ Updated: 2026-12-31
   have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
+- A team's own free agent (#29, 2026-12-31): full, early and non-Bird rights, `--option` for a last season that's an option, and offer sheets to restricted
+  free agents, with how long the old team has to match and whether it can. A higher maximum that needs awards is "can't tell", because we have no list of
+  them. Tried on this summer's 30 re-signings with those rights and its 3 offer sheets: 32 legal, 1 "can't tell" (years in the league missing in the private
+  repo's `history/`). Not confirmed: rule S14 and S3 in [rules/](rules/README.md) say what. 4 of 125 held players have rights nobody can confirm.
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `python3 run_day.py` in the private
   repo reads the live sources and changes only `practice/`. It does waivers (`daily.py`; #27 has to use the same `dead_money.py`), trades (#56) and, since

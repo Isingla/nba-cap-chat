@@ -115,12 +115,14 @@ def read_offer(league: League, move: dict, pick, questions: list[dict], team_nam
     seasons = str(move["seasons"]).strip()
     if not re.fullmatch(r"[1-9]\d?", seasons):
         ask(seasons, "seasons", "isn't a number of seasons we can read. Write it like 2, and count this season")
+    if move.get("option") and seasons == "1":
+        ask("an option", "option", "needs a season before it. Count the option year in the seasons, like 2")
     raises = str(move.get("raise") or 0).strip().removesuffix("%")
     if not re.fullmatch(r"-?\d{1,3}(\.\d+)?", raises):
         ask(raises, "raise", "isn't a raise we can read. Write the percent, like 5")
     if len(questions) > had:
         return None
-    return Offer(teams[0], players[0], salary, int(seasons), unlikely, Fraction(raises))
+    return Offer(teams[0], players[0], salary, int(seasons), unlikely, Fraction(raises), bool(move.get("option")))
 
 
 def _protection(text: str, round_: int) -> tuple[tuple[int, int] | None, str]:

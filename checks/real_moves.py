@@ -61,7 +61,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "signing a team's own free agents, waivers and claims, and the yearly cash limit (#27, #29, #30, #75)",
+    "waivers and claims, the most a team can offer, and the yearly cash limit (#27, #30, #75)",
     "next season's aprons (L1)",
 ]
 
@@ -246,6 +246,34 @@ SIGNINGS = [
     (("Goats", "Pemberley", "minimum", "1"), "can't tell", None, None, set(), None),
 ]
 
+# A team's own free agent, and offer sheets, worked out by hand from the CBA, Articles II 7, VII 5 and 6, and XI 5. Who
+# holds Dovetail and how, his qualifying offer, the signing, the verdict, the rule that pays and if the old team can.
+OWN = [
+    # Full rights: 30% of the cap and 8% raises for five seasons. A dollar more needs awards we have no list of
+    ("RDG", "full bird", 0, ("Goats", "Dovetail", "$49,488,300", "5", "--raise", "8"), "legal", "S3", None),
+    ("RDG", "full bird", 0, ("Goats", "Dovetail", "$49,488,301", "5"), "can't tell", "S3", None),
+    # Early rights: 175% of $9,000,000, and never for one season plus an option
+    ("RDG", "early bird", 0, ("Goats", "Dovetail", "$15,750,000", "4", "--raise", "8"), "legal", "S3", None),
+    ("RDG", "early bird", 0, ("Goats", "Dovetail", "$15,750,001", "4"), "not legal", None, None),
+    ("RDG", "early bird", 0, ("Goats", "Dovetail", "$15,750,000", "2", "--option"), "not legal", None, None),
+    # Non-Bird rights: 120%, whole on February 11 and 140/174 of it on February 12
+    ("RDG", "non-bird", 0, ("Goats", "Dovetail", "$10,800,000", "4", "--on", "2027-02-11"), "legal", "S3", None),
+    ("RDG", "non-bird", 0, ("Goats", "Dovetail", "$8,689,655", "4", "--on", "2027-02-12"), "legal", "S3", None),
+    ("RDG", "non-bird", 0, ("Goats", "Dovetail", "$8,689,656", "4", "--on", "2027-02-12"), "not legal", None, None),
+    # The Gulls can match an offer sheet, which needs two seasons without an option and ends on March 1
+    ("HCG", "non-bird", 9_500_000, ("Herons", "Dovetail", "$4,000,000", "2"), "legal", "S1", "yes"),
+    ("HCG", "non-bird", 9_500_000, ("Herons", "Dovetail", "$4,000,000", "2", "--option"), "not legal", "S1", None),
+    (
+        "HCG",
+        "non-bird",
+        9_500_000,
+        ("Herons", "Dovetail", "$3,000,000", "2", "--on", "2027-03-02"),
+        "not legal",
+        "S1",
+        None,
+    ),
+]
+
 
 # After the regular season, worked out by hand from the CBA, Article VII 2(e) and 6(j), and the by-laws, 4.01(a): what
 # the two players are paid this season and next, the Goats' playoffs, the verdict and the rules broken, on May 5, 2027.
@@ -378,6 +406,14 @@ def wrong_signings(league: Path) -> list[str]:
             counts = None
         if (got := [move["verdict"], rule, counts, dates, lock]) != expected:
             found.append(f"{' '.join(typed)}: expected {expected}, got {got}")
+    for team, rights, offer, typed, *expected in OWN:
+        row = ("holds.csv", f"{team},2026-27,,none,,,,,,", f"{team},2026-27,9101,{rights},9000000,8,{offer},,,")
+        with tempfile.TemporaryDirectory() as folder:
+            move = run_move(typed, changed(league, [row], folder), "sign")
+        got = [move["verdict"], move["way"] and move["way"]["rule"]]
+        got.append(move["match"]["can"] if move["match"] and move["verdict"] == "legal" else None)
+        if got != expected:
+            found.append(f"{' '.join(typed)}, {team} with {rights} rights: expected {expected}, got {got}")
     return found
 
 
