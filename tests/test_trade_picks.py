@@ -280,7 +280,7 @@ def test_a_trade_that_is_not_legal_moves_no_pick(trade, ask, league):
     [
         ("2029 first", "cash", "broken"),
         ("2029 first", "cash, 2030 second", "unclear"),
-        ("2029 first", "cash, 2030 first", "unclear"),
+        ("2029 first", "cash, 2030 first", "unclear"),  # the amount is open too, so our own call can't settle it
         ("2029 first", "cash, 9063", "pass"),  # as the Raptors did for Kawhi Leonard in 2018
         ("2029 first swap", "cash", "unclear"),
         ("2029 second", "cash", None),
@@ -290,6 +290,41 @@ def test_a_trade_that_is_not_legal_moves_no_pick(trade, ask, league):
 def test_a_first_cannot_be_sold(trade, sends, gets, result):
     move = trade("Foxes", sends, "Herons", gets)
     assert [c["result"] for c in team(move, "LKF")["checks"] if c.get("rule") == "P6"] == ([result] if result else [])
+
+
+@pytest.mark.parametrize(
+    ("sends", "gets", "result"),
+    [
+        ("2029 first", "$1,000,000, 2030 first swap", "pass"),  # as the Thunder did in the 2023 Harden trade
+        ("2029 first", "$1,000,000, 2030 first", "pass"),
+        ("2029 first top-4 protected", "$1,000,000, 2030 first", "pass"),
+        ("2029 first, 2031 first", "$1,000,000, 2030 first", "unclear"),
+        ("2029 first, 2031 first", "$1,000,000, 2030 first, 2032 first swap", "pass"),
+        ("2029 first", "$1,000,000, 2030 second", "unclear"),
+        ("2029 first", "$1,000,000, 2030 second swap", "unclear"),
+        ("2029 first", "$1,000,000, 2030 first top-20 protected", "unclear"),  # it may only get the cash
+        ("2029 first", "$1,000,000, 2030 first top-20 protected then 2031 second", "unclear"),
+        ("2029 first", "$1,000,000, 2030 first top-20 protected then 2031 first", "pass"),
+        ("2029 first", "2030 first top-20 protected then 2031 first and $1,000,000", "unclear"),  # only promised
+    ],
+)
+def test_a_first_can_go_for_another_first_and_cash_by_our_reading(trade, sends, gets, result):
+    move = trade("Foxes", sends, "Herons", gets)
+    (found,) = [c for c in team(move, "LKF")["checks"] if c.get("rule") == "P6"]
+    assert (found["result"], found["leans"]) == (result, ["P6-first-back-and-cash"] if result == "pass" else [])
+
+
+def test_the_whole_trade_is_then_we_say_legal_and_shows_both_sides(trade):
+    move = trade("Foxes", "2029 first", "Herons", "$1,000,000, 2030 first swap")
+    (call,) = move["leans"]
+    assert (move["verdict"], call["id"]) == ("we say legal", "P6-first-back-and-cash")
+    assert call["for"] and call["against"]
+
+
+def test_without_our_call_a_first_for_a_first_and_cash_is_a_question(trade, change_leans):
+    change_leans(lambda lean: lean.update(agreed=None) if lean["id"] == "P6-first-back-and-cash" else None)
+    move = trade("Foxes", "2029 first", "Herons", "$1,000,000, 2030 first swap")
+    assert (move["verdict"], open_rules(move, "LKF")) == ("can't tell", {"P6"})
 
 
 def goats_at(apron):
