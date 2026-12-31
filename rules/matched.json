@@ -189,6 +189,7 @@
       "copy_sha256": "46ed0800453f68e6115b7a4396267744c9b756913a476816630505c928070f93",
       "quotes": [
         "9eafafcef6d2e62b",
+        "a0354453f7932634",
         "a2acb045a7c50c5b",
         "bb0337c293907e08",
         "cd449aa0c2aaeb9b"
@@ -212,6 +213,7 @@
       "copy_sha256": "4974f35ff2ce69a505c937ff010350edbd0cb8bde474305574d0797f3334cfa2",
       "quotes": [
         "089d0650c2ac305e",
+        "8d62570b4445c529",
         "9a91f2b67497fbcf"
       ]
     },
@@ -233,6 +235,14 @@
         "c55f65900526a80d",
         "e9c92081f9352bd2",
         "ee68d309b92994fe"
+      ]
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html",
+      "saved": "2026-12-30",
+      "copy_sha256": "b5c6d7e8caa7eaaeac2a9b9716c0fc0c91ef1d89b084473c0d498c3b2d517b9f",
+      "quotes": [
+        "48741bb067ca7191"
       ]
     },
     {
