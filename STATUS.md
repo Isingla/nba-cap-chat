@@ -91,7 +91,7 @@ Updated: 2026-12-31
   passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left
   the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 ## Waiting on Ishaan
-- The chat page spec: type `/to-spec` in its design thread. `/to-tickets` can wait for step 4.
+- An interview on how the chatbot's AI works, including misuse. The chat page spec (`/to-spec`) waits for it, and `/to-tickets` can wait for step 4.
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too. Look again after step 4.
 - The audit's 26 plan changes, one at a time.
 
