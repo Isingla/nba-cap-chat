@@ -7,6 +7,7 @@ with 10 years.
 """
 
 import pytest
+from conftest import NO_CASH_YET
 from test_signing import OVER_THE_CAP, broken, doubts, reasons, result
 from test_signing_own import PEMBERLEY, hold
 
@@ -104,7 +105,8 @@ def test_it_agrees_with_every_number_of_years(sign, edits):
     found = {one: sign("Herons", "Pemberley", *one, edits=edits if one == typed[0] else ())["verdict"] for one in typed}
     each = {one: set() for one in typed}
     old = ""
-    for years in (0, 1, 2, 5, 6, 7, 9, 10):
+    held = any("holds.csv" in edit for edit in edits)
+    for years in (0, 1, 2, 5, 6, 7, 9, 10)[held:]:  # a team can only hold someone who finished a season
         change = ("free_agents.csv", f"{PEMBERLEY},{old},3000000", f"{PEMBERLEY},{years},3000000")
         for i, one in enumerate(typed):
             each[one].add(sign("Herons", "Pemberley", *one, edits=[change] if not i else ())["verdict"])
@@ -123,3 +125,33 @@ def test_nothing_above_a_certain_most_is_cant_tell(sign, team):
         top = most["most_offer"]["salary"] or 0
         for more in (1, 1_000, 900_000, 1_500_000, 2_400_000, 20_000_000, 41_300_000, 52_000_000, 90_000_000):
             assert sign(team, "Pemberley", top + more, seasons)["verdict"] == "not legal", (team, seasons, top + more)
+
+
+def test_a_player_a_team_holds_has_at_least_one_year(sign, words, league):
+    """Before the season nobody with a year is paid under $2,185,116. $1,357,763 is only for someone with none."""
+    edits = [
+        ("league.json", "2026-12-26", "2026-09-20"),
+        ("hard_caps.csv", "2026-12-15", "2026-07-08"),
+        hold("RDG", "non-bird", player=PEMBERLEY, pay=3_000_000, years=""),
+        *NO_CASH_YET,
+    ]
+    for salary in (1_300_000, 1_700_000):
+        move = sign("Goats", "Pemberley", salary, 2, edits=edits if salary == 1_300_000 else ())
+        assert (move["verdict"], broken(move)) == ("not legal", {("S8", "under his minimum")})
+        assert "at least $2,185,116" in words("sign", "Goats", "Pemberley", salary, 2, "--data", league.folder)
+
+
+def test_pay_that_matters_for_some_years_is_named_once(sign):
+    """At $18,000,000 for Fairweather a $2,300,000 deal is over the first apron. Below that it could fit for someone
+    with few years, but for the rest it's under their minimum whatever he is paid."""
+    pay = "HCG,2026-27,9006,active,{},0,0,,yes,{},"
+    move = sign(
+        "Gulls",
+        "Pemberley",
+        2_300_000,
+        1,
+        edits=[("salaries.csv", pay.format(12000000, ""), pay.format(18000000, "Capsheets"))],
+    )
+    assert move["verdict"] == "likely not legal"
+    assert [fact["what"] for fact in move["rests_on"]] == ["whether Jasper Fairweather's salary is right"]
+    assert move["also_unconfirmed"] == []

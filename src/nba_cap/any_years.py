@@ -25,7 +25,14 @@ def combine(moves: Sequence[dict]) -> dict | None:
         return None
     found = {part: value if all(move[part] == value for move in moves) else None for part, value in moves[0].items()}
     found["verdict"] = max((move["verdict"] for move in moves), key=NOT_LEGAL.index)
-    found |= {part: _every(moves, part) for part in ("rests_on", "also_unconfirmed")} | {"leans": leans}
+    rests_on = _every(moves, "rests_on")
+    # A salary that matters for some numbers of years can't also be said not to matter
+    also = [
+        salary
+        for salary in _every(moves, "also_unconfirmed")
+        if not any(salary["what"] in fact["what"] and salary["figure"] == fact["figure"] for fact in rests_on)
+    ]
+    found |= {"rests_on": rests_on, "also_unconfirmed": also, "leans": leans}
     found |= {part: _shared(moves, part) for part in ("unclear", "notes", "other_ways")}
     found["more_ways"] = found["more_ways"] or 0
     found["deal"] = {

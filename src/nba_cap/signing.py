@@ -841,10 +841,16 @@ def _first_day(league: League, offer: Offer, move: dict) -> dict | None:
     return {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
 
 
+def _years_he_may_have(league: League, player: str, amounts: dict) -> range:
+    """Every number of years that could be his when we don't know it. From the last one on nothing changes. A player a
+    team holds has finished a season, so he has at least one."""
+    return range(1 if own.hold_on(league, player) else 0, len(amounts["full_minimum_by_years"]))
+
+
 def _never_legal(league: League, offer: Offer, amounts: dict) -> dict | None:
     """The answer for a player whose years in the league we don't know, if it isn't legal for any number of them."""
     free, moves = league.free_agents[offer.player], []
-    for years in range(len(amounts["full_minimum_by_years"])):
+    for years in _years_he_may_have(league, offer.player, amounts):
         one = replace(league, free_agents=league.free_agents | {offer.player: replace(free, years=years)})
         moves.append(sign(one, offer)[0])
         if "not legal" not in moves[-1]["verdict"]:
@@ -976,7 +982,7 @@ def turning_points(league: League, team: str, player: str, seasons: int) -> set[
     years in the league, they're the ones for any number of years."""
     amounts, free, hold = figures(league.season), league.free_agents[player], own.hold_on(league, player)
     years = hold.years if free.years is None and hold else free.years
-    any_years = range(len(amounts["full_minimum_by_years"])) if years is None else [years]
+    any_years = _years_he_may_have(league, player, amounts) if years is None else [years]
     league = trusting(league, facts_for(league, [team]))
     return set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
 
