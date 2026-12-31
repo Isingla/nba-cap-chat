@@ -438,10 +438,17 @@ def _firsts(asset: PickSent, count: Callable[[Iterable[int]], int]) -> int:
 
 
 def _gets_as_many_firsts(league: League, gives: Sequence[Parcel], takes: Sequence[Parcel]) -> bool:
-    """Does it get a first that is sure to come, or the right to swap one, for each first it gives up?"""
-    out, back = ([(p.giver, a) for p in side for a in p.assets if isinstance(a, PickSent)] for side in (gives, takes))
-    certain = [asset for giver, asset in back if asset.swap or sure_to_go(league, giver, asset)]
-    return sum(_firsts(asset, max) for _, asset in out) <= sum(_firsts(asset, min) for asset in certain)
+    """Does it get a first that is sure to come, or the right to swap one, for each first it gives up? In the one trade
+    like that we know of, the cash came from the team that gave the swap. So every team that pays has to give one."""
+    out = [asset for p in gives for asset in p.assets if isinstance(asset, PickSent)]
+    back = [
+        (p.giver, _firsts(asset, min))
+        for p in takes
+        for asset in p.assets
+        if isinstance(asset, PickSent) and sure_to_go(league, p.giver, replace(asset, swap=False))
+    ]
+    paid_by, gave_one = {p.giver for p in takes if p.cash()}, {giver for giver, firsts in back if firsts}
+    return paid_by <= gave_one and sum(_firsts(asset, max) for asset in out) <= sum(firsts for _, firsts in back)
 
 
 def _sold(league: League, gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
@@ -466,9 +473,9 @@ def _sold(league: League, gives: Sequence[Parcel], takes: Sequence[Parcel]) -> d
         return _result("P6", unclear=[Doubt("P6", what, missing=True, question=FIRST_BACK)])
     if any(not isinstance(asset, Cash) for p in takes for asset in p.assets):
         what = (
-            "whether a first can go for cash and other picks, with no player. One report says it can't, and we found "
+            "whether a first can go for cash and other picks, with no player. One report says it can't, and no trade "
         )
-        what += "no trade like it"
+        what += "we found settles it"
         return _result("P6", unclear=[Doubt("P6", what, missing=True)])
     if all(asset.swap for _, asset in firsts):
         return _result("P6", unclear=[Doubt("P6", "whether the right to swap a first can be sold for cash", True)])
@@ -495,6 +502,11 @@ def sure_to_go(league: League, team: str, asset: PickSent) -> bool:
         )
         for group in league.linked_firsts
     )
+
+
+def surely_has(league: League, team: str, asset: PickSent) -> bool:
+    """Does the team have this pick and every one it can turn into, whatever older terms do?"""
+    return all(sure_to_go(league, team, replace(step, protected=None)) for step in asset.steps())
 
 
 def _may_be_gone(groups: list[_Group], asset: PickSent, giver: str) -> bool:

@@ -1936,7 +1936,7 @@
         }
       ],
       "not_confirmed": [
-        "No source says what counts as \"its equivalent\". For a first that goes for cash and only seconds, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and we found no trade like it. If another first or a first-round swap comes back too, it's our own call: we say it's legal. It takes one for each first the team gives up, sure to come, which is our own limit. With cash that only goes if a pick stays, answer \"can't tell\".",
+        "No source says what counts as \"its equivalent\". For a first that goes for cash and only seconds, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and we found no trade like it. If another first or a first-round swap comes back too, it's our own call: we say it's legal. It takes one for each first the team gives up, sure to come, and one from every team that pays. Those are our own limits. With cash that only goes if a pick stays, answer \"can't tell\".",
         "In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer \"can't tell\"."
       ],
       "second_check": {

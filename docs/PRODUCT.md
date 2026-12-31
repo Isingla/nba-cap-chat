@@ -70,7 +70,8 @@ Decided by Ishaan. Add a date when something changes.
   - Two more, both we say legal (agreed by Ishaan 2026-12-31): a pick that might not go counts as dealing with a second team when $1.1 million
     or more goes if it stays (T19), and a first can go for another first, or a first-round swap, plus cash with no player (P6). A first for only
     seconds and cash stays "can't tell". Our own limits on that one, not decided by Ishaan: a first or swap has to come back for each first given
-    up, and be sure to come.
+    up, from a team that is sure to have it, and every team that pays cash has to give one. Giving up only a swap counts the same as a first. When
+    older terms could take the pick with the promised cash, the link stays "can't tell".
   - One on cash, agreed by Ishaan with the ticket (#136, 2026-12-31). We say it holds a team under the second apron: promising cash that only goes if a protected
     pick stays (M4). Cash that goes for sure does that by the CBA's own words.
   - Built this way in #61, not decided by Ishaan: an unconfirmed amount with no limit below could be any

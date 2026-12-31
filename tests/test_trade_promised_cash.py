@@ -231,6 +231,15 @@ def test_enough_promised_cash_is_we_say_legal_and_says_why(trade):
     assert [call["id"] for call in move["leans"]] == ["T19-promised-cash"]
 
 
+def test_when_older_terms_can_take_the_pick_neither_may_go(trade):
+    """If the Foxes get it under older terms, the Herons get no pick, and it never stayed, so maybe no cash either."""
+    older = [("picks.csv", "HCG,2027,2,HCG,,,", "HCG,2027,2,,HCG LKF,The Foxes get it if it lands 41-60,")]
+    typed = "9006 to Goats, 2027 second top-40 protected to Herons, then $1,100,000"
+    move = trade("Gulls", typed, *THREE, edits=older)
+    found = check(move, GULLS, "touch")
+    assert (found["result"], found["leans"], move["verdict"]) == ("unclear", [], "can't tell")
+
+
 def test_without_our_call_enough_promised_cash_is_a_question(trade, change_leans):
     change_leans(lambda lean: lean.update(agreed=None) if lean["id"] == "T19-promised-cash" else None)
     move = gulls_and_herons(trade, "2027 second top-40 protected to Herons, then $1,100,000")

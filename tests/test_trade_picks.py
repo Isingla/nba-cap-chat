@@ -321,6 +321,22 @@ def test_the_whole_trade_is_then_we_say_legal_and_shows_both_sides(trade):
     assert call["for"] and call["against"]
 
 
+def test_a_swap_of_a_first_the_team_may_not_have_is_not_enough(trade):
+    older = [("picks.csv", "PNH,2030,1,PNH,,,", "PNH,2030,1,,HCG PNH,The Gulls get it if it lands 2-30,")]
+    move = trade("Foxes", "2029 first", "Herons", "$1,000,000, 2030 first swap", edits=older)
+    assert [c["result"] for c in team(move, "LKF")["checks"] if c.get("rule") == "P6"] == ["unclear"]
+
+
+@pytest.mark.parametrize(("payer", "result"), [("Goats", "pass"), ("Herons", "unclear")])
+def test_the_team_that_pays_has_to_give_a_first_back(trade, payer, result):
+    """In the 2023 Harden trade one team got the Thunder's first, and another gave them a swap and cash. A team that
+    pays for a first and gives none is another case, even if a third team gives one."""
+    pays = {name: ", $1,100,000 to Foxes" * (name == payer) for name in ("Goats", "Herons")}
+    goats, herons = f"2030 first swap to Foxes, 9053 to Herons{pays['Goats']}", f"9067 to Goats{pays['Herons']}"
+    move = trade("Foxes", "2029 first to Herons", "Goats", goats, "Herons", herons)
+    assert [c["result"] for c in team(move, "LKF")["checks"] if c.get("rule") == "P6"] == [result]
+
+
 def test_without_our_call_a_first_for_a_first_and_cash_is_a_question(trade, change_leans):
     change_leans(lambda lean: lean.update(agreed=None) if lean["id"] == "P6-first-back-and-cash" else None)
     move = trade("Foxes", "2029 first", "Herons", "$1,000,000, 2030 first swap")

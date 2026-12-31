@@ -14,7 +14,7 @@ from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
 from .parcels import Asset, Cash, Deal, Parcel, PickSent, Rights
-from .pick_trades import and_, might_go, sure_to_go
+from .pick_trades import and_, might_go, sure_to_go, surely_has
 
 ONLY_ON_CAP_SITES = {
     "rule": "T19",
@@ -54,15 +54,15 @@ def _total(cash: list[Cash]) -> int:
 
 
 def _pick_or_enough_cash(league: League, parcel: Parcel, least: int) -> bool:
-    """Does either a pick go, or enough cash? If every pick stays, all the promised cash is owed."""
+    """Does either a pick go, or enough cash? If older terms can take a pick first, neither may, so that one is out."""
     picks = [asset for asset in parcel.assets if isinstance(asset, PickSent) and asset.promised()]
-    enough = _total([*parcel.cash(), *parcel.promised()]) >= least
-    return enough and any(might_go(league, parcel.giver, pick) for pick in picks)
+    promised = [cash for pick in picks if surely_has(league, parcel.giver, pick) for cash in pick.promised()]
+    return bool(promised) and _may_be_enough([*parcel.cash(), *promised], least, known=True)
 
 
-def _may_be_enough(cash: list[Cash], least: int) -> bool:
-    """Could cash that only goes if a pick stays be enough to count by itself?"""
-    return Cash(None) in cash or _total(cash) >= least
+def _may_be_enough(cash: list[Cash], least: int, known: bool = False) -> bool:
+    """Could this cash be enough to count by itself? With known, only the amounts we know."""
+    return _total(cash) >= least or not known and Cash(None) in cash
 
 
 def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
@@ -86,8 +86,8 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
     if whole := [pick for pick in picks if not pick.swap]:
         if not any(might_go(league, parcel.giver, pick) for pick in whole):
             return "maybe", "a pick, and it isn't clear that the team sending it has it"
-        if Cash(None) in parcel.promised():
-            return "maybe", f"a pick that might not go, or cash if it stays, which may be under ${least_cash:,}"
+        if parcel.promised() and _may_be_enough([*parcel.cash(), *parcel.promised()], least_cash):
+            return "maybe", "a pick that might not go, or cash if it stays. It isn't sure that enough of either goes"
         return "might go", "a pick that might not go. Cap sites disagree on whether that counts"
     if picks:
         return "swap", ""
