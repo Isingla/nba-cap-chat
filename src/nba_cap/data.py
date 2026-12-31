@@ -373,7 +373,7 @@ def load(folder: Path) -> League:
     """Read and check the folder. Raises BadData with every problem found, never a half-read league."""
     if not folder.is_dir():
         raise BadData([f"there is no folder {folder}"])
-    has = layout(path.name for path in folder.iterdir())
+    has = layout(path.name for path in folder.iterdir() if path.is_file())
     problems: list[str] = []
     name, made_up, as_of = _about(folder, problems)
     tables = _tables(folder, has, problems)

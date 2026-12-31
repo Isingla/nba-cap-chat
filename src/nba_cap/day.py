@@ -195,10 +195,13 @@ def without_later(done: "Done", files: dict[str, str]) -> "Done":
         if file in has.later_files:
             row = fact.get("add") or fact.get("change", {}) | fact.get("to", {}) or fact["remove"]
             says = ", ".join(f"{column} {value}" for column, value in row.items() if value not in ("", None))
-            left.append(f"{has.later_files[file]}: {says} in {file}")
+            left.append(f"{has.later_files[file]}: {'take out ' * ('remove' in fact)}{says} in {file}")
         elif kept.get("to", True):  # else nothing is left of the change
             facts.append(kept)
-    asks = [f"The data doesn't have the change {one}. Add it once it does" for one in left]
+    asks = [f"The data doesn't have the change {one}. Do it once it does" for one in left]
+    # The job can't see what is in a file that isn't there, so it can miss a row that this move would change or take out
+    for file, name in has.later_files.items():
+        asks.append(f"The data doesn't have {file} yet (the change {name}). See what this move does to it once it does")
     return replace(done, move=done.move | {"facts": facts}, to_check=[*done.to_check, *asks])
 
 

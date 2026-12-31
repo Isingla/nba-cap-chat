@@ -19,7 +19,7 @@ TEAMS = 30
 
 def not_yet(folder: Path) -> list[str]:
     """The format changes the data doesn't have yet. What they add shows as not known until it does."""
-    late = layout(path.name for path in folder.iterdir()).not_yet
+    late = layout(path.name for path in folder.iterdir() if path.is_file()).not_yet
     return [f"NOT IN THE DATA YET: {change.name}. {change.adds}" for change in late]
 
 

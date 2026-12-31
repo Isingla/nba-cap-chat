@@ -44,9 +44,13 @@ def read_again():
 
 @pytest.fixture
 def define(monkeypatch, tmp_path):
-    """The format before these changes, with each of them as a named one."""
+    """The format before these changes, with each of them as a named one.
+
+    The real changes are there too, because the made-up league has them. These tests have to hold whatever those are, so
+    a ticket that adds one doesn't have to touch this file.
+    """
     folder, columns = tmp_path / "format-changes", dict(data.COLUMNS)
-    folder.mkdir()
+    shutil.copytree(changes.FOLDER, folder)
     monkeypatch.setattr(changes, "FOLDER", folder)
 
     def run(**named):
@@ -82,6 +86,11 @@ def drop(folder: Path, change: dict, name: str = "") -> None:
             writer.writerows(rows)
     if name:
         (folder / f"format-{name}.txt").unlink()
+    for path in changes.FOLDER.glob("*.json"):  # one that adds to its files can't be there without it either
+        other = json.loads(path.read_text())
+        if change.get("files", {}).keys() & other.get("columns", {}).keys():
+            assert "both_halves" not in other
+            (folder / f"format-{path.stem}.txt").unlink(missing_ok=True)
 
 
 def texts(folder: Path) -> dict[str, str]:
@@ -113,10 +122,6 @@ def silent(words, full: Path, spare: Path) -> list[str]:
         folder, try_it = spare / path.stem, change["without_it"]
         shutil.copytree(full, folder)
         drop(folder, change, path.stem)
-        for other in changes.FOLDER.glob("*.json"):  # one that adds to its files can't be there without it either
-            if change.get("files", {}).keys() & (needs := json.loads(other.read_text())).get("columns", {}).keys():
-                (folder / f"format-{other.stem}.txt").unlink()
-                assert "both_halves" not in needs
         without, having = (words(*try_it["ask"], "--data", data) for data in (folder, full))
         own_words = without.split(NOT_IN_DATA)[0]  # the line that every answer ends with isn't enough
         if try_it["says"] not in own_words or try_it["says"] in having:
@@ -136,7 +141,7 @@ def test_a_change_that_no_answer_says_anything_about_is_found(words, define, lea
     }
     define(games=GAMES, years=YEARS, quiet=quiet)
     mark(league.folder, "games", "years", "quiet")
-    assert silent(words, league.folder, tmp_path / "spare") == ["quiet"]
+    assert "quiet" in silent(words, league.folder, tmp_path / "spare")
 
 
 def test_a_change_can_add_to_the_file_of_another_one(words, define, league, tmp_path):
@@ -144,7 +149,8 @@ def test_a_change_can_add_to_the_file_of_another_one(words, define, league, tmp_
     sources = GAMES | {"files": {}, "columns": {"games.csv": {"source": "not known"}}}
     define(games=games, sources=sources)
     mark(league.folder, "games", "sources")
-    assert silent(words, league.folder, tmp_path / "spare") == ["sources"]  # no answer shows a game's source
+    found = silent(words, league.folder, tmp_path / "spare")
+    assert "sources" in found and "games" not in found  # no answer shows a game's source
 
 
 # Data that is one change behind
@@ -157,8 +163,8 @@ def test_every_answer_says_what_the_data_does_not_have_yet(ask, words, define, l
     define(cash=cash)
     drop(league.folder, cash)
     trade = ("trade", "Foxes", "$1,500,000", "Goats", "2028 second", "--data", league.folder)
-    assert ask(*trade)["data"]["not_yet"] == {"cash": "Cash paid in trades"}
-    assert words(*trade).rstrip().endswith(f"{NOT_IN_DATA}Cash paid in trades.")
+    assert ask(*trade)["data"]["not_yet"]["cash"] == "Cash paid in trades"
+    assert f"{NOT_IN_DATA}Cash paid in trades." in words(*trade)
 
 
 def test_a_column_the_data_does_not_have_yet_is_not_known(ask, define, league):
@@ -168,7 +174,7 @@ def test_a_column_the_data_does_not_have_yet_is_not_known(ask, define, league):
     move = ask(*WAIVE_AND_SIGN, "--data", league.folder)["moves"][1]
     assert move["verdict"] == "can't tell"
     assert "how long Horace Inkwell has been in the league" in str(move["unclear"])
-    assert data.load(league.folder).not_yet == {"years": YEARS["adds"]}
+    assert data.load(league.folder).not_yet["years"] == YEARS["adds"]
 
 
 def test_a_file_the_data_does_not_have_yet_is_not_known(ask, words, define, league):
@@ -178,7 +184,7 @@ def test_a_file_the_data_does_not_have_yet_is_not_known(ask, words, define, leag
     without = ask("claim", "Herons", "Quimby", "--data", league.folder)["moves"][0]
     assert without["who_first"]["record"] is None
     assert GAMES["without_it"]["says"] in words("claim", "Herons", "Quimby", "--data", league.folder)
-    assert data.load(league.folder).not_yet == {"games": GAMES["adds"]}
+    assert data.load(league.folder).not_yet["games"] == GAMES["adds"]
 
 
 def test_answers_that_do_not_need_the_change_stay_the_same(ask, define, league):
@@ -189,7 +195,7 @@ def test_answers_that_do_not_need_the_change_stay_the_same(ask, define, league):
     drop(league.folder, YEARS)
     after = [ask(*one, "--data", league.folder) for one in asked]
     for answer in after:
-        assert set(answer["data"].pop("not_yet")) == {"games", "years"}
+        assert set(answer["data"].pop("not_yet")) >= {"games", "years"}
     assert after == before
 
 
@@ -222,10 +228,10 @@ def test_a_change_the_code_does_not_know_is_refused_by_name(ask, league):
 
 def test_a_change_both_halves_need_is_refused_without_it(ask, define, league):
     before = ask("sheet", "Gulls")
-    define(plain_pay=NEW_MEANING)
+    define(made_up_pay=NEW_MEANING)
     (said,) = problems(ask, league.folder)
-    assert "plain-pay" in said and NEW_MEANING["both_halves"] in said
-    mark(league.folder, "plain-pay")
+    assert "made-up-pay" in said and NEW_MEANING["both_halves"] in said
+    mark(league.folder, "made-up-pay")
     assert ask("sheet", "Gulls", "--data", league.folder) == before
 
 
@@ -354,6 +360,9 @@ def test_the_daily_job_runs_on_data_that_is_one_change_behind(define, league):
     asked = [one for one in done.report["to_check"] if "doesn't have" in one]
     assert any("two-way" in one and "two_way_seasons.csv" in one for one in asked)
     assert any("years" in one and "trade_facts.csv" in one for one in asked)
+    # and once for each move, because it can't see a row there that the move would change or take out
+    not_seen = [one for one in asked if "doesn't have two_way_seasons.csv yet" in one]
+    assert len({one.split(":")[0] for one in not_seen}) == len(not_seen) > 1
     assert daily.run(day, evidence, texts(league.folder), done.records).records == done.records
 
 
@@ -372,8 +381,8 @@ def test_two_changes_on_two_branches_merge_in_both_orders(define, monkeypatch, t
     define(**named)
     full = texts(league.folder)
     repo = tmp_path / "repo"
-    (repo / "format-changes").mkdir(parents=True)
-    (repo / "format-changes" / "README.md").write_text("How it works\n")
+    real = shutil.ignore_patterns(*(f"{name}.json" for name in named))
+    shutil.copytree(changes.FOLDER, repo / "format-changes", ignore=real)
     shutil.copytree(league.folder, repo / "league")
     for change in named.values():
         drop(repo / "league", change)
@@ -472,4 +481,5 @@ Path("copy").mkdir()
 copy_league(folder_or_stop("x"), Path("copy"))
 print("NOT CHECKED YET:", *sorted(path.name for path in Path("copy").iterdir() if path.suffix != ".csv"))
 """
-    assert "format-games.txt league.json" in check(tmp_path, body, "games")[1]
+    said = check(tmp_path, body, "games")[1].split()
+    assert {"format-games.txt", "league.json"} <= set(said)

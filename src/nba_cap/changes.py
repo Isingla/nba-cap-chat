@@ -62,7 +62,7 @@ class Layout:
 
 @cache
 def _texts(folder: Path) -> dict[str, str]:
-    return {path.name: path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.json"))}
+    return {path.name: path.read_text(encoding="utf-8", errors="replace") for path in sorted(folder.glob("*.json"))}
 
 
 def _is_names(value: object) -> bool:
@@ -94,7 +94,9 @@ def _change(file: str, text: str) -> Change:
         if not (isinstance(ask, list) and ask and all(isinstance(word, str) for word in ask) and says):
             raise ValueError("without_it needs ask, a command as a list of words, and says, what its answer then says")
     files, columns = about.get("files", {}), about.get("columns", {})
-    if not _is_names(files) or not all(isinstance(has, list) and has for has in files.values()):
+    if not _is_names(files) or not all(
+        isinstance(has, list) and has and all(isinstance(column, str) for column in has) for has in files.values()
+    ):
         raise ValueError("files has to have a list of columns for each new file")
     if not _is_names(columns) or not all(_is_names(added) and added for added in columns.values()):
         raise ValueError("columns has to have each file's new columns, each with the cell that says it isn't known")

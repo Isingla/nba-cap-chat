@@ -59,16 +59,22 @@ for people, such as `The season's finished games (#111)`.
    answer on data that is behind ends with what the data doesn't have.
 3. Give an existing column a new meaning, rename it or take it out only with `both_halves`. So is a new value in it, if older code would read that wrong
    without a word. If older code refuses the value anyway, that needs no change here.
-4. Add it to `made-up-league/`, with its `format-NAME.txt`. That league always has every change, and a test fails if it doesn't.
-5. Explain the file or column on this page, in its own part.
-6. If a check on the real teams can't do without it, give the name to `folder_or_stop` in `checks/private.py`, with `inside` for a league of its own such as `hand-checked/`. It then says WAITING FOR THE DATA until the
-   data has the change.
-7. The half here merges first, and the data half any time after. The steps for that one are in the private repo's README, "A new data format".
+4. Add it to `made-up-league/`, with its `format-NAME.txt`, and a new column to each row that `made-up-records/` adds to that file. That league always has
+   every change, and a test fails if it doesn't.
+5. If the daily job adds or changes rows in that file, make it write the new column (`src/nba_cap/daily*.py`). For a new file, make it keep that one up to date.
+6. Explain the file or column on this page, in its own part.
+7. If a check on the real teams can't do without it, give the name to `folder_or_stop` in `checks/private.py`, with `inside` for a league of its own such as
+   `hand-checked/`. It then says WAITING FOR THE DATA until the data has the change.
+8. The half here merges first, and the data half any time after. The steps for that one are in the private repo's README, "A new data format".
 
 Two changes to the same csv file still conflict in that file, because every line of it changes. The new file or the csv can be put together again by hand here,
 and is built again in the private repo. If a fact can have a file of its own, that saves it.
 
 The daily job keeps running on data that is behind. It leaves out what the data has no place for, and asks a person to add it later.
+For a new file it can't see which rows a move would change, so it asks a person to look at each move again once the file is there.
+
+`reported.csv` and `reported_signings.csv` aren't part of this, because a league can go without them. A new column there needs its own answer for data that
+lacks it, in `src/nba_cap/reported.py`.
 
 ## league.json
 | Name | What it holds |

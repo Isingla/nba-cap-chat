@@ -35,5 +35,5 @@ def stop_without(folder: Path, what: str, *needs: str) -> None:
 
 def copy_league(folder: Path, to: Path) -> None:
     """The files the engine reads, without the rest of the private repo."""
-    for path in [*folder.glob("*.csv"), folder / "league.json", *folder.glob("format-*")]:
+    for path in [*folder.glob("*.csv"), folder / "league.json", *folder.glob("format-*.txt")]:
         shutil.copy(path, to)
