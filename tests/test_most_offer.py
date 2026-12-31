@@ -6,8 +6,12 @@ season's: $2,156,394 for Dovetail (8 years) and $1,750,054 for Quimby (5).
 """
 
 import pytest
+from conftest import LEAGUE
 from test_signing import FIRST, HERONS_FULL, OVER_THE_CAP, SECOND, broken, doubts, goats_at, reasons
-from test_signing_own import APPLEGATE, STEP_DOWN, called, hold
+from test_signing_own import APPLEGATE, NONE, STEP_DOWN, called, hold
+
+from nba_cap.data import load
+from nba_cap.engine import answer
 
 DOVETAILS_MINIMUM = 2_156_394
 FULL_MID_LEVEL = [OVER_THE_CAP, (*HERONS_FULL, "PNH,2026-27,full mid-level,available,15044000")]
@@ -32,12 +36,10 @@ def most(move):
         ("Goats", 15_750_000, 4, 8, "S3", [hold("RDG", "early bird")]),
         ("Goats", 10_800_000, 4, 5, "S3", [hold("RDG", "non-bird")]),
         ("Gulls", 7_923_342, 5, 8, "S3", [hold("HCG", "full bird")]),  # up to the first apron, where they are locked
-        ("Goats", 12_000_000, 4, 8, "S3", [hold("RDG", "full bird", declined=12_000_000)]),
+        ("Goats", 12_000_000, 5, 8, "S3", [hold("RDG", "full bird", declined=12_000_000)]),
     ],
 )
 def test_the_most_to_the_dollar(sign, team, salary, seasons, raises, rule, edits):
-    if edits and "12000000" in edits[0][2]:
-        seasons = 5  # full Bird rights, held to the option he was turned down for
     move = sign(team, "Dovetail", edits=edits)
     assert most(move) == ("legal", salary, seasons, rule)
     assert move["most_offer"]["raise_percent"] == raises
@@ -140,13 +142,28 @@ def test_a_player_on_waivers_shows_the_most_from_the_day_he_is_free(sign, words)
     move = sign("Herons", "Quimby")
     assert (most(move)[:2], broken(move)) == (("not legal", None), {("S16", "on waivers")})
     later = move["most_offer"]["later"]
-    assert (later["day"], later["salary"], later["seasons"]) == ("2026-12-28", 4_000_000, 4)
+    assert (later["day"], *most(later)) == ("2026-12-28", "legal", 4_000_000, 4, "S1")
     assert "From December 28, 2026 the most is $4,000,000 this season" in words("sign", "Herons", "Quimby")
 
 
 def test_a_minimum_that_is_the_most_later_goes_by_the_later_day(sign):
     """105 of 174 days are left on December 28, at $2,845,877 a season."""
-    assert sign("Goats", "Quimby")["most_offer"]["later"]["salary"] == 1_717_343
+    assert sign("Goats", "Quimby")["most_offer"]["later"]["most_offer"]["salary"] == 1_717_343
+
+
+def test_a_later_most_shows_its_lock_and_what_it_rests_on(sign, words, league):
+    pay = "PNH,2026-27,9063,active,{},0,0,,yes,{},"
+    row = ("salaries.csv", pay.format(45000000, ""), pay.format(55000000, "ESPN"))
+    later = sign("Herons", "Quimby", edits=[row, FULL_MID_LEVEL[1]])["most_offer"]["later"]
+    assert most(later) == ("likely legal", 15_044_000, 4, "S4") and later["lock"]["line"] == FIRST
+    said = words("sign", "Herons", "Quimby", "--data", league.folder)
+    assert "From December 28, 2026 the most is $15,044,000 this season, on a deal of 4 seasons, with its full" in said
+    assert "It locks the team under the first apron" in said and "The most it can offer without that lock is" in said
+    assert "Leopold Marchbanks's salary is right" in said
+
+
+def test_a_later_day_we_cannot_tell_about_is_still_named(words):
+    assert "From December 28, 2026 we can't tell what the most is." in words("sign", "Miners", "Quimby")
 
 
 # How sure it is
@@ -199,6 +216,30 @@ def test_a_player_who_is_not_on_the_list_gives_cant_tell(sign, words):
         assert "how long" in (said := words("sign", "Herons", name)) or "who Zorgblat is" in said
 
 
+def test_no_ceiling_is_given_when_nothing_we_know_sets_one(sign, words, league):
+    """105% of pay nobody has reported could be any amount (S9)."""
+    edits = [
+        ("salaries.csv", "PNH,2026-27,9063,active,45000000", "PNH,2026-27,9063,active,1000000"),
+        ("salaries.csv", "PNH,2026-27,9064,active,35000000", "PNH,2026-27,9064,active,1000000"),
+        ("free_agents.csv", "9101,8,9000000", "9101,8,"),
+    ]
+    move = sign("Herons", "Dovetail", edits=edits)
+    assert most(move)[:3] == ("legal", 49_488_300, 4)
+    assert move["most_offer"]["above"]["verdict"] == "can't tell" and move["most_offer"]["above"]["salary"] is None
+    assert "It may be able to offer more, but we can't tell:" in words(
+        "sign", "Herons", "Dovetail", "--data", league.folder
+    )
+
+
+def test_the_ceiling_counts_every_number_of_years_he_may_have(sign, words, league):
+    """With 10 years or more in the league Pemberley's maximum is $57,736,350."""
+    move = sign("Goats", "Pemberley", edits=[("holds.csv", NONE.format("RDG") + "\n", "")])
+    assert most(move)[:2] == ("can't tell", None)
+    assert move["most_offer"]["up_to"]["salary"] == 57_736_350
+    said = words("sign", "Goats", "Pemberley", "--data", league.folder)
+    assert "At the very most it's $57,736,350" in said and "how long Augustin Pemberley has been in the league" in said
+
+
 # Offer sheets
 
 
@@ -247,6 +288,14 @@ def test_the_cap_sheet_afterwards_has_him_at_that_pay(ask):
 def test_terms_without_a_salary_are_a_question(sign, extra):
     (question,) = sign("Gulls", "Dovetail", *extra, code=1)
     assert "needs a salary" in question["problem"]
+
+
+def test_a_salary_of_zero_is_not_the_most():
+    """A caller that isn't the command line can send a number."""
+    league = load(LEAGUE)
+    for asked in ({"salary": 0, "seasons": 2}, {"salary": "most", "seasons": 0}):
+        found = answer(league, moves=[{"kind": "sign", "team": "Gulls", "player": "Dovetail"} | asked])
+        assert found["questions"] and not found["moves"]
 
 
 def test_a_salary_without_years_is_a_question(sign):

@@ -924,34 +924,44 @@ def _work_out(
 
 def turning_points(league: League, team: str, player: str, seasons: int) -> set[int]:
     """Every salary where the answer for a deal this long could change, going by our figures: what each tool holds, the
-    room under each line, and the most he can be paid. Between two of them the answer is the same."""
+    room under each line, and the most he can be paid. Between two of them the answer is the same. If we don't know his
+    years in the league, they're the ones for any number of years."""
     amounts, free, hold = figures(league.season), league.free_agents[player], own.hold_on(league, player)
     years = hold.years if free.years is None and hold else free.years
-    points, levels, highest = set(), len(amounts["full_minimum_by_years"]), 0
-    if years is None:  # then only pay between these two can be the same for any number of years
-        points |= {_minimum(levels - 1, league, amounts), maximum(0, 0, amounts)}
-        years, highest = 2, maximum(0, levels - 1, amounts)
+    any_years = range(len(amounts["full_minimum_by_years"])) if years is None else [years]
     league = trusting(league, facts_for(league, [team]))
+    return set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
+
+
+def _turning_points(league: League, team: str, free: FreeAgent, seasons: int, amounts: dict) -> set[int]:
+    player, years = free.player, free.years
     standing, sheet = own.standing(league, team, player), cap_sheet(league, league.teams[team])
-    usual = maximum(own.last_pay(hold, free.pay_last_season) or 0, years, amounts)
-    higher = own.higher_maximum(standing, years, seasons, seasons, amounts)
-    points |= {_minimum(years, league, amounts), usual, higher, standing.most_pay, amounts["full_mid_level"]}
+    usual = maximum(own.last_pay(own.hold_on(league, player), free.pay_last_season) or 0, years, amounts)
+    higher = own.higher_maximum(standing, years, seasons, seasons, amounts) or 0
+    points = {_minimum(years, league, amounts), usual, higher, standing.most_pay or 0, amounts["full_mid_level"]}
     before = _without_offer(_apron(league, sheet), sheet, player)
     points |= {amounts[line] - total for line in (FIRST, SECOND) for total in (before.low, before.high)}
     offer, buyout = Offer(team, player, usual, seasons), _buyout(league, free, amounts)
-    deal = _read(league, offer, replace(free, years=years), amounts)
-    taxpayer, tools = limits.used_taxpayer(league, sheet), _tools(league, sheet, offer, amounts)
+    deal, taxpayer = _read(league, offer, free, amounts), limits.used_taxpayer(league, sheet)
+    tools = _tools(league, sheet, offer, amounts)
     for most in {usual, higher or usual}:
         for tool in _with_rights(tools, league, sheet, offer, standing, years, most, amounts):
             points |= {_try(sheet, tool, deal, buyout, before, amounts, taxpayer).most, tool.maybe_in_full}
-    return {int(point) for point in points - {None} if 0 < point <= max(usual, higher or 0, highest)}
+    return {int(point) for point in points if 0 < point <= max(usual, higher)}
 
 
 def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | None, most: int, amounts: dict) -> dict:
-    """Whether his old team could match, going by our figures, and the unconfirmed ones that could change it."""
+    """Whether his old team could match, going by our figures, and the unconfirmed ones that could change it.
+
+    Matching keeps him on a new contract with that team (XI 5(g)), so we read a league ban (L18) as stopping it too.
+    """
+    until = own.match_by(league.day, amounts)
+    ban = _ban_on_matching(league, hold.team, offer.player, until)
+    if ban and ban["blocks_match"]:
+        return _blank_match(league, hold.team, until) | {"ban": ban}
 
     def look(one: League) -> Tried[dict]:
-        found = _can_match(one, offer, deal, hold, years, most, amounts)
+        found = _can_match(one, offer, deal, hold, years, most, amounts, until)
         return Tried(found, limits.LEGAL, {"can": found["can"]})  # it's a note, so it has no verdict of its own
 
     facts = facts_for(league, [hold.team])
@@ -962,7 +972,25 @@ def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | N
     if found["way"]:
         ours, other = (one | {"lock": _lock_of(one["way"])} for one in (found, weighed.if_off("can")))
         found = found | (limits.if_pay_is_off(ours, other) if other["way"] else {})
-    return found | {"rests_on": [fact.plain() for fact in rests_on], "also_unconfirmed": also}
+    return found | {"ban": ban, "rests_on": [fact.plain() for fact in rests_on], "also_unconfirmed": also}
+
+
+def _ban_on_matching(league: League, team: str, player: str, until: dict[str, str]) -> dict | None:
+    """The league's ban on his old team getting him, if there is one today. too_late_for has the deadlines in until
+    that come before the first day the team could get him, and blocks_match is whether that is all of them."""
+    if not (ban := dates.league_ban(league, team, player)):
+        return None
+    first = ban["first_day"]
+    too_late_for = [when for when, last in until.items() if first is None or last < first]
+    return ban | {"too_late_for": too_late_for, "blocks_match": len(too_late_for) == len(until)}
+
+
+def _blank_match(league: League, team: str, until: dict[str, str]) -> dict:
+    """The answer about matching with nothing worked out yet. It says no, as for a team that is barred."""
+    about = {"rule": "S14", "team": {"id": team, "name": league.teams[team].full_name}, "until": until, "can": "no"}
+    about |= {"ban": None, "way": None, "lock_if_off": None, "way_if_off": None, "one_source": False}
+    about |= {"waives_first": False, "not_shrunk": False}
+    return about | {"unclear": [], "rests_on": [], "also_unconfirmed": []}
 
 
 def _lock_of(way: dict | None) -> dict | None:
@@ -970,9 +998,16 @@ def _lock_of(way: dict | None) -> dict | None:
 
 
 def _can_match(
-    league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | None, most: int, amounts: dict
+    league: League,
+    offer: Offer,
+    deal: _Deal,
+    hold: Hold,
+    years: int | None,
+    most: int,
+    amounts: dict,
+    until: dict[str, str],
 ) -> dict:
-    """Rule S14: how long his old team has to match the offer sheet, and whether it could, as things stand.
+    """Rule S14: whether his old team could match the offer sheet, as things stand. until is how long it has.
 
     It can use its rights, the minimum exception or what the CBA calls "Room" (XI 5(c)): cap room, a mid-level or a
     bi-annual (Article I). Only the CBA's text says that about a bi-annual, so that comes last. None of it has shrunk
@@ -1002,14 +1037,9 @@ def _can_match(
         can = "no"
     if can == "yes" and roster["result"] == "unclear":
         can, doubts = "not sure", roster["unclear"]
-    return {
-        "rule": "S14",
-        "team": {"id": team.id, "name": team.full_name},
-        "until": own.match_by(league.day, amounts),
+    return _blank_match(league, team.id, until) | {
         "can": can,
         "way": _said(whole, best, deal) if can == "yes" else None,
-        "lock_if_off": None,
-        "way_if_off": None,
         "one_source": can == "yes" and best.tool.rule == MATCHES_BY_TEXT_ONLY,
         "waives_first": roster["result"] == "waive first" and can != "no",
         "not_shrunk": whole.day != league.day and can != "no",
@@ -1078,15 +1108,16 @@ def rules_in(move: dict) -> set[str]:
         rules.add(move["lock"]["rule"])
     if match := move["match"]:
         rules |= {match["rule"], *(about["rule"] for about in (*match["unclear"], *match["rests_on"]))}
+        rules |= {match["ban"]["rule"]} if match["ban"] else set()
         if way := match["way"]:
             rules |= {way["rule"], way["lock_rule"]} | ({"S2"} if way["rule"] == "S3" else set())
         rules |= ({"S12"} if match["not_shrunk"] else set()) | ({"T15"} if match["waives_first"] else set())
     if first := move["first_day"]:
         rules |= {part["rule"] for part in first["conditions"]}
     if most := move["most_offer"]:
-        above, later = most["above"], most["later"]
+        above = most["above"] or most["up_to"]
         rules |= {part["rule"] for key in ("unclear", "rests_on", "leans") for part in (above[key] if above else ())}
         rules |= {most["stopped_by"]["rule"]} if most["stopped_by"] else set()
-        rules |= rules_in(most["without_lock"]) if most["without_lock"] else set()
-        rules |= {later["way"]["rule"], *(part["rule"] for part in later["conditions"])} if later else set()
+        for other in filter(None, (most["without_lock"], most["later"])):
+            rules |= rules_in(other)
     return rules - {None}

@@ -1,6 +1,7 @@
 """Check the most every real team can offer one free agent, by typing it back in.
 
-The same offer has to be legal, and a dollar more never is, for any number of seasons. The free agents come from the
+The same offer has to be legal, and a dollar more never is, for any number of seasons. If a team can offer nothing, not
+even a minimum deal is legal. The free agents come from the
 data itself: the first ones on the list who aren't held by a team, and one each held team's own player.
 """
 
@@ -13,6 +14,7 @@ from private import folder_or_stop
 from real_moves import run_move
 
 LEGAL = ("legal", "likely legal", "we say legal")
+LONGEST = 5  # seasons, rule S10
 OWN_PLAYERS = ("full bird", "early bird", "non-bird")
 
 
@@ -37,11 +39,13 @@ def problem(data: Path, team: str, player: str) -> str | None:
     found = run_move((team, player), data, "sign")
     most = found["most_offer"]
     if most["salary"] is None:
-        return None if found["verdict"] not in LEGAL else f"{team}, {player}: {found['verdict']} without an amount"
+        typed = run_move((team, player, "minimum", "1"), data, "sign")
+        agree = "legal" not in {found["verdict"], typed["verdict"]} and typed["verdict"] not in LEGAL
+        return None if agree else f"{team}, {player}: {found['verdict']}, but a minimum deal is {typed['verdict']}"
     typed = run_move((team, player, str(most["salary"]), str(most["seasons"])), data, "sign")
     if typed["verdict"] != found["verdict"]:
         return f"{team}, {player}: {found['verdict']} as the most, {typed['verdict']} when typed"
-    for seasons in range(1, 6):
+    for seasons in range(1, LONGEST + 1):
         more = run_move((team, player, str(most["salary"] + 1), str(seasons)), data, "sign")
         if more["verdict"] in LEGAL:
             return f"{team}, {player}: a dollar more is {more['verdict']} for {seasons} seasons"

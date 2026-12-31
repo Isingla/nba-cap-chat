@@ -131,17 +131,23 @@ def read_offer(
             team = league.teams[contract.team].full_name
             option = {"id": player, "name": league.players[player].name, "team": team}
             ask(move["player"], "player", "is under contract, so he can't be signed", [option])
-    typed_salary, seasons = str(move.get("salary") or "most").strip(), str(move.get("seasons") or "").strip()
-    asks_most = typed_salary.lower() in ("most", "the most", "max", "maximum")
+    typed_salary, seasons = (
+        "" if move.get(part) is None else str(move[part]).strip() for part in ("salary", "seasons")
+    )
+    asks_most = typed_salary.lower() in ("", "most", "the most", "max", "maximum")
     if asks_most and (move.get("unlikely_bonuses") or move.get("raise") or move.get("option")):
         ask(
             "bonuses, a raise or an option", "salary", "needs a salary with it. Leave it out to see the most he can get"
         )
     salary = MINIMUM
-    if not asks_most and typed_salary.strip().lower() not in ("minimum", "min", "the minimum"):
+    if not asks_most and typed_salary.lower() not in ("minimum", "min", "the minimum"):
         salary = money(move["salary"], "salary", 1)
     unlikely = money(move.get("unlikely_bonuses") or 0, "bonuses", 0)
     if not re.fullmatch(r"[1-9]\d?", seasons) and (seasons or not asks_most):
+        if not seasons:
+            how = "has no number of seasons after it. Add one, like 2, or write 'most 2' for the most for two"
+            ask(typed_salary, "seasons", how)
+            return None
         ask(seasons, "seasons", "isn't a number of seasons we can read. Write it like 2, and count this season")
     if move.get("option") and seasons == "1":
         ask("an option", "option", "needs a season before it. Count the option year in the seasons, like 2")

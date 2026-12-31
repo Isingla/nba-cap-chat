@@ -4,6 +4,7 @@ from .sheet import LINE_NAMES
 from .words import (
     _after,
     _also_unconfirmed,
+    _barred,
     _basis,
     _day,
     _doubt,
@@ -64,26 +65,33 @@ def _offer(move: dict) -> list[str]:
     return lines
 
 
-def _name_offer(salary: int, seasons: int) -> str:
-    return f"{_money(salary)} this season, on a deal of {_seasons(seasons)}"
+def _name_offer(offer: dict) -> str:
+    return f"{_money(offer['salary'])} this season, on a deal of {_seasons(offer['seasons'])}"
+
+
+def _at_the_very_most(move: dict) -> str:
+    up_to = move["most_offer"]["up_to"]
+    return f" At the very most it's {_name_offer(up_to)}." if up_to and up_to["salary"] else ""
 
 
 def _most_offer(move: dict) -> list[str]:
     """What the answer is about when nobody typed a salary."""
     most, deal = move["most_offer"], move["deal"]
-    club, name = f"The {move['team']['name']}", move["player"]["name"]
+    club, name = move["team"]["name"], move["player"]["name"]
     long = f" on a deal of {_seasons(most['asked_seasons'])}" if most["asked_seasons"] else ""
     if most["salary"] is None and "not legal" in move["verdict"]:
-        smallest = " Even the smallest offer fails, a minimum deal"
+        smallest = " Even the smallest offer isn't legal, a minimum deal"
         smallest += f" of {_seasons(deal['seasons'])} at {_money(deal['pays'])}" if deal else ""
-        sure = {"likely not legal": "likely ", "we say not legal": "we say "}.get(move["verdict"], "")
-        cant = f"We say {club.lower()[:3]}{club[3:]}" if sure == "we say " else f"{club} {sure}"
-        return [f"{cant} can't offer {name} anything{long}.{smallest}.".replace("  ", " ")]
+        cant = {
+            "not legal": f"The {club} can't",
+            "likely not legal": f"The {club} likely can't",
+            "we say not legal": f"We say the {club} can't",
+        }[move["verdict"]]
+        return [f"{cant} offer {name} anything{long}.{smallest}."]
     if most["salary"] is None:
-        up_to = f" At the very most it's {_name_offer(deal['pays'], deal['seasons'])}." if deal else ""
-        return [f"We can't tell what the most is that the {move['team']['name']} can offer {name}{long}.{up_to}"]
-    likely = {"likely legal": "likely ", "we say legal": "we say "}.get(move["verdict"], "")
-    lines = [f"The most the {move['team']['name']} can offer {name} is {likely}{_name_offer(*_size(most))}."]
+        return [f"We can't tell what the most is that the {club} can offer {name}{long}.{_at_the_very_most(move)}"]
+    sure = {"likely legal": "likely ", "we say legal": "we say "}.get(move["verdict"], "")
+    lines = [f"The most the {club} can offer {name} is {sure}{_name_offer(most)}."]
     if deal["at_minimum"]:
         lines.append("  That is his minimum for the rest of the season (rule S8).")
     if most["raise_percent"]:
@@ -95,17 +103,13 @@ def _most_offer(move: dict) -> list[str]:
     if stop := most["stopped_by"]:
         line = LINE_NAMES.get(stop["line"])
         why = {
-            "over his maximum": "That is the most he can be paid by anyone in this spot",
+            "over his maximum": "That is the most he can be paid",
             "over his old option": "The team turned down his rookie option, so it can't pay him more than that option",
             "offer sheet too big": "An offer sheet can't be bigger for a player with one or two years in the league",
             "over the line": f"A dollar more would put the team over the {line}",
         }[stop["why"]]
         lines.append(f"  {why} (rule {stop['rule']}).")
     return lines
-
-
-def _size(offer: dict) -> tuple[int, int]:
-    return offer["salary"], offer["seasons"]
 
 
 def _held_up_on(part: dict) -> list[str]:
@@ -116,30 +120,56 @@ def _around_the_most(move: dict) -> list[str]:
     """The most without a new lock, on a later day, and what a bigger offer would depend on."""
     most, lines = move["most_offer"], []
     if without := most["without_lock"]:
-        found = _name_offer(without["deal"]["pays"], without["deal"]["seasons"])
-        sure = "" if without["verdict"] == "legal" else f" That is {without['verdict']}."
-        lines.append(f"The most it can offer without that lock is {found}, {_way(without['way'])}.{sure}")
-        if without["verdict"] != move["verdict"] or without["rests_on"] != move["rests_on"]:
+        about = {"salary": without["deal"]["pays"], "seasons": without["deal"]["seasons"]}
+        how = f"{_way(without['way'])}.{_unsure(without)}"
+        lines.append(f"The most it can offer without that lock is {_name_offer(about)}, {how}")
+        if any(without[part] != move[part] for part in ("rests_on", "leans")):
             lines += [f"  {line}" for line in _held_up_on(without)]
         lines += [f"  {line}" for line in _lock_if_off(without["lock_if_off"])]
-    elif move["lock"] and most["salary"] is not None:
+    elif move["lock"] and most["salary"]:
         lines.append("We found no offer that surely avoids that lock, not even a smaller one.")
     if later := most["later"]:
-        legal = _legal_if(later["conditions"])
-        sure = "" if later["verdict"] == "legal" else f" That is {later['verdict']}."
-        lines.append(f"From {_day(later['day'])} the most is {_name_offer(*_size(later))}{legal}.{sure}")
-    if above := most["above"]:
-        if above["verdict"] == "can't tell":
-            lines.append(f"It may be able to offer more, up to {_name_offer(*_size(above))}, but we can't tell:")
-        elif all(above[part] == move[part] for part in ("rests_on", "leans")):
-            lines.append(
-                f"A dollar more is {above['verdict']}, for the same reason, so the real limit could be higher."
-            )
-            return lines
-        else:
-            lines.append(f"A dollar more is {above['verdict']}, so the real limit could be higher:")
-        lines += [f"  {line}" for line in _held_up_on(above)]
+        lines += _later(later)
+    if above := most["above"] or most["up_to"]:
+        lines += _bigger(above, move)
     return lines
+
+
+def _unsure(move: dict) -> str:
+    return "" if move["verdict"] == "legal" else f" That is {move['verdict']}."
+
+
+def _later(later: dict) -> list[str]:
+    """The same answer for a later day, in short."""
+    day, most = _day(later["day"]), later["most_offer"]
+    if most["salary"]:
+        legal = _legal_if(later["conditions"])
+        lines = [f"From {day} the most is {_name_offer(most)}, {_way(later['way'])}{legal}.{_unsure(later)}"]
+        lines += [_lock(later["way"], **_how_sure(later["lock"]))] if later["lock"] else []
+    else:
+        lines = [f"From {day} we can't tell what the most is.{_at_the_very_most(later)}"]
+    return [lines[0], *(f"  {line}" for line in [*lines[1:], *_held_up_on(later), *_around_the_most(later)])]
+
+
+def _how_sure(lock: dict) -> dict:
+    return {"avoided_by": lock["may_be_avoided_by"], "depends_on": lock["depends_on"]}
+
+
+def _bigger(above: dict, move: dict) -> list[str]:
+    """What a bigger offer depends on, without what the answer already says it depends on."""
+    parts = ("unclear", "rests_on", "leans")
+    said = {one.get("what") for one in move["unclear"]}
+    new = {part: [one for one in above[part] if one not in move[part]] for part in parts}
+    new["unclear"] = [one for one in new["unclear"] if one["what"] not in said]
+    why = [f"  {line}" for line in _held_up_on(new)]
+    if not move["most_offer"]["salary"]:
+        return ["How high it could go also depends on this:", *why] if why else []
+    if above["verdict"] == "can't tell":
+        up_to = f", up to {_name_offer(above)}" if above["salary"] else ""
+        return [f"It may be able to offer more{up_to}, but we can't tell:", *why]
+    if not why:
+        return [f"A dollar more is {above['verdict']}, for the same reason, so the real limit could be higher."]
+    return [f"A dollar more is {above['verdict']}, so the real limit could be higher:", *why]
 
 
 def _most(way: dict) -> str:
@@ -285,22 +315,43 @@ def _legal_if(conditions: list[dict]) -> str:
     return f", if {' and '.join(said)}" if said else ""
 
 
+def _more_on_ban(ban: dict) -> list[str]:
+    return [
+        f'  The league\'s words: "{ban["words"]}" {ban["link"]}',
+        f"  That a ban covers matching is our reading, not confirmed (rule {ban['rule']}).",
+    ]
+
+
 def _match(match: dict) -> list[str]:
     """What his old team can do about an offer sheet, and by when."""
     until, them = {when: _day(day) for when, day in match["until"].items()}, match["team"]["name"]
+    ban, sheet = match["ban"], "He is a restricted free agent, so this is an offer sheet"
+    if ban and ban["blocks_match"]:
+        late = f" That is too late, because they have until {list(until.values())[-1]} at most to match."
+        return [
+            f"{sheet} (rule {match['rule']}). The {them} can't match it, because {_barred(ban, 'them', 'him')}"
+            + late * bool(ban["last_day"]),
+            *_more_on_ban(ban),
+        ]
     if "in the freeze" in until:
         by = f"until 11:59 p.m. ET on {until['in the freeze']}"
+    elif ban and "before noon" in ban["too_late_for"]:
+        by = "but only if they get it from noon ET on. Then they have until 11:59 p.m. ET on " + until["from noon"]
     else:
         by = f"until 11:59 p.m. ET on {until['before noon']} if they get it before noon ET"
         by += f", or {until['from noon']} if later"
-    said = f"He is a restricted free agent, so this is an offer sheet. The {them} can keep him by matching it, {by}"
+    said = f"{sheet}. The {them} can keep him by matching it, {by}"
     likely = "likely " * bool(match["rests_on"] or match["one_source"])
     can = {
         "yes": lambda: f"They could {likely}match it {_way(match['way'])}.",
         "no": lambda: f"As things stand they {likely}can't, because they have no legal way to pay it.",
         "not sure": lambda: " ".join(["We can't tell if they have a way to pay it.", *map(_doubt, match["unclear"])]),
     }[match["can"]]()
-    lines = [f"{said} (rule {match['rule']}).", f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
+    lines = [f"{said} (rule {match['rule']})."]
+    if ban:
+        starts = f"They can't match it before {_day(ban['first_day'])}"
+        lines += [f"  {starts}, because {_barred(ban, 'them', 'him')}", *_more_on_ban(ban)]
+    lines += [f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
     lines += [f"  {line}" for line in _also_unconfirmed(match["also_unconfirmed"], "that")]
     if match["one_source"]:
         lines.append("  Only the CBA's own text says a bi-annual exception can be used to match (rule S14).")
@@ -326,7 +377,7 @@ def signing(move: dict) -> list[str]:
     said += [f"  {_basis(fact)}" for fact in move["rests_on"]]
     said += [f"  {line}" for line in [*_also_unconfirmed(move["also_unconfirmed"]), *_our_calls(move)]] + [""]
     if not move["deal"]:
-        said += _most_offer(move) if move["most_offer"] else []
+        said += [*_most_offer(move), *_around_the_most(move), ""] if move["most_offer"] else []
         barred = [f"  {line}" for check in move["checks"] for line in _check(check, move)]
         return [*said, *barred, *[""] * bool(barred)]
     checks = {check["about"]: check for check in move["checks"]}
@@ -337,7 +388,7 @@ def signing(move: dict) -> list[str]:
         lines.append(f"{said_of} (rule {note['rule']}).")
     if way and not broken:
         lines.append(f"{'It works' if legal else 'The money works'} {_way(way)}.")
-        lines += [_lock(way, move["lock"]["may_be_avoided_by"], move["lock"]["depends_on"])] if move["lock"] else []
+        lines += [_lock(way, **_how_sure(move["lock"]))] if move["lock"] else []
         lines += _way_if_off(move["way_if_off"]) + _lock_if_off(move["lock_if_off"])
         for other in move["other_ways"]:
             lines.append(f"Another way: {_way(other)}.")
