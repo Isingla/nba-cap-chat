@@ -3068,6 +3068,26 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
         },
         {
+          "text": "would extend to or past the date of the Team’s last Regular Season game for such Season",
+          "about": "a 10-day deal that runs into the end of the season isn't allowed",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "the term of such 10-Day Contract shall be the number of days remaining in such Regular Season (including the day on which the 10-Day Contract is signed)",
+          "about": "how long a hardship deal then lasts",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "negotiate and enter into a Standard NBA Contract that is a Rest-of-Season Contract (defined below) that will take effect on the day following the date on which the stated term of such 10-Day Contract expires",
+          "about": "the one new deal he can sign with the team before it's over",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "the IST Finals Game shall be considered a Regular Season game for all purposes under this Agreement except",
+          "about": "why the NBA Cup final counts as one of the three games. The exceptions don't name 10-day deals",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
           "text": "10-Day Contracts do not go through the Waiver Process and are terminated immediately",
           "about": "how a 10-day deal ends",
           "url": "https://cbaguide.com/transactions/waivers/"
@@ -3077,6 +3097,10 @@
         {
           "name": "CBA Article II 9, 11",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "name": "CBA Article XX 4(c), the NBA Cup final",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "second_sources": [
@@ -3098,8 +3122,14 @@
         "date": "2026-12-31"
       },
       "details": [
+        "**How long it lasts:** the day he signs is the first of the ten days, and it ends the day of the third game if that is later. A deal signed February 14 with games on February 14, 22 and 24 lasts 11 days. The NBA Cup final counts as a game here, although it doesn't count in the standings (CBA XX 4(c)).",
+        "**At the end of the season:** a normal one has to be over before the team's last regular-season game. A hardship one stops with the season and pays for those days only.",
         "**What a 10-day deal pays:** his minimum times the days it covers, out of the days in the season. The team counts no more than two years' minimum, and for the tax and aprons a free agent with under two years counts as if he had two (M8).",
         "**Not confirmed:** that an ended one still counts for the aprons. The CBA's general wording says so, and cap sites say it for the cap and the tax."
+      ],
+      "not_confirmed": [
+        "Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters.",
+        "Whether the end moves when a game is moved after he signed. The CBA says \"games played by such Team\", and we found no real case. We move it, and the daily update says so."
       ]
     },
     {

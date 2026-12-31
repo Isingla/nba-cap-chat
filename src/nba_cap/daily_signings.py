@@ -5,7 +5,7 @@ also cover the next one. So a minimum deal has two amounts it can count, and onl
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
@@ -18,11 +18,13 @@ from .day import AskOwner, Done, Line, Now, Said, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS
 from .facts import season_from, season_of
 from .judge import MINIMUM, Judged, Limits, judge
+from .limits import MOST_STANDARD
 from .pages import SALARY, TOTAL
 from .signing import MINIMUM as OFFER_MINIMUM
 from .signing import MOST_SEASONS, Offer, minimum_deal, routes
+from .ten_days import TEN_DAY, Length
 
-TWO_WAY, TEN_DAY, REST, OTHER = "Two-Way Contract", "10-Day Contract", "Rest-of-Season Contract", "Contract"
+TWO_WAY, REST, OTHER = "Two-Way Contract", "Rest-of-Season Contract", "Contract"
 STANDARD = "NBA Contract"  # a two-way deal turned into a regular one
 DEALS = {  # the log's names for the deals the job can do, and ours
     TWO_WAY: "to a two-way deal",
@@ -55,23 +57,25 @@ def _share(amount: int, days: int, of: int) -> int:
     return (2 * amount * days + of) // (2 * of)
 
 
-def scale(league: League, years: int | None, amounts: dict, deal: str) -> Scale:
-    """Rule S8. A deal signed during the season pays for the days that are left, with the day it's signed."""
+def scale(league: League, years: int | None, amounts: dict, days: int | None = None) -> Scale:
+    """Rule S8. A deal signed during the season pays for the days that are left, with the day it's signed.
+
+    days is how long a 10-day deal lasts. It pays for those.
+    """
     opens, ends = (date.fromisoformat(amounts[f"regular_season_{part}"]) for part in ("starts", "ends"))
     if league.day > ends:
         raise AskOwner("The regular season is over, and the job doesn't handle a signing after it")
-    ten_days = deal == TEN_DAY and (ends - league.day).days + 1 > 10
 
     def counts(years: int, seasons: int) -> int:
-        if ten_days:
-            return _share(amounts["full_minimum_by_years"][min(years, 2)], 10, (ends - opens).days + 1)
+        if days:
+            return _share(amounts["full_minimum_by_years"][min(years, 2)], days, (ends - opens).days + 1)
         return minimum_deal(years, seasons, league, amounts)[1]
 
     if years is None:
         return Scale(counts(0, 1), (), counts(2, 1))
     # On a deal of one season the league pays the part above two years' minimum. On a longer one the team pays it all.
     one, longer = counts(years, 1), counts(years, 2)
-    return Scale(one, (one,) if deal == TEN_DAY else tuple(dict.fromkeys((one, longer))), counts(2, 1))
+    return Scale(one, (one,) if days else tuple(dict.fromkeys((one, longer))), counts(2, 1))
 
 
 def signing(line: Line, now: Now) -> Done:
@@ -80,15 +84,21 @@ def signing(line: Line, now: Now) -> Done:
     if deal not in DEALS or (line.kind == "conversion") != (deal == STANDARD):
         raise AskOwner("The job doesn't handle this kind of deal yet")
     contract = now.contract(line.player)
-    ends_first = []
+    ends_first, who = [], (line.player, line.team, line.day, line.id)
     if contract and contract[0].team == line.team and contract[0].status == "active" and on_10_days(now, line):
-        ends_first, contract = _ended_facts(_latest_deal(now, line.player, line.team, line.day, line.id), now), []
+        ends_first, contract = _ended_facts(_latest_deal(now, *who), now), []
     from_two_way = bool(contract) and contract[0].status == "two-way" and contract[0].team == line.team
     if (contract and not from_two_way) or (from_two_way and deal in (TWO_WAY, TEN_DAY)):
         raise AskOwner(f"He already plays for the {now.league.teams[contract[0].team].name} in our data")
     if deal == STANDARD and not from_two_way:
         raise AskOwner("He isn't on a two-way deal with that team in our data")
-    return _Signing(line, now, name, STANDARD if from_two_way else deal, ends_first).done()
+    done = _Signing(line, now, name, STANDARD if from_two_way else deal, ends_first).done()
+    if ends_first and line.day < (last := now.seen.lengths[_latest_deal(now, *who).id]).over:
+        done.to_check.append(
+            f"When {name}'s 10-day deal ended. By the schedule that was {last.ends}, and he signed again before it was "
+            "over, so some days could count twice (rule L14)"
+        )
+    return done
 
 
 def _latest_deal(now: Now, player: str, team: str, before: str, but: str = "") -> Line | None:
@@ -103,17 +113,27 @@ def on_10_days(now: Now, line: Line) -> bool:
     return last is not None and _read_text(last)[1] == TEN_DAY
 
 
-def last_days(lines: Iterable[Line]) -> list[Line]:
-    """The day after each 10-day deal, as a line of our own. The log doesn't say when one ends.
+def last_days(lines: Iterable[Line], lengths: Mapping[str, Length]) -> list[Line]:
+    """The day after each 10-day deal, as a line of our own. The log doesn't say when one ends."""
+    return [replace(one, day=lengths[one.id].over, kind=ENDED) for one in lines if one.id in lengths]
 
-    One can last longer than ten days, until the team has played three games (rule L14). We don't have the schedule, so
-    he can come off the roster a few days early. He then counts for those days too, so ten is only the least.
-    """
-    return [
-        replace(one, day=(date.fromisoformat(one.day) + timedelta(days=10)).isoformat(), kind=ENDED)
-        for one in lines
-        if one.kind == "signing" and _read_text(one)[1] == TEN_DAY
-    ]
+
+def signed_before(deal: Line, over: str, lines: Iterable[Line]) -> bool:
+    """Did he sign again before this 10-day deal was over? He may do that only to stay for the season (CBA II 9(h))."""
+    again = [one for one in lines if one.player == deal.player and deal.day < one.day < over]
+    stays = (deal.team, REST)
+    return any(one.kind in ("signing", "claim") and (one.team, _read_text(one)[1]) != stays for one in again)
+
+
+def same_day_game(line: Line, length: Length, name: str) -> str:
+    """What to ask about a game on the day he signed, if it matters. The CBA doesn't say if it counts when he signed
+    after it."""
+    if not length.without:
+        return ""
+    return (
+        f"If {name} signed before his team's game on {line.day}. We count that game, so his 10-day deal ends on "
+        f"{length.ends}. If it doesn't count, it's {length.without} (rule L14)"
+    )
 
 
 def ended(line: Line, now: Now) -> Done | None:
@@ -137,8 +157,15 @@ def ended(line: Line, now: Now) -> Done | None:
     row |= {"pay_last_season": "" if last_pay is None else last_pay}
     row |= _last_waiver(line, now)
     checked = {"sources": [now.seen.log_link], "checked": now.today}
-    move["facts"].append({"file": "free_agents.csv", "add": row, "state": "confirmed", "rule": "L14"} | checked)
-    return Done(move, about)
+    read, to_check = now.seen.lengths[line.id].read, []
+    state = "confirmed" if read else "being checked"
+    move["facts"].append({"file": "free_agents.csv", "add": row, "state": state, "rule": "L14"} | checked)
+    if not read:
+        to_check.append(
+            f"If {name}'s 10-day deal with the {team} is over. We couldn't read their schedule today, and it lasts "
+            f"longer if a game was moved or they haven't played three (rule L14)"
+        )
+    return Done(move, about, to_check)
 
 
 def _last_waiver(line: Line, now: Now) -> dict:
@@ -180,6 +207,9 @@ class _Signing(Deal):
     def __init__(self, line: Line, now: Now, name: str, deal: str, facts: list[dict]) -> None:
         super().__init__(line, now, name)
         self.deal, self.facts = deal, list(facts)
+        self.length = now.seen.lengths[line.id] if deal == TEN_DAY else None
+        if self.length and self.length.last_game:
+            self._needs_hardship()
         self.free = now.league.free_agents.get(line.player) or FreeAgent(line.player)
         years = self.free.years if self.free.years is not None else now.seen.years.get(line.player)
         self.free = replace(self.free, years=years)
@@ -202,7 +232,30 @@ class _Signing(Deal):
         what = f"The {self.team} signed {self.name} {DEALS[self.deal]}".strip()
         if self.deal == STANDARD:
             what = f"The {self.team} moved {self.name} from a two-way deal to a regular one"
-        return self._finish(what, [self.line.id])
+        done = self._finish(what, [self.line.id])
+        if self.length:
+            done.move["note"] = self.length.note
+        return done
+
+    def _needs_hardship(self) -> None:
+        """The log doesn't say which deals are hardship ones. A team with a full roster can only sign one of those."""
+        others = {
+            one.player
+            for one in self.league.salaries
+            if (one.team, one.season, one.status) == (self.line.team, self.season, "active")
+        } - {self.line.player}
+        for one in self.now.seen.lines:  # who left that same day made room for him
+            if one.day == self.line.day and self.line.team in ((one.team,) if one.kind == "waive" else (one.giver,)):
+                others.discard(one.player)
+        if len(others) < MOST_STANDARD:
+            raise AskOwner(
+                f"A 10-day deal can't run up to the {self.team}'s last game, unless it's a hardship one. They have "
+                f"{len(others)} other players in our data, so it doesn't look like one (rule L14)"
+            )
+        self.to_check.append(
+            f"If {self.name}'s 10-day deal is a hardship one. They already have {len(others)} players and it "
+            f"runs up to their last game, so we take it as one, and it ends on {self.length.ends} (rule L14)"
+        )
 
     def _two_way(self) -> None:
         row = {"team": self.line.team, "season": self.season, "player_id": self.line.player, "status": "two-way"}
@@ -211,10 +264,14 @@ class _Signing(Deal):
         self._trade_facts(self.day + timedelta(days=30), "T11", "no", 0)
 
     def _standard(self) -> None:
-        on_scale = scale(self.league, self.free.years, self.amounts, self.deal)
+        on_scale = scale(self.league, self.free.years, self.amounts, self.length and self.length.days)
         limits = Limits(least=on_scale.least, exact=on_scale.exact)
         seasons, share = [self.season, *self._later()], self._share()
         judged = judge(self._claims(self.season), limits, on_scale.least)
+        by_days = self.length and self.length.sure and on_scale.exact
+        if by_days and not judged.confirmed and not limits.settles(judged.amount):  # it can't pay anything else
+            said = tuple(f"{one.named} says ${one.amount:,}" for one in self._claims(self.season))
+            judged = Judged(on_scale.least, False, MINIMUM, notes=said)
         rest = [judge(self._claims(season), Limits()) for season in seasons[1:]]
         printed = judged if judged.source != MINIMUM else Judged(None, False, "")
         split = self._split(seasons, [printed, *rest], share)
@@ -227,7 +284,16 @@ class _Signing(Deal):
         by_scale = by_scale or (self.line.kind == "conversion" and judged.source == MINIMUM)
         if not by_scale and judged.source != MINIMUM:  # on the minimum each season goes by his years
             judged, *rest = self._fair_raises(seasons, [judged, *rest], share)
-        self._salary(self.season, judged, self._top_up(judged.amount, on_scale))
+        paid = judged
+        if self.length and not self.length.sure:  # then we don't know how many days it pays for
+            paid = replace(judged, confirmed=False, by_rule=False)
+            self.to_check.append(
+                f"When {self.name}'s 10-day deal with the {self.team} ends. We couldn't read their schedule, so we "
+                f"say {self.length.ends}. It lasts longer if they don't play three games by then (rule L14)"
+            )
+        if self.length and (asked := same_day_game(self.line, self.length, self.name)):
+            self.to_check.append(asked)
+        self._salary(self.season, paid, self._top_up(judged.amount, on_scale))
         for season, one in zip(seasons[1:], rest, strict=True):
             self._salary(season, one, "")
         rule = "T17" if self.deal == STANDARD else "T11"

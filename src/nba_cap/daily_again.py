@@ -99,13 +99,13 @@ def look_again(
     moves = json.loads(records[one.day])["moves"]
     before = {day: text for day, text in records.items() if day < one.day}
     if one.number:
-        before[one.day] = _text(moves[: one.number])
+        before[one.day] = as_record(moves[: one.number])
     done = redo(before)
     if done is None or not _better(one.move, done.move):
         return None
     done.move["log"] = one.log
     moves[one.number] = done.move
-    after = records | {one.day: _text(moves)}
+    after = records | {one.day: as_record(moves)}
     try:
         build(start, after)
     except BadData:  # his pay may have been guaranteed since, and the job works that out again
@@ -120,7 +120,7 @@ def look_again(
     return after, done
 
 
-def _text(moves: list[dict]) -> str:
+def as_record(moves: list[dict]) -> str:
     return json.dumps({"moves": moves}, indent=2, ensure_ascii=False) + "\n"
 
 

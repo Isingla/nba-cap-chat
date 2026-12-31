@@ -472,7 +472,7 @@ def test_a_new_player_whose_move_did_not_go_in_leaves_no_link(job):
 def test_undoing_a_new_players_signing_takes_his_link_out(job):
     signing = move(9, "2026-12-28", 9099, "orson-quill", "Signing")
     signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Orson Quill to a 10-Day Contract."
-    more = {"https://www.hoopsrumors.com/players/orson-quill": NotRead("it answered 503")}
+    more = {"https://www.hoopsrumors.com/players/orson-quill": NotRead("it answered 503"), GAMES: NotRead("it's down")}
     job(log=log(signing), sheet=herons(Orson_Quill=140_771), more=more)
     assert ",9099," in (job.practice / "player_links.csv").read_text()
     undo(job.practice, "2026-12-28", "2026-12-29", job.start)
@@ -640,7 +640,7 @@ def test_two_deals_within_days_of_each_other_are_two_moves(job):
     words = "Pinewood Herons signed guard Corwin Applegate to a {} Contract."
     row = "2026-12-28,signing,PNH,9102,Corwin Applegate,{},https://www.nba.com/herons/news/applegate\n"
     announced = ANNOUNCED.partition("\n")[0] + "\n" + row.format(words.format("10-Day"))
-    down = {url: NotRead("it's down") for url in ["https://www.hoopsrumors.com/players/corwin-applegate"]}
+    down = {url: NotRead("it's down") for url in ["https://www.hoopsrumors.com/players/corwin-applegate", GAMES]}
     job(on(29), announced=announced, more=down, everyone=listed(*where()), log=log())
     signed = move(9, "2026-12-31", 9102, "corwin-applegate", "Signing")
     rest = signed | {"TRANSACTION_DESCRIPTION": words.format("Rest-of-Season")}
@@ -661,3 +661,75 @@ def test_the_log_catches_up_on_a_day_with_another_move_of_his(job):
     report = job(NOW.replace(day=30), announced=ANNOUNCED, log=log(signed, WAIVED))
     # He is on no team in the made-up list, and a signing without a salary leaves his pay open. The log is not why.
     assert not any(report[part] for part in report if part not in ("day", "rosters", "news", "open"))
+
+
+# The schedule, for the day a 10-day deal ends
+
+COALBROOK = move(9, "2026-12-28", 9074, "dexter-coalbrook", "Signing") | {
+    "TRANSACTION_DESCRIPTION": "Pinewood Herons signed guard Dexter Coalbrook to a 10-Day Contract."
+}
+GAMES = "https://api.balldontlie.io/v1/games?seasons[]=2026&team_ids[]=15&per_page=100"
+NIGHTS = ["2026-12-27", "2026-12-29", "2027-01-05", "2027-01-08", "2027-01-10", "2027-04-11"]
+
+
+def games(*days, put_off=(), **more):
+    """The Herons' games. Each starts at 8 PM in New York, which is the next day in universal time."""
+    about = {"season": 2026, "home_team": {"abbreviation": "PNH"}, "visitor_team": {"abbreviation": "HCG"}}
+    found = []
+    for day in days:
+        starts = datetime.fromisoformat(f"{day}T01:00:00+00:00") + timedelta(days=1)
+        found.append(about | {"date": day, "postponed": day in put_off, "datetime": starts.isoformat()} | more)
+    return listed(*found)
+
+
+def ten_day(job, schedule, now=NOW):
+    more = {"https://www.hoopsrumors.com/players/dexter-coalbrook": NotRead("it answered 503"), GAMES: schedule}
+    return job(now, log=log(COALBROOK), more=more)
+
+
+def test_the_schedule_of_a_team_with_a_10_day_deal_is_read_and_saved(job):
+    """He signed on December 28, and the third game after that is on January 8, the twelfth day."""
+    ten_day(job, games(*NIGHTS))
+    assert job.asked.count(GAMES) == 1 and saved(job, "balldontlie-games-PNH.json") == json.loads(games(*NIGHTS))
+    (schedule,) = saved(job)["schedules"]
+    assert (schedule["team"], schedule["games"], schedule["link"]) == ("PNH", NIGHTS, GAMES)
+    assert "It ends on 2027-01-08" in (job.practice / "moves" / "2026-12-28.json").read_text()
+
+
+def test_the_newest_schedule_counts_while_the_deal_runs(job):
+    ten_day(job, games(*NIGHTS))
+    put_off = games(*NIGHTS, put_off=["2027-01-08"])  # it has no new day yet
+    report = ten_day(job, put_off, NOW.replace(day=30))
+    assert "2027-01-08 to 2027-01-10" in report["to_check"][0]
+
+
+def test_a_deal_that_is_long_over_needs_no_schedule(job):
+    job(log=log(COALBROOK | {"TRANSACTION_DATE": "2026-11-20T00:00:00"}))
+    assert GAMES not in job.asked
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        NotRead("it answered 503"),
+        "<html>",
+        games(),
+        games("2026-12-28", home_team={"abbreviation": "RDG"}),
+        games("2026-12-28", season=2025),
+        games("2026-12-28", datetime="2026-12-30T07:00:00.000Z"),  # its day and its time don't fit
+        games("2026-12-28", date="December 28"),
+        json.dumps({"data": [{}]}),
+    ],
+)
+def test_a_schedule_that_cannot_be_used_leaves_ten_days_not_confirmed(job, answer):
+    report = ten_day(job, answer)
+    assert "BALLDONTLIE's schedule of the Pinewood Herons wasn't used" in " ".join(report["not_read"])
+    assert "couldn't read their schedule" in " ".join(report["to_check"]) and saved(job)["schedules"] == []
+    assert report["changed"][0]["pay"][0]["state"] == "being checked"
+
+
+def test_a_schedule_that_lost_games_is_not_used(job):
+    every = [(datetime(2026, 11, 1) + timedelta(days=n)).date().isoformat() for n in range(80)]
+    ten_day(job, games(*every))
+    report = ten_day(job, games(*every[:70]), NOW.replace(day=30))
+    assert "it has 70 rows and had 80 last time" in " ".join(report["not_read"])

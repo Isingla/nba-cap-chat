@@ -10,10 +10,10 @@ import shutil
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import quote
-from zoneinfo import ZoneInfo
 
 from . import announced as announcements
 from . import daily, daily_again, message, pages, records, rosters
@@ -23,16 +23,18 @@ from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
 from .names import exact, slug
+from .pages import NEW_YORK
+from .ten_days import is_ten_day, length
 from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, NotRead
 
 LOG_FILE = f"https://{LOG_HOST}/js/data/playermovement/NBA_Player_Movement.json"
 LOG_PAGE = "https://www.nba.com/players/transactions"  # the same moves, for a person to open
-NEW_YORK = ZoneInfo("America/New_York")
-SHORT = re.compile(r"(Two-Way|10-Day) Contract\.$")  # these have nothing more to look up
+SHORT = re.compile(r"(Two-Way|10-Day) Contract\.?$")  # these have nothing more to look up
 TOLD, UNDONE = "told.json", "undone.json"
+SCHEDULE_DAYS = 30  # how long after a 10-day deal is signed we read the schedule, in case a game was moved late
 STORY_DAYS = 30  # how long before a move a story can be and still be about it
 # A source this much smaller than last time wasn't read properly. The log only grows. A team can lose a few players.
-SMALLEST = {"log": 0.999, "page": 0.5, "rosters": 0.9}
+SMALLEST = {"log": 0.999, "page": 0.5, "rosters": 0.9, "schedule": 0.97}
 ROSTERS = f"https://{BALLDONTLIE_HOST}/v1/players/active?per_page=100"
 MOST_PARTS = 20  # of the list of every player. It has six
 
@@ -142,13 +144,40 @@ def collect(
         movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
         for line in movers.values():
             evidence["stories"] += _stories(reader, line, links.names[line["player_id"]])
+        evidence["schedules"] = _schedules(reader, league, every, new, day, teams)
         # The end of a 10-day deal isn't in the log, so nobody has moved on the day the job needs his years again.
-        short = [line["player_id"] for line in every if line["text"].endswith("10-Day Contract.")]
+        short = [line["player_id"] for line in every if is_ten_day(line["text"])]
         evidence["experience"] = {who: experience[who] for who in dict.fromkeys([*movers, *short]) if who in experience}
         if different is not None and (found := _every_roster(reader, league, links, teams)):
-            evidence["rosters"] = found | _compare(reader, league, found, every, day, different)
+            evidence["rosters"] = found | _compare(
+                reader, league, found, _moves(every, evidence["schedules"]), day, different
+            )
     evidence |= {"unmatched": links.unmatched, "not_read": reader.not_read, "sizes": reader.sizes}
     return Day(evidence, reader.raw)
+
+
+def _schedules(
+    reader: _Reader, league: League, every: list[dict], new: list[dict], day: str, teams: dict[str, tuple[str, str]]
+) -> list[dict]:
+    """The days on which each team with a 10-day deal plays. One lasts until the team has played three games."""
+    since = (date.fromisoformat(day) - timedelta(days=SCHEDULE_DAYS)).isoformat()
+    deals = [line for line in every if is_ten_day(line["text"]) and (line["day"] >= since or line in new)]
+    first, found = int(league.season[:4]), []
+    for team in dict.fromkeys(line["team"] for line in deals):
+        url = f"https://{BALLDONTLIE_HOST}/v1/games?seasons[]={first}&team_ids[]={teams[team].balldontlie}&per_page=100"
+        what, file = f"{BALLDONTLIE}'s schedule of the {league.teams[team].full_name}", f"balldontlie-games-{team}.json"
+        read = partial(pages.schedule, team=team, season=league.season)
+        if games := reader.page(what, url, file, read, kind="schedule"):
+            found.append({"source": BALLDONTLIE, "link": url, "team": team, "games": games.days})
+    return found
+
+
+def _moves(lines: list[dict], schedules: list[dict]) -> list[tuple[str, str]]:
+    """Each move's player and day, and the end of each 10-day deal."""
+    games = {one["team"]: tuple(one["games"]) for one in schedules}
+    deals = [line for line in lines if is_ten_day(line["text"])]
+    over = [(line["player_id"], length(line["day"], games.get(line["team"])).over) for line in deals]
+    return [*((line["player_id"], line["day"]) for line in lines), *over]
 
 
 def _teams(line: dict) -> tuple[str, str]:
@@ -193,12 +222,12 @@ def _compare(
     reader: _Reader,
     league: League,
     found: dict,
-    lines: list[dict],
+    moves: list[tuple[str, str]],
     day: str,
     before: set[str],
 ) -> dict:
     """What is different now and was last time, and the newest story about each player who has been so twice."""
-    moved = rosters.just_moved(((line["player_id"], line["day"], line["text"]) for line in lines), day)
+    moved = rosters.just_moved(moves, day)
     now = rosters.different(league, found["source"], found["rows"], moved)
     stories = {}
     for player in sorted(before & now.keys() & league.players.keys()):

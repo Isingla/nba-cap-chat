@@ -32,16 +32,11 @@ def _days_before(day: str, days: int) -> str:
     return (date.fromisoformat(day) - timedelta(days=days)).isoformat()
 
 
-def just_moved(lines: Iterable[tuple[str, str, str]], today: str) -> set[str]:
-    """Who moved in the last days. lines has each move's player, day and text from the log.
-
-    The log has no line for the end of a 10-day deal, and one can last a few days longer than ten.
-    """
+def just_moved(lines: Iterable[tuple[str, ...]], today: str) -> set[str]:
+    """Who moved in the last days. Each line starts with a move's player and day. The end of a 10-day deal needs a line
+    of its own, because the log has none. The private repo's replay_rosters.py also gives each move's text."""
     since = _days_before(today, CATCHING_UP)
-    ends = _days_before(since, 10)
-    return {
-        player for player, day, text in lines if day >= since or (day >= ends and text.endswith("10-Day Contract."))
-    }
+    return {player for player, day, *_ in lines if day >= since}
 
 
 def different(league: League, source: str, rows: Iterable[dict[str, str]], moved: Collection[str]) -> dict[str, str]:
