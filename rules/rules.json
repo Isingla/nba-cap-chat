@@ -1335,7 +1335,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31",
+        "note": "Protected picks that turn into another pick were part of it"
       }
     },
     {
@@ -1366,7 +1367,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-31",
+        "note": "Protected picks that turn into another pick were part of it"
       }
     },
     {
@@ -1405,7 +1407,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30"
+        "date": "2026-12-31",
+        "note": "A frozen pick as what another pick turns into was part of it"
       }
     },
     {
@@ -1441,7 +1444,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30"
+        "date": "2026-12-31",
+        "note": "The ban on a pick that another one turns into: it also reads the ban as covering it, with low to medium confidence"
       }
     },
     {
@@ -1456,8 +1460,7 @@
         "**Traded with protection, or someone can swap it:** it can promise only what is left.",
         "**Taken away by the league:** the pick no longer exists. Check whose original pick it was, not only which team lost it.",
         "**Frozen (P3):** it can't trade the pick, even with conditions.",
-        "**Adding protection:** it can protect another team's pick only if it owns that pick outright.",
-        "**Ending with nothing:** a protected pick can end with nothing owed. No source bars it."
+        "**Adding protection:** it can protect another team's pick only if it owns that pick outright."
       ],
       "quotes": [
         {
@@ -1499,11 +1502,13 @@
         "What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.",
         "Whether a freeze reaches a first that came from another team. Answer \"can't tell\".",
         "That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is \"likely not legal\".",
-        "Whether a protected pick can turn into another team's pick that this team only gets on terms, and what is owed if older terms send the first pick to another team. No source we found says. Answer \"can't tell\"."
+        "Whether a protected pick can turn into another team's pick that this team only gets on terms, and what is owed if older terms send the first pick to another team. No source we found says. Answer \"can't tell\".",
+        "That a protected pick can end with nothing owed. No source bars it, and RealGM lists [one that can](https://basketball.realgm.com/nba/teams/Philadelphia-Sixers/22/draft-picks), but no rule text says it. We allow it."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30"
+        "date": "2026-12-31",
+        "note": "Another team's pick, held on terms, as what a protected pick turns into: it found no source either. Older terms on the first pick were not part of it"
       }
     },
     {

@@ -15,20 +15,20 @@ from pathlib import Path
 from files import ROOT
 from private import folder_or_stop
 
-# The trade, who sent and got the picks, who has them now if they moved on, and what was typed
-CHAINS = [
+# The trade, who sent and got the picks, whether they were traded on since, and what was typed
+TRADES = [
     # The league has banned top-14 since, so this one is typed as top-11. It doesn't change who could get the picks
-    ("Heat to Hornets, January 2024", "MIA", "CHA", "CHA", "2027 first top-11 protected, then 2028 first"),
-    ("Warriors to Wizards, July 2023", "GSW", "WAS", "MEM", "2030 first top-20 protected, then 2030 second"),
+    ("Heat to Hornets, January 2024", "MIA", "CHA", False, "2027 first top-11 protected, then 2028 first"),
+    ("Warriors to Wizards, July 2023", "GSW", "WAS", True, "2030 first top-20 protected, then 2030 second"),
     # Only the first of the two firsts they owe. The second one is owed "two years after", which can't be typed
     (
         "Nuggets to Thunder, June 2022",
-        *("DEN", "OKC", "OKC"),
+        *("DEN", "OKC", False),
         "2027 first top-5 protected, then 2028 first top-5 protected, then 2029 first top-5 protected, "
         "then 2029 second",
     ),
 ]
-PICKS = {  # what each chain is about, worked out by hand
+PICKS = {  # which picks each one is about, worked out by hand
     "MIA": [("2027", "1"), ("2028", "1")],
     "GSW": [("2030", "1"), ("2030", "2")],
     "DEN": [("2027", "1"), ("2028", "1"), ("2029", "1"), ("2029", "2")],
@@ -69,22 +69,27 @@ def first_to_go(owners: list[str], giver: str) -> int | None:
 
 def problems(league: Path) -> list[str]:
     found = []
+    # The league as it was on one day, so later trades and the trade deadline don't make this fail
+    day = json.loads((league / "league.json").read_text(encoding="utf-8"))["as_of"]
     listed = {(p["team"], p["year"], p["round"]): p for p in rows(league / "picks.csv")}
     groups = rows(league / "linked_firsts.csv")
-    for name, giver, taker, has_it_now, typed in CHAINS:
+    for name, giver, taker, traded_on, typed in TRADES:
         with tempfile.TemporaryDirectory() as folder:
             copy = Path(folder) / "league"
             before(league, copy, giver)
             back = next(p for p in rows(copy / "picks.csv") if (p["owner"], p["round"]) == (taker, "2"))
             sides = [giver, typed, taker, f"{back['team']} {back['year']} second"]
-            command = ["uv", "run", "cap", "trade", *sides, "--json", "--data", str(copy)]
+            command = ["uv", "run", "cap", "trade", *sides, "--on", day, "--json", "--data", str(copy)]
             done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         if done.returncode:
             found.append(f"{name}: the command line failed. {done.stdout}{done.stderr}")
             continue
         answer = json.loads(done.stdout)
-        if answer["moves"][0]["verdict"] != "legal":
-            found.append(f"{name}: expected legal, got {answer['moves'][0]['verdict']}")
+        checks = [c for team in answer["moves"][0]["teams"] for c in team["checks"]]
+        # Only the picks. The verdict also rests on offers to free agents, which that day's data doesn't settle
+        wrong = [c["what"] or c["unclear"] for c in checks if c["about"] == "draft pick" and c["result"] != "pass"]
+        if wrong or answer["moves"][0]["verdict"] == "not legal":
+            found.append(f"{name}: expected every pick rule to pass, got {answer['moves'][0]['verdict']} {wrong}")
             continue
         sheets = {sheet["team"]["id"]: sheet["picks"]["depends"] for sheet in answer["cap_sheets"]}
         for year, round_ in PICKS[giver]:
@@ -94,13 +99,13 @@ def problems(league: Path) -> list[str]:
                 for p in picks
                 if (p["from"]["id"], str(p["year"]), str(p["round"])) == (giver, year, round_)
             }
-            row = listed[giver, year, round_]
-            # The team that sent it may have traded what's left of a second since
-            expected = {giver, has_it_now} if round_ == "1" else {has_it_now}
             if could != {giver, taker}:
                 found.append(f"{name}: the {year} round {round_} pick could go to {sorted(could)}")
-            if not expected <= set(row["could_go_to"].split()):
-                found.append(f"{name}: our list doesn't have the {year} round {round_} pick going to {has_it_now}")
+            listed_for = set(listed[giver, year, round_]["could_go_to"].split())
+            # What the team that sent it has left of a second may have been traded on too
+            fits = giver in listed_for or round_ == "2"
+            if not fits or not (listed_for - {giver} if traded_on else taker in listed_for):
+                found.append(f"{name}: our list has the {year} round {round_} pick going to {sorted(listed_for)}")
         firsts = [f"{giver}-{year}" for year, round_ in PICKS[giver] if round_ == "1"]
         ends = set()
         for group in groups:
@@ -113,6 +118,6 @@ def problems(league: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    found = problems(folder_or_stop("protected picks from real trades"))
-    print("\n".join(found) or f"All {len(CHAINS)} real chains give the owners in our picks list")
+    found = problems(folder_or_stop("protected picks from real trades") / "hand-checked")
+    print("\n".join(found) or f"All {len(TRADES)} trades with fallback picks give the owners in our picks list")
     sys.exit(1 if found else 0)

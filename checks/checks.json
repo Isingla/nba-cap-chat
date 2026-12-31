@@ -69,11 +69,11 @@
       "commands": [["python3", "checks/real_teams.py"]]
     },
     {
-      "id": "real-chains",
+      "id": "real-fallbacks",
       "step": 3,
-      "what": "Through the real command line: protected picks from three real trades, typed with what they turn into, give the owners in our picks list",
+      "what": "Through the real command line: protected picks from three real trades, typed with their fallback picks, give the owners in our picks list",
       "starts_with": [],
-      "commands": [["python3", "checks/real_chains.py"]]
+      "commands": [["python3", "checks/real_fallbacks.py"]]
     },
     {
       "id": "daily-updates",

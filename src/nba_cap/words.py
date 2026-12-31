@@ -503,20 +503,15 @@ def _touch(check: dict | None) -> list[str]:
     return [f"{check['result'].replace('broken', 'not legal').upper()}: {check['what']} (rule {check['rule']}).{why}"]
 
 
-def _steps(assets: list[dict]) -> list[dict]:
-    """Each thing it sends, and after a protected pick what it turns into."""
-    return [step for asset in assets for step in (asset, *_steps(asset.get("then", [])))]
-
-
-def _bare(pick: dict) -> str:
-    """A pick without what comes after it. Its name has the whole chain."""
-    return f"{pick['year']} {ROUNDS[pick['round']]}"
+def _with_fallbacks(assets: list[dict]) -> list[dict]:
+    """Each thing it sends, and after a protected pick its fallbacks."""
+    return [step for asset in assets for step in (asset, *_with_fallbacks(asset.get("then", [])))]
 
 
 def _picks_and_cash(team: dict) -> list[str]:
     """The terms on what it sends, the pick rules it breaks, and what sending cash does."""
     said = []
-    for asset in _steps(team["sends_assets"]):
+    for asset in _with_fallbacks(team["sends_assets"]):
         said += [
             f"Its {asset['year']} {ROUNDS[asset['round']]} depends on where it lands: {terms}"
             for terms in asset.get("terms", ())
@@ -527,12 +522,15 @@ def _picks_and_cash(team: dict) -> list[str]:
         if asset.get("protected"):
             low, high = asset["protected"]
             what = "If the pick lands there, nothing moves" if asset["kind"] == "swap" else "Then nothing else is owed"
+            name = f"{asset['year']} {ROUNDS[asset['round']]}"
             if asset["then"]:
-                later = _list([f"the {_bare(pick)}" for pick in asset["then"]])
+                name, later = asset["pick"], _list([f"the {pick['pick']}" for pick in asset["then"]])
                 what = f"Then {later} {'go' if len(asset['then']) > 1 else 'goes'} instead"
                 what += ", unless it stays too" if asset["then"][0]["protected"] else ""
-            said.append(f"The {_bare(asset)} stays if it lands {low}-{high}. {what}.")
+            said.append(f"The {name} stays if it lands {low}-{high}. {what}.")
     if any(asset.get("then") for asset in team["sends_assets"]):
+        always = [a["pick"] for a in team["sends_assets"] if a["kind"] == "pick" and not a["protected"]]
+        said += [f"The {pick} isn't part of that, so it goes either way." for pick in always]
         said.append("This doesn't cover a team choosing to put a pick off to a later year.")
     broken = [check for check in team["checks"] if check["about"] == "draft pick" and check["result"] == "broken"]
     said += [f"NOT LEGAL: {check['what']} (rule {check['rule']})." for check in broken]

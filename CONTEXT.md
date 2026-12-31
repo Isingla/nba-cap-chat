@@ -106,6 +106,10 @@ _Avoid_: Pick exchange
 The places in the draft where a traded pick stays with the team that sent it.
 _Avoid_: Restriction, condition
 
+**Fallback pick**:
+The pick a team sends instead when a protected one stays. It can be protected too, with its own fallback.
+_Avoid_: Rollover, chain, conditional pick
+
 **Linked picks**:
 Picks where one landing somewhere changes who gets another, so they are settled together.
 _Avoid_: Pick chain, conditional group

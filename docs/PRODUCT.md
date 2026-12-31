@@ -54,10 +54,10 @@ Decided by Ishaan. Add a date when something changes.
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
   checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
-- Built this way in #77, not decided by Ishaan: a protected pick can be typed with what it turns into, and every way it could
+- Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
   turn out counts. A top-12 to top-15 protection on a later pick is "likely not legal". It's "can't tell" when a later pick came
   from another team on terms, or when older terms may send the first pick to someone else before it, because no source says what
-  happens then. A swap can't be part of such a chain yet. A chain that always ends in a pick counts as dealing with the other
+  happens then. A swap can't be part of one of these yet. One that always ends in a pick counts as dealing with the other
   team (T19). One that can end with nothing is "can't tell", like any protected pick, because cap sites disagree (2026-12-31).
 - Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
   (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second

@@ -38,15 +38,20 @@ TAKER = re.compile(
 # What comes between a protected pick and the one it turns into: "then", "otherwise it becomes a", "rolls over to"
 _VERB = r"(?:becomes?|(?:turns?|converts?|changes?)\s+(?:in)?to|(?:rolls?|moves?|goes)\s+(?:over\s+|on\s+)?to)"
 THEN = re.compile(
-    rf"[\s,;]*\b(?:(?:and\s+)?(?:then|otherwise|or\s+else|if\s+not)\b[\s,]*(?:it\s+)?(?:{_VERB}\b)?"
+    rf"[\s,;]*\b(?:(?:and\s+)?(?:then|otherwise|or\s+else|if\s+not|or(?=\s+nothing))\b[\s,]*(?:it\s+)?(?:{_VERB}\b)?"
     rf"|(?:it\s+)?{_VERB}(?=\s+(?:an?\s+|the\s+)?20\d\d))\s*",
     re.IGNORECASE,
 )
 NOTHING = re.compile(r"nothing(?:\s+else)?(?:\s+is)?(?:\s+owed)?[\s.]*", re.IGNORECASE)
+AND = re.compile(r"\s*(?:\band\b|\bplus\b|&)\s*", re.IGNORECASE)
 YEAR_ONLY = re.compile(r"(?:(?:an?|the|its|their|own)\s+)*20\d\d", re.IGNORECASE)
-WAITS = re.compile(r"\b(?:years?|drafts?|seasons?)\s+(?:after|later|following)\b", re.IGNORECASE)
+WAITS = re.compile(
+    r"\b(?:years?|drafts?|seasons?)\s+(?:after|later|following)\b|\b(?:once|after|when)\b.*\b(?:sent|conveyed|conveys|goes)\b",
+    re.IGNORECASE,
+)
 PUT_OFF = re.compile(
-    r"\b(?:defer\w*|postpone\w*|put(?:s|ting)?\s+(?:\w+\s+){0,2}off|at\s+(?:its|their)\s+(?:choice|option))\b", re.I
+    r"\b(?:defer\w*|delay\w*|postpone\w*|option\s+to|choos\w+|chose|put(?:s|ting)?\s+(?:\w+\s+){0,2}off|at\s+(?:its|their)\s+(?:choice|option))\b",
+    re.I,
 )
 HOW = (
     'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected", '
@@ -181,15 +186,15 @@ def _pick(league: League, team: str, other: str, typed: str, team_names: dict[st
     return PickSent(year, round_, of, swap, theirs, protected)
 
 
-def _instead(typed: str) -> list[str]:
+def _step_picks(typed: str) -> list[str]:
     """The picks in one step: "2030 and 2031 seconds" is two of them."""
     typed = re.sub(r"\b(first|second)s\b", r"\1", typed, flags=re.IGNORECASE)
-    parts = [part for part in re.split(r"\s*(?:\band\b|\bplus\b|&)\s*", typed) if part]
+    parts = [part for part in AND.split(typed) if part]
     rest = re.sub(r"\b20\d\d\b", " ", parts[-1]) if parts else ""
     return [f"{part} {rest}" if YEAR_ONLY.fullmatch(part.strip()) else part for part in parts] or [""]
 
 
-def _chain(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> PickSent:
+def _with_fallbacks(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> PickSent:
     """A pick, and what it turns into if its protection keeps it: "2029 first top-4 protected, then 2030 second"."""
     if WAITS.search(typed):
         raise _Unread("ties one pick to when another one is sent. That can't be typed yet. Give each pick its own year")
@@ -200,7 +205,7 @@ def _chain(league: League, team: str, other: str, typed: str, team_names: dict[s
         later.pop()
     if not later and first == typed:
         return _pick(league, team, other, typed, team_names)
-    parts = [[first], *map(_instead, later)]
+    parts = [[first], *map(_step_picks, later)]
     steps: list[tuple[PickSent, ...]] = []
     for i, step in enumerate(parts):
         found = []
@@ -246,14 +251,18 @@ def _asset(league: League, team: str, other: str, typed: str, team_names: dict[s
         return None
     if re.search(r"\brights\b", typed, re.IGNORECASE) and not re.search(r"\bswaps?\b|\b20\d\d\b", typed, re.IGNORECASE):
         return Rights(" ".join(re.sub(r"\b(the|draft|rights|to|of|for)\b", " ", typed, flags=re.IGNORECASE).split()))
-    return _chain(league, team, other, typed, team_names)
+    return _with_fallbacks(league, team, other, typed, team_names)
 
 
 def _together(names: Sequence[str]) -> list[str]:
-    """What was typed, with "then 2030 first" back on the pick before it. A comma had split them."""
+    """What was typed, with what belongs to a pick back on it, such as "then 2030 first". A comma had split them."""
     whole: list[str] = []
     for name in names:
-        if whole and THEN.match(name) and PICK.search(whole[-1]):
+        last = THEN.split(whole[-1])[1:][-1:] if whole else []  # what was typed after the last "then"
+        only_years = bool(last) and all(YEAR_ONLY.fullmatch(part) for part in AND.split(last[0]))
+        if last and (only_years or AND.match(name)):
+            whole[-1] += f" and {AND.sub(' ', name, count=1) if AND.match(name) else name}"
+        elif whole and PICK.search(whole[-1]) and (THEN.match(name) or WAITS.search(name) or PUT_OFF.search(name)):
             whole[-1] += f", {name}"
         else:
             whole.append(name)
@@ -280,12 +289,7 @@ def _taker(typed: str, others: Sequence[str], team_names: dict[str, list[str]]) 
 
 def _twice(assets: Sequence[Asset]) -> bool:
     # A swap between two teams whose picks are linked has the same picks on both sides, so each asset counts once
-    keys = [
-        key
-        for a in assets
-        if isinstance(a, PickSent)
-        for key in {*(k for s in a.steps() for k in s.keys()), *a.keys(theirs=True)}
-    ]
+    keys = [key for a in assets if isinstance(a, PickSent) for key in set(a.every_key())]
     return len(keys) != len(set(keys))
 
 

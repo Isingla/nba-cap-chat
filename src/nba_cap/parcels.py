@@ -25,6 +25,10 @@ class PickSent:
         """The picks it's about, or the ones the other team would swap for them. Only a swap has those."""
         return [(team, self.year, self.round) for team in (self.theirs or () if theirs else self.of)]
 
+    def every_key(self) -> list[Key]:
+        """All the picks it could move, with the other team's if it's a swap."""
+        return [key for step in self.steps() for key in step.keys()] + self.keys(theirs=True)
+
     def steps(self) -> list["PickSent"]:
         """This pick and every pick it can turn into, in order."""
         return [self, *(step for pick in self.otherwise for step in pick.steps())]
