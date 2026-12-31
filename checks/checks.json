@@ -90,6 +90,13 @@
       "commands": [["python3", "checks/real_bans.py"]]
     },
     {
+      "id": "real-most",
+      "step": 3,
+      "what": "Through the real command line: the most each of the 30 real teams can offer a free agent is legal when typed in, and a dollar more isn't",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_most.py"]]
+    },
+    {
       "id": "daily-updates",
       "step": 3,
       "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",
