@@ -20,14 +20,24 @@ def _this_season(rows: tuple, league: League, team: str) -> list:
     return [row for row in rows if row.team == team and row.season == league.season]
 
 
-def _percent(amount: int, percent: int) -> int:
+def percent_of(amount: int, percent: int) -> int:
     return (amount * percent + 50) // 100
 
 
 def maximum(pay: int, years: int, figures: dict) -> int:
     """Rule S9: set by his years in the league, or 105% of his last pay if that's more."""
     level = max(int(start) for start in figures["maximum_by_years"] if int(start) <= years)
-    return max(figures["maximum_by_years"][str(level)], _percent(pay, 105))
+    return max(figures["maximum_by_years"][str(level)], percent_of(pay, 105))
+
+
+def shrunk(amount: int, was: int, day: date, figures: dict) -> int:
+    """Rule S12: what is left of an amount. was is what it was on January 10. Nothing comes off before the deadline."""
+    if day <= deadline(figures):
+        return amount
+    starts, ends = (date.fromisoformat(figures[f"regular_season_{part}"]) for part in ("starts", "ends"))
+    season = (ends - starts).days + 1
+    gone = (day - date.fromisoformat(figures["exceptions_shrink_from"])).days + 1
+    return max(0, amount - (2 * was * gone + season) // (2 * season))
 
 
 def left_after_shrinking(exception: CapException, day: date, figures: dict | None) -> int | None:
@@ -36,13 +46,9 @@ def left_after_shrinking(exception: CapException, day: date, figures: dict | Non
     After it, every day from January 10 through this one takes its share of what was unused on January 10.
     """
     amount = exception.amount
-    if not amount or not figures or not EXCEPTION_KINDS[exception.kind].shrinks or day <= deadline(figures):
+    if not amount or not figures or not EXCEPTION_KINDS[exception.kind].shrinks:
         return amount
-    starts, ends = (date.fromisoformat(figures[f"regular_season_{part}"]) for part in ("starts", "ends"))
-    season = (ends - starts).days + 1
-    gone = (day - date.fromisoformat(figures["exceptions_shrink_from"])).days + 1
-    was = amount if exception.on_january_10 is None else exception.on_january_10
-    return max(0, amount - (2 * was * gone + season) // (2 * season))
+    return shrunk(amount, amount if exception.on_january_10 is None else exception.on_january_10, day, figures)
 
 
 def _own_hold(hold: Hold, figures: dict) -> int | None:
@@ -51,7 +57,7 @@ def _own_hold(hold: Hold, figures: dict) -> int | None:
     if hold.kind == "two-way":
         return minimums[1]
     if hold.kind == "first-round pick":
-        return None if hold.pay is None else _percent(hold.pay, PICK_PERCENT)
+        return None if hold.pay is None else percent_of(hold.pay, PICK_PERCENT)
     if hold.years is None:
         return None
     minimum = minimums[min(hold.years, 2)]
@@ -60,7 +66,7 @@ def _own_hold(hold: Hold, figures: dict) -> int | None:
     if hold.pay is None:
         return None
     high, low = HOLD_PERCENTS[hold.kind]
-    amount = _percent(hold.pay, high if hold.pay >= figures["average_salary_last_season"] else low)
+    amount = percent_of(hold.pay, high if hold.pay >= figures["average_salary_last_season"] else low)
     amount = max(min(amount, maximum(hold.pay, hold.years, figures)), minimum)
     return amount if hold.declined_rookie_option is None else min(amount, hold.declined_rookie_option)
 

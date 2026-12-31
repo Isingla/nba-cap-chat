@@ -1765,8 +1765,11 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "not_confirmed": [
+        "Whether a player who was waived and then signed again by the same team keeps the years from before. The CBA text says yes and cap sites say no, so for him we say which rights he has isn’t known."
+      ]
     },
     {
       "id": "S3",
@@ -1774,7 +1777,7 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a set amount if higher, 2 to 4 years, 8% raises. The two years can’t include an option year, so one year plus an option isn’t allowed. Non-Bird: 120% of his last pay or of the minimum if higher, 1 to 4 years, 5% raises.",
+      "summary": "Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a set amount if higher, 2 to 4 years, 8% raises. The two years can’t include an option year, so one year plus an option isn’t allowed. Non-Bird: 120% of his last pay, 120% of his full-season minimum or his qualifying offer, whichever is highest, 1 to 4 years, 5% raises. A team can give up early Bird rights and use non-Bird ones. A team that turned down his rookie option can never pay him more than that option in his next deal.",
       "figures": "Early Bird set amount: $15,235,500",
       "must_block": "Early Bird rights used for one season plus a player option",
       "quotes": [
@@ -1805,8 +1808,12 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
-      }
+        "date": "2026-12-31"
+      },
+      "not_confirmed": [
+        "Whether a team can step down from early Bird to non-Bird rights to a restricted free agent. The CBA has another way to give up those rights and doesn’t say how the two fit.",
+        "Whether 8% raises are allowed when a team pays a player whose rookie option it turned down with its mid-level. Only the CBA text covers it."
+      ]
     },
     {
       "id": "S4",
@@ -1973,11 +1980,15 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "The most a player can earn in year one, based on years in the league. All-NBA, MVP or Defensive Player of the Year can lift a player to the next level if he has stayed with his team. He can always get 105% of his last salary.",
+      "summary": "The most a player can earn in year one, based on years in the league. All-NBA, MVP or Defensive Player of the Year can lift a player to the next level on his own team: with 4 years in the league on a deal of 4 or more seasons without an option, or with 8 or 9 years and full Bird rights on a deal of exactly 5, if he only changed teams by trade in his first four seasons. He can always get 105% of his last salary. We have no list of awards, so a deal that needs one is “can’t tell”.",
       "figures": "0-6 years $41,240,250. 7-9 $49,488,300. 10+ $57,736,350",
       "quotes": [
         {
           "text": "for any player who has completed fewer than seven (7) Years of Service, the greater of (x) twenty-five percent (25%) of the Salary Cap",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "shall be eligible to receive from his Prior Team up to thirty percent (30%) of the Salary Cap in effect at the time the Contract is executed if the player has met at least one of the following criteria",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
         }
       ],
@@ -1995,7 +2006,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31"
       }
     },
     {
@@ -2054,7 +2065,7 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "From January 10 unused mid-level, room and bi-annual exceptions lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Trade exceptions, disabled player exceptions and minimum deals do not shrink.",
+      "summary": "From January 10 unused mid-level, room and bi-annual exceptions, and full, early and non-Bird rights, lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Nothing shrinks for a team that is matching an offer sheet. Trade exceptions, disabled player exceptions and minimum deals do not shrink.",
       "figures": "1/174 a day. 34/174 is gone on February 12",
       "quotes": [
         {
@@ -2063,6 +2074,10 @@
         },
         {
           "text": "During the period beginning on January 10 of a Salary Cap Year through the date of the NBA trade deadline of such Salary Cap Year",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "For purposes of matching an Offer Sheet",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -2087,7 +2102,8 @@
         "date": "2026-12-31"
       },
       "not_confirmed": [
-        "How the league rounds is not published. We round to the nearest dollar."
+        "How the league rounds is not published. We round to the nearest dollar.",
+        "Whether an exception used to sign an offer sheet, not to match one, also keeps its full amount. The CBA names only matching and cbaguide.com says both. We take the CBA’s way, so an offer has to fit what is left."
       ]
     },
     {
@@ -2135,11 +2151,19 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. If the player signs an offer sheet elsewhere, the team has about one to two days to match.",
-      "figures": "Offer sheet: at least 2 years, not counting an option",
+      "summary": "A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. An offer sheet needs two seasons without an option, can be signed from July 1, in the freeze too, until March 1, and can’t start above the full mid-level for a player with one or two years in the league. An offer the old team gets before noon ET has to be matched by 11:59 p.m. the next day, one from noon on by the day after that, and one in the July freeze by July 7.",
+      "figures": "Offer sheet: at least 2 years, not counting an option. 3 if his old team also offered the maximum after a rookie deal",
       "quotes": [
         {
           "text": "The Offer Sheet must be for a Player Contract with a term of more than one (1) Season (not including any Option Year)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+        },
+        {
+          "text": "for an Offer Sheet received by the ROFR Team prior to 12:00 p.m. eastern time on a day, by 11:59 p.m. eastern time on the day immediately following such day",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+        },
+        {
+          "text": "The ROFR Team may match an Offer Sheet by using, as applicable, Room, a Veteran Free Agent Exception set forth in Article VII, Section 6(b), or the Minimum Player Salary Exception",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         }
       ],
@@ -2151,8 +2175,26 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, an offer sheet of July 25, 2026 and its deadline",
+          "url": "https://www.hoopsrumors.com/2026/07/thunder-sign-nuggets-rfa-spencer-jones-to-offer-sheet.html"
+        },
+        {
+          "name": "CBA Guide, restricted free agency",
+          "url": "https://cbaguide.com/transactions/signings/rfa/"
+        },
+        {
+          "name": "Hoops Rumors, the Knicks’ offer sheet to Moussa Cisse",
+          "url": "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-new-york-knicks.html"
+        }
+      ],
+      "not_confirmed": [
+        "Whether a team can sign an offer sheet with only the minimum exception. The CBA’s meaning of “Room” leaves it out, but Hoops Rumors says the Knicks’ offer to Moussa Cisse in July 2026 used it. They also had their taxpayer mid-level then. We say “can’t tell”.",
+        "Whether a team can match with a mid-level or bi-annual exception. The CBA’s meaning of “Room” says yes. The CBA Guide only names room, Bird rights and the minimum exception. We say we aren’t sure, except for a player with one or two years, where the CBA says it outright for the mid-level."
+      ]
     },
     {
       "id": "S15",
