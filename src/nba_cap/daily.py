@@ -59,8 +59,8 @@ PARTS = (
 )
 ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 # Without a claim in the log this many days after his waivers end, he counts as cleared. Hoops Rumors' lists have 55
-# claims from October 2018 to 2026-12-31, and the log has them all, on the same day. A late waiver ends a day later: 3 of the
-# log's 73 claims since 2015. How late a claim can show up isn't known. Ishaan agreed to it on 2026-12-31 (#159).
+# claims since October 2018, and the log has them all, on the same day. A late waiver ends a day later: 3 of the log's
+# 73 claims since 2015. How late one can show up isn't known. Ishaan agreed to it on 2026-12-31 (#159).
 QUIET_DAYS = 2
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
