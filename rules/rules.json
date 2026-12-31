@@ -1296,7 +1296,7 @@
       "not_confirmed": [
         "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
         "Which protected picks count. cbaguide's list wants a pick that \"actually conveys\", but its own example counts a protected second, and Spotrac counts protected picks. Answer \"can't tell\" if a team's second link is only a protected pick, or a pick the sender may not get.",
-        "Whether a team can only send, or only get. cbaguide says \"send and/or receive\". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer \"can't tell\".",
+        "Whether a team can only send, or only get. cbaguide says \"send and/or receive\". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer \"can't tell\" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
         "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer \"can't tell\"."
       ],
       "second_check": {
@@ -1536,7 +1536,7 @@
       ],
       "not_confirmed": [
         "No source says what counts as \"its equivalent\". For cash and other picks, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that.",
-        "In a trade with three or more teams, whether a first can go to a team that only gives cash or picks for it, when the player comes from another team. No source we found says. Answer \"can't tell\"."
+        "In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",

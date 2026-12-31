@@ -365,12 +365,13 @@ def _sold(gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
     if not firsts or not paid_by:
         return None
     if players_from := {p.giver for p in takes if p.players}:
-        if all(taker in players_from or taker not in paid_by for taker, _ in firsts):
+        if all(taker in players_from for taker, _ in firsts):
             return _result("P6")
         what = (
-            "whether a first can go to a team that only gives cash or picks for it, when the player comes from another "
+            "whether a first can go to a team that gives no player for it, when the team sending it gets cash and its "
         )
-        return _result("P6", unclear=[Doubt("P6", what + "team", missing=True)])
+        what += "player comes from another team"
+        return _result("P6", unclear=[Doubt("P6", what, missing=True)])
     if any(not isinstance(asset, Cash) for p in takes for asset in p.assets):
         what = (
             "whether a first can go for cash and other picks, with no player. One report says it can't, and one past "

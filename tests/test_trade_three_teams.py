@@ -70,6 +70,12 @@ def test_a_player_who_cannot_go_to_one_team_can_go_to_the_other(trade):
     assert (blocked("Gulls", "Goats"), blocked("Goats", "Gulls")) == (["9025"], [])
 
 
+def test_a_first_for_a_player_from_the_team_that_gets_it_is_fine_with_another_teams_cash(trade):
+    sides = ("Gulls", "9006 to Goats", "Goats", "9053 to Herons, HCG 2027 first to Gulls")
+    move = trade(*sides, "Herons", "$2,000,000 to Goats, 9067 to Gulls")
+    assert [c["result"] for c in team(move, GOATS)["checks"] if c.get("rule") == "P6"] == ["pass"]
+
+
 def test_a_first_for_one_teams_cash_and_another_teams_player(trade):
     """By-laws 7.03 don't say if the league looks at the whole trade or at who gets the first."""
 
@@ -79,7 +85,7 @@ def test_a_first_for_one_teams_cash_and_another_teams_player(trade):
         move = trade("Gulls", gulls, "Goats", "9053 to Gulls, HCG 2027 first to Gulls", "Herons", herons)
         return [c["result"] for c in team(move, GOATS)["checks"] if c.get("rule") == "P6"]
 
-    assert (sold("Gulls"), sold("Herons")) == (["unclear"], ["pass"])
+    assert (sold("Gulls"), sold("Herons")) == (["unclear"], ["unclear"])
 
 
 # Rule T19: each team deals with two others
@@ -136,10 +142,19 @@ def test_a_pick_a_team_only_might_get_is_not_sure_to_go(trade):
     assert check(move, "LKF", "touch")["result"] == "unclear"
 
 
-def test_a_team_that_only_gets_things_gives_cant_tell(trade):
+@pytest.mark.parametrize("sends", ["nothing", "2028 second swap to Goats", "$1 to Goats"])
+def test_a_team_that_sends_nothing_that_counts_gives_cant_tell(trade, sends):
     sides = ("Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons")
-    move = trade(*sides, "Herons", "nothing")
-    assert (move["verdict"], open_rules(move, HERONS), open_rules(move)) == ("can't tell", {"T19"}, set())
+    move = trade(*sides, "Herons", sends)
+    assert (move["verdict"], open_rules(move)) == ("can't tell", set())
+    assert check(move, HERONS, "touch")["result"] == "unclear"
+
+
+def test_a_protected_pick_is_enough_to_send_something(trade):
+    """In July 2026 the league approved a six-team trade where all the Clippers got was a top-55 protected second."""
+    sides = ("Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons")
+    move = trade(*sides, "Herons", "2027 second top-55 protected to Goats")
+    assert (move["verdict"], check(move, HERONS, "touch")["result"]) == ("legal", "pass")
 
 
 # What people type
@@ -178,6 +193,9 @@ def test_the_same_team_twice_is_asked_about(ask):
         ("2028 second to Goats from the Miners", "2028 second from the Miners"),
         ("2028 second swap with the Goats", "the right to swap 2028 seconds"),
         ("$2 million in cash to the Goats", "$2,000,000 in cash"),
+        ("$2 million to the Goats in cash", "$2,000,000 in cash"),
+        ("cash to Goats $2,000,000", "$2,000,000 in cash"),
+        ("2028 round 2 pick to Goats round 2", "2028 second"),
         ("the draft rights to Ivo Santangelo to the Goats", "the draft rights to Ivo Santangelo"),
     ],
 )
@@ -185,6 +203,21 @@ def test_picks_and_cash_say_who_gets_them(trade, typed, name):
     move = trade("Gulls", f"9006 to Goats, {typed}", *CIRCLE[2:])
     (asset,) = team(move, GULLS)["sends_assets"]
     assert (asset["name"], asset["to_team"]["id"]) == (name, GOATS)
+
+
+def test_a_choice_for_an_unclear_pick_can_be_typed_as_it_is(ask, league):
+    """The Gulls have both other teams' 2027 seconds and not their own."""
+    league("picks.csv", "HCG,2027,2,HCG", "HCG,2027,2,none")
+    league("picks.csv", "HCM,2027,2,HCM", "HCM,2027,2,HCG")
+    folder = league("picks.csv", "PNH,2027,2,PNH", "PNH,2027,2,HCG")
+
+    def asked(sends, **code):
+        return ask("trade", "Gulls", sends, *CIRCLE[2:], "--data", folder, **code)
+
+    (question,) = asked("9006 to Goats, 2027 second to Goats", code=1)["questions"]
+    assert len(question["options"]) == 2
+    (move,) = asked(f"9006 to Goats, {question['options'][0]['id']}")["moves"]
+    assert team(move, GULLS)["sends_assets"][0]["to_team"]["id"] == GOATS
 
 
 def test_a_trade_between_two_teams_can_say_it_too(trade):
@@ -212,7 +245,7 @@ def test_a_broken_touch_rule_in_words(words):
     said = words("trade", *sides)
     assert "NOT LEGAL: it only deals with the Goats, and in a trade with three or more teams each one has to" in said
     for thing, line in [
-        ("$1,000,000", "The $1,000,000 between it and the Herons is too little to count, because it takes $1,100,000"),
+        ("$1,000,000", "With the Herons, $1,000,000 in cash is too little to count, because it takes $1,100,000"),
         ("2028 second swap", "LIKELY NOT LEGAL: it only deals with the Goats"),
         ("2027 second top-40 protected", "We don't know whether it deals with the Herons"),
     ]:

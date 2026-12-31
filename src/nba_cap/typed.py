@@ -30,8 +30,8 @@ SMALL_WORDS = re.compile(
 )
 # "to the Goats" ends where words about the pick itself start again, such as "from the Foxes" or "top-4 protected"
 TAKER = re.compile(
-    r"\b(?:to|with|for)\b(?P<who>.*?)(?=\b(?:to|with|for|from|via|top|lottery|(?:un)?protected|swaps?|20\d\d|firsts?|seconds?|"
-    r"1st|2nd)\b|\b\d+\s*[-–]\s*\d+|[()]|$)",
+    r"\b(?:to|with|for)\b(?P<who>.*?)(?=\b(?:to|with|for|from|via|in|top|lottery|(?:un)?protected|swaps?|cash|round|20\d\d|"
+    r"firsts?|seconds?|1st|2nd)\b|\b\d+\s*[-–]\s*\d+|[()$]|$)",
     re.IGNORECASE,
 )
 HOW = 'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap"'
@@ -241,7 +241,9 @@ def read_trade(
                 try:
                     asset = _asset(league, team, other, name, team_names)
                 except _Unread as why:
-                    questions.append({"asked": name, "about": "pick", "problem": why.problem, "options": why.options})
+                    to = f" to {other}" * (len(others) > 1)  # so that a choice can be typed as it is
+                    options = [option | {"id": option["id"] + to} for option in why.options]
+                    questions.append({"asked": name, "about": "pick", "problem": why.problem, "options": options})
                     continue
                 if asset:
                     assets.setdefault((team, other), []).append(asset)

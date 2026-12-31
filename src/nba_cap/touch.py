@@ -6,7 +6,7 @@ to go, draft rights to a player picked not too long ago, or enough cash.
 
 from .data import League
 from .matching import Doubt
-from .parcels import Cash, Deal, PickSent
+from .parcels import Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import and_, sure_to_go
 
 ONLY_ON_CAP_SITES = {
@@ -30,63 +30,61 @@ def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
     return {team: [_check(league, deal, team, amounts["touch_cash"])] for team in deal.teams}
 
 
+def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
+    """Does a parcel count as dealing with the other team? "sure", "maybe", "swap" or "no", and why it isn't sure."""
+    cash = [asset.amount for asset in parcel.assets if isinstance(asset, Cash)]
+    picks = [asset for asset in parcel.assets if isinstance(asset, PickSent)]
+    if parcel.players or sum(amount or 0 for amount in cash) >= least_cash:
+        return "sure", ""
+    if any(sure_to_go(league, parcel.giver, pick) for pick in picks):
+        return "sure", ""
+    if any(not pick.swap for pick in picks):
+        return "maybe", "a pick that might not go. Cap sites disagree on whether that counts"
+    if any(isinstance(asset, Rights) for asset in parcel.assets):
+        return "maybe", "draft rights, which only count if the player was picked not too long ago"
+    if None in cash:
+        return "maybe", f"cash, which has to be at least ${least_cash:,} to count"
+    if picks:
+        return "swap", ""
+    return "no", f"${sum(cash):,} in cash is too little to count, because it takes ${least_cash:,}"
+
+
 def _check(league: League, deal: Deal, team: str, least_cash: int) -> dict:
-    sure: set[str] = set()
-    maybe: dict[str, str] = {}  # the other team, and the thing we can't be sure counts
-    swaps, too_little = set(), {}
+    kinds: dict[str, dict[str, str]] = {"sure": {}, "maybe": {}, "swap": {}, "no": {}}  # the other teams, and why
     for parcel in (*deal.out_of(team), *deal.into(team)):
-        other = parcel.taker if parcel.giver == team else parcel.giver
-        cash = [asset.amount for asset in parcel.assets if isinstance(asset, Cash)]
-        if parcel.players or sum(amount or 0 for amount in cash) >= least_cash:
-            sure.add(other)
-        elif cash and None in cash:
-            maybe.setdefault(other, f"cash, which has to be at least ${least_cash:,} to count")
-        elif cash:
-            too_little[other] = sum(cash)
-        for asset in parcel.assets:
-            if isinstance(asset, Cash):
-                continue
-            if not isinstance(asset, PickSent):
-                maybe.setdefault(other, "draft rights, which only count if the player was picked not too long ago")
-            elif asset.swap:
-                swaps.add(other)
-            elif sure_to_go(league, parcel.giver, asset):
-                sure.add(other)
-            else:
-                maybe.setdefault(other, "a pick that might not go. Cap sites disagree on whether that counts")
+        kind, why = _counts(league, parcel, least_cash)
+        kinds[kind].setdefault(parcel.taker if parcel.giver == team else parcel.giver, why)
+    sure, maybe, swaps = set(kinds["sure"]), set(kinds["maybe"]) - set(kinds["sure"]), set(kinds["swap"])
     result = {"rule": "T19", "about": "touch", "result": "pass", "what": None, "unclear": [], "rests_on": []}
     result["deals_with"] = [{"id": id_, "name": league.teams[id_].full_name} for id_ in sorted(sure)]
-    if len(sure) >= 2:
-        doubts = _one_way(deal, team)
+    if len(sure | maybe) >= 2:
+        doubts = []
+        for other in sorted(maybe) if len(sure) < 2 else ():
+            what = f"all that moves between them is {kinds['maybe'][other]}"
+            doubts.append(Doubt("T19", f"whether it deals with the {league.teams[other].name}: {what}", missing=True))
+        doubts += _one_way(league, deal, team, least_cash)
         return result | {"result": "unclear" if doubts else "pass", "unclear": doubts}
-    if len(sure | maybe.keys()) >= 2:
-        doubts = [
-            Doubt(
-                "T19",
-                f"whether it deals with the {league.teams[other].name}: all that moves between them is {what}",
-                True,
-            )
-            for other, what in sorted(maybe.items())
-            if other not in sure
-        ]
-        return result | {"result": "unclear", "unclear": doubts + _one_way(deal, team)}
-    names = [league.teams[other].name for other in sorted(sure | maybe.keys())]
+    names = [league.teams[other].name for other in sorted(sure | maybe)]
     what = f"it only deals with the {and_(names)}" if names else "it deals with no other team"
     what += ", and in a trade with three or more teams each one has to deal with at least two others"
-    for other, amount in sorted(too_little.items()):
-        if other not in sure | maybe.keys():
-            what += f". The ${amount:,} between it and the {league.teams[other].name} is too little to count, "
-            what += f"because it takes ${least_cash:,}"
-    if len(sure | maybe.keys() | swaps) >= 2:
+    for other in sorted(set(kinds["no"]) - sure - maybe - swaps):
+        what += f". With the {league.teams[other].name}, {kinds['no'][other]}"
+    if len(sure | maybe | swaps) >= 2:
         return result | {"result": "likely broken", "what": what, "rests_on": [Doubt("T19", SWAP_BASIS)]}
     return result | {"result": "broken", "what": what}
 
 
-def _one_way(deal: Deal, team: str) -> list[Doubt]:
-    """cbaguide says "send and/or receive". A cap analyst says each team has to do both."""
-    if deal.out_of(team) and deal.into(team):
+def _one_way(league: League, deal: Deal, team: str, least_cash: int) -> list[Doubt]:
+    """cbaguide says "send and/or receive". A cap analyst says each team has to do both, with something that counts.
+
+    A pick that might not go is enough here: the Clippers only got a top-55 protected second in a July 2026 trade.
+    """
+    sends, gets = (
+        any(_counts(league, parcel, least_cash)[0] in ("sure", "maybe") for parcel in way)
+        for way in (deal.out_of(team), deal.into(team))
+    )
+    if sends and gets:
         return []
-    does = "get something without sending anything" if deal.into(team) else "send something without getting anything"
-    return [
-        Doubt("T19", f"whether a team can only {does}. One cap site says it can, and a cap analyst says it can't", True)
-    ]
+    missing = "sends" if gets else "gets" if sends else "sends or gets"
+    what = f"whether a trade works when a team {missing} nothing that counts. One cap site says a team can "
+    return [Doubt("T19", what + "only send or only get, and a cap analyst says it has to do both", missing=True)]

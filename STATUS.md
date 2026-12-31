@@ -78,18 +78,16 @@ Updated: 2026-12-31
   #15, split into tickets #16 to #33. #16 to #25 are done. Since #23 (2026-12-30) a trade counts trade bonuses, and judges
   other bonuses by each team's own last season: `uv run cap trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`,
   or real teams once `NBA_CAP_DATA` is set (format 7). A waiver claim blocks trades through day 30 (T16). "Likely" verdicts cover
-  only partly published bonuses and some protection on picks (P4, P5). Since #24 (2026-12-30) picks, swaps, draft rights and cash count (P1 to P6), but cash is "can't
-  tell" until L11 is built. Since #25 (2026-12-30) a trade can have any number of teams, and everything says who gets it:
-  `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls"`. Each has to deal with two others
-  (T19, only on cap sites). #28 is being built. #26, needed by 2027-04-12, calls expiring deals "not legal".
-- Daily updates: spec #49, tickets #51 to #62. Since #51 (2026-12-30) each official move is a dated record on top of the
-  2026-12-26 starting point. Since #52 (2026-12-30) `src/nba_cap/daily.py` works out a waived player from a saved day: dead money
-  by rule S17, whether it's confirmed, and a report. #27 has to use the same `dead_money.py`. Next are #53, #55 and #56, in
-  any order. The trial (#59) has to start by about 2027-01-27.
+  only partly published bonuses, some protection on picks (P4, P5) and T19. Since #24 picks, swaps, draft rights and cash count, but
+  cash is "can't tell" until L11 is built. Since #25 (2026-12-30) a trade can have any number of teams (T19 is only on cap sites):
+  `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls"`. #26, needed by 2027-04-12, is next.
+- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 starting point (#51).
+  `src/nba_cap/daily.py` works out a waived player from a saved day: dead money by rule S17, whether it's confirmed, and a report
+  (#52). #27 has to use the same `dead_money.py`. Next are #53, #55 and #56. The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
-  counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left the
-  league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
+  counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left the league
+  in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 
 ## Waiting on Ishaan
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
