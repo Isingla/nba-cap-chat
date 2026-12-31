@@ -6,7 +6,7 @@ from math import inf
 from . import after_season, dates, leans, next_season
 from .assets import CapException
 from .data import League
-from .facts import FIRST, SECOND
+from .facts import FIRST, SECOND, figures
 from .matching import Amount, Doubt, Range
 from .sheet import FACT_NAMES
 
@@ -24,7 +24,10 @@ def apron(sheet: dict, got: Sequence[Amount], unconfirmed: Sequence[Range] = ())
     """The team's apron salary after the trade, with everything that could still change it."""
     total = sheet["apron_salary"]
     ranges = [
-        Range(Doubt("M2" if m["fact"] == "cap_hit" else "M3", f"{m['name']}'s {FACT_NAMES[m['fact']]}", True), up=inf)
+        Range(
+            Doubt("M2" if m["fact"] == "cap_hit" else "M3", f"{m['name']}'s {FACT_NAMES[m['fact']]}", True),
+            up=_most_top_up(sheet, m["player"]) if m["fact"] == "min_top_up" else inf,
+        )
         for m in total["missing"]
     ]
     if sheet["holds"]["status"] == "unknown":
@@ -32,6 +35,13 @@ def apron(sheet: dict, got: Sequence[Amount], unconfirmed: Sequence[Range] = ())
     ranges += [r for amount in got for r in amount.ranges if r.doubt.rule == "T9"]
     ranges += unconfirmed
     return Amount("", total["at_least"], tuple(ranges))
+
+
+def _most_top_up(sheet: dict, player: str) -> float:
+    """Rule M3: a top-up never lifts anyone over a full season at the 2-year minimum."""
+    paid = next((p["cap_hit"] for p in (*sheet["players"], *sheet["dead_money"]) if p["player"] == player), None)
+    amounts = figures(sheet["season"])
+    return max(0, amounts["full_minimum_by_years"][2] - (paid or 0)) if amounts else inf
 
 
 def held_by_promise(league: League, sheet: dict) -> str | Doubt | None:

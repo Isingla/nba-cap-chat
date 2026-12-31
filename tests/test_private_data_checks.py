@@ -69,6 +69,7 @@ def test_without_the_private_data_they_say_not_run_here(check):
         "real_bans.py",
         "real_most.py",
         "real_years.py",
+        "real_two_way.py",
     )
     for name in ("data.py", *real):
         code, said = check(name)

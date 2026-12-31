@@ -126,7 +126,7 @@ COLUMNS = {
             "wait_rule",
         ],
         *["combine_from", "can_veto", "cannot_go_to", "traded_away_by", "max_percent", "pay_last_season"],
-        *["two_way_ends", "years", "source"],
+        *["two_way_ends", "years", "two_way_free_agent", "source"],
     ],
     "bonuses.csv": [
         *["player_id", "season", "amount", "counts", "own_part", "team_part", "all_known", "condition", "source"]
@@ -284,6 +284,8 @@ class FreeAgent:
     old_salary: int | None = None
     unknown: frozenset[str] = frozenset(("waived",))
     years_by: str = ""  # whose word his years are, while only one source has them
+    off_two_way: bool = False  # his own team is moving him from a two-way deal to a regular one (rule S18)
+    signed_as_free_agent: bool | None = True  # rule M3: for a two-way deal, if he signed that one so
 
 
 def free_agents(rows: list[Row], players: Collection[str], signed: Collection[str]) -> dict[str, FreeAgent]:
@@ -555,6 +557,7 @@ class TradeFacts:
     two_way_ends_by: str = ""  # whose word that is, while only one source has it
     years: int | None = None  # in the league. No trade needs them, only a team that signs him once he is waived
     years_by: str = ""
+    two_way_free_agent: bool | None = None  # whether he signed his two-way deal as one (rule M3)
     unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
 
 
@@ -624,6 +627,8 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         row.bad("two_way_ends has to be this season or the next. A two-way deal covers two at most (CBA II 11(d))")
     if ends and deal not in (None, "two-way"):
         row.bad("two_way_ends has to be empty for a player who isn't on a two-way deal")
+    if row.cells["two_way_free_agent"] and deal not in (None, "two-way"):
+        row.bad("two_way_free_agent has to be empty for a player who isn't on a two-way deal")
     years, years_by = _years(row)
     bonus = row.shaped("trade_bonus", PERCENT)
     if PERCENT.fullmatch(bonus) and bonus and Fraction(bonus) > MOST_TRADE_BONUS:
@@ -646,6 +651,7 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         two_way_ends_by=ends_by,
         years=years,
         years_by=years_by,
+        two_way_free_agent=yes_no("two_way_free_agent"),
         unknown=frozenset(c for c in CAN_BE_UNKNOWN if not row.cells[c]),
     )
 

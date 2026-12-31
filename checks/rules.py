@@ -20,7 +20,7 @@ from pathlib import Path
 
 from files import ROOT
 
-COUNTS = {"now": 59, "later": 12, "skip": 12}
+COUNTS = {"now": 60, "later": 12, "skip": 12}
 KINDS = {
     "salary cap",
     "apron",

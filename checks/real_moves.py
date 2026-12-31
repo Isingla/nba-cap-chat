@@ -275,6 +275,10 @@ SIGNINGS = [
     # Still on waivers for a day, and the day after the season
     (("Goats", "Quimby", "minimum", "1", "--on", "2026-12-27"), "not legal", "S8", 1_492_176, {"S16"}, None),
     (("Gulls", "Dovetail", "minimum", "1", "--on", "2027-04-12"), "not legal", "S8", None, {"S15"}, None),
+    # On a two-way deal with the Goats: only they can sign him, and for the minimum that is two seasons at most
+    (("Goats", "9062", "minimum", "1"), "legal", "S8", 1_506_253, set(), None),
+    (("Goats", "9062", "minimum", "3"), "not legal", None, 1_506_253, set(), None),
+    (("Herons", "9062", "minimum", "1"), "not legal", None, None, set(), None),
     # Nobody knows how long Pemberley has been in the league, so nobody knows his minimum
     (("Goats", "Pemberley", "minimum", "1"), "can't tell", None, None, set(), None),
     # But nobody can be paid more than $57,736,350, and the Herons only have $4,000,000

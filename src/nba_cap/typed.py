@@ -153,7 +153,8 @@ def read_offer(
 
     teams, players = pick(move["team"], "team", team_names), pick(move["player"], "player", player_names)
     for player in players:
-        if contract := league.contract(player):
+        contract = league.contract(player)
+        if contract and contract.status != "two-way":  # his own team can move him to a regular deal (rule S18)
             team = league.teams[contract.team].full_name
             option = {"id": player, "name": league.players[player].name, "team": team}
             ask(move["player"], "player", "is under contract, so he can't be signed", [option])

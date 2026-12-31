@@ -13,7 +13,7 @@ from fractions import Fraction
 from .assets import FreeAgent, in_a_cell
 from .daily_deals import PAID_BY, Deal, end_holds, off_waivers, traded_away_by
 from .data import League
-from .dates import signing_wait
+from .dates import signing_wait, trade_facts_of
 from .day import AskOwner, Done, Line, Now, Said, pay_report
 from .dead_money import DAYS_ON_WAIVERS
 from .facts import season_from, season_of
@@ -214,6 +214,10 @@ class _Signing(Deal):
             self._needs_hardship()
         self.free = now.league.free_agents.get(line.player) or FreeAgent(line.player)
         self.free = replace(self.free, years=now.sure_years(line.player), years_by="")
+        if deal == STANDARD:  # rule M3: what he adds for the tax goes by how he signed his two-way deal
+            self.free = replace(
+                self.free, signed_as_free_agent=trade_facts_of(now.league, line.player).two_way_free_agent
+            )
 
     def done(self) -> Done:
         if self.new:
@@ -309,7 +313,7 @@ class _Signing(Deal):
         free = signing_wait(self.day) if minimum else self._wait(judged)
         self._trade_facts(free, rule, "yes" if minimum else "", 0 if minimum else "", judged.confirmed)
         self._paid_with(judged, len(seasons), by_scale)
-        if self.deal == STANDARD and on_scale.two_years > judged.amount and (self.free.years or 0) < 2:
+        if self.free.signed_as_free_agent is None and on_scale.two_years > judged.amount and (self.free.years or 0) < 2:
             self.to_check.append(
                 f"What {self.name} adds for the tax. "
                 f"It's 0 if the {self.team} held his draft rights when he first signed"
@@ -348,9 +352,11 @@ class _Signing(Deal):
     def _top_up(self, amount: int, on_scale: Scale) -> int | str:
         """Rule M8: a free agent with under two years in the league counts for the tax as if he had two.
 
-        So does a two-way player who was one. For a draft pick his own team signs it would be 0, and the log doesn't
-        tell those apart.
+        So does a two-way player who was one when he signed that deal. For a draft pick his own team signed it's 0. If
+        we don't know which, it counts and a person is asked.
         """
+        if self.free.signed_as_free_agent is False:
+            return 0
         gap = max(0, on_scale.two_years - amount)
         if self.free.years is None:
             return "" if gap else 0
@@ -391,6 +397,7 @@ class _Signing(Deal):
         again = "re-signed" in self.line.text  # then he may have a veto, or his team may have matched an offer (T14)
         row |= {"can_veto": "" if again else "no", "cannot_go_to": "" if again else "none"}
         row |= {"traded_away_by": in_a_cell(away), "max_percent": "", "two_way_ends": ""}
+        row |= {"two_way_free_agent": ""}
         row |= {"years": (years := self.now.years(self.line.player))}
         if not years:
             self.to_check.append(self.now.ask_years(self.name))

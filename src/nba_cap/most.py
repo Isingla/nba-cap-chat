@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from functools import cache
 
+from . import two_way
 from .data import League
 from .facts import figures
 from .limits import CANT_TELL, LEGAL_VERDICTS
@@ -50,7 +51,8 @@ def most_offer(league: League, asked: AskedMost, all_ways: bool = False) -> tupl
 
     tried: dict[tuple[int | str, int], dict] = {}
     lengths = [asked.seasons] if asked.seasons else list(range(LONGER, 0, -1))
-    if asked.player not in league.free_agents or not figures(league.season):
+    ours = two_way.ready(league, asked.team, asked.player)
+    if asked.player not in ours.free_agents or not figures(league.season):
         return check(MINIMUM, lengths[-1]) | {"counted_as": None, "most_offer": found}, league
     points = {n: sorted(turning_points(league, asked.team, asked.player, n), reverse=True) for n in lengths}
     best = _biggest(points, check)

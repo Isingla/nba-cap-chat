@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from . import two_way
 from .data import League
 from .names import find, slug
 from .own import LONGER
@@ -107,7 +108,7 @@ def _read_signing(league: League, row: Row) -> ReportedSigning | None:
     contract = league.contract(player)
     why = (
         f"{league.players[player].name} is under contract with the {league.teams[contract.team].name} now"
-        if contract
+        if contract and (contract.team, contract.status) != (team, "two-way")  # rule S18
         else ""
     )
     return ReportedSigning(id_, day, row.cells["reporter"], row.cells["link"], player, team, int(seasons), salary, why)
@@ -226,7 +227,8 @@ def _title(league: League, one: Reported | ReportedSigning) -> str:
 
 def in_plain(league: League, one: Reported | ReportedSigning) -> dict:
     """The report in plain data. In a trade, players are the ones on the move, with the team each one is on and would go
-    to. In a signing, salary is None if the report doesn't say what he's paid."""
+    to. In a signing, salary is None if the report doesn't say what he's paid, and two_way is whether he's on a two-way
+    deal with that team now."""
     about = {"id": one.id, "reported_on": one.day.isoformat(), "reporter": one.reporter, "link": one.link}
 
     def team(id_: str) -> dict:
@@ -235,7 +237,7 @@ def in_plain(league: League, one: Reported | ReportedSigning) -> dict:
     if isinstance(one, ReportedSigning):
         player = {"id": one.player, "name": league.players[one.player].name}
         about |= {"kind": "sign", "player": player, "team": team(one.team), "seasons": one.seasons}
-        return about | {"salary": one.salary, "note": NOTE}
+        return about | {"salary": one.salary, "two_way": bool(two_way.deal(league, one.player)), "note": NOTE}
     parcels = one.deal.parcels if one.deal else ()
     moving = [
         {"player": player, "name": league.players[player].name, "from": team(p.giver), "to": team(p.taker)}

@@ -55,7 +55,7 @@ def _pay(league: League, row: Salary, amounts: dict) -> int | None:
     return round(amounts["cap"] * max(row.share_of_cap) / 100)
 
 
-def _extras(league: League, row: Salary, pay: int | None) -> tuple[int, list[Range]]:
+def _extras(league: League, row: Salary, pay: int | None, amounts: dict) -> tuple[int, list[Range]]:
     """His unlikely bonuses and his minimum top-up."""
     name = f"{league.players[row.player].name}'s"
     now = next(
@@ -68,10 +68,13 @@ def _extras(league: League, row: Salary, pay: int | None) -> tuple[int, list[Ran
         None,
     )
     found, ranges = row.min_top_up or 0, []
-    if row.min_top_up is None and now and now.min_top_up:
+    if row.min_top_up is None and now and now.status != "two-way" and now.min_top_up != 0:
         # The gap to a two-year veteran's minimum gets smaller each season, and only a free agent's new deal has one.
-        what = Doubt("M3", f"{name} minimum top-up in {row.season}", missing=True)
-        ranges.append(Range(what, up=now.min_top_up))
+        # If this season's isn't known either, it lifts him to that minimum at most.
+        most = max(0, amounts["full_minimum_by_years"][2] - (pay or 0)) if now.min_top_up is None else now.min_top_up
+        if most:
+            what = Doubt("M3", f"{name} minimum top-up in {row.season}", missing=True)
+            ranges.append(Range(what, up=most))
     if row.unlikely_bonus is not None:
         return found + row.unlikely_bonus, ranges
     if row.status == "waived":  # he can't earn one
@@ -92,7 +95,7 @@ def total(league: League, team: str, amounts: dict, arrivals: Sequence[Arrival] 
     usual, ranges, options = 0, [], []
     for row in (s for s in league.salaries if (s.team, s.season) == (team, later) and s.status != "two-way"):
         name, pay = league.players[row.player].name, _pay(league, row, amounts)
-        more, unsure = _extras(league, row, pay)
+        more, unsure = _extras(league, row, pay, amounts)
         usual += (pay or 0) + more
         if pay is None:
             ranges.append(Range(Doubt("M2", f"{name}'s {later} salary", missing=True), up=inf))

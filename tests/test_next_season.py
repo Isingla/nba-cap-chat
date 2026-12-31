@@ -278,6 +278,19 @@ def test_what_it_takes_to_fix_it_says_when_next_seasons_line_is_in_the_way(after
     assert (fix["take_back_less"], fix["at_least"], fix["smaller_change_by"]) == (1_750_000, True, ["L1"])
 
 
+@pytest.mark.parametrize(("under", "verdict"), [(449_421, "legal"), (449_420, "can't tell")])
+def test_a_minimum_top_up_we_dont_know_lifts_him_to_the_2_year_minimum_at_most(after, pay, league, under, verdict):
+    """Rule M3. 9009 makes $2,000,000 next season, and that minimum is $2,449,421."""
+    pay("9053", 13 * M, 13 * M)
+    pay("9009", 5 * M, 2 * M)
+    edits = [
+        ("salaries.csv", "HCG,2026-27,9009,active,5000000,0,0,", "HCG,2026-27,9009,active,5000000,0,,"),
+        next_pay("9009", "HCG", 2 * M, 2 * M, top_up=""),
+        gulls_at(FIRST_LINE - 2 * M - under, 13 * M),
+    ]
+    assert after(edits=edits)["verdict"] == verdict
+
+
 def test_a_trade_bonus_counts_in_next_seasons_total_too(after, pay):
     """10% of $13,000,000 for next season. The regular season is over, so this one has no pay left to earn. It is spread
     evenly over the two, because both are guaranteed."""
