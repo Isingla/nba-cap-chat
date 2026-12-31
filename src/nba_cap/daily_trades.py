@@ -480,6 +480,7 @@ def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
         if (e.team, e.season, e.status) == (side.id, league.season, "available")
         and (e.expires is None or e.expires >= move.day)
     }
+    amounts = figures(league.season)
     left = _left(side.way) if side.way else {}
     lost = {one["key"] for one in side.way["gives_up"]} if side.way else set()
     could = [e for e in ours.values() if EXCEPTION_RULES.get(e.kind) in ("T3", "T8")]
@@ -517,6 +518,12 @@ def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
         status = "available" if judged.amount != 0 else "used up"
         new = old | {"status": status, "amount": judged.amount, "unclear": _still(judged)}
         _change(move, "exceptions.csv", row, old, new, judged, EXCEPTION_KINDS[e.kind].rule)
+        shrinks = EXCEPTION_KINDS[e.kind].shrinks and move.day >= date.fromisoformat(amounts["exceptions_shrink_from"])
+        if (
+            shrinks and judged.amount and e.amount and e.on_january_10 is None
+        ):  # rule S12 goes by what was unused that day
+            was = {"team": side.id, "season": e.season, "exception": e.kind, "amount": e.amount}
+            move.add("january_10.csv", {"add": was}, judged, "S12")
         move.part(f"The {name_of} used some of their {name}. This is what is left", judged.amount, judged)
 
 

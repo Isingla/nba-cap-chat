@@ -166,13 +166,24 @@ def _waiver(line: Line, now: Now) -> Done:
     for bonus in (bonus for bonus in league.bonuses if bonus.player == line.player):
         gone = {"player_id": line.player, "season": bonus.season, "amount": bonus.amount, "condition": bonus.condition}
         facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
+    clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
+    facts.append(_can_be_signed(line, league, contract[0], seen.years.get(line.player), clears) | checked)
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
     move = {"what": what, "log": [line.id], "official": [seen.log_link], "facts": facts}
-    clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
     if pay and today <= clears:
         move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
     return Done(move, about)
+
+
+def _can_be_signed(line: Line, league: League, row: Salary, years: int | None, clears: str) -> dict:
+    """His new row in the list of players who can be signed. What the day's sources don't say stays empty."""
+    known = league.trade_facts.get(line.player, TradeFacts())
+    away = "" if "traded_away_by" in known.unknown else " ".join(known.traded_away_by) or "none"
+    about = {"player_id": line.player, "years": "" if years is None else years, "pay_last_season": ""}
+    about |= {"waived": line.day, "free_from": clears, "traded_away_by": away}
+    about["old_salary"] = "two-way" if row.status == "two-way" else "" if row.cap_hit is None else row.cap_hit
+    return {"file": "free_agents.csv", "add": about, "state": "confirmed", "rule": "S16"}
 
 
 def _judged(line: Line, contract: list[Salary], league: League, seen: Evidence) -> list[tuple]:

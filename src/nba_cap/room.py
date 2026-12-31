@@ -3,7 +3,7 @@
 import math
 from datetime import date
 
-from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, Hold
+from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, CapException, Hold
 from .data import League
 from .dates import deadline, lock_of
 from .facts import FIRST, SECOND
@@ -23,10 +23,25 @@ def _percent(amount: int, percent: int) -> int:
     return (amount * percent + 50) // 100
 
 
-def _maximum(pay: int, years: int, figures: dict) -> int:
+def maximum(pay: int, years: int, figures: dict) -> int:
     """Rule S9: set by his years in the league, or 105% of his last pay if that's more."""
     level = max(int(start) for start in figures["maximum_by_years"] if int(start) <= years)
     return max(figures["maximum_by_years"][str(level)], _percent(pay, 105))
+
+
+def left_after_shrinking(exception: CapException, day: date, figures: dict | None) -> int | None:
+    """Rule S12: what is left of an exception. Nothing comes off until the trade deadline has passed.
+
+    After it, every day from January 10 through this one takes its share of what was unused on January 10.
+    """
+    amount = exception.amount
+    if not amount or not figures or not EXCEPTION_KINDS[exception.kind].shrinks or day <= deadline(figures):
+        return amount
+    starts, ends = (date.fromisoformat(figures[f"regular_season_{part}"]) for part in ("starts", "ends"))
+    season = (ends - starts).days + 1
+    gone = (day - date.fromisoformat(figures["exceptions_shrink_from"])).days + 1
+    was = amount if exception.on_january_10 is None else exception.on_january_10
+    return max(0, amount - (2 * was * gone + season) // (2 * season))
 
 
 def _own_hold(hold: Hold, figures: dict) -> int | None:
@@ -45,7 +60,7 @@ def _own_hold(hold: Hold, figures: dict) -> int | None:
         return None
     high, low = HOLD_PERCENTS[hold.kind]
     amount = _percent(hold.pay, high if hold.pay >= figures["average_salary_last_season"] else low)
-    amount = max(min(amount, _maximum(hold.pay, hold.years, figures)), minimum)
+    amount = max(min(amount, maximum(hold.pay, hold.years, figures)), minimum)
     return amount if hold.declined_rookie_option is None else min(amount, hold.declined_rookie_option)
 
 
@@ -88,20 +103,20 @@ def _blocked_by(line: str | None, over: set[str]) -> str | None:
 
 
 def exceptions(league: League, team: str, over: set[str], room: dict, figures: dict | None) -> dict:
-    """over is the aprons the team is certainly over. shrunk means some amounts are too high (rule S12)."""
+    """over is the aprons the team is certainly over. shrunk means rule S12 has taken something off some of them."""
     rows = _this_season(league.exceptions, league, team)
     current = [e for e in rows if e.expires is None or e.expires >= league.day]
     kinds = list(EXCEPTION_KINDS)
     current.sort(key=lambda e: (EXCEPTION_STATUSES.index(e.status), kinds.index(e.kind), -(e.amount or 0)))
-    late = _deadline_passed(league, figures)
+    left = {id(e): left_after_shrinking(e, league.day, figures) for e in current}
     return {
         "status": "known" if rows else "unknown",
-        "shrunk": late and any(e.status == "available" and EXCEPTION_KINDS[e.kind].shrinks for e in current),
+        "shrunk": any(left[id(e)] != e.amount for e in current),
         "list": [
             {
                 "exception": e.kind,
                 "status": e.status,
-                "amount": e.amount,
+                "amount": left[id(e)],
                 "expires": e.expires.isoformat() if e.expires else None,
                 "locks_under": lock_of(e, league.day, figures),
                 "blocked_by": _blocked_by(lock_of(e, league.day, figures), over & {FIRST, SECOND})
@@ -117,18 +132,12 @@ def exceptions(league: League, team: str, over: set[str], room: dict, figures: d
     }
 
 
-def _deadline_passed(league: League, figures: dict | None) -> bool:
-    """After the trade deadline, rule S12 has cut what is left of some exceptions. We can't work that out yet."""
-    return bool(figures) and league.day > deadline(figures)
-
-
 def _filling(league: League, team: str, figures: dict | None) -> tuple[int, float, list[str]]:
     """The least and the most that unused exceptions can take of the room, and why those differ."""
     rows = _this_season(league.exceptions, league, team)
     if not rows:
         return 0, math.inf, ["exceptions"]
     least, most, why = 0, 0, []
-    late = _deadline_passed(league, figures)
     for e in rows:
         kind = EXCEPTION_KINDS[e.kind]
         if not kind.uses_room or (e.expires and e.expires < league.day):
@@ -140,11 +149,9 @@ def _filling(league: League, team: str, figures: dict | None) -> tuple[int, floa
             most = math.inf
             why.append("exception amounts")
         elif e.status == "available":
-            most += e.amount
-            if late and kind.shrinks:
-                why.append("how much the exceptions have shrunk")
-            else:
-                least += e.amount
+            left = left_after_shrinking(e, league.day, figures)
+            most += left
+            least += left
     return least, most, list(dict.fromkeys(why))
 
 

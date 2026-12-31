@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 
@@ -44,10 +44,11 @@ class CapException:
     kind: str
     status: str
     amount: int | None
-    expires: date | None
-    locks_under: str | None
-    detail: str
-    unclear: str
+    expires: date | None = None
+    locks_under: str | None = None
+    detail: str = ""
+    unclear: str = ""
+    on_january_10: int | None = None  # what was unused that day, if some was used since. Rule S12 needs it
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,10 @@ class LinkedFirsts:
 COLUMNS = {
     "exceptions.csv": [
         *["team", "season", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
+    ],
+    "january_10.csv": ["team", "season", "exception", "amount", "source"],
+    "free_agents.csv": [
+        *["player_id", "years", "pay_last_season", "waived", "free_from", "old_salary", "traded_away_by", "source"]
     ],
     "holds.csv": ["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "source"],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
@@ -159,6 +164,29 @@ def exceptions(rows: list[Row], teams: Collection[str]) -> tuple[CapException, .
     return tuple(found)
 
 
+def on_january_10(rows: list[Row], found: tuple[CapException, ...]) -> tuple[CapException, ...]:
+    """The exceptions, with what was unused on January 10 for each one that has been used since then."""
+    unique(rows, "team", "season", "exception")
+    was = {tuple(row.cells[c] for c in ("team", "season", "exception")): row for row in rows}
+    changed = []
+    for e in found:
+        row = was.pop((e.team, e.season, e.kind), None)
+        if not row:
+            changed.append(e)
+            continue
+        row.text("source")
+        row.text("amount")
+        amount = row.dollars("amount")
+        if e.kind in EXCEPTION_KINDS and not EXCEPTION_KINDS[e.kind].shrinks:
+            row.bad(f"a {e.kind} exception doesn't shrink (S12), so it has no place here")
+        elif amount is not None and e.amount is not None and amount <= e.amount:
+            row.bad("amount has to be more than what is left. If none was used since, leave the row out")
+        changed.append(replace(e, on_january_10=amount))
+    for row in was.values():
+        row.bad("isn't an exception in exceptions.csv")
+    return tuple(changed)
+
+
 def _hold(row: Row, teams: Collection[str], players: Collection[str]) -> Hold:
     team, season = row.known("team", teams, "teams.csv"), row.season()
     kind = row.one_of("hold", (*HOLD_KINDS, "none"))
@@ -196,6 +224,59 @@ def holds(
         if not hold.kind and (hold.team, hold.season) in holding:
             row.bad(f"says {hold.team} has no holds, but another line gives it one")
     return tuple(found)
+
+
+@dataclass(frozen=True)
+class FreeAgent:
+    """A player who can be signed, or will be once he clears waivers. None is something we don't know.
+
+    waived is None when he wasn't waived this season, and is then not in unknown. free_from is the first day he can be
+    signed after that, and old_salary what the deal he was let go from paid him this season. A two-way deal counts as 0,
+    because it never pays enough for rule S13 to matter.
+    """
+
+    player: str
+    years: int | None = None
+    pay_last_season: int | None = None
+    waived: date | None = None
+    free_from: date | None = None
+    old_salary: int | None = None
+    traded_away_by: tuple[str, ...] = ()
+    unknown: frozenset[str] = frozenset(("waived", "traded_away_by"))
+
+
+def free_agents(
+    rows: list[Row], teams: Collection[str], players: Collection[str], signed: Collection[str]
+) -> dict[str, FreeAgent]:
+    """signed is every player with a contract this season. He can't be a free agent too."""
+    unique(rows, "player_id")
+    found = {}
+    for row in rows:
+        row.text("source")
+        player, typed = row.known("player_id", players, "players.csv"), row.cells["waived"]
+        if player in signed:
+            row.bad(f"player {player} has a contract, so nobody can sign him")
+        away = () if row.cells["traded_away_by"] == "none" else tuple(row.cells["traded_away_by"].split())
+        if not set(away) <= set(teams):
+            row.bad("traded_away_by has to list teams from teams.csv, with spaces between them, or say none")
+        waived = free_from = None
+        if typed in ("", "none"):
+            row.empty(["free_from", "old_salary"], "unless he was waived this season")
+        else:
+            waived, free_from = row.day("waived"), row.day("free_from")
+            if waived and free_from and free_from < waived:
+                row.bad("free_from is before the day he was waived")
+        found[player] = FreeAgent(
+            player=player,
+            years=row.number("years", "Use a whole number, or leave it empty if it isn't known"),
+            pay_last_season=row.dollars("pay_last_season"),
+            waived=waived,
+            free_from=free_from,
+            old_salary=0 if row.cells["old_salary"] == "two-way" else row.dollars("old_salary"),
+            traded_away_by=away,
+            unknown=frozenset(c for c in ("waived", "traded_away_by") if not row.cells[c]),
+        )
+    return found
 
 
 def _pick(row: Row, teams: Collection[str]) -> Pick:
