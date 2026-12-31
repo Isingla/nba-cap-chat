@@ -46,6 +46,7 @@ def test_a_claim_ends_the_ban_on_trading_for_him(start):
     (old,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith(f"{MINIMUM_PLAYER},")]
     cells = old.split(",")
     cells[10] = "LKF"
+    start["last_trades.csv"] += f"{MINIMUM_PLAYER},LKF,PNH,2026-08-01,,,made up\n"
     result = fine(run(*claimed(), edited(start, old, ",".join(cells), "trade_facts.csv"), {}))
     assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[10] == "none"
 
@@ -136,6 +137,25 @@ def test_a_claim_our_rules_would_not_allow_is_pointed_out(start):
 def test_claims_the_job_leaves_to_the_owner(start, day, why):
     result = run(*day, start, {})
     assert why in result.report["needs_owner"][0] and result.files == start
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("RDG:2026-07-10 LKF:2026-08-01", "RDG:2026-07-10:waived"),  # the Foxes sent him to the team that waived him
+        ("LKF:2026-08-01", "none"),
+        ("RDG:2026-07-10", "RDG:2026-07-10:waived"),
+        ("LKF:2026-08-01:waived", "LKF:2026-08-01:waived"),
+        ("none", "none"),
+    ],
+)
+def test_the_waiver_changes_who_may_not_trade_for_him(start, before, after):
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9064,")]
+    cells = row.split(",")
+    changed = ",".join([*cells[:10], before, *cells[11:]])
+    _, evidence = claimed("9064", by="HCM")
+    result = fine(run("2026-12-31", evidence, edited(start, row, changed, "trade_facts.csv"), {}))
+    assert rows(result, "9064", "trade_facts.csv")[0].split(",")[10] == after
 
 
 def test_the_old_contract_is_off_waivers_once_he_is_claimed(start):

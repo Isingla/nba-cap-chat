@@ -7,8 +7,8 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from .data import League, Salary
-from .dates import IN_TRADE, LAST_DAY, after_season, day_in_words, deadline, kind, open_option, option_day, ran_out
-from .facts import season_after
+from .dates import IN_TRADE, LAST_DAY, after_season, deadline, kind, open_option, option_day, ran_out
+from .facts import day_in_words, season_after
 from .parcels import PICKED_UP, TURNED_DOWN, Deal
 from .unconfirmed import Fact, links_in
 

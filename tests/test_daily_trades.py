@@ -107,7 +107,7 @@ def test_a_two_team_trade(start):
     assert [(row["hard_cap"], row["date"]) for row in lock] == [("first apron", DAY)]
     for player, giver in ((FAIRWEATHER, "HCG"), (WHITLOCK, "RDG")):
         (row,) = rows(result, "trade_facts.csv", player_id=player)
-        assert (row["traded_away_by"], row["combine_from"]) == (giver, "2027-02-28")
+        assert (row["traded_away_by"], row["combine_from"]) == (f"{giver}:{DAY}", "2027-02-28")
     (move,) = json.loads(result.records[DAY])["moves"]
     assert move["log"] == ["Trade 5"] and {fact["state"] for fact in move["facts"]} == {"confirmed"}
 

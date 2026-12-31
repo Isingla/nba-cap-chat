@@ -1,7 +1,7 @@
 """What a team has besides contracts: exceptions, unsigned players it holds, draft picks, and its luxury tax history."""
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
@@ -459,6 +459,55 @@ def tax_history(rows: list[Row], teams: Collection[str]) -> dict[tuple[str, str]
     return history
 
 
+RIGHTS, WAIVED = "rights", "waived"
+
+
+@dataclass(frozen=True)
+class TradedAway:
+    """A team that traded a player away since the last Finals game, for the ban on trading for him again (rule L13).
+
+    day is None in data from before the days were kept. but is what may have ended the ban: RIGHTS if only his draft
+    rights were traded, before he signed, or WAIVED if a team he went to later has waived him. If the team it sent him
+    to waived him, the ban is over and there is no TradedAway.
+    """
+
+    team: str
+    day: date | None = None
+    but: str = ""
+
+    def __str__(self) -> str:
+        """The way trade_facts.csv has it."""
+        return ":".join(filter(None, [self.team, self.day and self.day.isoformat(), self.but]))
+
+
+def in_a_cell(away: Sequence[TradedAway]) -> str:
+    return " ".join(map(str, away)) or "none"
+
+
+def from_a_cell(cell: str) -> tuple[TradedAway, ...]:
+    """What in_a_cell wrote. A ValueError if it isn't in that form."""
+    found = []
+    for part in "" if cell == "none" else cell.split():
+        team, *more = part.split(":")
+        but = more.pop() if more and more[-1] in (RIGHTS, WAIVED) else ""
+        found.append(TradedAway(team, date.fromisoformat(more[0]) if more else None, but))
+        if part != str(found[-1]):
+            raise ValueError(part)
+    return tuple(found)
+
+
+def _traded_away(row: Row, teams: Collection[str]) -> tuple[TradedAway, ...]:
+    try:
+        found = from_a_cell(row.cells["traded_away_by"])
+    except ValueError:
+        found = None
+    if found is None or not {one.team for one in found} <= set(teams):
+        row.bad("traded_away_by has to list teams from teams.csv with the day, such as LAL:2026-07-10, or say none")
+    elif len({one.team for one in found}) < len(found):
+        row.bad("traded_away_by has the same team twice. Keep only its last trade")
+    return found or ()
+
+
 CAN_BE_UNKNOWN = ("tradeable_from", "combine_from", "cannot_go_to", "traded_away_by")
 
 
@@ -480,7 +529,7 @@ class TradeFacts:
     combine_from: date | None = None
     can_veto: bool | None = None
     cannot_go_to: tuple[str, ...] = ()
-    traded_away_by: tuple[str, ...] = ()
+    traded_away_by: tuple[TradedAway, ...] = ()
     two_way_ends: str | None = None  # the last season of a two-way deal
     two_way_ends_by: str = ""  # whose word that is, while only one source has it
     unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
@@ -537,7 +586,7 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         combine_from=wait("combine_from"),
         can_veto=yes_no("can_veto"),
         cannot_go_to=cannot_go_to,
-        traded_away_by=listed("traded_away_by"),
+        traded_away_by=_traded_away(row, teams),
         two_way_ends=ends,
         two_way_ends_by=ends_by,
         unknown=frozenset(c for c in CAN_BE_UNKNOWN if not row.cells[c]),
