@@ -1,8 +1,20 @@
 """Turn the answer about a waiver or a claim into words. Every number comes from the answer."""
 
 from .sheet import LINE_NAMES
-from .signing_words import TOOLS, _legal_if, no_return
-from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _not_legal, _our_calls
+from .signing_words import TOOLS, _legal_if, _way_if_off, no_return
+from .words import (
+    _after,
+    _also_unconfirmed,
+    _basis,
+    _day,
+    _doubt,
+    _is_legal,
+    _list,
+    _lock_if_off,
+    _money,
+    _not_legal,
+    _our_calls,
+)
 
 WAYS = TOOLS | {"T3": "a trade exception"}
 
@@ -15,7 +27,7 @@ def _head(move: dict, legal_if: str = "") -> list[str]:
     for part in move["rests_on"]:
         reading = f"This rests on: {part['what']} (rule {part['rule']})."
         said.append(f"  {_basis(part) if part['figure'] else reading}")
-    said += [f"  {line}" for line in _our_calls(move)]
+    said += [f"  {line}" for line in [*_also_unconfirmed(move["also_unconfirmed"]), *_our_calls(move)]]
     return [*said, ""]
 
 
@@ -185,6 +197,7 @@ def claiming(move: dict) -> list[str]:
     if way:
         lines.append(f"{'It works' if legal else 'The money works'} {_way(way)}.")
         lines += [_lock(way)] if way["new_lock"] else []
+        lines += _way_if_off(move["way_if_off"]) + _lock_if_off(move["lock_if_off"])
         for other in move["other_ways"]:
             lines.append(f"Another way: {_way(other)}.")
             lines += [f"  {_lock(other)}"] if other["new_lock"] else []
