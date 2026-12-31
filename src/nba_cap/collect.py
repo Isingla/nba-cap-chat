@@ -416,12 +416,13 @@ def update(
     read: Callable[[str], str],
     teams: dict[str, tuple[str, str]] = TEAMS,
     announced: str | None = None,
+    rights_trades: Sequence[dict[str, str]] = (),
 ) -> dict:
     """Save today's evidence, run the job on it and give back the report, with what to tell the owner in news.
 
     start is the starting point's files, and real is every record in the real data. Those only fill a practice copy that
     is new. links is the real player_links.csv, and the links made by hand there count in every run. announced is the
-    real announced.csv.
+    real announced.csv. rights_trades are the trades of draft rights that a person wrote down.
     """
     day = today(now)
     known = records.read(practice / "moves") if (practice / "moves").is_dir() else dict(real)
@@ -453,6 +454,8 @@ def update(
         read_before=_last_stories(practice, day),
         missing_before=_missing_before(practice, day),
     )
+    if rights_trades:
+        found.evidence["rights_trades"] = list(rights_trades)
     folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")
     folder.mkdir(parents=True)  # a run never writes over another one
     for name, text in found.raw.items():

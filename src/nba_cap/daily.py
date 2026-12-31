@@ -31,7 +31,21 @@ from .daily_again import as_record
 from .daily_deals import off_waivers, waived_after_trade
 from .data import BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
-from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Rosters, Said, Term, pay_report, rows
+from .day import (
+    AskOwner,
+    Done,
+    Evidence,
+    Line,
+    Now,
+    Payroll,
+    PickSaid,
+    RightsTrade,
+    Rosters,
+    Said,
+    Term,
+    pay_report,
+    rows,
+)
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
@@ -748,6 +762,9 @@ def _read(evidence: dict) -> Evidence:
         picks=tuple(picks),
         locks=tuple(locks),
         rosters=_all_rosters(evidence["rosters"]) if "rosters" in evidence else None,
+        rights_trades=tuple(
+            map(_rights_trade, _list(evidence, "rights_trades") if "rights_trades" in evidence else [])
+        ),
         news=_news(evidence["team_news"]) if "team_news" in evidence else {},
         schedules={team: tuple(one["games"]) for team, one in schedules.items()},
         schedule_links={team: one["link"] for team, one in schedules.items()},
@@ -771,6 +788,14 @@ def _is_day(text: str) -> bool:
         return date.fromisoformat(text).isoformat() == text
     except ValueError:
         return False
+
+
+def _rights_trade(one: object) -> RightsTrade:
+    columns = ("player_id", "team", "traded_to", "day")
+    good = isinstance(one, dict) and all(isinstance(one.get(column), str) and one[column] for column in columns)
+    if not good or not _is_day(one["day"]):
+        raise _Unusable(f"a trade of draft rights needs {', '.join(columns)}, a day like 2026-06-24")
+    return RightsTrade(*(one[column] for column in columns))
 
 
 def _all_rosters(one: object) -> Rosters:
