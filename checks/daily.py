@@ -1,8 +1,8 @@
 """Put saved days through the daily job, and compare what comes out with answers worked out by hand.
 
-The three made-up days are in made-up-days/, each on top of the made-up league and its records: waived players, a trade,
-and signings, an extension and a waiver claim. The private repo has real days, and its replay.py compares them with the
-records people wrote.
+The made-up days are in made-up-days/, on top of the made-up league and its records: waived players, a trade, signings
+with an extension and a waiver claim, and then the day that pay becomes guaranteed. The private repo
+has real days, and its replay.py compares them with the records people wrote.
 """
 
 import os
@@ -106,6 +106,33 @@ SIGNING_SHEETS = {
     "Herons": {"team_salary": 158_641_717, "tax_salary": 158_641_717},
 }
 
+GUARANTEE_DAY = "2027-01-10"
+# The log missed Dovetail's deal, and the Foxes announced it. From January 8 there are 94 of 174 days left, and he
+# counts that part of $2,449,421. Nobody has said if the other four's deals were guaranteed, and on January 10 they all
+# are (rule S17). A site also has Oldcastle on the Gulls for the second day. Nobody announced that, so we don't.
+GUARANTEED = {
+    "salaries.csv": [
+        "LKF,2026-27,9101,active,1323250,0,0,,yes,minimum,",
+        "HCG,2026-27,9017,active,1230698,0,148861,,yes,minimum,",
+        "HCM,2026-27,9104,active,1379559,0,0,,yes,minimum,",
+        "RDG,2026-27,9102,active,1280930,0,154937,,yes,,",
+        "PNH,2026-27,9103,active,1379559,0,0,,yes,,",
+    ]
+}
+GUARANTEE_REPORT = {
+    "changed": [
+        "The Foxes signed Crispin Dovetail for the rest of the season",
+        "Ignatius Birdsong's pay for 2026-27 is now guaranteed",
+        "Fergus Quimby's pay for 2026-27 is now guaranteed",
+        "Corwin Applegate's pay for 2026-27 is now guaranteed",
+        "Roderick Hartsock's pay for 2026-27 is now guaranteed",
+    ],
+    "rosters": ["BALLDONTLIE has Hamish Oldcastle on the Gulls, and we have him on no team"],
+    "to_check": [],
+    "needs_owner": [],
+    "failed": [],
+}
+
 
 def made_up_signings() -> list[str]:
     start = {path.name: path.read_text(encoding="utf-8") for path in MADE_UP_LEAGUE.iterdir()}
@@ -131,6 +158,28 @@ def made_up_signings() -> list[str]:
     second = daily.run(SIGNING_DAY, evidence, start, done.records)
     if (second.files, second.records) != (done.files, done.records):
         found.append("the signings' day twice changed something the second time")
+    return found
+
+
+def made_up_january_10() -> list[str]:
+    start = {path.name: path.read_text(encoding="utf-8") for path in MADE_UP_LEAGUE.iterdir()}
+    signings, evidence = (daily.read_day(ROOT / "made-up-days" / f"{day}.json") for day in (SIGNING_DAY, GUARANTEE_DAY))
+    before = daily.run(SIGNING_DAY, signings, start, records.read(ROOT / "made-up-records"))
+    done = daily.run(GUARANTEE_DAY, evidence, start, before.records)
+    if done.files is None:
+        return done.report["failed"]
+    got = {part: done.report[part] for part in GUARANTEE_REPORT} | {
+        "changed": [one["what"] for one in done.report["changed"]]
+    }
+    found = [
+        f"report {part}: expected {expected}, got {got[part]}"
+        for part, expected in GUARANTEE_REPORT.items()
+        if got[part] != expected
+    ]
+    found += _missing(GUARANTEED, done.files)
+    second = daily.run(GUARANTEE_DAY, evidence, start, done.records)
+    if (second.files, second.records) != (done.files, done.records):
+        found.append("January 10 twice changed something the second time")
     return found
 
 
@@ -199,7 +248,7 @@ def real_days(folder: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    if found := made_up_day() + made_up_trade() + made_up_signings():
+    if found := made_up_day() + made_up_trade() + made_up_signings() + made_up_january_10():
         sys.exit("\n".join(found))
     print("The made-up days give the answers worked out by hand")
     if found := real_days(folder_or_stop("real saved days")):

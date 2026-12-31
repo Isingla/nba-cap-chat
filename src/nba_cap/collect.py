@@ -6,7 +6,7 @@ Only the practice copy's folder is ever written to. docs/DATA-FORMAT.md, "The pr
 import json
 import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -14,13 +14,14 @@ from typing import NamedTuple
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from . import daily, pages, records
+from . import announced as announcements
+from . import daily, pages, records, rosters
 from .data import BadData, League
 from .facts import last_day, season_start
 from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
-from .names import exact
+from .names import exact, slug
 from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, NotRead
 
 LOG_FILE = f"https://{LOG_HOST}/js/data/playermovement/NBA_Player_Movement.json"
@@ -29,7 +30,9 @@ NEW_YORK = ZoneInfo("America/New_York")
 SHORT = re.compile(r"(Two-Way|10-Day) Contract\.$")  # these have nothing more to look up
 STORY_DAYS = 30  # how long before a move a story can be and still be about it
 # A source this much smaller than last time wasn't read properly. The log only grows. A team can lose a few players.
-SMALLEST = {"log": 0.999, "page": 0.5}
+SMALLEST = {"log": 0.999, "page": 0.5, "rosters": 0.9}
+ROSTERS = f"https://{BALLDONTLIE_HOST}/v1/players/active?per_page=100"
+MOST_PARTS = 20  # of the list of every player. It has six
 
 
 class Ids(NamedTuple):
@@ -68,16 +71,17 @@ class _Reader:
         try:
             self.raw[name] = self.read(url)
             found = parse(self.raw[name])
-            size = getattr(found, "size", None)
-            if size is not None:
-                key = name if kind == "log" else f"{self.season} {name}"  # a new season's page starts small
-                if size < SMALLEST[kind] * self.before.get(key, 0):
-                    raise pages.Changed(f"it has {size} rows and had {self.before[key]} last time")
-                self.sizes[key] = size
+            if (size := getattr(found, "size", None)) is not None:
+                self.fits(name if kind == "log" else f"{self.season} {name}", size, kind)  # a new season's starts small
             return found
         except (NotRead, pages.Changed) as error:
             self.not_read.append(f"{what} wasn't used: {error}")
             return None
+
+    def fits(self, key: str, size: int, kind: str) -> None:
+        if size < SMALLEST[kind] * self.before.get(key, 0):
+            raise pages.Changed(f"it has {size} rows and had {self.before[key]} last time")
+        self.sizes[key] = size
 
 
 def collect(
@@ -90,8 +94,14 @@ def collect(
     sizes: dict[str, int],
     experience: dict[str, int],
     teams: dict[str, tuple[str, str]] = TEAMS,
+    announced: Sequence[dict[str, str]] = (),
+    different: set[str] | None = None,
 ) -> Day:
-    """Read the log, and then only the pages about the teams and players in moves that are new."""
+    """Read the log, and then only the pages about the teams and players in moves that are new.
+
+    announced is the moves the log missed. different is what the last comparison of every roster found. None means that
+    another one isn't due.
+    """
     reader = _Reader(read, sizes, league.season)
     evidence = {"log": None, "stories": [], "pages": [], "experience": {}}
     since = season_start(league.season).isoformat()
@@ -102,8 +112,10 @@ def collect(
     if log:
         reader.raw["nba-log.json"] = _this_season(reader.raw["nba-log.json"], since)
         evidence["log"] = {"link": LOG_PAGE, "lines": log.lines}
-        new = [line for line in log.lines if is_new(line["id"], line["day"])]
-        for line in log.lines:
+        evidence["announced"] = announcements.not_in_log(announced, log.lines)
+        every = [*log.lines, *evidence["announced"]]
+        new = [line for line in every if is_new(line["id"], line["day"])]
+        for line in every:
             links.names.setdefault(line["player_id"], line["slug"])  # someone who isn't in our data yet
             links.teams.setdefault(line["player_id"], set()).update({line["team"], line.get("from", line["team"])})
         theirs: dict[str, str] = {}  # BALLDONTLIE's id for each player on these teams
@@ -116,8 +128,10 @@ def collect(
         for line in movers.values():
             evidence["stories"] += _stories(reader, line, links.names[line["player_id"]])
         # The end of a 10-day deal isn't in the log, so nobody has moved on the day the job needs his years again.
-        short = [line["player_id"] for line in log.lines if line["text"].endswith("10-Day Contract.")]
+        short = [line["player_id"] for line in every if line["text"].endswith("10-Day Contract.")]
         evidence["experience"] = {who: experience[who] for who in dict.fromkeys([*movers, *short]) if who in experience}
+        if different is not None and (found := _every_roster(reader, league, links, teams)):
+            evidence["rosters"] = found | _compare(reader, league, found, every, day, different)
     evidence |= {"unmatched": links.unmatched, "not_read": reader.not_read, "sizes": reader.sizes}
     return Day(evidence, reader.raw)
 
@@ -127,6 +141,53 @@ def _this_season(text: str, since: str) -> str:
     rows = json.loads(text)["NBA_Player_Movement"]["rows"]
     kept = [json.dumps(row, ensure_ascii=False) for row in rows if row["TRANSACTION_DATE"] >= since]
     return "[\n" + ",\n".join(kept) + "\n]\n"
+
+
+def _every_roster(reader: _Reader, league: League, links: Links, teams: dict[str, tuple[str, str]]) -> dict | None:
+    """Where BALLDONTLIE has every player. None if any part of its list can't be used."""
+    what, rows, after = f"{BALLDONTLIE}'s list of every player", [], ""
+    for number in range(1, MOST_PARTS + 1):
+        url = ROSTERS + (f"&cursor={after}" if after else "")
+        part = reader.page(what, url, f"balldontlie-players-{number}.json", lambda text: pages.roster(text, teams))
+        if not part:
+            return None
+        rows += part.rows
+        if not (after := part.next):
+            break
+    try:
+        if after:
+            raise pages.Changed(f"it goes on after {MOST_PARTS} parts")
+        if missing := sorted(teams.keys() - {team for *_, team in rows}):
+            raise pages.Changed(f"it has nobody on {', '.join(missing)}")
+        reader.fits(f"{league.season} balldontlie-players", len(rows), "rosters")
+    except pages.Changed as error:
+        reader.not_read.append(f"{what} wasn't used: {error}")
+        return None
+    found = [
+        {"player_id": links.anyone(BALLDONTLIE, theirs, name), "name": name, "team": team}
+        for theirs, name, team in rows
+    ]
+    return {"source": BALLDONTLIE, "link": ROSTERS, "rows": found}
+
+
+def _compare(
+    reader: _Reader,
+    league: League,
+    found: dict,
+    lines: list[dict],
+    day: str,
+    before: set[str],
+) -> dict:
+    """What is different now and was last time, and the newest story about each player who has been so twice."""
+    moved = rosters.just_moved(((line["player_id"], line["day"], line["text"]) for line in lines), day)
+    now = rosters.different(league, found["source"], found["rows"], moved)
+    stories = {}
+    for player in sorted(before & now.keys() & league.players.keys()):
+        name = league.players[player].name
+        about = _stories(reader, {"player_id": player, "slug": slug(name), "day": day}, name)
+        if about:
+            stories[player] = {part: about[0][part] for part in ("title", "link")}
+    return {"before": sorted(before), "different": sorted(now), "stories": stories}
 
 
 def _team_pages(
@@ -242,11 +303,12 @@ def update(
     experience: dict[str, int],
     read: Callable[[str], str],
     teams: dict[str, tuple[str, str]] = TEAMS,
+    announced: str | None = None,
 ) -> dict:
     """Save today's evidence, run the job on it and give back the report. start is the starting point's files.
 
     real is every record in the real data. They only fill a practice copy that is new. links is its
-    player_links.csv, and the links made by hand there count in every run.
+    player_links.csv, and the links made by hand there count in every run. announced is its announced.csv.
     """
     day = today(now)
     known = records.read(practice / "moves") if (practice / "moves").is_dir() else dict(real)
@@ -255,11 +317,23 @@ def update(
         kept = practice / LINKS
         linked = Links(kept.read_text(encoding="utf-8") if kept.is_file() else links, *_who(league))
         linked.settle(links)
+        missed = announcements.lines(announced, league.teams, day) if announced else []
     except BadData as error:  # the data was broken before today, so there is nothing to read for
         return {"day": day} | {part: [] for part in daily.PARTS} | {"failed": error.problems}
 
-    is_new = daily.new_since(start, known, day)
-    found = collect(day, league, is_new, linked, read, sizes=_last_sizes(practice), experience=experience, teams=teams)
+    is_new, last = daily.new_since(start, known, day), _last_comparison(practice)
+    found = collect(
+        day,
+        league,
+        is_new,
+        linked,
+        read,
+        sizes=_last_sizes(practice),
+        experience=experience,
+        teams=teams,
+        announced=missed,
+        different=(last.different if last else set()) if rosters.is_due(day, last) else None,
+    )
     folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")
     folder.mkdir(parents=True)  # a run never writes over another one
     for name, text in found.raw.items():
@@ -311,3 +385,14 @@ def _last_sizes(practice: Path) -> dict[str, int]:
         except (ValueError, KeyError):  # a run that was cut short
             continue
     return {}
+
+
+def _last_comparison(practice: Path) -> rosters.Comparison | None:
+    for path in sorted(practice.glob("saved-days/*/*/evidence.json"), reverse=True):
+        try:
+            found = json.loads(path.read_text(encoding="utf-8")).get("rosters")
+        except ValueError:  # a run that was cut short
+            continue
+        if found:
+            return rosters.Comparison(path.parts[-3], set(found["different"]), set(found["before"]))
+    return None
