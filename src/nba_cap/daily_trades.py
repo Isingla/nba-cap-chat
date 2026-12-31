@@ -18,7 +18,7 @@ from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapExceptio
 from .bonuses import Arrival, arrives
 from .data import TRADE_BONUS, League, Salary, why_far_off
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
-from .facts import figures, season_of
+from .facts import figures, season_after, season_of
 from .judge import CAPSHEETS, Claim, Judged, Limits, follows_from, judge
 from .matching import Range
 from .names import exact
@@ -597,6 +597,8 @@ def _lock(move: _Move, side: _Side, team: dict, match: dict) -> None:
     row = {"team": side.id, "season": season, "hard_cap": LINES[line], "rule_id": rule}
     row |= {"cause": f"{CAUSES[rule]} {names}", "date": move.day.isoformat()}
     move.add("hard_caps.csv", {"add": row}, True, rule, links=side.pages)
+    if dates.after_season(move.day, figures(season)):
+        move.add("hard_caps.csv", {"add": row | {"season": season_after(season)}}, True, "L1", links=side.pages)
 
 
 # Waiting dates (T13)
@@ -725,4 +727,6 @@ def _look_at(move: _Move, deal: Deal, considered: Sequence[tuple[str, str]], res
                 * bool(facts)
             )
     if dates.after_season(move.day, amounts):
-        move.to_check.append("It came after the regular season, so a hard cap can cover next season too (rule L1)")
+        move.to_check.append(
+            "It came after the regular season. A lock added by hand also needs a row for next season (rule L1)"
+        )

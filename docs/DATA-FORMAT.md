@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 16. It goes up when this page changes in a way old data can't follow |
+| `format` | 18. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -41,7 +41,7 @@ One row for each player, team and season. Seasons before the current one are ign
 |---|---|
 | `team`, `season`, `player_id` | Who pays whom, and when |
 | `status` | `active`, `waived` (dead money) or `two-way` (never counts) |
-| `cap_hit` | What counts in team salary, with the bonuses he is expected to earn |
+| `cap_hit` | What counts in team salary, with the bonuses he is expected to earn. For a later season whose cap isn't out yet, a deal set as a share of it can be written that way: `35%`, or `25% to 30%` while an award could still raise it. Write the one he got once the winners are out, and dollars once the cap is |
 | `unlikely_bonus` | Bonuses he isn't expected to earn. They count only toward the aprons |
 | `min_top_up` | The extra amount that counts for the tax and the aprons when a free agent with under two years in the league signs for the minimum |
 | `option` | Empty, or starts with `player option`, `team option` or `mutual option`. Add `, picked up` once it is: until then his deal could end the season before, and rule T10 stops a trade after the deadline. There is no way to write an early termination option yet, so don't write one as a `player option`: a trade can pick that up and can't pick up the other (#96) |
@@ -50,7 +50,9 @@ One row for each player, team and season. Seasons before the current one are ign
 | `just_changed` | Why pay that isn't confirmed could still be far off: `new deal` if this is the first report of one, or `trade bonus` if he was traded with one, or might have been. Then any amount is tried, instead of 10% or $500,000 more or less. Goes once the amount is confirmed. Empty otherwise |
 | `source` | Where the amount comes from. Never empty |
 
-- `unlikely_bonus` and `min_top_up` only matter for the current season. Leave them empty for later ones.
+- `unlikely_bonus` and `min_top_up` matter for the current season, and for next season once the regular season is over (rule L1).
+  Leave one empty if nobody has reported it: next season's bonuses are then taken to be this season's, and the answer says
+  so when it matters. Seasons after that don't matter.
 - A player has one row a season unless he was waived. A waived player can have several, such as one for each short deal,
   but not two that are exactly the same.
 - A player with a later season also needs a row for the current one with the same team, and so does later dead money.

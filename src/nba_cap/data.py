@@ -134,7 +134,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 16
+FORMAT = 18
 NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
 SHARE = re.compile(r"(\d+(?:\.\d+)?)%(?: to (\d+(?:\.\d+)?)%)?")

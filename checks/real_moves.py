@@ -62,7 +62,6 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "next season's aprons (L1)",
 ]
 
 
@@ -393,8 +392,17 @@ AFTER_SEASON = [
     ),
     # The example in rule T21: salaries that match, but his team is in the second round
     (((12, "12000000", "yes"), (12, "12000000", "yes")), "still in,,2027-05-05,9053", "not legal", {"T21"}),
-    # The Gulls need the bigger rule for $1,000,000 more, and that brings in next season's apron
-    (((12, "12000000", "yes"), (13, "13000000", "yes")), "out,2027-05-04,,9053", "can't tell", set()),
+    # The Gulls need the bigger rule for $1,000,000 more, so next season's first apron counts too (rule L1). That season
+    # they pay $37,800,000, $21,000,000 and $4,000,000 besides Applewhite, and $13,000,000 for the player they get
+    (((12, "12000000", "yes"), (13, "13000000", "yes")), "out,2027-05-04,,9053", "legal", set()),
+    (((12, "12000000", "yes"), (13, "13000000", "yes")), "out,2027-05-04,,9053", "legal", set(), 133_215_000),
+    (
+        ((12, "12000000", "yes"), (13, "13000000", "yes")),
+        "out,2027-05-04,,9053",
+        "not legal",
+        {"T1", "T2", "T3", "T5"},
+        133_215_001,
+    ),
 ]
 
 
@@ -402,10 +410,13 @@ def wrong_after_season(league: Path) -> list[str]:
     found = []
     for pay, playoffs, *expected in AFTER_SEASON:
         edits = [("league.json", "2026-12-26", "2027-05-05")]
+        applewhite = expected.pop() if len(expected) == 3 else None  # what he is paid next season
+        if applewhite:
+            edits.append(("salaries.csv", "HCG,2027-28,9001,active,50400000", f"HCG,2027-28,9001,active,{applewhite}"))
         for player, was, (now, later, guaranteed) in zip(("HCG 9006", "RDG 9053"), (12, 13), pay, strict=True):
             team, id_ = player.split()
             row = f"{team},2026-27,{id_},active,{was}000000,0,0,,yes,,,made up\n"
-            then = f"{team},2027-28,{id_},active,{later},,,,{guaranteed},,,made up\n"
+            then = f"{team},2027-28,{id_},active,{later},0,0,,{guaranteed},,,made up\n"
             edits.append(("salaries.csv", row, row.replace(f"{was}000000", f"{now}000000") + then))
         rows = f"source\nHCG,2026-27,missed,,,,made up\nRDG,2026-27,{playoffs},made up"
         edits.append(("postseason.csv", "source", rows))
@@ -413,7 +424,9 @@ def wrong_after_season(league: Path) -> list[str]:
             move = run_move(("Gulls", "9006", "Goats", "9053"), changed(league, edits, folder))
         checks = [check for team in move["teams"] for check in team["checks"] if check["result"] == "broken"]
         if (got := [move["verdict"], {way["rule"] for c in checks for way in c.get("tried", [c])}]) != expected:
-            found.append(f"After the season, {pay} with the Goats {playoffs}: expected {expected}, got {got}")
+            found.append(
+                f"After the season, {pay} with the Goats {playoffs} and {applewhite}: expected {expected}, got {got}"
+            )
     return found
 
 

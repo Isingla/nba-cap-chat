@@ -202,6 +202,14 @@ def test_a_deal_set_as_a_share_of_the_cap_goes_by_this_seasons(after, pay, share
     assert (move["verdict"], then(move, "HCG")["room"]) == ("legal", 0)
 
 
+@pytest.mark.parametrize(("now", "sends"), [(41_240_250, 41_240_250), (41_240_251, None)])
+def test_a_share_of_the_cap_is_never_less_than_the_same_share_of_this_seasons(after, pay, now, sends):
+    """The cap can't fall (Article VII 2(a)), so a player who makes no more than that now counts in full (rule T20)."""
+    pay("9006", now, "25%")
+    move = after("Gulls", "9006", "Goats", "9053")
+    assert check(move, "HCG")["sends"] == sends
+
+
 def test_pay_we_dont_know_is_named_and_only_matters_if_it_could_change_the_verdict(after, pay, words):
     pay("9053", 13 * M, 13 * M)
     move = after(edits=[next_pay("9001", "HCG", 50_400_000, "")])
@@ -225,6 +233,15 @@ def test_next_seasons_pay_from_one_source_gives_likely(after, pay, words):
     move = after(edits=[gulls_at(FIRST_LINE - 20 * M, 13 * M, checking="BALLDONTLIE")])
     assert move["verdict"] == "likely legal"
     assert "whether Abner Applewhite's 2027-28 salary is right" in words(*after.args)
+
+
+@pytest.mark.parametrize(("under", "verdict"), [(1_500_000, "legal"), (1_499_999, "likely legal")])
+def test_they_can_be_15_percent_of_his_pay_at_most(after, pay, under, verdict):
+    """Rule S11. 9009 makes $10,000,000 next season, with no such bonuses this season."""
+    pay("9053", 13 * M, 13 * M)
+    pay("9009", 5 * M, 10 * M)
+    edits = [next_pay("9009", "HCG", 10 * M, 10 * M, unlikely=""), gulls_at(FIRST_LINE - 10 * M - under, 13 * M)]
+    assert after(edits=edits)["verdict"] == verdict
 
 
 @pytest.mark.parametrize(("over", "verdict"), [(0, "likely legal"), (1, "likely not legal")])

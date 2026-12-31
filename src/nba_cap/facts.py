@@ -9,6 +9,7 @@ from pathlib import Path
 # sending cash, T3 depends on how the trade exception was made, and S16 on which exception paid for the claim.
 DAYS_ON_WAIVERS = 2  # by-laws 5.04: other teams have 48 hours to claim him
 FIRST, SECOND = "first_apron", "second_apron"
+MOST_UNLIKELY = 15  # percent of his salary (rule S11, CBA Article VII 5(b))
 LOCKS = {
     **dict.fromkeys(["L4", "S4", "S7", "S13", "T1", "T8"], (FIRST,)),
     **dict.fromkeys(["P6", "S5", "T4"], (SECOND,)),

@@ -2,11 +2,12 @@
 
 from collections.abc import Sequence
 from dataclasses import replace
+from math import inf
 
 from .bonuses import Arrival, bonuses_in, protected
 from .data import HardCap, League, Salary
 from .dates import after_season, could_end
-from .facts import day_in_words, season_after
+from .facts import day_in_words, figures, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
 from .unconfirmed import salary_ranges
@@ -28,6 +29,10 @@ def _guaranteed(league: League, later: Salary) -> int | None:
     part = protected(later, league.day)
     if part == NO_PART_GUARANTEED:
         return bonuses_in(league, later)
+    if later.share_of_cap and part == 1:
+        # The cap never falls (Article VII 2(a)), so that share of this season's is the least he can be paid
+        least = int(figures(league.season)["cap"] * min(later.share_of_cap) / 100)
+        return least if least >= (league.contract(later.player).cap_hit or inf) else None
     if part is None or later.cap_hit is None:
         return None
     return min(later.cap_hit, int(part * later.cap_hit) + bonuses_in(league, later))
@@ -43,7 +48,7 @@ def sent_amount(league: League, salary: Salary) -> Amount | None:
     later, name, now = next_season(league, salary.player), league.players[salary.player].name, salary.cap_hit
     sure = _guaranteed(league, later)
     if now is None:
-        most = float("inf") if later.cap_hit is None else later.cap_hit if sure is None else sure
+        most = inf if later.cap_hit is None else later.cap_hit if sure is None else sure
         unknown = Range(Doubt("M2", f"{name}'s salary", missing=True), up=most)
         return Amount(salary.player, 0, (unknown, *salary_ranges(league, later)), known=False)
     if sure is not None:
@@ -64,7 +69,7 @@ def _unconfirmed(league: League, now: Salary, later: Salary, counts: int, next_p
     next_pay is what can count next season, or None if we don't know that at all.
     """
     later_can_change = protected(later, league.day) in (None, 1)  # else a set amount is guaranteed, whatever he's paid
-    next_pay = float("inf") if next_pay is None else next_pay
+    next_pay = inf if next_pay is None else next_pay
     next_year = salary_ranges(league, later) if later_can_change else ()
     this_year = salary_ranges(league, now)
     found = [replace(r, down=counts - min(later.cap_hit - r.down, counts), up=now.cap_hit - counts) for r in next_year]
@@ -98,8 +103,10 @@ def counts(league: League, sent: Sequence[Salary], arrivals: Sequence[Arrival]) 
 def may_be_minimum(league: League, player: str, amounts: dict) -> bool:
     """Could he be on the minimum next season? Rule L3 goes by that now, and the new minimums aren't out yet."""
     later = next_season(league, player)
-    if later is None or later.cap_hit is None:
+    if later is None or (later.cap_hit is None and not later.share_of_cap):
         return True
+    if later.share_of_cap:
+        return False
     return later.cap_hit * 100 <= amounts["highest_minimum"] * MOST_THE_CAP_RISES
 
 
