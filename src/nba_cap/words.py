@@ -3,6 +3,8 @@
 from datetime import date
 
 from .dates import day_in_words
+from .judge import MINIMUM, OURS, STORY
+from .pick_trades import ROUNDS
 from .sheet import FACT_NAMES, LINE_NAMES
 
 MOST_CHOICES = 10
@@ -26,6 +28,24 @@ def _money(amount: int | None) -> str:
 
 def _row(name: str, amount: str, note: str = "") -> str:
     return f"  {name:<{WIDTH}}{amount:>14}  {note}".rstrip()
+
+
+def _pay(player: dict) -> str:
+    checked = player["being_checked"]
+    return f"{'at least ' * bool(checked and checked['at_least'])}{_money(player['cap_hit'])}"
+
+
+FROM = {STORY: "from a news story", OURS: "our own estimate", MINIMUM: "nobody has reported it"}
+
+
+def _checking(player: dict) -> str:
+    if not (checked := player["being_checked"]):
+        return ""
+    return f"still being checked, {FROM.get(checked['source'], 'from ' + checked['source'])}"
+
+
+def _notes(*notes: str) -> str:
+    return ", ".join(filter(None, notes))
 
 
 def _terms(contract: dict) -> str:
@@ -166,9 +186,6 @@ def _tax_bill(bill: dict | None) -> list[str]:
     ]
 
 
-ROUNDS = {1: "first", 2: "second"}
-
-
 def _pick(pick: dict, team: str) -> str:
     whose = "own" if pick["from"]["id"] == team else f"{pick['from']['name']}"
     return f"{whose} {ROUNDS[pick['round']]}{' (frozen, so it can be used but not traded)' * pick['frozen']}"
@@ -223,6 +240,15 @@ def _missing(totals: list[dict]) -> list[str]:
     )
 
 
+def _unconfirmed(checked: list[dict]) -> list[str]:
+    if not checked:
+        return []
+    names = [f"{player['name']}'s" for player in checked]
+    who = " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+    more = " Some are only the least it can be, so the real totals can be higher." * any(p["at_least"] for p in checked)
+    return [f"Still being checked: {who} pay. The totals use the numbers shown above.{more}"]
+
+
 def _sheet(sheet: dict, rules: dict) -> list[str]:
     dead = sheet["dead_money_total"]
     totals = {name: sheet[name] for name in TOTAL_NAMES}
@@ -230,15 +256,15 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
     said += [f"WARNING: {warning}" for warning in sheet["warnings"]] + [""] * bool(sheet["warnings"])
     said += ["Players"]
     for p in sheet["players"]:
-        said.append(_row(p["name"], _money(p["cap_hit"]), ", ".join(filter(None, (_terms(p), _extras(p))))))
+        said.append(_row(p["name"], _pay(p), _notes(_checking(p), _terms(p), _extras(p))))
     said += [""]
     said += [_total("Dead money", dead, "waived players who still count").strip()]
-    said += [_row(p["name"], _money(p["cap_hit"]), _extras(p)) for p in sheet["dead_money"]] + [""]
+    said += [_row(p["name"], _pay(p), _notes(_checking(p), _extras(p))) for p in sheet["dead_money"]] + [""]
     said += _holds(sheet)
     if sheet["two_way"]:
         said += [f"Two-way players, who don't count: {', '.join(p['name'] for p in sheet['two_way'])}", ""]
     said += ["Totals", *(_total(TOTAL_NAMES[n], totals[n], TOTAL_NOTES[n]) for n in totals)]
-    said += [*_missing(list(totals.values())), ""]
+    said += [*_missing(list(totals.values())), *_unconfirmed(sheet["being_checked"]), ""]
     if sheet["lines"]:
         said += ["Distance to each line"]
         for line in sheet["lines"]:
@@ -250,8 +276,8 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
     said += _exceptions(sheet["exceptions"]) + _picks(sheet["picks"], sheet["team"]["id"])
     for later in sheet["later_seasons"]:
         said += [f"Contracts for {later['season']}"]
-        said += [_row(p["name"], _money(p["cap_hit"]), _terms(p)) for p in later["players"]]
-        said += [_row(p["name"], _money(p["cap_hit"]), "dead money") for p in later["dead_money"]] + [""]
+        said += [_row(p["name"], _pay(p), _notes(_checking(p), _terms(p))) for p in later["players"]]
+        said += [_row(p["name"], _pay(p), _notes("dead money", _checking(p))) for p in later["dead_money"]] + [""]
     said += ["Not counted yet"]
     for part in sheet["not_counted_yet"]:
         totals_changed = " and ".join(LINE_WORDS[total] for total in part["changes"])
@@ -264,9 +290,8 @@ def _player(player: dict) -> list[str]:
     said = [player["player"]["name"], ""]
     for c in player["contracts"]:
         status = {"waived": "waived, dead money", "two-way": "two-way, doesn't count"}.get(c["status"], "")
-        amount = "" if c["status"] == "two-way" else _money(c["cap_hit"])
-        note = ", ".join(part for part in (status, _terms(c)) if part)
-        said.append(_row(f"{c['season']}  {c['team']['name']}", amount, note))
+        amount = "" if c["status"] == "two-way" else _pay(c)
+        said.append(_row(f"{c['season']}  {c['team']['name']}", amount, _notes(status, _checking(c), _terms(c))))
     return said + ([] if player["contracts"] else ["No contract in the data."]) + [""]
 
 
@@ -403,7 +428,9 @@ def _limits(check: dict) -> list[str]:
             return []
         over = f"{'at least ' * check['at_least']}{_money(check['over_by'])}"
         line = LINE_NAMES[check["line"]]
-        return [f"NOT LEGAL: it is locked under the {line} and would be {over} over it (rule {check['rule']})."]
+        why = f"it sends cash, so it has to be under the {line}," if check["because_of_cash"] else ""
+        why = why or f"it is locked under the {line}"
+        return [f"NOT LEGAL: {why} and would be {over} over it (rule {check['rule']})."]
     if check["result"] in ("waive first", "broken"):
         kinds = (("too_many", "player"), ("too_many_two_way", "two-way player"))
         extra = " and ".join(f"{check[key]} {kind}{'s' * (check[key] > 1)}" for key, kind in kinds if check[key])
@@ -449,11 +476,33 @@ def _doubt(doubt: dict) -> str:
     return f"Not checked yet: {doubt['what']}{where}."
 
 
-def _players(players: list[dict]) -> str:
-    return (
-        ", ".join(f"{p['name']} {'(two-way)' if p['two_way'] else _money(p['salary'])}" for p in players)
-        or "no players"
-    )
+def _sent(players: list[dict], assets: list[dict]) -> str:
+    said = [f"{p['name']} {'(two-way)' if p['two_way'] else _money(p['salary'])}" for p in players]
+    return ", ".join([*said, *(asset["name"] for asset in assets)]) or "no players"
+
+
+def _picks_and_cash(team: dict) -> list[str]:
+    """The terms on what it sends, the pick rules it breaks, and what sending cash does."""
+    said = []
+    for asset in team["sends_assets"]:
+        said += [
+            f"Its {asset['year']} {ROUNDS[asset['round']]} depends on where it lands: {terms}"
+            for terms in asset.get("terms", ())
+        ]
+        if asset.get("swaps_for"):
+            whose = _list([team["name"] for team in asset["swaps_for"]]).replace(" and ", " or ")
+            said.append(f"The swap is for the {asset['year']} {ROUNDS[asset['round']]} from the {whose}.")
+        if asset.get("protected"):
+            low, high = asset["protected"]
+            what = "If the pick lands there, nothing moves" if asset["kind"] == "swap" else "Then nothing else is owed"
+            said.append(f"The {asset['year']} {ROUNDS[asset['round']]} stays if it lands {low}-{high}. {what}.")
+    broken = [check for check in team["checks"] if check["about"] == "draft pick" and check["result"] == "broken"]
+    said += [f"NOT LEGAL: {check['what']} (rule {check['rule']})." for check in broken]
+    if lock := team["cash_lock"]:
+        line = f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} for the rest of the season"
+        already = {True: "", False: ". It is already locked under an apron", None: ""}[lock["new"]]
+        said.append(f"{line}{already} (rule {lock['rule']}).")
+    return said
 
 
 def _after(after: dict, roster: dict) -> str:
@@ -603,7 +652,10 @@ def _move(move: dict) -> list[str]:
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
     for team in move["teams"]:
         checks = {check["about"]: check for check in team["checks"]}
-        lines = [f"Sends {_players(team['sends'])}", f"Gets {_players(team['gets'])}"]
+        lines = [
+            f"{verb} {_sent(team[way], team[f'{way}_assets'])}" for verb, way in (("Sends", "sends"), ("Gets", "gets"))
+        ]
+        lines += _picks_and_cash(team)
         lines += _counts(team)
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
         lines += [f"This rests on our best figures. {_doubt(doubt)}" for doubt in team["rests_on"]]

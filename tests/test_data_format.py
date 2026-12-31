@@ -7,7 +7,7 @@ import pytest
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 5', '"format": 4', "league.json: format"),
+        ("league.json", '"format": 7', '"format": 6', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),
@@ -28,7 +28,14 @@ import pytest
             "line 4: player 9001 already has a contract for 2026-27",
         ),
         ("salaries.csv", "LKF,2026-27,9034", "LKF,2026-27,9001", "9001 already has a contract for 2026-27"),
-        ("salaries.csv", "39600000,,,player option,,made up", "39600000,,,player option,,", "source is empty"),
+        ("salaries.csv", "4000000,0,0,,,,", "4000000,0,0,,,Spotrac,", "checking is 'Spotrac'"),
+        (
+            "salaries.csv",
+            "HCG,2026-27,9016,waived,4000000,0,0,,,,",
+            "HCG,2026-27,9016,waived,,0,0,,,Capsheets,",
+            "cap_hit is empty",
+        ),
+        ("salaries.csv", "39600000,,,player option,,,made up", "39600000,,,player option,,,", "source is empty"),
         ("salaries.csv", "39600000,,,player option", "39600000,,,maybe", "option"),
         ("hard_caps.csv", "first apron,S4", "third apron,S4", "hard_caps.csv line 2: hard_cap"),
         ("hard_caps.csv", "first apron,S4", "first apron,S99", "line 2: rule S99 doesn't lock a team"),
@@ -59,6 +66,11 @@ import pytest
             "used up,5,2027-04-11,,,,made up\nHCG",
             "line 2: amount",
         ),
+        ("linked_firsts.csv", "HCM-2027,HCM|LKF", "HCM-27,HCM|LKF", "picks has to list picks like PHX-2028"),
+        ("linked_firsts.csv", "HCM-2027,HCM|LKF", "RDG-2027,HCM|LKF", "RDG-2027 isn't a first-round pick with an open"),
+        ("linked_firsts.csv", "HCM-2027,HCM|LKF", "LKF-2028,HCG|LKF", "LKF-2028 is already on line 2"),
+        ("linked_firsts.csv", "HCG LKF|LKF HCG", "HCG LKF|LKF", "each way needs one owner for each pick"),
+        ("linked_firsts.csv", "HCM-2027,HCM|LKF", "HCM-2027,HCM|RDG", "HCM-2027 goes to HCM RDG here, but to HCM LKF"),
         ("exceptions.csv", ",5477000,2027-04-11,", ",5477000,April,", "line 3: expires"),
         ("exceptions.csv", ",5477000,2027-04-11,,", ",5477000,2027-04-11,none,", "line 3: locks_under has to be empty"),
         ("exceptions.csv", "2027-02-05,first apron", "2027-02-05,", "line 4: locks_under"),
@@ -168,7 +180,7 @@ def test_a_team_with_no_salaries_is_refused_not_shown_as_zero(ask, league):
 
 
 def test_the_same_waived_row_twice_is_refused_but_two_different_ones_count(ask, league):
-    row = "HCG,2026-27,9016,waived,4000000,0,0,,,made up\n"
+    row = "HCG,2026-27,9016,waived,4000000,0,0,,,,made up\n"
     folder = league("salaries.csv", row, row + row.replace("4000000", "100000"))
     sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
     assert sheet["dead_money_total"]["amount"] == 4_100_000
@@ -177,6 +189,6 @@ def test_the_same_waived_row_twice_is_refused_but_two_different_ones_count(ask, 
 
 
 def test_seasons_before_the_current_one_are_ignored(ask, league):
-    old = "".join(f"{team},2025-26,9001,active,1000000,0,0,,yes,made up\n" for team in ("HCG", "HCM"))
+    old = "".join(f"{team},2025-26,9001,active,1000000,0,0,,yes,,made up\n" for team in ("HCG", "HCM"))
     folder = league("salaries.csv", "HCG,2026-27,9001", old + "HCG,2026-27,9001")
     assert ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]["team_salary"]["amount"] == 198_000_000

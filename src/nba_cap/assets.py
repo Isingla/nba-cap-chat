@@ -79,12 +79,24 @@ class Pick:
     unclear: str
 
 
+@dataclass(frozen=True)
+class LinkedFirsts:
+    """First-round picks whose owners are settled together, and every way that can turn out.
+
+    A way has one owner for each pick, in the order of picks, and whether it is only there because a source is unclear.
+    """
+
+    picks: tuple[tuple[str, int], ...]  # the team whose pick it was at first, and the draft
+    ways: tuple[tuple[tuple[str, ...], bool], ...]
+
+
 COLUMNS = {
     "exceptions.csv": [
         *["team", "season", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
     ],
     "holds.csv": ["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "source"],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
+    "linked_firsts.csv": ["picks", "ways", "unclear_ways"],
     "tax_history.csv": ["team", "season", "over_tax", "source"],
     "trade_facts.csv": [
         *[
@@ -226,6 +238,39 @@ def picks(rows: list[Row], teams: Collection[str], next_draft: int, problems: li
         if gone:
             problems.append(f"picks.csv: {year} has no row for {', '.join(gone)}")
     return tuple(found)
+
+
+def linked_firsts(rows: list[Row], found: tuple[Pick, ...]) -> tuple[LinkedFirsts, ...]:
+    """The ways have to give each pick exactly the owners that picks.csv says it could go to."""
+    open_firsts = {(p.team, p.year): p for p in found if p.round == 1 and not p.owner and not p.taken_away}
+    groups, seen = [], {}
+    for row in rows:
+        names = row.text("picks").split()
+        if not all(re.fullmatch(r"\S+-20\d\d", name) for name in names):
+            row.bad("picks has to list picks like PHX-2028, with spaces between them")
+            continue
+        picks_ = tuple((name[:-5], int(name[-4:])) for name in names)
+        for pick, name in zip(picks_, names, strict=True):
+            if pick not in open_firsts:
+                row.bad(f"{name} isn't a first-round pick with an open owner in picks.csv")
+            if pick in seen:
+                row.bad(f"{name} is already on {seen[pick]}")
+            seen[pick] = row.place.split(" ", 1)[1]
+        ways = [
+            (tuple(way.split()), column == "unclear_ways")
+            for column in ("ways", "unclear_ways")
+            for way in row.cells[column].split("|")
+            if way.strip()
+        ]
+        if any(len(owners) != len(picks_) for owners, _ in ways):
+            row.bad("each way needs one owner for each pick")
+            continue
+        for i, (pick, name) in enumerate(zip(picks_, names, strict=True)):
+            could = set(open_firsts[pick].could_go_to) if pick in open_firsts else None
+            if could is not None and could != (has := {owners[i] for owners, _ in ways}):
+                row.bad(f"{name} goes to {' '.join(sorted(has))} here, but to {' '.join(sorted(could))} in picks.csv")
+        groups.append(LinkedFirsts(picks_, tuple(dict.fromkeys(ways))))
+    return tuple(groups)
 
 
 def tax_history(rows: list[Row], teams: Collection[str]) -> dict[tuple[str, str], bool]:

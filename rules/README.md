@@ -2,7 +2,7 @@
 
 # The rules we use
 
-81 NBA rules on trades, signings and free agency: 52 now, 16 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+82 NBA rules on trades, signings and free agency: 53 now, 16 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -27,11 +27,13 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **T18. Trades with three or more teams:** No CBA sentence says each team in a trade is checked on its own. cbaguide says so, and the rules are written for "a Team".
 - **T19. Three or more teams: each must "touch" two others:** It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule. Which protected picks count. Only cbaguide covers it. Answer "can't tell" if a team's second link is only a protected pick.
 - **P2. Seven-draft limit:** No official text found: it is not in the CBA or the June 2024 by-laws. The quote is from cbaguide, and Hoops Rumors agrees.
-- **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN.
-- **P5. Does the team really own the pick?:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team.
+- **P3. Frozen picks:** That a frozen pick can't be used in a swap either. The CBA bars trading it "either conditionally or unconditionally", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't.
+- **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges such as 5-14. Answer "can't tell" for those. That older deals keep their protections comes from ESPN.
+- **P5. Does the team really own the pick?:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a freeze reaches a first that came from another team. Answer "can't tell". Whether a team can add protection of its own to a pick it only gets on terms. cbaguide says no, with an exception. Answer "can't tell".
 - **P6. A first-round pick can’t be sold for cash:** No source says what counts as "its equivalent", or if a small extra makes the deal legal. Answer "can't tell" for those.
 - **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
 - **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone. Until that is known, check it at the claim, and say so.
+- **S17. What a waived player still counts:** The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found. Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed. Whether a player option counts. It depends on the contract's own words.
 - **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source. Check this before building it.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
 - **X12. Each side must send and get something:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
@@ -482,8 +484,9 @@ A team that ends a season over the second apron cannot trade its first-round pic
 - **Numbers for 2026-27:** A team over the second apron at the end of this season would have its 2034 first frozen
 - **Quote:** "the Team shall be prohibited from trading (either conditionally or unconditionally) its first round draft pick in the first NBA Draft that occurs following the seventh Season" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 2(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [Frozen pick tracker](https://www.yardbarker.com/nba/articles/nba_frozen_draft_pick_tracker/s1_14822_44277250)
-- **Blind second answer:** agrees. 2026-12-26
+- **Second source:** [Frozen pick tracker](https://www.yardbarker.com/nba/articles/nba_frozen_draft_pick_tracker/s1_14822_44277250); [JJNBA, frozen picks](https://jjnba.com/frozen-picks/)
+- **Not confirmed:** That a frozen pick can't be used in a swap either. The CBA bars trading it "either conditionally or unconditionally", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't.
+- **Blind second answer:** agrees. 2026-12-30
 
 ### P4. New ban on 12-15 protections
 
@@ -494,8 +497,8 @@ Teams can no longer put top-12, top-13, top-14 or top-15 protection on a pick th
 - **New:** the league added this in 2026.
 - **Quote:** "Teams cannot attach top-12 through top-15 protections on newly traded picks." ([source](https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform))
 - **Source:** [NBA.com](https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform); [NBA release](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)
-- **Not confirmed:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN.
-- **Blind second answer:** agrees. 2026-12-28
+- **Not confirmed:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges such as 5-14. Answer "can't tell" for those. That older deals keep their protections comes from ESPN.
+- **Blind second answer:** agrees. 2026-12-30
 
 ### P5. Does the team really own the pick?
 
@@ -512,8 +515,9 @@ A team can trade a pick only if it already holds the right to it, and only what 
 - **Second source:** [Hoops Rumors, on protected picks](https://hoopsrumors.com/2024/05/hoops-rumors-glossary-ted-stepien-rule-5.html); [RealGM, picks held from other teams](https://basketball.realgm.com/analysis/249279/CBA-Encyclopedia-Stepien-Rule)
 - **Not confirmed:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.
 - **Not confirmed:** What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.
-- **Not confirmed:** Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team.
-- **Blind second answer:** agrees. 2026-12-29
+- **Not confirmed:** Whether a freeze reaches a first that came from another team. Answer "can't tell".
+- **Not confirmed:** Whether a team can add protection of its own to a pick it only gets on terms. cbaguide says no, with an exception. Answer "can't tell".
+- **Blind second answer:** agrees. 2026-12-30
 
 ### P6. A first-round pick can’t be sold for cash
 
@@ -713,6 +717,34 @@ The new team takes over his whole contract, so his full salary for this season c
 - **Not confirmed:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. That a trade exception can go $250,000 over on a claim rests on the CBA wording alone.
 - **Not confirmed:** Until that is known, check it at the claim, and say so.
 - **Blind second answer:** agrees. 2026-12-29
+
+### S17. What a waived player still counts
+
+If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers, or three if he is waived after 5 PM ET. If he is still under contract on January 10, his whole pay for the season counts.
+
+- **Kind:** waiver. **Season:** 2026-27
+- **Numbers for 2026-27:** 174 days, October 20 to April 11. The last day to waive a player before his pay is guaranteed is January 7
+- **One-year minimum deals:** The days are counted on the player's own minimum, not on the smaller amount his team is charged. The result can't be more than that smaller amount, because the league pays back the rest.
+- **Buyout:** He can give up guaranteed pay to be let go, but not pay for days already gone. So a guaranteed deal has a range, and only a report settles it.
+- **Bonuses:** Ones he hasn't earned come off, most likely the day he clears waivers.
+- **Later seasons:** Only the guaranteed part counts. A team option nobody picked up counts nothing.
+- **Goes with:** S16 (if a team claims him, it takes the whole contract), L9 (spreading it over more years).
+- **Example:** A 10-year veteran signs for the rest of the season on November 11, not guaranteed, and is waived on December 7. That is 27 days plus 2 on waivers, so 29 of 174 days of $3,876,529, which is $646,088
+- **Quote (days):** "will represent the same proportionate amount of the annual sum set forth in Exhibit 1, Exhibit 1A, or Exhibit 1B hereto, as applicable, as the number of days of such Regular Season then past bears to the total number of days of such Regular Season" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Quote (January 10):** "during the period from the January 10 of any Season through the end of such Season, the Player shall be entitled to receive his full Base Compensation for said Season" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Quote (days on waivers):** "A Player remains the financial responsibility of the Member placing him on waivers until the waiver period set by the Commissioner or the Commissioner’s designee has expired" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (buyout):** "the aggregate reduction in the player’s protected Compensation, if any, shall be allocated pro rata over the then-current and each remaining Salary Cap Year" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Quote (whichever is bigger):** "If his Earned Compensation is greater than his Protected Compensation for the Current Season, then the Earned Compensation is the Team’s Dead Salary" ([source](https://cbaguide.com/transactions/waivers/))
+- **Quote (one-year minimum deals):** "if he is waived you use the full amount of his Minimum Salary" ([source](https://cbaguide.com/transactions/waivers/))
+- **Quote (the limit on one-year minimum deals):** "the lesser of (1) such Minimum Player Salary, or (2) the portion of such Minimum Player Salary that is not reimbursed out of the League-wide benefits fund" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Quote (late waivers):** "two days after his release (or three days later, if he was cut after 4:00 pm CT)" ([source](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html))
+- **Quote (bonuses):** "Unearned/unprotected Base Compensation and any Bonuses are not due to the Player" ([source](https://cbaguide.com/transactions/waivers/))
+- **Source:** [CBA Article IV 6(h), Article VII 3(f), 4(a)(1) and 7(d)(5), and the player contract, paragraph 16 (PDF)](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf); [League by-laws 5.03 and 5.04 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
+- **Second source:** [cbaguide](https://cbaguide.com/transactions/waivers/); [Hoops Rumors, 12 days plus 2 on waivers](https://www.hoopsrumors.com/2026/12/bulls-waiving-drew-peterson.html); [Hoops Rumors, a guaranteed one-year minimum deal](https://www.hoopsrumors.com/2025/10/hornets-to-waive-spencer-dinwiddie.html); [Hoops Rumors, 2026-27 minimums](https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html); [Hoops Rumors, when a waived player clears](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html); [Hoops Rumors, waived late in the evening, three days on waivers](https://www.hoopsrumors.com/2026/11/bulls-waive-orlando-robinson.html); [CBA 101 by Sports Business Classroom, question 101: waiver requests go out at 5 PM ET](https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf)
+- **Not confirmed:** The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found.
+- **Not confirmed:** Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed.
+- **Not confirmed:** Whether a player option counts. It depends on the contract's own words.
+- **Blind second answer:** agrees. 2026-12-30. It added the limit on one-year minimum deals, which ours had missed. A second blind pass the same day agreed on the limit, the extra day for late waivers and that unearned bonuses come off
 
 ## Build later
 

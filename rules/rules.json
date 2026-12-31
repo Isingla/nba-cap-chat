@@ -1379,11 +1379,18 @@
         {
           "name": "Frozen pick tracker",
           "url": "https://www.yardbarker.com/nba/articles/nba_frozen_draft_pick_tracker/s1_14822_44277250"
+        },
+        {
+          "name": "JJNBA, frozen picks",
+          "url": "https://jjnba.com/frozen-picks/"
         }
+      ],
+      "not_confirmed": [
+        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-30"
       }
     },
     {
@@ -1414,11 +1421,11 @@
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. That older deals keep their protections comes from ESPN."
+        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges such as 5-14. Answer \"can't tell\" for those. That older deals keep their protections comes from ESPN."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-30"
       }
     },
     {
@@ -1468,11 +1475,12 @@
       "not_confirmed": [
         "No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.",
         "What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.",
-        "Whether a frozen pick can be used in a swap, and whether a freeze reaches a first that came from another team."
+        "Whether a freeze reaches a first that came from another team. Answer \"can't tell\".",
+        "Whether a team can add protection of its own to a pick it only gets on terms. cbaguide says no, with an exception. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
+        "date": "2026-12-30"
       }
     },
     {
@@ -2031,6 +2039,120 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-29"
+      }
+    },
+    {
+      "id": "S17",
+      "name": "What a waived player still counts",
+      "kind": "waiver",
+      "status": "now",
+      "season": "2026-27",
+      "summary": "If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers, or three if he is waived after 5 PM ET. If he is still under contract on January 10, his whole pay for the season counts.",
+      "figures": "174 days, October 20 to April 11. The last day to waive a player before his pay is guaranteed is January 7",
+      "details": [
+        "**One-year minimum deals:** The days are counted on the player's own minimum, not on the smaller amount his team is charged. The result can't be more than that smaller amount, because the league pays back the rest.",
+        "**Buyout:** He can give up guaranteed pay to be let go, but not pay for days already gone. So a guaranteed deal has a range, and only a report settles it.",
+        "**Bonuses:** Ones he hasn't earned come off, most likely the day he clears waivers.",
+        "**Later seasons:** Only the guaranteed part counts. A team option nobody picked up counts nothing.",
+        "**Goes with:** S16 (if a team claims him, it takes the whole contract), L9 (spreading it over more years)."
+      ],
+      "example": "A 10-year veteran signs for the rest of the season on November 11, not guaranteed, and is waived on December 7. That is 27 days plus 2 on waivers, so 29 of 174 days of $3,876,529, which is $646,088",
+      "quotes": [
+        {
+          "text": "will represent the same proportionate amount of the annual sum set forth in Exhibit 1, Exhibit 1A, or Exhibit 1B hereto, as applicable, as the number of days of such Regular Season then past bears to the total number of days of such Regular Season",
+          "about": "days",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "during the period from the January 10 of any Season through the end of such Season, the Player shall be entitled to receive his full Base Compensation for said Season",
+          "about": "January 10",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "A Player remains the financial responsibility of the Member placing him on waivers until the waiver period set by the Commissioner or the Commissioner’s designee has expired",
+          "about": "days on waivers",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "the aggregate reduction in the player’s protected Compensation, if any, shall be allocated pro rata over the then-current and each remaining Salary Cap Year",
+          "about": "buyout",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "If his Earned Compensation is greater than his Protected Compensation for the Current Season, then the Earned Compensation is the Team’s Dead Salary",
+          "about": "whichever is bigger",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "text": "if he is waived you use the full amount of his Minimum Salary",
+          "about": "one-year minimum deals",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "text": "the lesser of (1) such Minimum Player Salary, or (2) the portion of such Minimum Player Salary that is not reimbursed out of the League-wide benefits fund",
+          "about": "the limit on one-year minimum deals",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "two days after his release (or three days later, if he was cut after 4:00 pm CT)",
+          "about": "late waivers",
+          "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html"
+        },
+        {
+          "text": "Unearned/unprotected Base Compensation and any Bonuses are not due to the Player",
+          "about": "bonuses",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        }
+      ],
+      "sources": [
+        {
+          "name": "CBA Article IV 6(h), Article VII 3(f), 4(a)(1) and 7(d)(5), and the player contract, paragraph 16 (PDF)",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "name": "League by-laws 5.03 and 5.04 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "name": "Hoops Rumors, 12 days plus 2 on waivers",
+          "url": "https://www.hoopsrumors.com/2026/12/bulls-waiving-drew-peterson.html"
+        },
+        {
+          "name": "Hoops Rumors, a guaranteed one-year minimum deal",
+          "url": "https://www.hoopsrumors.com/2025/10/hornets-to-waive-spencer-dinwiddie.html"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html"
+        },
+        {
+          "name": "Hoops Rumors, when a waived player clears",
+          "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-waivers-4.html"
+        },
+        {
+          "name": "Hoops Rumors, waived late in the evening, three days on waivers",
+          "url": "https://www.hoopsrumors.com/2026/11/bulls-waive-orlando-robinson.html"
+        },
+        {
+          "name": "CBA 101 by Sports Business Classroom, question 101: waiver requests go out at 5 PM ET",
+          "url": "https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf"
+        }
+      ],
+      "not_confirmed": [
+        "The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found.",
+        "Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed.",
+        "Whether a player option counts. It depends on the contract's own words."
+      ],
+      "second_check": {
+        "result": "agrees",
+        "date": "2026-12-30",
+        "note": "It added the limit on one-year minimum deals, which ours had missed. A second blind pass the same day agreed on the limit, the extra day for late waivers and that unearned bonuses come off"
       }
     },
     {

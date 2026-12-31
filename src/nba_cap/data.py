@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import assets
 from .facts import LOCKS, draft_year, season_of
+from .judge import SOURCES
 from .rows import Row, read_rows, unique
 
 
@@ -42,6 +43,7 @@ class Salary:
     min_top_up: int | None
     option: str
     guaranteed: str
+    checking: str = ""  # where the amount comes from while it isn't confirmed. Empty once it is
 
 
 @dataclass(frozen=True)
@@ -69,6 +71,7 @@ class League:
     exceptions: tuple[assets.CapException, ...]
     holds: tuple[assets.Hold, ...]
     picks: tuple[assets.Pick, ...]
+    linked_firsts: tuple[assets.LinkedFirsts, ...]
     tax_history: dict[tuple[str, str], bool]
     trade_facts: dict[str, assets.TradeFacts]
     bonuses: tuple[assets.Bonus, ...]
@@ -94,7 +97,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 5
+FORMAT = 7
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -103,7 +106,7 @@ COLUMNS = {
     "players.csv": ["player_id", "name"],
     "salaries.csv": [
         *["team", "season", "player_id", "status", "cap_hit", "unlikely_bonus", "min_top_up"],
-        *["option", "guaranteed", "source"],
+        *["option", "guaranteed", "checking", "source"],
     ],
     "hard_caps.csv": ["team", "season", "hard_cap", "rule_id", "cause", "date", "source"],
     **assets.COLUMNS,
@@ -216,7 +219,10 @@ def load(folder: Path) -> League:
             min_top_up=row.dollars("min_top_up"),
             option=row.shaped("option", OPTION),
             guaranteed=row.shaped("guaranteed", GUARANTEED),
+            checking=row.one_of("checking", ("", *SOURCES)),
         )
+        if salary.checking and not row.cells["cap_hit"]:
+            row.bad("checking says where cap_hit comes from, and cap_hit is empty")
         salaries.append((row, salary))
     if as_of:
         _check_salaries(salaries, teams, season_of(as_of), problems)
@@ -232,6 +238,7 @@ def load(folder: Path) -> League:
     exceptions = assets.exceptions(tables["exceptions.csv"], teams)
     holds = assets.holds(tables["holds.csv"], teams, players, signed)
     picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
+    linked = assets.linked_firsts(tables["linked_firsts.csv"], picks)
     tax_history = assets.tax_history(tables["tax_history.csv"], teams)
     trade_facts = assets.trade_facts(tables["trade_facts.csv"], teams, players)
     counted = {(s.player, False): s.unlikely_bonus for _, s in salaries if s.season == now and s.status == "active"}
@@ -245,6 +252,7 @@ def load(folder: Path) -> League:
         exceptions=exceptions,
         holds=holds,
         picks=picks,
+        linked_firsts=linked,
         tax_history=tax_history,
         trade_facts=trade_facts,
         bonuses=bonuses,

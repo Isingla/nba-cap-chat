@@ -16,8 +16,9 @@ MADE_UP_LEAGUE = Path(__file__).resolve().parents[2] / "made-up-league"
 SETTING = "NBA_CAP_DATA"
 ONE_NAME = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end a name
 TRADE_USAGE = (
-    'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER" [--on DAY] [--all-ways] [--json] [--data DATA]. '
-    "Write nothing for a team that sends none"
+    'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER, PICK, CASH" [--on DAY] [--all-ways] [--json] [--data DATA]. '
+    'Write picks like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap". '
+    'Write cash like "$1,000,000". Write nothing for a team that sends none'
 )
 
 
@@ -53,14 +54,14 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("sheet", parents=[shared], help="show a team's cap sheet").add_argument("name")
     commands.add_parser("player", parents=[shared], help="show a player's contract").add_argument("name")
     trade = commands.add_parser("trade", parents=[shared], help="check a trade between two teams", usage=TRADE_USAGE)
-    trade.add_argument("sides", nargs="+", metavar="TEAM PLAYERS")
+    trade.add_argument("sides", nargs="+", metavar="TEAM SENDS")
     trade.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
     trade.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
     for kind, name in NOT_CHECKED.items():
         commands.add_parser(kind, parents=[shared], help=f"{name}: not checked yet").add_argument("rest", nargs="*")
     args = parser.parse_args(argv)
     if args.command == "trade" and (len(args.sides) < 4 or len(args.sides) % 2):
-        trade.error("give each team and then what it sends, with commas between players")
+        trade.error("give each team and then what it sends, with commas in between")
     setting = os.environ.get(SETTING)
     try:
         league = load(args.data or Path(setting or MADE_UP_LEAGUE))

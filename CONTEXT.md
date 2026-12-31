@@ -39,6 +39,10 @@ _Avoid_: Transaction, action
 One day's official moves as we saved them: each fact they changed, with its sources, its state and the day it was checked.
 _Avoid_: Update, patch, change log
 
+**Saved day**:
+What each source said on one day, kept so the daily job can be run on it again.
+_Avoid_: Snapshot, scrape
+
 **Starting point**:
 The league we worked out by hand on one day. The league today is the starting point plus every record since.
 _Avoid_: Baseline, snapshot, base data
@@ -56,7 +60,7 @@ In the news as agreed, but not official yet.
 _Avoid_: Rumored, pending
 
 **Confirmed**:
-Two independent sources agree on a fact and our own checks fit it. It describes a fact, such as an amount, not a move.
+Two independent sources agree on a fact and our own checks fit it, or one source and a rule that allows nothing else. It describes a fact, such as an amount, not a move.
 _Avoid_: Verified, official
 
 **Being checked**:
@@ -88,6 +92,18 @@ _Avoid_: Cap hold, placeholder
 **Repeat payer**:
 A team that was over the tax line in at least three of the last four seasons, so it pays a higher rate.
 _Avoid_: Repeater
+
+**Swap**:
+The right to take another team's pick and give your own for it, in the same draft and round. Used only if it helps.
+_Avoid_: Pick exchange
+
+**Protection**:
+The places in the draft where a traded pick stays with the team that sent it.
+_Avoid_: Restriction, condition
+
+**Linked picks**:
+Picks where one landing somewhere changes who gets another, so they are settled together.
+_Avoid_: Pick chain, conditional group
 
 **Unclear pick**:
 A pick whose owner sources disagree on or haven't published. A pick that only depends on where it lands isn't unclear.
