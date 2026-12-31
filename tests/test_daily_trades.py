@@ -509,3 +509,22 @@ def test_a_team_that_may_be_locked_is_still_open(unlocked):
     result = run(*saved(*SWAP), unlocked, {})
     said = " ".join(fact for one in result.report["open"] for fact in one["facts"])
     assert ("locked under an apron" in said) == (not rows(result, "hard_caps.csv", team="HCG", season="2026-27"))
+
+
+def test_a_match_that_rests_on_a_disputed_exception_is_for_a_person_to_check(start):
+    """The Gulls can only take him in with an exception that sources disagree on, so nothing is taken off it."""
+    row = "HCG,2026-27,trade,available,6500000,2027-02-05,first apron,Made by trading Dexter Coalbrook,"
+    files = edited(start, "exceptions.csv", row, f'{row}"One report says $400,000 more"')
+    files = edited(files, "salaries.csv", f"{CHEAP},active,2837738", f"{CHEAP},active,6000000")
+    result = run(*saved(got(CHEAP, "RDG", "HCG"), got("9012", "HCG", "RDG")), files, {})
+    (left,) = rows(result, "exceptions.csv", team="HCG", detail="Made by trading Dexter Coalbrook")
+    assert left["amount"] != "500000" and left["unclear"]
+
+
+def test_a_real_trade_our_unconfirmed_figure_rules_out_says_which_figure_to_check(start):
+    files = edited(
+        start, "salaries.csv", f"{FOX},active,17000000,0,0,,yes,,", f"{FOX},active,17000000,0,0,,yes,Capsheets,"
+    )
+    result = run(*saved(got(FOX, "LKF", "RDG"), got(WHITLOCK, "RDG", "LKF")), files, {})
+    (said,) = [one for one in result.report["to_check"] if "couldn't do it (matching)" in one]
+    assert "Look first at whether" in said and "'s salary is right" in said

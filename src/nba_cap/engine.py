@@ -113,10 +113,19 @@ def _not_checked(league: League, move: dict, later: bool, doubts: Sequence[Doubt
     """A kind of move the engine doesn't know yet. It says so, and never guesses."""
     what = f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
     rule = "S16" if move["kind"] == "claim" else None
-    unclear = [{"rule": rule, "what": what, "missing_fact": False, "link": None}, *plain(doubts)]
+    unclear = [{"rule": rule, "what": what, "missing_fact": False, "link": None, "question": None, "figure": None}]
+    unclear += plain(doubts)
     rules = sorted({rule, *(doubt.rule for doubt in doubts)} - {None})
     about = {"kind": move["kind"], "day": league.day.isoformat(), "verdict": "can't tell"}
-    about |= {"teams": [], "unclear": unclear, "rules": rules, "conditions": [], "checks": [], "first_day": None}
+    about |= {
+        "teams": [],
+        "leans": [],
+        "unclear": unclear,
+        "rules": rules,
+        "conditions": [],
+        "checks": [],
+        "first_day": None,
+    }
     return about | {"closes_at": None, "notes": [], "assumes_todays_rosters": later}
 
 

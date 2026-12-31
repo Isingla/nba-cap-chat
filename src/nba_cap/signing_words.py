@@ -1,7 +1,7 @@
 """Turn a signing's answer into words. Every number comes from the answer. Nothing is worked out here."""
 
 from .sheet import LINE_NAMES
-from .words import _after, _day, _doubt, _is_legal, _list, _money
+from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _our_calls
 
 TOOLS = {
     "S1": "cap room",
@@ -87,8 +87,9 @@ def _lock(way: dict, avoided_by: list[str] = (), depends_on: dict | None = None)
 
 def _why(why: dict, way: dict) -> str:
     kind, line = why["why"], LINE_NAMES.get(why["line"])
+    most = "it can never be more than" if way["most_is_whole"] else "the most is"
     return {
-        "too much": lambda: f"the most is {_most(way)}, so this is {_money(why['by'])} too much",
+        "too much": lambda: f"{most} {_most(way)}, so this is {_money(why['by'])} too much",
         "too short": lambda: f"it needs at least {_seasons(way['fewest_seasons'])}, not counting an option",
         "raises too big": lambda: f"pay can only change by {way['most_raise']}% of the first year's pay each year",
         "too long": lambda: f"it allows {_seasons(way['most_seasons'])} at most",
@@ -182,12 +183,13 @@ def _match(match: dict) -> list[str]:
         by = f"until 11:59 p.m. ET on {until['before noon']} if they get it before noon ET"
         by += f", or {until['from noon']} if later"
     said = f"He is a restricted free agent, so this is an offer sheet. The {them} can keep him by matching it, {by}"
+    likely = "likely " * bool(match["rests_on"])
     can = {
-        "yes": lambda: f"They could match it {_way(match['way'])}.",
-        "no": lambda: "As things stand they can't, because they have no legal way to pay it.",
+        "yes": lambda: f"They could {likely}match it {_way(match['way'])}.",
+        "no": lambda: f"As things stand they {likely}can't, because they have no legal way to pay it.",
         "not sure": lambda: " ".join(["We can't tell if they have a way to pay it.", *map(_doubt, match["unclear"])]),
     }[match["can"]]()
-    lines = [f"{said} (rule {match['rule']}).", f"  {can}"]
+    lines = [f"{said} (rule {match['rule']}).", f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
     if match["way"] and match["way"]["new_lock"]:
         lines.append(f"  {_lock(match['way'])}")
     if match["waives_first"]:
@@ -204,7 +206,8 @@ def signing(move: dict) -> list[str]:
     ]
     if move["assumes_todays_rosters"]:
         said.append("  This assumes today's rosters and contracts stay as they are until then.")
-    said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
+    said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
+    said += [f"  {line}" for line in [*map(_basis, move["rests_on"]), *_our_calls(move)]] + [""]
     if not move["deal"]:
         return said
     checks = {check["about"]: check for check in move["checks"]}
@@ -225,14 +228,16 @@ def signing(move: dict) -> list[str]:
                 f"{more} more way{'s' * (more > 1)} would work. --all-ways shows {'them' if more > 1 else 'it'}."
             )
     elif not way:
-        no_way = move["verdict"] == "not legal"
-        lines.append("NOT LEGAL: the team has no way to pay this." if no_way else "No way surely works.")
+        no_way = move["verdict"].upper()
+        lines.append(f"{no_way}: the team has no way to pay this." if "NOT" in no_way else "No way surely works.")
         lines += map(_tried, move["tried"])
     if move["match"] and not broken:
         lines += _match(move["match"])
     lines += _fix(move["fix"], move["deal"]["seasons"])
     if first := move["first_day"]:
         then = {"legal": "it would be legal", "not legal": "it still wouldn't be legal"}
+        then |= {"likely legal": "it would likely be legal", "likely not legal": "it still likely wouldn't be legal"}
+        then |= {"we say legal": "we say it would be legal", "we say not legal": "we say it still wouldn't be legal"}
         said_then = then.get(first["verdict"], "we can't tell if it would be legal")
         waive = _legal_if(first["conditions"]) if _is_legal(first["verdict"]) else ""
         lines.append(f"On {_day(first['day'])} {said_then}{waive}.")

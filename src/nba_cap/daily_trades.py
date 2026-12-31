@@ -368,7 +368,9 @@ def _side(move: _Move, league: League, team: dict, pays: dict[str, _Pay]) -> _Si
     page = {one.player for one in theirs}
     up_to_date = bool(page) and set(got) <= page and not set(sent) & page
     printed = _printed(move, id_, sent, got, up_to_date)
-    ways = [match, *match["other_ways"]] if match["result"] == "pass" else []
+    # A way that needs our own call, or an amount for an exception that sources disagree on, is for a person to look at
+    ours = match["leans"] or any(fact["rule"] in ("T3", "T8", "L15") for fact in match["rests_on"])
+    ways = [match, *match["other_ways"]] if match["result"] == "pass" and not ours else []
     pages, contradicted = (), False
     if up_to_date:  # a way that locks the team tighter than the page shows isn't the one it used
         shown = [STRICTER.index(LOCKED_UNDER[line]) for _, team_, line in move.seen.locks if team_ == id_]
@@ -383,6 +385,12 @@ def _side(move: _Move, league: League, team: dict, pays: dict[str, _Pay]) -> _Si
     return _Side(id_, sent, got, ways, way, printed, up_to_date, pay_known, pages, contradicted)
 
 
+def _is_broken(check: dict) -> bool:
+    """By our data it can't be done. Likely counts too if that rests on a figure of ours, which must then be wrong."""
+    on_figures = check["result"] == "likely broken" and any(fact["figure"] for fact in check["rests_on"])
+    return check["result"] == "broken" or on_figures
+
+
 def _team(move: _Move, league: League, deal: Deal, side: _Side, team: dict) -> None:
     if not side.sent and not side.got:
         return
@@ -393,7 +401,7 @@ def _team(move: _Move, league: League, deal: Deal, side: _Side, team: dict) -> N
         _lock(move, side, team, match)
     elif side.got:
         name = move.team(side.id)
-        broken = match["result"] == "broken"
+        broken = _is_broken(match)
         why = "By our rules it isn't legal for them" if broken else "Something it needs isn't known"
         move.to_check.append(f"How the salaries match for the {name}, with any exception or hard cap. {why}")
 
@@ -657,16 +665,19 @@ def _look_at(move: _Move, deal: Deal, considered: Sequence[tuple[str, str]], res
             move.to_check.append(f"What the {name} sent. The log shows nothing, and it never shows cash (rule M4)")
 
     def broken(check: dict) -> bool:
-        return check["result"] == "broken" and check["about"] in CHECKED_BY_US
+        return _is_broken(check) and check["about"] in CHECKED_BY_US
 
     for check in filter(broken, result["checks"]):
         move.to_check.append(f"The league approved it, and by our dates it couldn't be done that day ({check['rule']})")
     for team in result["teams"]:
         rules = sorted({check.get("rule") or "matching" for check in team["checks"] if broken(check)})
         if rules:
+            facts = dict.fromkeys(fact["what"] for one in filter(broken, team["checks"]) for fact in one["rests_on"])
             move.to_check.append(
                 f"The league approved it, and by our data the {team['team']['name']} couldn't do it "
                 f"({', '.join(rules)}). Something in our data or rules is wrong"
+                + f". Look first at {', and '.join(facts)}"
+                * bool(facts)
             )
     if dates.after_season(move.day, amounts):
         move.to_check.append("It came after the regular season, so a hard cap can cover next season too (rule L1)")

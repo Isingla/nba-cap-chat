@@ -152,10 +152,10 @@ def test_nobody_can_get_the_right_to_swap_for_a_frozen_pick_either(trade):
         *[(f"top-{n} protected", 2029, "pass") for n in (1, 11, 16, 20)],
         ("lottery protected", 2029, "broken"),
         ("top-14 protected", 2031, "likely broken"),  # the league names no years, but its lottery ends in 2029
-        ("protected 5-14", 2029, "likely broken"),
+        ("protected 5-14", 2029, "unclear"),
         ("5-10 protected", 2029, "pass"),
         ("5-30 protected", 2029, "unclear"),
-        ("top-14 protected swap", 2029, "likely broken"),
+        ("top-14 protected swap", 2029, "unclear"),
     ],
 )
 def test_the_ban_on_some_protection(trade, protection, year, result):
@@ -164,13 +164,13 @@ def test_the_ban_on_some_protection(trade, protection, year, result):
 
 
 def test_likely_not_legal_says_what_it_rests_on_and_moves_nothing(trade):
-    move = trade("Goats", "9053, HCG 2027 first protected 5-14", "Gulls", "9006")
+    move = trade("Goats", "9053, 2031 first top-14 protected", "Gulls", "9006")
     assert move["verdict"] == "likely not legal"
     assert ["our reading" in doubt["what"] for doubt in team(move, "RDG")["rests_on"]] == [True]
 
 
 def test_a_broken_rule_beats_a_likely_one(trade):
-    move = trade("Goats", "9053, HCG 2027 first protected 5-14, 2028 first", "Gulls", "9006")
+    move = trade("Foxes", "9033, 2031 first top-14 protected, 2034 second", "Gulls", "9006")
     assert move["verdict"] == "not legal"
 
 

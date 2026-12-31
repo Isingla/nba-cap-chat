@@ -1,5 +1,7 @@
 """Fail if the rules list in rules/rules.json is incomplete, or a quote was never matched to its source.
 
+It also checks our own calls on unclear rules (each rule's "leans") and how they turned out (rules/scorecard.json).
+
 python3 checks/rules.py                  check the list
 python3 checks/rules.py --page           rewrite rules/README.md after changing the list
 python3 checks/rules.py --match FOLDER   compare every quote with saved copies of the sources, and record what matched
@@ -36,6 +38,9 @@ KINDS = {
 TEXT_FIELDS = ["id", "name", "kind", "status", "season", "summary"]
 RESULTS = {"agrees", "disagrees", "not done"}
 LINK = re.compile(r"https://[\w.-]+\.\w+/\S*")
+LEAN_LINK = re.compile(r"https?://[\w.-]+\.\w+/\S*")  # one old guide only answers without the s
+LEANS = {"legal", "not legal"}
+CALLS = {f"we say {lean}" for lean in LEANS}
 RULE_ID = re.compile(r"\b[A-Z]\d{1,2}\b")
 
 
@@ -64,6 +69,46 @@ def is_day(text: str) -> bool:
         return bool(date.fromisoformat(text))
     except ValueError:
         return False
+
+
+def lean_problems(rule_id: str, lean: dict) -> list[str]:
+    """Our own call on an unclear rule. It needs both sides, and a second check that didn't see ours and leans the same
+    way."""
+    found = [f"{field} is missing" for field in ("question", "would_settle") if not str(lean.get(field) or "").strip()]
+    if not re.fullmatch(rf"{re.escape(rule_id)}(-[a-z]+)+", str(lean.get("id"))):
+        found.append(f"id must look like {rule_id}-two-groups")
+    if lean.get("leans") not in LEANS:
+        found.append(f"leans must be one of: {', '.join(sorted(LEANS))}")
+    for side in ("for", "against"):
+        said = lean.get(side) or []
+        if not said or not all(str(one.get("text") or "").strip() for one in said):
+            found.append(f"{side} is missing")
+        if not all(LEAN_LINK.fullmatch(one["url"]) for one in said if "url" in one):
+            found.append(f"a link in {side} isn't one")
+    second = lean.get("second_check") or {}
+    if second.get("leans") not in LEANS or second["leans"] != lean.get("leans"):
+        found.append("the second check doesn't lean the same way, so it has to stay can't tell. Take the lean out")
+    elif not is_day(second.get("date") or ""):
+        found.append("its second_check needs a date")
+    if "agreed" not in lean or (lean["agreed"] is not None and not is_day(str(lean["agreed"]))):
+        found.append("agreed must be the day Ishaan agreed to it, or null while it's switched off")
+    return [f"lean {lean.get('id')}: {problem}" for problem in found]
+
+
+def scorecard_problems(card: dict) -> list[str]:
+    """How our own calls turned out. It starts empty."""
+    found = []
+    for i, call in enumerate(card.get("calls", []), 1):
+        said = [f"{field} is missing" for field in ("question", "settled_by") if not str(call.get(field) or "").strip()]
+        if call.get("call") not in CALLS:
+            said.append(f"call must be one of: {', '.join(sorted(CALLS))}")
+        days = [str(call.get(day) or "") for day in ("called", "settled")]
+        if not all(map(is_day, days)) or days[0] > days[1]:
+            said.append("called and settled must be days, in that order")
+        if not isinstance(call.get("right"), bool):
+            said.append("right must be true or false")
+        found += [f"rules/scorecard.json, call {i}: {problem}" for problem in said]
+    return found if "calls" in card else ["rules/scorecard.json: calls is missing"]
 
 
 def rule_problems(rule: dict, ids: set[str], matched: set[str], copied: set[str]) -> list[str]:
@@ -105,6 +150,8 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str], copied: set[str]
     elif second["result"] != "not done" and not is_day(second.get("date") or ""):
         found.append("second_check needs a date")
 
+    for lean in rule.get("leans", []):
+        found += lean_problems(str(rule.get("id")), lean)
     mentioned = set(RULE_ID.findall(re.sub(r"https?://[^\s)]+", "", json.dumps({**rule, "quotes": [], "sources": []}))))
     found += [f"mentions {other}, which isn't on the list" for other in sorted(mentioned - ids)]
     return [f"{rule.get('id') or rule.get('name') or 'a rule'}: {problem}" for problem in found]
@@ -123,6 +170,10 @@ def problems(root: Path = ROOT) -> list[str]:
         found.append(f"the list has {say_counts(counts)}. It should have {say_counts(COUNTS)}")
     for rule in listed:
         found += rule_problems(rule, set(ids), matched, copied)
+    leans = [lean.get("id") for rule in listed for lean in rule.get("leans", [])]
+    found += [f"lean {i}: this id is used twice" for i in sorted({i for i in leans if i and leans.count(i) > 1})]
+    card = root / "rules" / "scorecard.json"
+    found += scorecard_problems(json.loads(card.read_text())) if card.exists() else ["rules/scorecard.json is missing"]
     page = root / "rules" / "README.md"
     if not found and (not page.exists() or page.read_text() != render(listed)):
         found.append("rules/README.md doesn't match rules.json. Run --page")
@@ -154,6 +205,20 @@ def links(sources: list[dict]) -> str:
     return "; ".join(f"[{s['name']}]({s['url']})" for s in sources)
 
 
+def render_lean(lean: dict) -> list[str]:
+    def said(side: str) -> str:
+        return "; ".join(f"{o['text']} ([source]({o['url']}))" if "url" in o else o["text"] for o in lean[side])
+
+    second, off = lean["second_check"], "" if lean["agreed"] else " Switched off: Ishaan hasn't agreed to it yet"
+    return [
+        f"- **Our own call, not confirmed: we say {lean['leans']}.** {lean['question']}{off}",
+        f"  - **For:** {said('for')}",
+        f"  - **Against:** {said('against')}",
+        f"  - **What would settle it:** {lean['would_settle']}",
+        f"  - **Blind second check:** leans the same way. {second['date']}. {second['note']}",
+    ]
+
+
 def render_rule(rule: dict) -> str:
     lines = [f"### {rule['id']}. {rule['name']}", "", rule["summary"], ""]
     lines.append(f"- **Kind:** {rule['kind']}. **Season:** {rule['season']}")
@@ -176,6 +241,7 @@ def render_rule(rule: dict) -> str:
     if rule.get("second_sources"):
         lines.append(f"- **Second source:** {links(rule['second_sources'])}")
     lines += [f"- **Not confirmed:** {text}" for text in rule.get("not_confirmed") or []]
+    lines += [line for lean in rule.get("leans", []) for line in render_lean(lean)]
     second = rule["second_check"]
     parts = [second["result"], second.get("date"), second.get("note")]
     lines.append(f"- **Blind second answer:** {'. '.join(p for p in parts if p)}")

@@ -52,6 +52,7 @@ class RulesTest(unittest.TestCase):
     def save(self, listed: list[dict], page: bool = True) -> None:
         (self.root / "rules").mkdir(exist_ok=True)
         (self.root / "rules" / "rules.json").write_text(json.dumps({"rules": listed}))
+        (self.root / "rules" / "scorecard.json").write_text(json.dumps({"calls": []}))
         if page:
             rules.write_page(self.root)
 
@@ -125,6 +126,57 @@ class RulesTest(unittest.TestCase):
     def test_quote_with_a_saved_copy_cannot_skip_matching(self):
         made_up = {"text": "a made-up quote", "unmatched": "Couldn't save it"}
         self.assertIn("saved copy", self.problems_after(lambda r: r[0]["quotes"][0].update(made_up)))
+
+    def test_our_own_call_needs_both_sides_and_an_agreeing_second_check(self):
+        def lean(**change):
+            good = {
+                "id": "T1-two-groups",
+                "question": "Can it be done twice?",
+                "leans": "legal",
+                "for": [{"text": "A site says so", "url": URL}],
+                "against": [{"text": "No real trade shows it"}],
+                "would_settle": "A real trade",
+                "second_check": {"leans": "legal", "date": "2026-12-30", "note": "Probably"},
+                "agreed": None,
+            }
+            return lambda listed: listed[0].update(leans=[good | change])
+
+        self.assertNotIn("lean", self.problems_after(lean()))
+        for change, message in [
+            ({"second_check": {"leans": "not legal", "date": "2026-12-30"}}, "doesn't lean the same way"),
+            ({"second_check": {"leans": None, "date": "2026-12-30"}}, "doesn't lean the same way"),
+            ({"second_check": {}}, "doesn't lean the same way"),
+            ({"second_check": {"leans": "legal"}}, "needs a date"),
+            ({"for": []}, "for is missing"),
+            ({"against": [{"text": " "}]}, "against is missing"),
+            ({"against": [{"text": "x", "url": "a site"}]}, "a link in against"),
+            ({"would_settle": ""}, "would_settle is missing"),
+            ({"question": ""}, "question is missing"),
+            ({"leans": "likely"}, "leans must be"),
+            ({"id": "T2-two-groups"}, "id must look like"),
+            ({"agreed": "yes"}, "agreed must be"),
+        ]:
+            with self.subTest(message):
+                self.assertIn(message, self.problems_after(lean(**change)))
+
+    def test_the_scorecard_starts_empty_and_every_call_in_it_is_whole(self):
+        good = {
+            "question": "Can it be done twice?",
+            "call": "we say legal",
+            "called": "2026-12-31",
+            "settled_by": "A real trade",
+            "settled": "2027-02-04",
+            "right": True,
+        }
+        card = self.root / "rules" / "scorecard.json"
+        card.write_text(json.dumps({"calls": [good]}))
+        self.assertEqual(rules.problems(self.root), [])
+        for change in [{"question": ""}, {"call": "legal"}, {"settled": "2026-12-01"}, {"right": "yes"}]:
+            card.write_text(json.dumps({"calls": [good | change]}))
+            with self.subTest(change):
+                self.assertIn("scorecard.json, call 1", "\n".join(rules.problems(self.root)))
+        card.unlink()
+        self.assertIn("scorecard.json is missing", "\n".join(rules.problems(self.root)))
 
     def test_page_must_be_up_to_date(self):
         (self.root / "rules" / "README.md").write_text("old")

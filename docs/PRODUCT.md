@@ -48,7 +48,7 @@ Decided by Ishaan. Add a date when something changes.
 
 ## What the rules engine answers
 - A new level, "we say legal" or "we say not legal", is for an unclear rule where the evidence leans one way (agreed by
-  Ishaan 2026-12-30, built in #61). It always shows what is for it, what is against it and what would settle it. On the site
+  Ishaan 2026-12-30, built in #61 on 2026-12-31). It always shows what is for it, what is against it and what would settle it. On the site
   it has to look different at a glance, not only in small text, so nobody shares it as plain "legal".
   - A second check that can't see our answer has to lean the same way. If it doesn't, the answer stays "can't tell".
   - We keep a scorecard. When a real trade or an official text settles one, we record if we were right. If we miss too often,
@@ -59,21 +59,26 @@ Decided by Ishaan. Add a date when something changes.
     odds (Ishaan, 2026-12-30).
   - How the rest combine, our pick: "not legal" wins, then "likely not legal", then "we say not legal". If nothing leans
     against the move, the weakest answer wins: can't tell, then we say legal, then likely legal.
-- Until #61 is built, a move gets legal, likely legal, likely not legal, not legal or can't tell. The likely ones so far come up only for a
-  partly published bonus and two pick rules: P4 and P5. The other cases are still to come (see Daily updates,
-  2026-12-30). One clearly broken rule makes it not legal, even if
-  something else is unclear (2026-12-29).
+  - Our own calls so far, each agreed by Ishaan 2026-12-31. We say legal: combining salaries for two groups in one trade (T5),
+    using room the trade itself opens (T6), and cap room with the room mid-level (T6, only our own reading). We say not legal: a
+    pick that might never go as all a team has with a second team (T19). They are in `rules/rules.json`, each with a day it was
+    agreed, and the code reads them from there.
+  - Built this way in #61, not decided by Ishaan: nobody knows how far an unconfirmed amount could be off, so we try any
+    amount, down to zero and up without a limit. A disputed exception goes by the figure in our data. If salaries match in a
+    surer way, that way is used first.
+- One clearly broken rule makes it not legal, even if something else is unclear (2026-12-29).
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
   checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
 - Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
-  turn out counts. A top-12 to top-15 protection on a later pick is "likely not legal". It's "can't tell" when a later pick came
+  turn out counts. A top-12 to top-15 protection on a later pick is "likely not legal". On a swap, or as a range such as 5-14, it's
+  "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came
   from another team on terms, or when older terms may send the first pick to someone else before it, because no source says what
   happens then. A swap can't be part of one of these yet. One that always ends in a pick counts as dealing with the other
-  team (T19). One that can end with nothing is "can't tell", like any protected pick, because cap sites disagree (2026-12-31).
+  team (T19). One that can end with nothing doesn't count, like any protected pick, by our own call (2026-12-31).
 - Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
   (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second
-  link is only a protected pick, draft rights or an unknown amount of cash, or a team only sends or only gets, the answer is
+  link is only a protected pick, we say not legal (2026-12-31). If it's only draft rights or an unknown amount of cash, or a team only sends or only gets, the answer is
   "can't tell". If it's only a pick swap, it's "likely not legal" (2026-12-30).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
@@ -169,7 +174,7 @@ Decided by Ishaan. Add a date when something changes.
   (2026-12-30). The wording is our suggestion.
 - "Likely legal" and "likely not legal" apply everywhere, not only to daily updates: whenever a fact isn't confirmed but we
   have a best figure for it. "Can't tell" stays for when we have no figure at all, or the rule is unclear and the evidence
-  doesn't lean (2026-12-30). The rules engine does this for partly published bonuses since #23. The rest gets its own ticket.
+  doesn't lean (2026-12-30). The rules engine does this for every fact since #61 (2026-12-31).
 - Every "likely", "we say" and "can't tell" names exactly what it's held up on: the fact that is missing or unconfirmed, or the
   rule that is unclear (2026-12-30).
 - The job runs once every morning. It also runs in the evening during the week of the trade deadline (February 11, 2027)
