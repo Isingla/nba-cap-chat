@@ -8,7 +8,7 @@ Decided by Ishaan. Add a date when something changes.
 - Visitors see the chat first. Answers link to team pages.
 - The site leads with two strengths: checking several moves in a row, and the exact rule with a link (2026-12-29).
 - Our own design and code.
-- What the chat page does is in [CHAT-PAGE.md](CHAT-PAGE.md) (2026-12-31).
+- What the chat page does is in [CHAT-PAGE.md](CHAT-PAGE.md), and how its AI works is in [CHAT-AI.md](CHAT-AI.md) (2026-12-31).
 
 ## Trades and signings
 - Trades come before signings in each step.
@@ -209,7 +209,9 @@ Decided by Ishaan. Add a date when something changes.
 - Salaries come from our own contracts file with a source link on every row (2026-12-26).
 - Automatic daily updates are their own feature with their own spec, not part of the rules engine. Until then the data is
   updated by hand after real moves, and every answer says what date it's from (2026-12-29).
-- EPM is shown with credit and its date. No league-wide table.
+- EPM is shown with credit and its date. No league-wide table of EPM. Our own ranking of every player is fine (2026-12-31).
+- Our suggestion, not decided: leave EPM's number from past seasons off past-trade pages.
+- The site shows the real salaries, picks, hard caps and exceptions. If a source objects, we deal with it then (Ishaan, 2026-12-31). The raw data stays private.
 
 ## Daily updates (interview 2026-12-30)
 - After a two-week trial that changes nothing, a confirmed change saves by itself. Confirmed means the NBA log shows the

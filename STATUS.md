@@ -24,7 +24,7 @@ Updated: 2026-12-31
   84 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
-  dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
+  dates and no-trade clauses. As of 2026-12-28. Decided 2026-12-31: the site shows all of it, and the player ranking, and we deal with it if a source objects. The raw data stays in the private repo `nba-cap-data`.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
 - Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
   nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
@@ -47,7 +47,7 @@ Updated: 2026-12-31
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
 - Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or "+24% of the cap". How he plays is our
-  estimate with its range under it (2026-12-31, docs/PRODUCT.md). How the site looks is in `DESIGN.md`, and what the chat page does is in `docs/CHAT-PAGE.md` (interview finished 2026-12-31). Percent of the cap beat percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test,
+  estimate with its range under it (2026-12-31, docs/PRODUCT.md). How the site looks is in `DESIGN.md`, what the chat page does is in `docs/CHAT-PAGE.md`, and how its AI works is in `docs/CHAT-AI.md` (both interviews finished 2026-12-31). Percent of the cap beat percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test,
   run once.
 - Decided 2026-12-29: the player ranking stays as it is. Our top 30 shares 22 names with EPM, 19 with Basketball
   Reference's formula, which we ran ourselves, and 18 with DARKO. It is built from EPM, so that match isn't independent.
@@ -91,10 +91,10 @@ Updated: 2026-12-31
   passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left
   the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 ## Waiting on Ishaan
-- An interview on how the chatbot's AI works, including misuse. The chat page spec (`/to-spec`) waits for it, and `/to-tickets` can wait for step 4.
+- `/to-spec` for the chat page and its AI, as one spec. `/to-tickets` can wait for step 4.
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too. Look again after step 4.
 - The audit's 26 plan changes, one at a time.
 
 ## Still unknown
-- Whether the sources' terms let us publish the contracts, picks and team status data, and the exact rule for contender, middle and rebuilding teams.
+- The exact rule for contender, middle and rebuilding teams.
 - A few open items in the private data, such as eight draft picks. Each one has a note there saying why, and so has whether a waived player's new pay lowers his old team's tax total.
