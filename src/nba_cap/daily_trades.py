@@ -16,6 +16,7 @@ from . import dates
 from .after_trade import likely_bonus_change
 from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapException, Pick, in_a_cell
 from .bonuses import Arrival, arrives
+from .daily_deals import two_way_season
 from .data import TRADE_BONUS, League, Salary, why_far_off
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_after, season_of
@@ -307,6 +308,8 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
             _change(move, "salaries.csv", row | {"team": parcel.taker}, old, new, known, "M9")
 
     _last_trade(move, player, parcel)
+    if move.league.contract(player).status == "two-way" and (row := two_way_season(player, parcel.taker, move.league)):
+        move.add("two_way_seasons.csv", {"add": row}, True, "L19")
     facts = move.league.trade_facts.get(player)
     if not facts:
         move.to_check.append(f"{move.name(player)} has no row in trade_facts.csv")

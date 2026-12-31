@@ -406,6 +406,12 @@ def test_a_two_way_player_only_changes_teams(start):
     assert rows(result, "trade_facts.csv", player_id="9017") == [] or (
         rows(result, "trade_facts.csv", player_id="9017")[0]["combine_from"] == "none"
     )
+    seasons = rows(result, "two_way_seasons.csv", player_id="9017")
+    assert [(row["team"], row["season"], row["going_by"]) for row in seasons] == [  # rule L19
+        ("HCG", "2026-27", ""),
+        ("RDG", "2026-27", ""),
+    ]
+    assert not rows(result, "two_way_seasons.csv", player_id=SWAP[0]["player_id"])
 
 
 def test_a_team_with_two_trade_exceptions_of_enough_size_waits(start):

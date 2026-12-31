@@ -210,6 +210,7 @@
         "55e941e084425162",
         "8f3709af79510fd4",
         "914478f39f1e9d13",
+        "96fd2a7a795c15bb",
         "b1d50a2d49d491aa",
         "c256e37c38621ffb",
         "c4dceb2fafc43f7f",
@@ -294,6 +295,14 @@
       "copy_sha256": "98e33efb8233d5a0923f60cbc40519b6994e3af204f44ac13ca2df6c0d858a2f",
       "quotes": [
         "76f5a614da524cc2"
+      ]
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2023/08/hoops-rumors-glossary-two-way-contract.html",
+      "saved": "2026-12-31",
+      "copy_sha256": "b244ebdbe7ba8e7d5e9505b9e8ec43bb69bda5b06065e4d4c790ec9eb4fdb6d0",
+      "quotes": [
+        "33e8308889bd4843"
       ]
     },
     {

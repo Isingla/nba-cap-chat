@@ -230,6 +230,8 @@ class _Signing(Deal):
         for row in off_waivers(self.line.player, self.now):
             self._fact("on_waivers.csv", "remove", row, "M2")
         self.facts += end_holds(self.line.player, self.now, self.checked)
+        if self.deal in (TWO_WAY, STANDARD):
+            self._two_way_season()
         if self.deal == TWO_WAY:
             self._two_way()
         else:

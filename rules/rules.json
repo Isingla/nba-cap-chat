@@ -3418,6 +3418,57 @@
       }
     },
     {
+      "id": "L19",
+      "name": "Three two-way seasons with one team",
+      "kind": "league",
+      "status": "now",
+      "season": "2026-27",
+      "summary": "A player can be on two-way deals with the same team in at most three seasons. A team can't sign him to a two-way deal, turn his deal into one, trade for his two-way deal or claim it if that would or could make a fourth.",
+      "details": [
+        "**What counts as a season:** any part of one. A few days on a two-way deal count as much as the whole year, and two deals with that team in one season count once.",
+        "**The seasons still to come count too:** a deal that also covers next season adds two. If we don't know when it ends and that would make four, the answer is \"can't tell\".",
+        "**What it doesn't stop:** a regular deal with that team, or a two-way deal with any other team.",
+        "**How we count:** the league's log of moves since July 2017, when two-way deals began, compared with BALLDONTLIE and Hoops Rumors. If a season has only one source and the answer needs it, we say \"likely not legal\"."
+      ],
+      "example": "a player was on two-way deals with a team in 2023-24 and 2024-25, and now has one with another team that ends in 2027. The first team can trade for him, because this season is his third. If the deal ran through 2028 it couldn't",
+      "must_block": "A team trades for a player on a two-way deal who already had two-way deals with it in three earlier seasons",
+      "quotes": [
+        {
+          "text": "No Team may sign or convert a player to a Two-Way Contract, or acquire a Two-Way Contract by means of assignment, if, as a result, the player would or could be under a Two-Way Contract for any part of more than three (3) Salary Cap Years with the same NBA Team.",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html",
+          "about": "the limit"
+        },
+        {
+          "text": "A player also can’t spend more than three total seasons on two-way contracts with the same team.",
+          "url": "https://www.hoopsrumors.com/2023/08/hoops-rumors-glossary-two-way-contract.html",
+          "about": "the same, in plain words"
+        }
+      ],
+      "sources": [
+        {
+          "name": "CBA Article II 11(e)(iii)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, two-way contracts",
+          "url": "https://www.hoopsrumors.com/2023/08/hoops-rumors-glossary-two-way-contract.html"
+        },
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/contractanatomy/contracttypes/"
+        }
+      ],
+      "not_confirmed": [
+        "That a deal ended in July or later, before the games start, already used up part of that season. That is our reading of \"any part\" of a cap year, which starts on July 1. We found no example."
+      ],
+      "second_check": {
+        "result": "agrees",
+        "date": "2026-12-31"
+      }
+    },
+    {
       "id": "L11",
       "name": "Yearly cash limit",
       "kind": "trade",

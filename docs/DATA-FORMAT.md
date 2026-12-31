@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with twenty files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with twenty-one files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 18. It goes up when this page changes in a way old data can't follow |
+| `format` | 20. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -121,7 +121,7 @@ row goes once he clears waivers or is claimed. He is also in `free_agents.csv`, 
 |---|---|
 | `team` | The team that waived him |
 | `season`, `player_id`, `status`, `cap_hit`, `unlikely_bonus`, `min_top_up`, `option`, `guaranteed`, `checking`, `just_changed` | As in `salaries.csv`, before he was waived |
-| `minimum_deal`, `likely_bonus` | As in `trade_facts.csv`. Empty in later seasons |
+| `minimum_deal`, `likely_bonus`, `two_way_ends` | As in `trade_facts.csv`. Empty in later seasons |
 | `source` | Never empty |
 
 ## last_trades.csv
@@ -151,6 +151,21 @@ in the last year whom the team owes nothing only shows if he is here, so a missi
 | `deal_ends` | The last season of that deal. Write `2026-27, an unused option` if that is an option year nobody had picked up: after a stretch the answer is then "likely not legal", and after a buyout "can't tell" once a year has passed. Can be empty if he was neither |
 | `going_by` | Whose word it is that he was bought out or stretched, while that isn't confirmed. Empty when it is |
 | `source` | Never empty |
+
+## two_way_seasons.csv
+The seasons each player spent on two-way deals with each team, because three with one team is the most (rule L19). One row for each player, team
+and season, however many deals he had with it then. This season's belongs here too, but it's never counted twice. Seasons still to come don't:
+`two_way_ends` says when a deal ends.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | He doesn't have to be in `players.csv`, because someone who left the league can come back |
+| `team` | |
+| `season` | One in which he was on a two-way deal with that team for any part, even a few days |
+| `going_by` | Whose word it is, while only one source has it or sources differ. The answer is then "likely not legal" if it needs this season. Empty when it's confirmed |
+| `source` | Never empty |
+
+A season that is missing here isn't noticed, and a team could then look free to get him. The private repo's checks compare the list with the league's log.
 
 ## holds.csv
 One row for each unsigned player a team still has rights to, or one row with `none` when it is known to have none.
@@ -347,7 +362,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   `yes unless he was claimed`, and `checking` has the source of the amount. $0 is then tried, and nothing higher. If the amount
   itself isn't sure either, it's `yes unless he was claimed. The amount isn't sure either`, and the usual range up is tried too.
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
+- In `let_go.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
@@ -386,15 +401,15 @@ What the job does with each kind of move:
 | Move | What changes |
 |---|---|
 | Waiver | His pay becomes dead money. It is being checked until we know he cleared waivers, even if two sites print it: a source says so, the log shows him signing as a free agent, or it shows no claim two days after his waivers end (`QUIET_DAYS` in `src/nba_cap/daily.py`). His contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. If he was claimed by the time the job runs, the claim covers both |
-| Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. Picks a team could have sent are marked unclear |
+| Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. A two-way player gets a `two_way_seasons.csv` row for his new team. Picks a team could have sent are marked unclear |
 | Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
-| Two-way deal | The roster, and no team salary. `two_way_ends` stays empty, because the log doesn't say how long the deal is. A person fills it in once that is known, and `two_way_free_agent` too for someone with under two years in the league |
+| Two-way deal | The roster, a `two_way_seasons.csv` row for this season, and no team salary. `two_way_ends` stays empty, because the log doesn't say how long the deal is. A person fills it in once that is known, and `two_way_free_agent` too for someone with under two years in the league |
 | 10-day deal | The minimum for the days it lasts: ten, or until the team has played three games if that is longer (rule L14). The log has no line for its end, so the job works it out from the team's schedule. It takes him off the roster the day after, and what it paid still counts. He was neither bought out nor stretched, and `let_go.csv` says so |
-| Two-way turned into a regular deal | Like a signing. The tax top-up goes by `two_way_free_agent`. If that is empty it counts, and `to_check` asks |
-| Claim | Every season of his deal moves to the new team, and his old team owes nothing. His `let_go.csv` row goes too |
+| Two-way turned into a regular deal | Like a signing. This season gets its `two_way_seasons.csv` row if it has none. The tax top-up goes by `two_way_free_agent`. If that is empty it counts, and `to_check` asks |
+| Claim | Every season of his deal moves to the new team, and his old team owes nothing. His `let_go.csv` row goes too. A two-way player gets a `two_way_seasons.csv` row for his new team |
 | Extension | This season stays as it is. If only the total is printed, the split with 8% raises is our estimate and still being checked. Raises over 8% are never confirmed, here or for a signing |
 
-These go to the owner: rookie scale and substitute deals, a regular deal turned into a two-way one, and anything signed after the regular season.
+These go to the owner: rookie scale and substitute deals, a regular deal turned into a two-way one, and anything signed after the regular season. For a deal turned into a two-way one, that person also adds the `two_way_seasons.csv` row.
 
 **When a 10-day deal ends:** the record's `note` says it, such as `It ends on 2027-02-24, by` and the link of the schedule. Each run compares that with the newest schedule for 30 days
 after he signed. If a game was moved, the end and his pay move with it and `to_check` says so. If he was already off the roster, he is put back

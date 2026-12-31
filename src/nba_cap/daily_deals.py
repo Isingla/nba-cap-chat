@@ -63,6 +63,10 @@ class Deal:
         state = "confirmed" if confirmed else "being checked"
         self.facts.append({"file": file, action: row, "state": state, "rule": rule} | self.checked)
 
+    def _two_way_season(self) -> None:
+        if row := two_way_season(self.line.player, self.line.team, self.league):
+            self._fact("two_way_seasons.csv", "add", row, "L19")
+
     def _claims(self, season: str) -> list[Claim]:
         about = (self.line.player, self.line.team, season, SALARY)
         return [one.claim for one in self.now.seen.said if (one.player, one.team, one.season, one.what) == about]
@@ -290,6 +294,13 @@ def end_holds(player: str, now: Now, checked: dict) -> list[dict]:
             none = find | {"player_id": "", "hold": "none"} | blank
             facts.append({"file": "holds.csv", "add": none} | about)
     return facts
+
+
+def two_way_season(player: str, team: str, league: League) -> dict | None:
+    """The row that says he was on a two-way deal with this team this season (rule L19), unless it's there already."""
+    if any((one.player, one.team, one.season) == (player, team, league.season) for one in league.two_way_seasons):
+        return None
+    return {"player_id": player, "team": team, "season": league.season, "going_by": ""}
 
 
 def off_waivers(player: str, now: Now) -> list[dict]:

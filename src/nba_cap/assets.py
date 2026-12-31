@@ -104,10 +104,11 @@ COLUMNS = {
     "free_agents.csv": [*["player_id", "years", "pay_last_season", "waived", "free_from", "old_salary", "source"]],
     "on_waivers.csv": [
         *["team", "season", "player_id", "status", "cap_hit", "unlikely_bonus", "min_top_up", "option", "guaranteed"],
-        *["checking", "just_changed", "minimum_deal", "likely_bonus", "source"],
+        *["checking", "just_changed", "minimum_deal", "likely_bonus", "two_way_ends", "source"],
     ],
     "last_trades.csv": ["player_id", "team", "traded_to", "day", "waived", "deal_ends", "source"],
     "let_go.csv": ["team", "player_id", "ended", "stretched", "bought_out", "deal_ends", "going_by", "source"],
+    "two_way_seasons.csv": ["player_id", "team", "season", "going_by", "source"],
     "cash.csv": ["date", "from_team", "to_team", "amount", "checking", "source"],
     "holds.csv": [
         *["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "rights", "source"]
@@ -393,6 +394,42 @@ def let_go(rows: list[Row], teams: Collection[str], players: Collection[str]) ->
     return tuple(found)
 
 
+def two_way_ends(row: Row, now: str, deal: str | None) -> tuple[str | None, str]:
+    """The last season of his two-way deal, and whose word that is while only one source has it. deal is the status of
+    his contract this season, if he has one."""
+    row.cells["two_way_ends"], _, by = row.cells["two_way_ends"].partition(ONLY)
+    ends = row.season("two_way_ends") if row.cells["two_way_ends"] else None
+    if ends and now and (ends > season_after(now) or (deal and ends < now)):
+        row.bad("two_way_ends has to be this season or the next. A two-way deal covers two at most (CBA II 11(d))")
+    if ends and deal not in (None, "two-way"):
+        row.bad("two_way_ends has to be empty for a player who isn't on a two-way deal")
+    return ends, by
+
+
+@dataclass(frozen=True)
+class TwoWaySeason:
+    """A season in which a player was on a two-way deal with a team, for any part of it (rule L19). going_by is whose
+    word it is while it isn't confirmed."""
+
+    player: str
+    team: str
+    season: str
+    going_by: str = ""
+    source: str = ""
+
+
+def two_way_seasons(rows: list[Row], teams: Collection[str], now: str) -> tuple[TwoWaySeason, ...]:
+    """now is this season. The player doesn't have to be in players.csv, because someone who left can come back."""
+    unique(rows, "player_id", "team", "season")
+    found = []
+    for row in rows:
+        player, team, season = row.text("player_id"), row.known("team", teams, "teams.csv"), row.season()
+        if now and season > now:
+            row.bad("season is later than this one. When a deal ends goes in two_way_ends")
+        found.append(TwoWaySeason(player, team, season, row.cells["going_by"], row.text("source")))
+    return tuple(found)
+
+
 def _pick(row: Row, teams: Collection[str]) -> Pick:
     team = row.known("team", teams, "teams.csv")
     if not re.fullmatch(r"20\d\d", row.cells["year"]):
@@ -620,13 +657,8 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         row.empty(["wait_rule"], "without a day in tradeable_from")
     if cannot_go_to and row.cells["can_veto"] != "yes":
         row.bad("a player whose team matched an offer can block a trade too, so can_veto has to be yes")
-    row.cells["two_way_ends"], _, ends_by = row.cells["two_way_ends"].partition(ONLY)
-    ends = row.season("two_way_ends") if row.cells["two_way_ends"] else None
     deal = deals.get(row.cells["player_id"])  # None on July 1, when salaries.csv has nothing for the new season yet
-    if ends and now and (ends > season_after(now) or (deal and ends < now)):
-        row.bad("two_way_ends has to be this season or the next. A two-way deal covers two at most (CBA II 11(d))")
-    if ends and deal not in (None, "two-way"):
-        row.bad("two_way_ends has to be empty for a player who isn't on a two-way deal")
+    ends, ends_by = two_way_ends(row, now, deal)
     if row.cells["two_way_free_agent"] and deal not in (None, "two-way"):
         row.bad("two_way_free_agent has to be empty for a player who isn't on a two-way deal")
     years, years_by = _years(row)

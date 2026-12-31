@@ -2,7 +2,7 @@
 
 # The rules we use
 
-84 NBA rules on trades, signings and free agency: 60 now, 12 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+85 NBA rules on trades, signings and free agency: 61 now, 12 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -43,6 +43,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **L9. Waive and stretch:** Whether a buyout alone stops a trade. The CBA names signings and claims for a buyout, and "sign or acquire" for a stretch, so we say it does not. That is our reading, and the answer says so. The first day he can come back after a buyout. We use the same day a year later. A stretch when the deal had an option nobody had picked up. The CBA counts "any Option Year", so we count it and say "likely not legal". We found no outside source that applies it to an unused option. A buyout when the deal had such an option. The CBA doesn't say if that year counts, so once a year has passed we say "can't tell".
 - **L16. Bigger extension after a trade:** The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it.
 - **L18. League bans on getting a player:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement. Whether a ban stops a team from matching an offer sheet. No source says so. It's our reading, also that a team can match once a ban has ended. We found no real case.
+- **L19. Three two-way seasons with one team:** That a deal ended in July or later, before the games start, already used up part of that season. That is our reading of "any part" of a cap year, which starts on July 1. We found no example.
 - **L11. Yearly cash limit:** That cash tied to a pick counts again, for the two teams in the new trade, when that pick is traded on. Only cbaguide says so.
 - **L13. Getting a player back:** Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to. Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say "likely legal". That it covers two-way players. The by-law makes no exception for them, and we found no other source. The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **L14. Two-way and 10-day contracts:** Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters. Whether the end moves when a game is moved after he signed. The CBA says "games played by such Team", and we found no real case. We move it, and the daily update says so.
@@ -967,6 +968,24 @@ The league can bar a team from getting a player, as a penalty for breaking the s
 - **Second source:** [Hoops Rumors, citing ESPN](https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html)
 - **Not confirmed:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement.
 - **Not confirmed:** Whether a ban stops a team from matching an offer sheet. No source says so. It's our reading, also that a team can match once a ban has ended. We found no real case.
+- **Blind second answer:** agrees. 2026-12-31
+
+### L19. Three two-way seasons with one team
+
+A player can be on two-way deals with the same team in at most three seasons. A team can't sign him to a two-way deal, turn his deal into one, trade for his two-way deal or claim it if that would or could make a fourth.
+
+- **Kind:** league. **Season:** 2026-27
+- **What counts as a season:** any part of one. A few days on a two-way deal count as much as the whole year, and two deals with that team in one season count once.
+- **The seasons still to come count too:** a deal that also covers next season adds two. If we don't know when it ends and that would make four, the answer is "can't tell".
+- **What it doesn't stop:** a regular deal with that team, or a two-way deal with any other team.
+- **How we count:** the league's log of moves since July 2017, when two-way deals began, compared with BALLDONTLIE and Hoops Rumors. If a season has only one source and the answer needs it, we say "likely not legal".
+- **Example:** a player was on two-way deals with a team in 2023-24 and 2024-25, and now has one with another team that ends in 2027. The first team can trade for him, because this season is his third. If the deal ran through 2028 it couldn't
+- **Not legal:** A team trades for a player on a two-way deal who already had two-way deals with it in three earlier seasons
+- **Quote (the limit):** "No Team may sign or convert a player to a Two-Way Contract, or acquire a Two-Way Contract by means of assignment, if, as a result, the player would or could be under a Two-Way Contract for any part of more than three (3) Salary Cap Years with the same NBA Team." ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote (the same, in plain words):** "A player also can’t spend more than three total seasons on two-way contracts with the same team." ([source](https://www.hoopsrumors.com/2023/08/hoops-rumors-glossary-two-way-contract.html))
+- **Source:** [CBA Article II 11(e)(iii)](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html)
+- **Second source:** [Hoops Rumors, two-way contracts](https://www.hoopsrumors.com/2023/08/hoops-rumors-glossary-two-way-contract.html); [cbaguide](https://cbaguide.com/contractanatomy/contracttypes/)
+- **Not confirmed:** That a deal ended in July or later, before the games start, already used up part of that season. That is our reading of "any part" of a cap year, which starts on July 1. We found no example.
 - **Blind second answer:** agrees. 2026-12-31
 
 ### L11. Yearly cash limit

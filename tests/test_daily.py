@@ -117,7 +117,7 @@ def test_what_he_was_paid_is_kept_for_a_team_that_claims_him(start):
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
     kept = [line for line in result.files["on_waivers.csv"].splitlines() if ",9073," in line]
     (was,) = [line for line in start["salaries.csv"].splitlines() if ",9073," in line]
-    assert kept == [was.rsplit(",", 1)[0] + f",yes,0,{LOG}"]
+    assert kept == [was.rsplit(",", 1)[0] + f",yes,0,,{LOG}"]
 
 
 def test_pay_that_was_still_being_checked_stays_so_for_a_team_that_claims_him(start):
@@ -125,7 +125,7 @@ def test_pay_that_was_still_being_checked_stays_so_for_a_team_that_claims_him(st
     start = edited(start, was + ",", was + "Capsheets,")
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
     assert result.report["failed"] == []
-    assert f"PNH,2026-27,9073,active,2449421,0,0,,no,Capsheets,,yes,0,{LOG}" in result.files["on_waivers.csv"]
+    assert f"PNH,2026-27,9073,active,2449421,0,0,,no,Capsheets,,yes,0,,{LOG}" in result.files["on_waivers.csv"]
 
 
 @pytest.mark.parametrize(("story", "mark"), [(OWED, ""), (None, ",Capsheets,new deal")])

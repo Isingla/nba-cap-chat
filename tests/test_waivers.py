@@ -44,7 +44,7 @@ def quimby(pay=4_200_000, unlikely=0, minimum="no", likely="0", later=()):
     """His contract, with the same pay in each later season."""
     rows = [f"LKF,2026-27,9104,active,{pay},{unlikely},0,,yes,,,{minimum},{likely}"]
     rows += [f"LKF,{season},9104,active,{pay},,,,yes,,,," for season in later]
-    return ("on_waivers.csv", QUIMBY, ",made up\n".join(rows))
+    return ("on_waivers.csv", QUIMBY, ",,made up\n".join(rows))
 
 
 def goats_at(apron):
@@ -300,7 +300,7 @@ def test_a_player_under_contract_is_checked_as_if_he_were_waived(move, words):
 
 
 def test_without_his_contract_we_cannot_tell(move):
-    said = move("claim", "Gulls", "Quimby", edits=[("on_waivers.csv", QUIMBY + ",made up\n", "")])
+    said = move("claim", "Gulls", "Quimby", edits=[("on_waivers.csv", QUIMBY + ",,made up\n", "")])
     assert (said["verdict"], {d["rule"] for d in said["unclear"]}) == ("can't tell", {"S16"})
     said = move("claim", "Gulls", "Pemberley", edits=[("free_agents.csv", "9105,,3000000,none", "9105,,3000000,")])
     assert (said["verdict"], {d["rule"] for d in said["unclear"]}) == ("can't tell", {"S16"})

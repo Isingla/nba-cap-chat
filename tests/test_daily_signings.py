@@ -86,6 +86,7 @@ def test_a_two_way_deal_changes_the_roster_and_no_team_salary(start):
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Herons signed Dexter Coalbrook to a two-way deal"
     assert changed["pay"] == [] and all(fact["state"] == "confirmed" for fact in facts(result))
+    assert rows(result, name="two_way_seasons.csv") == [f"9074,PNH,{NOW},"]  # rule L19
 
 
 def test_a_player_we_do_not_have_yet_is_added(start):
@@ -166,7 +167,19 @@ def test_a_two_way_player_moved_to_a_regular_deal(start, line):
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls moved Ignatius Birdsong from a two-way deal to a regular one"
     assert changed["pay"][0]["was"] is None
+    assert rows(result, "9017", "two_way_seasons.csv") == [f"9017,HCG,{NOW},"]  # it was in already (rule L19)
     assert "draft rights" in result.report["to_check"][0]  # then he adds nothing for the tax (rule M8)
+
+
+def test_the_season_of_a_two_way_deal_that_became_a_regular_one_is_added_if_it_was_missing(start):
+    begin = edited(start, f"9017,HCG,{NOW},,made up\n", "", "two_way_seasons.csv")
+    result = fine(run(*day_of(converted(), caps=[says(player="9017", team="HCG", amount=819_340)], years=0), begin, {}))
+    assert rows(result, "9017", "two_way_seasons.csv") == [f"9017,HCG,{NOW},"]
+
+
+def test_a_regular_deal_adds_no_two_way_season(start):
+    result = fine(run(*day_of(signed("10-Day Contract"), caps=[says(amount=140_771)], years=4), start, {}))
+    assert rows(result, name="two_way_seasons.csv") == []
 
 
 @pytest.mark.parametrize(("free", "top_up"), [("yes", 658_759), ("no", 0)])
