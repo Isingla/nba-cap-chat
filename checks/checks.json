@@ -1,5 +1,5 @@
 {
-  "how_it_works": "run.py runs a check once one of its starts_with paths exists. A check with no commands is waiting. It turns into a failure when its paths appear or STATUS.md moves past its step, so no step can finish unchecked. The one exception is a check that needs the private data: where that data isn't, it says NOT RUN HERE, never PASS, and doesn't fail. slow checks are skipped by the hook that runs after each turn.",
+  "how_it_works": "run.py runs a check once one of its starts_with paths exists. A check with no commands is waiting. It turns into a failure when its paths appear or STATUS.md moves past its step, so no step can finish unchecked. The one exception is a check that needs the private data: where that data isn't, it says NOT RUN HERE, never PASS, and doesn't fail. slow checks are skipped by the hook that runs after each turn. remember means a check that passed is not run again on exactly the same files that day (passed.py). Only use it for a check whose answer comes from the files of the two repos alone.",
   "checks": [
     {
       "id": "private-files",
@@ -27,7 +27,7 @@
       "step": 0,
       "what": "The hooks and checks catch planted mistakes",
       "starts_with": [],
-      "commands": [["python3", "-m", "unittest", "discover", "-s", "checks", "-p", "test_*.py"]]
+      "commands": [["uv", "run", "python", "-m", "unittest", "discover", "-s", "checks", "-p", "test_*.py"]]
     },
     {
       "id": "rules",
@@ -39,6 +39,7 @@
     {
       "id": "data",
       "step": 2,
+      "remember": true,
       "what": "Every contract and pick has a source and an id. Flags missing players, odd raises, and team totals that don't match reported payrolls",
       "starts_with": [],
       "commands": [["uv", "run", "python", "checks/data.py"]]
@@ -46,17 +47,49 @@
     {
       "id": "code",
       "step": 3,
-      "what": "Lint, format and unit tests",
+      "what": "Lint and format",
       "starts_with": ["pyproject.toml"],
       "commands": [
         ["uv", "run", "ruff", "check", "."],
-        ["uv", "run", "ruff", "format", "--check", "."],
-        ["uv", "run", "pytest", "-q"]
+        ["uv", "run", "ruff", "format", "--check", "."]
       ]
+    },
+    {
+      "id": "tests-1",
+      "step": 3,
+      "remember": true,
+      "what": "Unit tests, group 1 of 4",
+      "starts_with": ["pyproject.toml"],
+      "commands": [["uv", "run", "python", "checks/run_tests.py", "1"]]
+    },
+    {
+      "id": "tests-2",
+      "step": 3,
+      "remember": true,
+      "what": "Unit tests, group 2 of 4",
+      "starts_with": ["pyproject.toml"],
+      "commands": [["uv", "run", "python", "checks/run_tests.py", "2"]]
+    },
+    {
+      "id": "tests-3",
+      "step": 3,
+      "remember": true,
+      "what": "Unit tests, group 3 of 4",
+      "starts_with": ["pyproject.toml"],
+      "commands": [["uv", "run", "python", "checks/run_tests.py", "3"]]
+    },
+    {
+      "id": "tests-4",
+      "step": 3,
+      "remember": true,
+      "what": "Unit tests, group 4 of 4",
+      "starts_with": ["pyproject.toml"],
+      "commands": [["uv", "run", "python", "checks/run_tests.py", "4"]]
     },
     {
       "id": "real-moves",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: trades and signings the NBA approved this season come back legal, made-up illegal ones come back illegal for the right reason",
       "starts_with": ["src/**/*.py"],
       "commands": [["python3", "checks/real_moves.py"]]
@@ -64,6 +97,7 @@
     {
       "id": "real-teams",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: at least three real teams' cap sheets match answers worked out by someone who hadn't seen ours",
       "starts_with": [],
       "commands": [["python3", "checks/real_teams.py"]]
@@ -71,6 +105,7 @@
     {
       "id": "real-fallbacks",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: protected picks from three real trades, typed with their fallback picks, give the owners in our picks list",
       "starts_with": [],
       "commands": [["python3", "checks/real_fallbacks.py"]]
@@ -78,6 +113,7 @@
     {
       "id": "real-july-trades",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: four real trades from July 6, 2026 aren't held up by the July freeze",
       "starts_with": [],
       "commands": [["python3", "checks/real_july_trades.py"]]
@@ -85,6 +121,7 @@
     {
       "id": "real-next-season",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: next season's apron total for all 30 real teams, as if it were May 2027, matches one added up here",
       "starts_with": [],
       "commands": [["python3", "checks/real_next_season.py"]]
@@ -92,6 +129,7 @@
     {
       "id": "real-bans",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: a team the league barred from getting a player can't trade for, claim or sign him, and another team isn't stopped",
       "starts_with": [],
       "commands": [["python3", "checks/real_bans.py"]]
@@ -99,6 +137,7 @@
     {
       "id": "real-two-way-seasons",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: a team where a real two-way player has already had three two-way seasons can't trade for or claim him, and another team isn't stopped",
       "starts_with": [],
       "commands": [["python3", "checks/real_two_way_seasons.py"]]
@@ -106,6 +145,7 @@
     {
       "id": "real-most",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: the most each of the 30 real teams can offer a free agent is legal when typed in, and a dollar more isn't",
       "starts_with": [],
       "commands": [["python3", "checks/real_most.py"]]
@@ -113,6 +153,7 @@
     {
       "id": "real-years",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: for a player each of the 30 real teams lets go, the next team gets an answer about the minimum for his years in the league, never can't tell",
       "starts_with": [],
       "commands": [["python3", "checks/real_years.py"]]
@@ -120,6 +161,7 @@
     {
       "id": "real-two-way",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: every real move of a two-way player to a regular deal this season comes out legal, with the real pay and the real way to pay for it, and no other team can sign one",
       "starts_with": [],
       "commands": [["python3", "checks/real_two_way.py"]]
@@ -127,6 +169,7 @@
     {
       "id": "daily-updates",
       "step": 3,
+      "remember": true,
       "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",
       "starts_with": ["src/**/daily*"],
       "commands": [["uv", "run", "python", "checks/daily.py"]]
@@ -134,6 +177,7 @@
     {
       "id": "real-rights",
       "step": 3,
+      "remember": true,
       "what": "Through the real command line: every real player whose draft rights a team holds is read by name and can only be sent by that team, and afterwards the other team has him",
       "starts_with": [],
       "commands": [["python3", "checks/real_rights.py"]]

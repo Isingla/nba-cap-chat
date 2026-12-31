@@ -2,6 +2,7 @@
 
 python3 checks/run.py          everything
 python3 checks/run.py --quick  skip slow checks (used by the hook after each turn)
+python3 checks/run.py --fresh  run a check again even if it already passed on exactly these files today (see passed.py)
 
 A check can print "NEEDS PERSON: ..." for something only Ishaan can settle, and "NOT CHECKED YET: ..." for a part of its
 job it can't do yet. That line is shown under its result, and the check fails once STATUS.md says its step is finished.
@@ -15,6 +16,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import passed
 from files import ROOT
 from status import current_step
 
@@ -60,7 +62,7 @@ def judge(check: dict, step_now: int, root: Path, quick: bool) -> tuple[str, str
     return "WAIT", ""
 
 
-def main(root: Path = ROOT, quick: bool = False) -> int:
+def main(root: Path = ROOT, quick: bool = False, fresh: bool = False) -> int:
     checks = json.loads((root / "checks" / "checks.json").read_text())["checks"]
     try:
         step_now = current_step(root)
@@ -68,12 +70,22 @@ def main(root: Path = ROOT, quick: bool = False) -> int:
         print(f"FAIL  status: {error}")
         return 1
     failed, away, people = 0, 0, []
+    files_now = None if quick else passed.key(root)
+    before = {} if fresh else passed.recall(root, files_now)
+
+    def result_of(check: dict) -> tuple[str, str]:
+        if check.get("remember") and check["id"] in before:
+            return "PASS", before[check["id"]]
+        return judge(check, step_now, root, quick)
+
     # The checks don't depend on each other, so they run side by side. Results still print in the order of checks.json.
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as side_by_side:
-        judged = list(side_by_side.map(lambda check: judge(check, step_now, root, quick), checks))
+        judged = list(side_by_side.map(result_of, checks))
     for check, (result, detail) in zip(checks, judged, strict=True):
         label = f"step {check['step']}" if check["step"] else "always"
         print(f"{result}  {check['id']} ({label}): {check['what']}")
+        if check.get("remember") and check["id"] in before:
+            print("      It already passed on these files today, so it didn't run again")
         people += lines_starting("NEEDS PERSON:", detail)
         away += len(lines_starting(NOT_HERE, detail))
         if result == "FAIL":
@@ -81,6 +93,9 @@ def main(root: Path = ROOT, quick: bool = False) -> int:
             print("      " + "\n      ".join(detail.strip().splitlines()[-40:]))
         else:
             print("".join(f"      {line}\n" for line in lines_starting((NOT_YET, NOT_HERE), detail)), end="")
+    if not failed:
+        results = zip(checks, judged, strict=True)
+        passed.remember(root, files_now, {c["id"]: detail for c, (result, detail) in results if result == "PASS"})
     print("\n".join(["", *people]) if people else "")
     if away:
         print(
@@ -91,4 +106,4 @@ def main(root: Path = ROOT, quick: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(quick="--quick" in sys.argv[1:]))
+    sys.exit(main(quick="--quick" in sys.argv[1:], fresh="--fresh" in sys.argv[1:]))
