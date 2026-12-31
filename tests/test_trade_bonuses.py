@@ -309,6 +309,12 @@ def test_a_partly_reported_bonus_gives_a_likely_answer_that_says_what_it_rests_o
     assert "This rests on a fact that isn't confirmed: what the rest of Osgood Thistlewood's bonuses are for." in said
 
 
+def test_several_partly_reported_bonuses_are_one_fact(small):
+    move = small(*(bonus("9055", paid, "no", "yes", "finals", "no", "The Finals") for paid in (100_000, 200_000)))
+    (fact,) = team(move, "HCG")["rests_on"]
+    assert (move["verdict"], fact["figure"]["amount"]) == ("likely legal", 300_000)
+
+
 def test_a_partly_reported_bonus_that_cannot_change_the_answer_is_not_mentioned(trade):
     edits = [("salaries.csv", "9055,active,4000000,0", "9055,active,4000000,300000")]
     move = trade(*SMALL, edits=[*edits, bonus("9055", 300_000, "no", "yes", "finals", "no", "The Finals")])

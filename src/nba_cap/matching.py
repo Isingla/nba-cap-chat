@@ -346,7 +346,8 @@ def check(side: Side, all_ways: bool = False) -> dict:
     found = search(side.case(doubts, False))
     if way := found.best:
         result |= _plain_way(side, way)
-        if side.maybe_room and _plain_way(side, search(replace(side.case(doubts, False), can_match=True)).best) != (
+        unknown = side.maybe_room and side.maybe_room.rule == "M7"  # and not only by a little
+        if unknown and _plain_way(side, search(replace(side.case(doubts, False), can_match=True)).best) != (
             _plain_way(side, way)
         ):
             result["depends_on"] = [side.maybe_room]

@@ -78,7 +78,8 @@ def trade(ask, league):
 def one_side(ask, league):
     """The Goats' result when they start at a set apron salary and swap players paid these amounts with the Herons.
 
-    checking has the players whose pay isn't confirmed. The Goats' are 9048 and up, and the Herons' 9063 and up.
+    checking has the players whose pay isn't confirmed, and source is whose number that is. The Goats' are 9048 and up,
+    and the Herons' 9063 and up.
     no_combining has players who came too recently to be combined.
     others is what the rest of the Herons are paid. The whole answer is in one_side.move.
     """
@@ -92,13 +93,14 @@ def one_side(ask, league):
         lock="none,,,",
         extra_players=0,
         checking=(),
+        source="Capsheets",
         no_combining=(),
         exception=None,
         others=100_000_000,
     ):
         def rows(team, first, pays):
             return [
-                f"{team},2026-27,{first + i},active,{pay},0,0,,yes,{'Capsheets' * (first + i in checking)},made up\n"
+                f"{team},2026-27,{first + i},active,{pay},0,0,,yes,{source * (first + i in checking)},made up\n"
                 for i, pay in enumerate([*pays, *[0] * extra_players * (team == "PNH")])
             ]
 

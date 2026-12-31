@@ -20,10 +20,12 @@ from .data import League, Salary
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_of
 from .judge import CAPSHEETS, Claim, Judged, Limits, follows_from, judge
+from .matching import Range
 from .names import exact
 from .pages import SALARY, TRADE_EXCEPTION
 from .parcels import Deal, Parcel
 from .trade import EXCEPTION_RULES, trade
+from .unconfirmed import salary_ranges
 
 PICK_LINE = "0"  # the log's player id for a pick
 CHECKING = "We are still checking"
@@ -188,7 +190,7 @@ def _printed_pay(league: League, deal: Deal, seen: Evidence, amounts: dict) -> t
             claims = _claims(seen, player, parcel.taker, league.season, SALARY)
             if not claims or not _can_change(full) or full.rows[0].status == "two-way":
                 continue
-            limits = _pay_limits(full, league.season)
+            limits = _pay_limits(full, league.season, salary_ranges(league, league.contract(player)))
             judged[player] = found = judge(claims, limits)
             if found.amount is not None:
                 league = _with_bonus_of(league, player, parcel.taker, found.amount, amounts)
@@ -203,13 +205,13 @@ def _can_change(arrival: Arrival) -> bool:
     return bool(arrival.trade_bonus.uncut or arrival.ranges or arrival.changes) or arrival.rows[0].cap_hit is None
 
 
-def _pay_limits(full: Arrival, season: str) -> Limits:
-    """From giving up his whole trade bonus to getting all of it."""
+def _pay_limits(full: Arrival, season: str, his_pay: Sequence[Range] = ()) -> Limits:
+    """From giving up his whole trade bonus to getting all of it. his_pay is how far off his pay before it can be."""
     if full.rows[0].cap_hit is None:
         return Limits()
-    most = full.rows[0].cap_hit + sum(r.up for r in full.ranges)
+    most = full.rows[0].cap_hit + sum(r.up for r in (*full.ranges, *his_pay))
     others = [r for r in full.ranges if r not in full.trade_bonus.ranges]
-    least = full.rows[0].cap_hit - full.trade_bonus.seasons.get(season, 0) - sum(r.down for r in others)
+    least = full.rows[0].cap_hit - full.trade_bonus.seasons.get(season, 0) - sum(r.down for r in (*others, *his_pay))
     return Limits(max(0, round(least)), None if most == inf else round(most), full.rows[0].cap_hit)
 
 
@@ -559,6 +561,16 @@ def _lock(move: _Move, side: _Side, team: dict, match: dict) -> None:
     """hard_caps.csv can't say that a lock isn't sure, so one that isn't only takes away that the team has none. Then
     nobody can call it free to spend."""
     way, season = side.way, move.league.season
+    if off := team["lock_if_off"]:
+        said = (
+            f"could be locked under the {LINES[off['line']]} (rule {off['rule']}), if pay that isn't confirmed is off"
+        )
+        move.to_check.append(f"The {move.team(side.id)} {said}. It isn't in our data until someone checks")
+        if not way["locks_under"] and any(
+            (cap.team, cap.season, cap.line) == (side.id, season, None) for cap in move.league.hard_caps
+        ):
+            gone = {"team": side.id, "season": season, "hard_cap": "none"}
+            move.add("hard_caps.csv", {"remove": gone}, False, off["rule"], links=side.pages)
     if not (line := way["locks_under"]):
         return
     sure = side.pay_known and not side.contradicted and all(one["locks_under"] == line for one in side.ways)
@@ -692,6 +704,8 @@ def _look_at(move: _Move, deal: Deal, considered: Sequence[tuple[str, str]], res
         rules = sorted({check.get("rule") or "matching" for check in team["checks"] if broken(check)})
         if rules:
             facts = dict.fromkeys(fact["what"] for one in filter(broken, team["checks"]) for fact in one["rests_on"])
+            if {"matching", "M4"} & {*rules}:  # one could be further off than we allow for
+                facts |= dict.fromkeys(f"whether {fact['what']} is right" for fact in team["also_unconfirmed"])
             move.to_check.append(
                 f"The league approved it, and by our data the {team['team']['name']} couldn't do it "
                 f"({', '.join(rules)}). Something in our data or rules is wrong"
