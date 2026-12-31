@@ -4,8 +4,12 @@ The limit for 2026-27 is $8,495,000 each way (cbaguide and Hoops Rumors). The CB
 every trade here the Gulls' Fairweather and the Goats' Whitlock change places, which is legal without the cash.
 """
 
+import re
+
 import pytest
 from test_trade import check, open_rules, team
+
+from nba_cap.cli import TRADE_USAGE
 
 GULLS, GOATS = "HCG", "RDG"
 SWAP = ("Gulls", "9006, {}", "Goats", "9053")
@@ -208,3 +212,9 @@ def test_the_limits_come_from_the_season(trade, monkeypatch):
     monkeypatch.setattr(engine, "figures", lambda season: figures)
     assert [trade(*sends(amount))["verdict"] for amount in ("$2,000,000", "$2,000,001")] == ["legal", "not legal"]
     assert check(trade("Herons", "$199,999", "Goats", "2028 second"), "PNH", "send and get")["result"] == "broken"
+
+
+def test_the_help_never_shows_dollars_in_double_quotes():
+    """A terminal reads "$1,000,000" as ",000,000", because $1 is a setting there. Single quotes keep it."""
+    assert "'$1,000,000'" in TRADE_USAGE
+    assert not [typed for typed in re.findall(r'"([^"]*)"', TRADE_USAGE) if "$" in typed]
