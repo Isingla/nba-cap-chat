@@ -282,7 +282,7 @@ def end_holds(player: str, now: Now, checked: dict) -> list[dict]:
         find = {"team": row["team"], "season": season, "player_id": player}
         facts.append({"file": "holds.csv", "remove": find} | about)
         if len(now.rows("holds.csv", season=season, team=row["team"])) == 1:
-            blank = dict.fromkeys(("pay", "years", "offer", "declined_rookie_option"), "")
+            blank = dict.fromkeys(("pay", "years", "offer", "declined_rookie_option", "rights"), "")
             none = find | {"player_id": "", "hold": "none"} | blank
             facts.append({"file": "holds.csv", "add": none} | about)
     return facts

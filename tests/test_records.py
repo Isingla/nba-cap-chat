@@ -81,7 +81,7 @@ def test_a_hold_can_start_and_pay_can_change(start, sheet):
     records = {
         "2026-12-28": day(
             fact("holds.csv", remove=goats | {"hold": "none"}),
-            fact("holds.csv", add=hold | {"declined_rookie_option": ""}),
+            fact("holds.csv", add=hold | {"declined_rookie_option": "", "rights": "early bird"}),
             fact(
                 "salaries.csv",
                 change={"player_id": "9054"},

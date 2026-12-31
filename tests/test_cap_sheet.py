@@ -167,7 +167,7 @@ def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask, lea
 
     assert parts("Gulls") == [("M8", ["tax_salary"]), ("M3", ["apron_salary"])]
     assert parts("Goats") == parts("Gulls")
-    league("holds.csv", "RDG,2026-27,,none,,,,,made up\n", "")  # nobody has said if they hold any players
+    league("holds.csv", "RDG,2026-27,,none,,,,,,made up\n", "")  # nobody has said if they hold any players
     assert parts("Goats") == [("M5", ["team_salary", "apron_salary"]), *parts("Gulls")]
 
 
