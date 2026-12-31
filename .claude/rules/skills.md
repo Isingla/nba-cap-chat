@@ -26,7 +26,7 @@ step or a ticket, and before opening a pull request.
 | The change touches keys, user input, limits or the chatbot | `security-review` |
 | Steps only Ishaan can do, such as accounts and keys | `wizard`. Ishaan runs the script on the Mac |
 | Chatbot code, prompts, models or Claude costs | `claude-api` |
-| Anything people see on the site | `impeccable` (added to this repo at step 6) |
+| Anything people see on the site | `impeccable` (added to this repo at step 6). Follow `DESIGN.md`, today too |
 | A library, API or tool we call | context7 docs, or the official docs if it isn't connected |
 | Editing CLAUDE.md, this file or a skill | `writing-for-agents` |
 
