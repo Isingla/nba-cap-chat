@@ -51,9 +51,10 @@ def answer(
     the most the team can offer, for any number of seasons or the one given, and "most_offer" says what that is.
     {"kind": "waive", "team": "Gulls", "player": "Larkspur"} waives someone, and "claim" claims him off waivers, or
     asks what would happen if his team waived him.
-    {"kind": "reported", "trade": "Larkspur"} is the trade he's in that was reported and isn't official yet, by a player
-    in it or by its name on our list. It's checked as a made-up trade. "reported" lists the ones that the players asked
-    about are in, unless it was added as a move: the real rosters don't have them yet.
+    {"kind": "reported", "name": "Larkspur"} is the trade or signing he's in that was reported and isn't official yet,
+    by a player in it or by its own name. It's checked as a made-up move. For a signing with no pay reported,
+    that is the most the team could offer him. "reported" lists the ones that the players asked about are in,
+    unless it was added as a move: the real rosters don't have them yet.
     Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
     teams. all_ways adds every other kind of legal way to match a trade's salaries, to sign the player, or to claim him.
 
@@ -87,7 +88,7 @@ def answer(
     touched = dict.fromkeys([*asked_for, *done.teams])
     sheets = [cap_sheet(done.after, league.teams[id_]) for id_ in touched]
     before = [cap_sheet(replace(league, day=now), league.teams[id_]) for id_ in dict.fromkeys(done.teams)]
-    added = [move["reported"]["trade"] for move in done.checked if move.get("reported")]
+    added = [move["reported"]["id"] for move in done.checked if move.get("reported")]
     asked_about = [one["player"]["id"] for one in found] + [id_ for move in done.checked for id_ in _players_in(move)]
     # "He isn't on that team" is about someone too, but a spelling that comes close isn't
     said = [q["options"] for q in questions if q["about"] == "player" and q["problem"] != "not found"]
@@ -180,13 +181,13 @@ def _check(league: League, move: dict, typed: _Typed, all_ways: bool) -> tuple[d
             found = [*found, *([result["from_team"]["id"]] if result["from_team"] else [])]
         return result | {"rules": sorted(waiver_rules(result))}, after, found
     if move["kind"] == "reported":
-        if not (one := reported.look_up(league, move["trade"], pick, questions)):
+        if not (one := reported.look_up(league, move["name"], pick, questions)):
             return None
-        if not one.deal:
+        if one.why:
             problem = f"was reported, but it doesn't fit the rosters any more: {one.why}"
-            questions.append({"asked": move["trade"], "about": "reported trade", "problem": problem, "options": []})
+            questions.append({"asked": move["name"], "about": "reported move", "problem": problem, "options": []})
             return None
-        if not (found := _check(league, {"kind": "trade", "sends": one.sends}, typed, all_ways)):
+        if not (found := _check(league, one.move, typed, all_ways)):
             return None
         result, after, touched = found
         return result | {"reported": reported.in_plain(league, one)}, after, touched

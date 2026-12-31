@@ -78,7 +78,7 @@ def _asked(args: argparse.Namespace) -> dict:
         move = {"kind": args.command, "team": args.team, "player": args.player, "day": args.on}
         return {"moves": [move], "all_ways": args.command == "claim" and args.all_ways}
     if args.command == "reported":
-        return {"moves": [{"kind": "reported", "trade": args.name, "day": args.on}], "all_ways": args.all_ways}
+        return {"moves": [{"kind": "reported", "name": args.name, "day": args.on}], "all_ways": args.all_ways}
     if args.command != "trade":
         return {"moves": [{"kind": args.command}]}
     sends = []
@@ -104,9 +104,9 @@ def main(argv: list[str] | None = None) -> int:
     trade.add_argument("sides", nargs="+", metavar="TEAM SENDS")
     trade.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
     trade.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
-    known = commands.add_parser("reported", parents=[shared], help="check a trade that was reported but isn't official")
-    known.add_argument("name", metavar="PLAYER", help="a player in it, or its name on our list")
-    known.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
+    known = commands.add_parser("reported", parents=[shared], help="check a reported trade or signing")
+    known.add_argument("name", metavar="PLAYER", help="a player in it, or its name on our lists")
+    known.add_argument("--all-ways", action="store_true", help="show the other legal ways to do it too")
     known.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
     sign = commands.add_parser("sign", parents=[shared], help="check signing a free agent", usage=SIGN_USAGE)
     for name in ("team", "player"):

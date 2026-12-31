@@ -117,7 +117,9 @@ def test_it_carries_on_after_a_cant_tell_and_later_answers_say_so(plan):
     assert verdicts(answer) == ["can't tell", "legal", "legal"]
     assert answer["scenario"]["stopped_at"] is None
     for later in answer["moves"][1:]:
-        assert later["builds_on"] == [{"move": 1, "verdict": "can't tell", "left_out": False, "if_pay_is_off": False}]
+        assert later["builds_on"] == [
+            {"move": 1, "verdict": "can't tell", "left_out": False, "if_pay_is_off": False, "pay_not_reported": False}
+        ]
     assert "9056" in [p["player"] for p in sheet(answer, "HCG")["players"]]
 
 
@@ -143,7 +145,7 @@ def test_a_move_we_do_not_check_is_left_out_and_later_answers_say_so(plan):
     answer = plan(("extend", "Larkspur"), LAST)
     assert verdicts(answer) == ["can't tell", "legal"]
     assert answer["moves"][1]["builds_on"] == [
-        {"move": 1, "verdict": "can't tell", "left_out": True, "if_pay_is_off": False}
+        {"move": 1, "verdict": "can't tell", "left_out": True, "if_pay_is_off": False, "pay_not_reported": False}
     ]
 
 
@@ -269,7 +271,7 @@ def test_a_pick_can_move_on_but_not_twice_from_the_same_team(plan):
 
 
 def reported(answer):
-    return [one["trade"] for one in answer["reported"]]
+    return [one["id"] for one in answer["reported"]]
 
 
 @pytest.mark.parametrize("who", ["9054", "9068"])
@@ -310,7 +312,7 @@ def test_people_can_build_on_a_reported_trade(plan):
 def test_a_player_in_no_reported_trade_is_a_question(ask):
     (question,) = ask("reported", "9053", code=1)["questions"]
     assert "isn't in a trade" in question["problem"]
-    assert [one["id"] for one in question["options"]] == ["goats-herons"]
+    assert "goats-herons" in [one["id"] for one in question["options"]]
 
 
 GOATS_ROW = "goats-herons,2026-12-25,RDG,9054,"

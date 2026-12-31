@@ -6,10 +6,12 @@ from collections.abc import Callable
 from .facts import SECOND
 from .pick_trades import ROUNDS
 from .sheet import LINE_NAMES
-from .signing_words import RIGHTS, TOOLS
+from .signing import MINIMUM
+from .signing_words import RIGHTS, TOOLS, _seasons
 from .words import TOTAL_NAMES, _day, _distance, _list, _money
 
 LABEL, AMOUNT = 40, 24
+NO_PAY = "The report doesn't say what he's paid"
 CARRIED = {"T3": "its trade exception"}
 CATEGORIES = ("owns", "owes", "depends", "unclear", "taken_away")
 
@@ -25,18 +27,25 @@ def summary(scenario: dict) -> list[str]:
     return [f"{count} moves in a row. It stops at move {at}, because {why}.{rest}", ""]
 
 
-def before_a_move(move: dict, count: int) -> list[str]:
-    said = [f"MOVE {move['number']} OF {count}"]
+def before_a_move(move: dict, answer: dict) -> list[str]:
+    said = [f"MOVE {move['number']} OF {answer['scenario']['moves']}"]
     for on in move["builds_on"]:
         number, verdict = on["move"], on["verdict"]
         if on["left_out"]:
             said.append(
                 f'  Move {number} isn\'t counted here. It came out as "{verdict}", with no way to say what it does.'
             )
-        elif verdict == "legal":
-            said.append(f"  This builds on move {number}. Pay that isn't confirmed could change what that one uses.")
-        else:
+            continue
+        if on["pay_not_reported"]:
+            name = answer["moves"][number - 1]["player"]["name"]
+            said.append(
+                f"  This builds on move {number}, which counts {name} at the most the team could pay him. "
+                f"{NO_PAY}. If it's less, this answer can change."
+            )
+        if verdict != "legal":
             said.append(f'  This builds on move {number}, which is only "{verdict}". If that changes, so can this.')
+        elif on["if_pay_is_off"]:
+            said.append(f"  This builds on move {number}. Pay that isn't confirmed could change what that one uses.")
     return said
 
 
@@ -59,6 +68,9 @@ def start_and_end(answer: dict) -> list[str]:
         if start := before.get(sheet["team"]["id"]):
             said += [_row(sheet["team"]["name"], "Start", "End").strip(), *_team(start, sheet)]
             said += _still_to_waive(waive.get(sheet["team"]["id"])) + [""]
+    for move in answer["moves"]:
+        if said and not move["left_out"] and (one := move.get("reported")) and one.get("salary", 0) is None:
+            said.append(f"The end counts {one['player']['name']} at the most the team could pay him. {NO_PAY}.")
     first, last = answer["scenario"]["started_on"], answer["scenario"]["ended_on"]
     if said and first != last:
         said.append(f"Start is {_day(first)} and end is {_day(last)}, so an exception can have run out in between.")
@@ -188,22 +200,46 @@ def _still_to_waive(one: dict | None) -> list[str]:
     return [f"  Still has to waive {_list(many)} (rule {one['rule']}). The numbers above count them until then."]
 
 
-# Trades that were reported
+# Trades and signings that were reported
 
 
 def reported_move(move: dict) -> list[str]:
     if not (one := move.get("reported")):
         return []
-    return [f"Reported by {one['reporter']} on {_day(one['reported_on'])}: {one['link']}", f"  {one['note']}.", ""]
+    said = [f"Reported by {one['reporter']} on {_day(one['reported_on'])}: {one['link']}", f"  {one['note']}."]
+    if one["kind"] == "sign" and one["salary"] is None:
+        said.append(f"  {NO_PAY}. So this checks the most the team could offer him, not what he agreed to.")
+    elif one["kind"] == "sign":
+        said.append("  Our list doesn't have raises, bonuses or options, so this is checked without them.")
+    return [*said, ""]
+
+
+def _reported_signing(one: dict) -> list[str]:
+    name, day = one["player"]["name"], _day(one["reported_on"])
+    pay = ""
+    if one["salary"] is not None:
+        amount = "his minimum" if one["salary"] == MINIMUM else _money(one["salary"])
+        pay = f", at {amount} this season,"
+    return [
+        f"On the real rosters {name} has no team. A deal of {_seasons(one['seasons'])} with the {one['team']['name']}"
+        f"{pay} was reported on {day}. It isn't official yet, so the details could change.",
+        f"  From {one['reporter']}: {one['link']}",
+        *([f"  {NO_PAY}."] if one["salary"] is None else []),
+        f"  To add it as a made-up move: cap reported {one['id']}",
+        "",
+    ]
 
 
 def reported_notes(answer: dict) -> list[str]:
     """For people who asked about someone in one. The answer itself goes by the real rosters."""
     said = []
     for one in answer["reported"]:
+        if one["kind"] == "sign":
+            said += _reported_signing(one)
+            continue
         moves = [f"{p['name']} to the {p['to']['name']}" for p in one["players"]]
         said.append(f"Reported, not official yet: a trade with {_list(moves)}.")
         said.append(f"  From {one['reporter']} on {_day(one['reported_on'])}: {one['link']}")
         said.append(f"  Everything here starts from the teams they are on now. {one['note']}.")
-        said += [f"  To add it as a made-up move: cap reported {one['trade']}", ""]
+        said += [f"  To add it as a made-up move: cap reported {one['id']}", ""]
     return said
