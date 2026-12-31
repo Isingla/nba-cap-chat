@@ -580,7 +580,7 @@
       ],
       "not_confirmed": [
         "The CBA implies that a trade can be split but never says so. cbaguide and Hoops Rumors both say it.",
-        "Whether a team can combine salaries (T4) for two separate groups in one trade. No source shows it. Answer \"can't tell\" if a trade needs that."
+        "Whether a team can combine salaries (T4) for two separate groups in one trade. No source shows it, so it's our own call: we say it's legal."
       ],
       "second_check": {
         "result": "agrees",
@@ -588,6 +588,39 @@
       },
       "details": [
         "**A real one:** the Grizzlies' half of the Jaren Jackson Jr. trade, February 3, 2026. They kept a credit for him so big that it only works if he is matched with Taylor Hendricks alone and the other players in two more groups. Hoops Rumors [lists the credit](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html)."
+      ],
+      "leans": [
+        {
+          "id": "T5-two-groups",
+          "question": "Can a team combine salaries for two groups of players in one trade?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "The CBA sets no limit of once per trade (Article VII 6(j)(1)(ii))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "cbaguide says one trade can be split into parts",
+              "url": "https://cbaguide.com/transactions/trades/tpe/"
+            },
+            {
+              "text": "Hoops Rumors says the same",
+              "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "No source says outright that a team can combine twice, and we found no real trade that did"
+            }
+          ],
+          "would_settle": "A real trade that needed it, or the league or a cap writer saying it outright",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-30",
+            "note": "It said \"probably allowed\""
+          },
+          "agreed": "2026-12-31"
+        }
       ]
     },
     {
@@ -619,8 +652,64 @@
         "date": "2026-12-30"
       },
       "not_confirmed": [
-        "Whether a team that starts over the cap can use room that the trade itself opens. Answer \"can't tell\" if a trade needs that.",
-        "Whether a team can use cap room and the room mid-level (T8) in the same trade. Answer \"can't tell\" if a trade needs that."
+        "Whether a team that starts over the cap can use room that the trade itself opens. No source says it about this exact case, so it's our own call: we say it's legal.",
+        "Whether a team can use cap room and the room mid-level (T8) in the same trade. That is only our own reading of the CBA: we say it's legal."
+      ],
+      "leans": [
+        {
+          "id": "T6-room-it-opens",
+          "question": "Can a team that starts over the cap use the cap room that the trade itself opens?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "cbaguide judges a team by where it ends up after the trade",
+              "url": "https://cbaguide.com/transactions/trades/tpe/"
+            },
+            {
+              "text": "So does Hoops Rumors",
+              "url": "https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA's words are about a team that is already under the cap",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "Neither site says it about this exact case, and we found no real trade that shows it"
+            }
+          ],
+          "would_settle": "A real trade that needed it, or the league or a cap writer saying it outright",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-30",
+            "note": "It said \"probably allowed\""
+          },
+          "agreed": "2026-12-31"
+        },
+        {
+          "id": "T6-room-and-mid-level",
+          "question": "Can a team use cap room and the room mid-level in one trade?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "The CBA lists the exceptions a team can't use together with cap room in a trade, and this one isn't on the list (Article VII 6(j)(1)(v))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "That is only our own reading. No site says it, and we found no real trade that did it"
+            }
+          ],
+          "would_settle": "A real trade that needed it, or the league or a cap writer saying it outright",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-30",
+            "note": "It said \"probably allowed\", from the same words in the CBA"
+          },
+          "agreed": "2026-12-31"
+        }
       ]
     },
     {
@@ -1322,7 +1411,7 @@
       ],
       "not_confirmed": [
         "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
-        "Which protected picks count. cbaguide's list wants a pick that \"actually conveys\", but its own example counts a protected second, and Spotrac counts protected picks. Answer \"can't tell\" if a team's second link is only a protected pick, or a pick the sender may not get.",
+        "Which picks count. Guides want a pick that really arrives, but cbaguide's own example counts a protected second, and Spotrac counts protected picks. If a team's second link is only a pick that might never go, it's our own call: we say it's not legal.",
         "Whether a team can only send, or only get. cbaguide says \"send and/or receive\". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer \"can't tell\" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
         "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer \"can't tell\"."
       ],
@@ -1330,7 +1419,45 @@
         "result": "agrees",
         "date": "2026-12-30",
         "note": "Checked again when the parts on swaps, draft rights and one-way teams were added. It had already seen the main rule, but not those parts"
-      }
+      },
+      "leans": [
+        {
+          "id": "T19-pick-that-might-not-go",
+          "question": "Does a pick that might never go count as dealing with another team?",
+          "leans": "not legal",
+          "for": [
+            {
+              "text": "cbaguide wants a pick that \"actually conveys\"",
+              "url": "https://cbaguide.com/transactions/trades/traderules/"
+            },
+            {
+              "text": "Yahoo wants one that is certain to go",
+              "url": "https://sports.yahoo.com/why-does-it-seem-like-there-are-more-multi-team-deals-in-the-nba-because-there-are-141158193.html"
+            },
+            {
+              "text": "Two CBA guides, by Larry Coon and CBA 101, say the same. All four may go back to one league source",
+              "url": "http://www.cbafaq.com/salarycap17.htm"
+            }
+          ],
+          "against": [
+            {
+              "text": "Spotrac counts protected picks",
+              "url": "https://www.spotrac.com/news/_/id/1700/nba-trade-rules-to-know-as-trade-season-opens"
+            },
+            {
+              "text": "cbaguide's own example counts a protected second",
+              "url": "https://cbaguide.com/transactions/trades/traderules/"
+            }
+          ],
+          "would_settle": "The league's own text, or an approved trade where such a pick was a team's only second link",
+          "second_check": {
+            "leans": "not legal",
+            "date": "2026-12-30",
+            "note": "It said it doesn't count, and was 75 to 80% sure"
+          },
+          "agreed": "2026-12-31"
+        }
+      ]
     },
     {
       "id": "P1",
@@ -1466,7 +1593,7 @@
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer \"can't tell\". That older deals keep their protections comes from ESPN.",
+        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. The release doesn't mention swaps, or ranges that end at 12 to 15 or run past them, such as 5-14 and 5-30, and a blind second check didn't lean either way. Answer \"can't tell\". That older deals keep their protections comes from ESPN.",
         "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, so we answer \"likely not legal\". That is our reading."
       ],
       "second_check": {

@@ -13,6 +13,7 @@ from .dates import trade_facts_of
 from .dead_money import UNTIL
 from .facts import seasons_before
 from .matching import Doubt, Range
+from .unconfirmed import bonus_is_open, salary_is_open
 
 MOST_RAISE = Fraction(105, 100)  # Article II 7(f): the maximum is never below 105% of last season's pay
 
@@ -124,11 +125,17 @@ def _trade_bonus(league: League, now: Salary, rows: Sequence[Salary], amounts: d
         what = f"how much of {name}'s pay is bonuses, which his trade bonus isn't a percent of"
         doubts.append(Doubt("T9", what, missing=True))
         all_bonuses = True
+    unconfirmed = any(salary_is_open(league, row) for row in covered)
+    if unconfirmed:
+        doubts.append(Doubt("T9", f"what {name} is paid, which his trade bonus depends on", missing=True))
+        high = inf
     room, most_room, doubt = _room_to_maximum(league, now, high, amounts)
+    if salary_is_open(league, now):
+        room, most_room = Fraction(0), inf
     if doubt and high > room:
         doubts.append(doubt)
     low, share, high = (
-        (0 if None in parts or all_bonuses else min(share, room)),
+        (0 if None in parts or all_bonuses or unconfirmed else min(share, room)),
         min(share, most_room),
         min(high, most_room),
     )
@@ -208,9 +215,9 @@ def _judged_again(league: League, now: Salary, team: str) -> tuple[int, list[Ran
             if earns != bonus.counts:
                 more += bonus.amount if earns else -bonus.amount
                 changes.append(bonus)
-            if not bonus.all_known:
+            if not bonus.all_known and bonus_is_open(league, now.player):
                 what = f"what all of {name}'s bonuses are for. By the ones that are reported, none of this counts"
-                ranges.append(Range(Doubt("M9", what, missing=True, best_figure=True), up=bonus.amount))
+                ranges.append(Range(Doubt("M9", what, missing=True), up=bonus.amount))
         elif bonus.counts:
             down += bonus.amount
         else:

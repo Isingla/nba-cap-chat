@@ -12,6 +12,7 @@ from .dates import after_season, could_end, day_in_words
 from .facts import SECOND, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
+from .unconfirmed import salary_doubt, salary_is_open
 
 NO_PART_GUARANTEED = 0
 MOST_THE_CAP_RISES = (
@@ -48,13 +49,23 @@ def sent_amount(league: League, salary: Salary) -> Amount | None:
         most = float("inf") if later.cap_hit is None else later.cap_hit if sure is None else sure
         return Amount(salary.player, 0, (Range(Doubt("M2", f"{name}'s salary", missing=True), up=most),), known=False)
     if sure is not None:
-        return Amount(salary.player, min(now, sure))
+        counts = min(now, sure)
+        return Amount(salary.player, counts, _unconfirmed(league, salary, later, counts, sure))
     most = now if later.cap_hit is None else min(now, later.cap_hit)
     what = f"what {name} is paid next season" if later.cap_hit is None else f"how much of {name}'s pay next season is"
     what += " guaranteed" * (later.cap_hit is not None) + ", which can lower what he counts for"
     least = min(now, bonuses_in(league, later))
     doubt = Doubt("T20", what, missing=True)
     return Amount(salary.player, most, (Range(doubt, down=most - least),), later.cap_hit is not None)
+
+
+def _unconfirmed(league: League, now: Salary, later: Salary, counts: int, sure: int) -> tuple[Range, ...]:
+    """How far what he counts for could be off, because one of the two amounts it is the lower of isn't confirmed."""
+    unsure = [(row, other) for row, other in ((now, sure), (later, now.cap_hit)) if salary_is_open(league, row)]
+    both = len(unsure) == 2
+    return tuple(
+        Range(salary_doubt(league, r), counts, float("inf") if both else other - counts) for r, other in unsure
+    )
 
 
 def counts(league: League, sent: Sequence[Salary], arrivals: Sequence[Arrival]) -> dict | None:

@@ -1,7 +1,7 @@
 """Turn a signing's answer into words. Every number comes from the answer. Nothing is worked out here."""
 
 from .sheet import LINE_NAMES
-from .words import _after, _day, _doubt, _is_legal, _list, _money
+from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _our_calls
 
 TOOLS = {
     "S1": "cap room",
@@ -152,7 +152,8 @@ def signing(move: dict) -> list[str]:
     ]
     if move["assumes_todays_rosters"]:
         said.append("  This assumes today's rosters and contracts stay as they are until then.")
-    said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
+    said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
+    said += [f"  {line}" for line in [*map(_basis, move["rests_on"]), *_our_calls(move)]] + [""]
     if not move["deal"]:
         return said
     checks = {check["about"]: check for check in move["checks"]}
@@ -173,12 +174,14 @@ def signing(move: dict) -> list[str]:
                 f"{more} more way{'s' * (more > 1)} would work. --all-ways shows {'them' if more > 1 else 'it'}."
             )
     elif not way:
-        no_way = move["verdict"] == "not legal"
-        lines.append("NOT LEGAL: the team has no way to pay this." if no_way else "No way surely works.")
+        no_way = move["verdict"].upper()
+        lines.append(f"{no_way}: the team has no way to pay this." if "NOT" in no_way else "No way surely works.")
         lines += map(_tried, move["tried"])
     lines += _fix(move["fix"], move["deal"]["seasons"])
     if first := move["first_day"]:
         then = {"legal": "it would be legal", "not legal": "it still wouldn't be legal"}
+        then |= {"likely legal": "it would likely be legal", "likely not legal": "it still likely wouldn't be legal"}
+        then |= {"we say legal": "we say it would be legal", "we say not legal": "we say it still wouldn't be legal"}
         said_then = then.get(first["verdict"], "we can't tell if it would be legal")
         waive = _legal_if(first["conditions"]) if _is_legal(first["verdict"]) else ""
         lines.append(f"On {_day(first['day'])} {said_then}{waive}.")

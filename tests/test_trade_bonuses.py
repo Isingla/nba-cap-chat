@@ -306,7 +306,7 @@ def test_a_partly_reported_bonus_gives_a_likely_answer_that_says_what_it_rests_o
     assert [doubt["rule"] for doubt in team(move, "HCG")["rests_on"]] == ["M9"]
     said = words("trade", *SMALL, "--data", league.folder)
     assert "LIKELY LEGAL, checked as of" in said
-    assert "This rests on our best figures. We don't know what all of Osgood Thistlewood's bonuses are for." in said
+    assert "This rests on a fact that isn't confirmed: what the rest of Osgood Thistlewood's bonuses are for." in said
 
 
 def test_a_partly_reported_bonus_that_cannot_change_the_answer_is_not_mentioned(trade):

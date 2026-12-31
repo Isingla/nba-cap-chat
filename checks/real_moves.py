@@ -177,8 +177,8 @@ PICKS = [
     (("Goats", "9053, HCG 2027 first lottery protected", "Gulls", "9006"), "not legal", {"P4"}),
     (("Gulls", "9006, own 2027 first", "Goats", "9053"), "not legal", {"P5"}),
     (("Goats", "HCG 2027 first", "Gulls", "$5,000,000", "--on", "2027-01-20"), "not legal", {"P6"}),
-    # The league bans top-12 to top-15 and says nothing about ranges. This one is our reading
-    (("Goats", "9053, HCG 2027 first protected 5-14", "Gulls", "9006"), "likely not legal", set()),
+    # The league bans top-12 to top-15 and says nothing about ranges, and nothing leans either way
+    (("Goats", "9053, HCG 2027 first protected 5-14", "Gulls", "9006"), "can't tell", set()),
     # The Goats have two firsts in 2027
     (("Goats", "9053, HCG 2027 first", "Gulls", "9006, 2028 second"), "legal", set()),
     # The Goats are $1 over the second apron. Without cash it's fine
@@ -220,7 +220,12 @@ THREE_TEAMS = [
         "likely not legal",
         {"HCG": {"T19"}, "PNH": {"T19"}},
     ),
-    ((SPOKES[0], "9006 to Goats, 2028 second top-40 protected to Herons", *SPOKES[2:]), "can't tell", {}),
+    # Our own call: guides want a pick that really arrives, though not all of them (rule T19 in rules/rules.json)
+    (
+        (SPOKES[0], "9006 to Goats, 2028 second top-40 protected to Herons", *SPOKES[2:]),
+        "we say not legal",
+        {"HCG": {"T19"}, "PNH": {"T19"}},
+    ),
 ]
 
 
@@ -253,8 +258,15 @@ AFTER_SEASON = [
     # $12,000,000 both ways, both seasons
     (((12, "12000000", "yes"), (12, "12000000", "yes")), "missed,,,", "legal", set()),
     # The example in rule T20: $20,000,000, but $5,000,000 guaranteed next season, for $10,000,000. The Gulls count
-    # all $20,000,000. That is too much for $10,000,000, and $76,658 over the first apron, which they are locked under
-    (((10, "10000000", "yes"), (20, "25000000", '"partly, $5,000,000"')), "missed,,,", "not legal", {"T1", "T2", "M4"}),
+    # all $20,000,000. That is too much for $10,000,000, and $76,658 over the first apron, which they are locked under.
+    # The $1,200,000 trade exception two reports disagree on is tried too, on its own and in a split.
+    # It is far too small
+    (
+        ((10, "10000000", "yes"), (20, "25000000", '"partly, $5,000,000"')),
+        "missed,,,",
+        "not legal",
+        {"T1", "T2", "T3", "T5", "M4"},
+    ),
     # The example in rule T21: salaries that match, but his team is in the second round
     (((12, "12000000", "yes"), (12, "12000000", "yes")), "still in,,2027-05-05,9053", "not legal", {"T21"}),
     # The Gulls need the bigger rule for $1,000,000 more, and that brings in next season's apron

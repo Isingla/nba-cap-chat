@@ -1,0 +1,100 @@
+"""How sure an answer is. Every kind of move goes through here, after its own rules have been checked.
+
+A move is worked out with our best figures taken as right. If the answer could be another one with other amounts, it
+rests on those figures: "likely". If it still can't be settled, one of our own calls on an unclear rule may do it:
+"we say". Only one call can. Two together can be worse than even odds, so then it stays "can't tell".
+"""
+
+from collections.abc import Callable, Hashable, Sequence
+from dataclasses import dataclass, replace
+
+from .data import League
+from .leans import lean
+from .limits import CANT_TELL, LEGAL
+from .unconfirmed import Fact, trusting
+
+
+@dataclass(frozen=True)
+class Tried[Result]:
+    """One way of working the move out. verdict looks only at the rules, with nothing said yet about how sure it is.
+
+    parts are the things that could come out another way, each with how it did. questions are the unclear rules it is
+    held up on. cost is how much it limits the teams.
+    """
+
+    result: Result
+    verdict: str
+    parts: dict[Hashable, Hashable]
+    questions: tuple[str, ...] = ()
+    cost: int = 0
+
+
+@dataclass(frozen=True)
+class Weighed[Result]:
+    """best is the answer to give, and careful is the same with every unconfirmed figure open. rests_on has the facts
+    that could change each part. leans are the calls it needs, and our_calls the parts they settle."""
+
+    best: Result
+    careful: Result
+    rests_on: dict[Hashable, list[Fact]]
+    leans: tuple[str, ...]
+    our_calls: frozenset[Hashable]
+
+    def is_our_call(self, part: Hashable) -> bool:
+        """Whether this part is only settled by one of our own calls."""
+        return part in self.our_calls
+
+
+def weigh[Result](
+    league: League, facts: Sequence[Fact], work_out: Callable[[League], Tried[Result]]
+) -> Weighed[Result]:
+    seen: dict[tuple, Tried[Result]] = {}
+
+    def look(still_open: Sequence[Fact] = (), leans: Sequence[str] = ()) -> Tried[Result]:
+        key = frozenset(still_open), frozenset(leans)
+        if key not in seen:
+            trusted = trusting(league, [fact for fact in facts if fact not in key[0]])
+            seen[key] = work_out(replace(trusted, leaning=key[1]))
+        return seen[key]
+
+    plain = look()
+    leans, too_many = _leans_needed(plain, lambda leans: look((), leans))
+    used = () if too_many else leans
+    best, careful = look((), used), look(facts, used)
+
+    def could_change(part: Hashable) -> list[Fact]:
+        return named(facts, lambda some: look(some, used).parts.get(part) != best.parts.get(part))
+
+    rests_on = {part: could_change(part) for part in best.parts}
+    ours = frozenset(part for part in best.parts if used and best.parts[part] != plain.parts.get(part))
+    return Weighed(best.result, careful.result, rests_on, leans, ours)
+
+
+def _leans_needed(plain: Tried, look: Callable[[Sequence[str]], Tried]) -> tuple[tuple[str, ...], bool]:
+    """The one call that settles it. A call that rules the move out comes first, then the one that limits the teams
+    least. If it takes more than one to be legal, all of those, and True."""
+    ours = tuple(q for q in dict.fromkeys(plain.questions) if lean(q))
+    if plain.verdict != CANT_TELL or not ours:
+        return (), False
+    tried = {question: look([question]) for question in ours}
+    settles = [question for question in ours if tried[question].verdict != CANT_TELL]
+    if settles:
+        return (min(settles, key=lambda q: (tried[q].verdict == LEGAL, tried[q].cost)),), False
+    return (ours, True) if len(ours) > 1 and look(ours).verdict == LEGAL else ((), False)
+
+
+def named(facts: Sequence[Fact], changes: Callable[[Sequence[Fact]], bool]) -> list[Fact]:
+    """The facts that could change the answer: each one that could alone, then the fewest of the rest that could
+    together."""
+    if not facts or not changes(facts):
+        return []
+    found = [fact for fact in facts if changes([fact])] if len(facts) > 1 else list(facts)
+    rest = [fact for fact in facts if fact not in found]
+    while rest and changes(rest):
+        needed = rest
+        for fact in rest:
+            if changes(fewer := [other for other in needed if other != fact]):
+                needed = fewer
+        found += needed
+        rest = [fact for fact in rest if fact not in needed]
+    return [fact for fact in facts if fact in found]

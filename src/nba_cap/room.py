@@ -7,6 +7,8 @@ from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, CapException, Hold
 from .data import League
 from .dates import deadline, lock_of
 from .facts import FIRST, SECOND
+from .matching import Doubt
+from .unconfirmed import exception_is_open, ranges_on
 
 FULL_ROSTER = 12  # rule M6: with fewer players than this before the season, each empty spot counts
 
@@ -142,7 +144,7 @@ def _filling(league: League, team: str, figures: dict | None) -> tuple[int, floa
         kind = EXCEPTION_KINDS[e.kind]
         if not kind.uses_room or (e.expires and e.expires < league.day):
             continue
-        if e.unclear:  # nobody agrees on the amount, or on whether it's there at all
+        if e.unclear and exception_is_open(league, e):  # nobody agrees on the amount, or if it's there at all
             most = math.inf
             why.append("disputed exceptions")
         elif e.status == "available" and e.amount is None:
@@ -180,3 +182,15 @@ def cap_room(league: League, team: str, figures: dict | None, salary: dict) -> d
     if unsure or most > gap:
         return result | {"missing": unsure + (why if most > gap else [])}
     return result | {"status": "room", "amount": gap}
+
+
+def may_have_room(league: League, team: str, figures: dict, sheet: dict) -> Doubt | None:
+    """An unconfirmed salary that could change whether the team has cap room. None if none could."""
+    status, total = sheet["cap_room"]["status"], sheet["team_salary"]
+    unconfirmed = ranges_on(league, team) if status != "unknown" else ()
+    if not unconfirmed:
+        return None
+    lowest = total | {"at_least": total["at_least"] - sum(int(r.down) for r in unconfirmed)}
+    if status == "room" or cap_room(league, team, figures, lowest)["status"] != status:
+        return unconfirmed[0].doubt
+    return None
