@@ -1312,6 +1312,9 @@
       "status": "now",
       "season": "2026-27",
       "summary": "A team cannot make a trade that might leave it with no first-round pick in two drafts in a row. Another team’s first counts. Protections matter, because the rule looks at what could happen.",
+      "details": [
+        "**A protected pick that turns into another:** every way it can turn out counts. A 2028 first that can move to 2029 also blocks the 2027 and 2030 firsts, unless the team has another first in the right year."
+      ],
       "quotes": [
         {
           "text": "if the result of such trade or exchange may be to leave the Member without first-round picks in any two (2) consecutive future NBA Drafts",
@@ -1343,6 +1346,9 @@
       "season": "2026-27",
       "summary": "Picks can only be traded up to seven drafts ahead. The window moves after each draft.",
       "figures": "Latest pick now: 2033",
+      "details": [
+        "**A protected pick that turns into another:** every pick it can turn into has to be inside the limit too. A first in the last draft can still turn into a second in that same draft, as with the [Warriors' 2030 first](https://www.hoopsrumors.com/2023/07/warriors-wizards-officially-complete-chris-paul-jordan-poole-trade.html), traded in July 2023."
+      ],
       "quotes": [
         {
           "text": "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade.",
@@ -1394,7 +1400,8 @@
         }
       ],
       "not_confirmed": [
-        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't."
+        "That a frozen pick can't be used in a swap either. The CBA bars trading it \"either conditionally or unconditionally\", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't.",
+        "That a frozen pick can't be what a protected pick turns into. That is our reading of \"conditionally\". A blind second answer agrees, and we found no example."
       ],
       "second_check": {
         "result": "agrees",
@@ -1429,7 +1436,8 @@
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer \"can't tell\". That older deals keep their protections comes from ESPN."
+        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer \"can't tell\". That older deals keep their protections comes from ESPN.",
+        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, so we answer \"likely not legal\". That is our reading."
       ],
       "second_check": {
         "result": "agrees",
@@ -1448,7 +1456,8 @@
         "**Traded with protection, or someone can swap it:** it can promise only what is left.",
         "**Taken away by the league:** the pick no longer exists. Check whose original pick it was, not only which team lost it.",
         "**Frozen (P3):** it can't trade the pick, even with conditions.",
-        "**Adding protection:** it can protect another team's pick only if it owns that pick outright."
+        "**Adding protection:** it can protect another team's pick only if it owns that pick outright.",
+        "**Ending with nothing:** a protected pick can end with nothing owed. No source bars it."
       ],
       "quotes": [
         {
@@ -1489,7 +1498,8 @@
         "No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.",
         "What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.",
         "Whether a freeze reaches a first that came from another team. Answer \"can't tell\".",
-        "That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is \"likely not legal\"."
+        "That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is \"likely not legal\".",
+        "Whether a protected pick can turn into another team's pick that this team only gets on terms, and what is owed if older terms send the first pick to another team. No source we found says. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",

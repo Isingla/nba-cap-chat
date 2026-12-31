@@ -54,6 +54,11 @@ Decided by Ishaan. Add a date when something changes.
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
   checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
+- Built this way in #77, not decided by Ishaan: a protected pick can be typed with what it turns into, and every way it could
+  turn out counts. A top-12 to top-15 protection on a later pick is "likely not legal". It's "can't tell" when a later pick came
+  from another team on terms, or when older terms may send the first pick to someone else before it, because no source says what
+  happens then. A swap can't be part of such a chain yet. A chain that always ends in a pick counts as dealing with the other
+  team (T19). One that can end with nothing is "can't tell", like any protected pick, because cap sites disagree (2026-12-31).
 - Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
   (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second
   link is only a protected pick, draft rights or an unknown amount of cash, or a team only sends or only gets, the answer is
@@ -109,7 +114,7 @@ Decided by Ishaan. Add a date when something changes.
   own ticket now (#75).
 - Picks owed "two years after" another pick is sent, instead of in a named year (2026-12-31). We found six trades that
   used it from 2019 to 2023 and none since, mostly on one site, so there may be a few more. Until then the answer says it
-  isn't covered. #77 builds the rest of protected picks. This adds which earlier pick it waits on, the latest year it could
+  isn't covered. The rest of protected picks is built (#77). This adds which earlier pick it waits on, the latest year it could
   land, and the limit of two such picks at once (cbaguide, and a 2016 ESPN report).
 - Each team's likely reasons for or against a trade, never a yes or no. It gets its own planning after the rules engine
   (2026-12-29). The starting idea, to settle then: only facts we can check, such as tax saved, room under the aprons, new
