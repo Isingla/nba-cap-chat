@@ -24,12 +24,10 @@ Updated: 2026-12-31
   82 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
-  dates and no-trade clauses. Contracts and hard caps were checked again 2026-12-29. It moved to the private repo
-  `nba-cap-data` that day and stays out of this one until the sources' terms are cleared. As of 2026-12-28. Four match a blind check.
-- Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` has a rule for all
-  38 of Matt Pocock's skills. In the cloud Claude can start 11 and only Ishaan can start 14 (2026-12-26).
+  dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
+- Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` says which skill to use.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's, trade exceptions match Hoops
-  Rumors. M5, M7 and M8 are settled. Holds are in for all 30 teams, but which teams kept their rights rests on one source.
+  Rumors. Which teams kept their rights rests on one source.
 - Decided 2026-12-30: a trade that leaves over 15 players is "legal, if the team first waives a player it isn't trading" (T15).
 - Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
   nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
@@ -74,12 +72,15 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Interview answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. The spec is issue #15, split into tickets #16 to
-  #33. #16 to #25 and #77 are done. Since #23 (2026-12-30) a trade counts trade bonuses, and judges other bonuses by each team's own last season: `uv run cap
-  trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`, or real teams once `NBA_CAP_DATA` is set (format 7). A waiver claim blocks
-  trades through day 30 (T16). "Likely" verdicts cover only partly published bonuses, some protection on picks (P4, P5) and T19. Since #24 picks,
-  swaps, draft rights and cash count, but cash is "can't tell" until #75 is built. Since #25 (2026-12-30) a trade can have any number of teams (T19 is
-  only on cap sites): `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls"`. #26 is due 2027-04-12. New 2026-12-31: #75 (yearly cash limit), then #76 (draft rights). Since #77 a protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #25, #28 and #77 are
+  done. Next: #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can offer). #26 is due 2027-04-12. Then #75 (yearly
+  cash limit), then #76 (draft rights). Real teams load once `NBA_CAP_DATA` is set (format 8).
+- Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on
+  cap sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16).
+  "Likely" verdicts cover only partly published bonuses, some protection on picks (P4, P5) and T19. Cash is "can't tell" until #75. A protected pick can
+  have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
+- Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
+  new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `src/nba_cap/daily.py` works
   out a waived player from a saved day (#52), and #27 has to use the same `dead_money.py`. Since #53 (2026-12-30) `python3 run_day.py` in the private
   repo reads the four live sources and changes only `practice/`. Stories' amounts aren't read until #54, so few new amounts are confirmed. Next: #54,
