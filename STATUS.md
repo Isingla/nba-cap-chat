@@ -66,7 +66,7 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #80, #84, #92, #93, #96, #107, #108, #109 and #127 are done.
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #80, #84, #92, #93, #96, #107, #108, #109, #121 and #127 are done.
   Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights) and #81 (protection added to a pick). Real teams
   load once `NBA_CAP_DATA` is set (format 14). By 2027-04-12 build L1 and fill in `postseason.csv`.
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
@@ -79,7 +79,7 @@ Updated: 2026-12-31
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Trading for a player back (#84, 2026-12-31): a team that traded him away can't until the day after the season's last Finals game (L13). If a later team waived him, or only his draft rights were traded, it's "likely legal". From 2027-06-01 it's "can't tell" until `finals_ended` is filled in, in `rules/figures.json`. Every team that sent his draft rights on draft night is named too (#127, 2026-12-31): the ones the league leaves out are kept by hand in the private repo, and the daily update uses them when a draftee signs.
 - Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim
-  could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Nor one it bought out or stretched, for a while (L9, #109). `let_go.csv` says who, and the daily update asks after each waiver. Not checked: who has the worst record. A team can't get a player the league barred it from getting, by any move (L18, #92): `rules/bans.json`, so far Trent and the Bucks.
+  could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Nor one it bought out or stretched, for a while (L9, #109). `let_go.csv` says who, and the daily update asks after each waiver. Not checked: who has the worst record. A team can't get a player the league barred it from getting, by any move (L18, #92), or match an offer sheet to him (#121, our reading): `rules/bans.json`, so far Trent and the Bucks.
 - Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal and 1 is "can't tell", with the ten old salaries confirmed in the private repo.
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). Since #57 (2026-12-31) `python3 daily_update.py` in
