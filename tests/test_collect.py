@@ -117,9 +117,34 @@ SITES = {
 }
 
 
+RESULTS = "https://api.balldontlie.io/v1/games?seasons[]=2026&start_date=2026-10-20&end_date=2026-12-{}&per_page=100"
+STANDINGS = "https://api.balldontlie.io/v1/standings?season=2026"
+CODES = ("HCG", "HCM", "LKF", "PNH", "RDG")
+
+
+def game(number, day, home, away, score, stage=None, state="final", put_off=False):
+    """A game on BALLDONTLIE's list. score is the home team's first."""
+    points, theirs = map(int, score.split("-"))
+    teams = {"home_team": {"abbreviation": home}, "visitor_team": {"abbreviation": away}}
+    about = {"id": number, "date": day, "season": 2026, "status_state": state, "postponed": put_off}
+    return (
+        about
+        | teams
+        | {"postseason": False, "ist_stage": stage, "home_team_score": points, "visitor_team_score": theirs}
+    )
+
+
+def table(**records):
+    """BALLDONTLIE's standings. A team that isn't named hasn't played."""
+    rows = {code: records.get(code, (0, 0)) for code in CODES}
+    rows = [{"team": {"abbreviation": c}, "season": 2026, "wins": w, "losses": x} for c, (w, x) in rows.items()]
+    return json.dumps({"data": rows})
+
+
 @pytest.fixture
 def job(tmp_path):
-    """Run the job on the made-up sites. job.asked is every page it read, and job.practice is its folder."""
+    """Run the job on the made-up sites. job.asked is every page it read, and job.practice is its folder. The season's
+    results are read in every run, and they are in job.results_asked."""
     start = {path.name: path.read_text(encoding="utf-8") for path in LEAGUE.iterdir()}
     row = "PNH,2026-27,9073,active,2449421,0,0,,"
     start["salaries.csv"] = start["salaries.csv"].replace(row + "yes", row + "no")
@@ -129,7 +154,10 @@ def job(tmp_path):
         pages = SITES | dict(more) | {links_to[name]: text for name, text in sites.items()}
 
         def read(url):
-            run.asked.append(url)
+            of_results = url.startswith("https://api.balldontlie.io/v1/games?seasons[]=2026&start") or url == STANDINGS
+            (run.results_asked if of_results else run.asked).append(url)
+            if of_results and url not in pages:
+                return table() if url == STANDINGS else listed()
             if isinstance(pages[url], Exception):
                 raise pages[url]
             return pages[url]
@@ -137,7 +165,8 @@ def job(tmp_path):
         years = {"9073": 9, "9001": 2}
         return update(run.practice, now, start, real or {}, links, years, read, IDS, announced, rights_trades)
 
-    run.asked, run.practice, run.start = [], tmp_path / "practice", start
+    run.asked, run.practice, run.start, run.results_asked = [], tmp_path / "practice", start, []
+    run.start["games.csv"] = "day,home,away,winner,source\n"
     return run
 
 
@@ -309,7 +338,7 @@ def test_a_news_page_about_someone_else_is_not_used(job):
 
 
 def test_broken_data_reads_nothing(job):
-    job.start["league.json"] = job.start["league.json"].replace('"format": 20', '"format": 1')
+    job.start["league.json"] = job.start["league.json"].replace('"format": 21', '"format": 1')
     assert job()["failed"] and job.asked == [] and not job.practice.exists()
 
 
@@ -753,3 +782,132 @@ def test_a_schedule_that_lost_games_is_not_used(job):
     ten_day(job, games(*every))
     report = ten_day(job, games(*every[:70]), NOW.replace(day=30))
     assert "it has 70 rows and had 80 last time" in " ".join(report["not_read"])
+
+
+# The season's results, for who comes first on a claim (S16)
+
+THREE = [
+    game(1, "2026-12-26", "HCG", "PNH", "101-99"),
+    game(2, "2026-12-27", "RDG", "PNH", "90-95"),
+    game(3, "2026-12-28", "LKF", "HCM", "88-120"),
+]
+AFTER_THREE = dict(HCG=(1, 0), PNH=(1, 1), RDG=(0, 1), HCM=(1, 0), LKF=(0, 1))
+
+
+def results(job, *games, day=29, standings=None, parts=None):
+    """One run on a day in December. standings is what the site's own table has."""
+    more = {STANDINGS: table(**(standings or AFTER_THREE)), RESULTS.format(day): listed(*games)} | (parts or {})
+    report = job(NOW.replace(day=day) + timedelta(seconds=len(job.results_asked)), more=more)
+    rows = (job.practice / "games.csv").read_text().splitlines()[1:]
+    return [row.rsplit(",", 1)[0] for row in rows], report["not_read"]
+
+
+SAVED = ["2026-12-26,HCG,PNH,HCG", "2026-12-27,RDG,PNH,PNH", "2026-12-28,LKF,HCM,HCM", "2026-12-28,none,none,none"]
+
+
+def test_finished_games_are_added_once(job):
+    assert results(job, *THREE) == (SAVED, [])
+    assert results(job, *THREE) == (SAVED, [])
+    more = game(4, "2026-12-29", "HCG", "RDG", "80-81")
+    rows, _ = results(job, *THREE, more, day=30, standings=AFTER_THREE | {"HCG": (1, 1), "RDG": (1, 1)})
+    assert rows == [*SAVED[:3], "2026-12-29,HCG,RDG,RDG", "2026-12-29,none,none,none"]
+    assert [row["day"] for row in saved(job)["results"]["new"]] == ["2026-12-29"]
+    assert load(job.practice).results.through.isoformat() == "2026-12-29"
+
+
+def test_the_cup_final_is_left_out_and_other_cup_games_are_not(job):
+    cup = [
+        game(4, "2026-12-15", "HCG", "HCM", "99-98", "Championship"),
+        game(5, "2026-12-12", "HCG", "RDG", "99-98", "East Semifinal"),
+    ]
+    rows, wrong = results(job, *THREE, *cup, standings=AFTER_THREE | {"HCG": (2, 0), "RDG": (0, 2)})
+    assert (rows, wrong) == (["2026-12-12,HCG,RDG,HCG", *SAVED], [])
+
+
+def test_a_game_that_is_put_off_or_not_over_is_not_counted(job):
+    odd = [
+        game(4, "2026-12-27", "HCG", "HCM", "0-0", put_off=True),
+        game(5, "2026-12-29", "HCG", "RDG", "50-40", state="in_progress"),
+    ]
+    assert results(job, *THREE, *odd) == (SAVED, [])
+
+
+def test_the_results_stop_before_a_game_that_is_still_on(job):
+    late = game(4, "2026-12-28", "HCG", "RDG", "50-40", state="in_progress")
+    assert results(job, *THREE, late) == ([*SAVED[:2], "2026-12-27,none,none,none"], [])
+
+
+def test_an_older_game_that_never_finished_is_reported(job):
+    late = game(4, "2026-12-27", "HCG", "LKF", "50-40", state="in_progress")
+    rows, wrong = results(job, *THREE, late)
+    assert rows == [SAVED[0], "2026-12-26,none,none,none"]
+    assert wrong == ["BALLDONTLIE still has LKF at HCG on 2026-12-27 as not finished, so our results stop before it"]
+
+
+def test_a_game_today_counts_in_the_comparison_but_is_not_saved_yet(job):
+    today_ = game(4, "2026-12-29", "HCG", "RDG", "80-81")
+    assert results(job, *THREE, today_, standings=AFTER_THREE | {"HCG": (1, 1), "RDG": (1, 1)}) == (SAVED, [])
+
+
+def test_a_corrected_score_replaces_the_old_one(job):
+    results(job, *THREE)
+    right = game(1, "2026-12-26", "HCG", "PNH", "99-101")
+    rows, _ = results(job, right, *THREE[1:], day=29, standings=AFTER_THREE | {"HCG": (0, 1), "PNH": (2, 0)})
+    assert rows == ["2026-12-26,HCG,PNH,PNH", *SAVED[1:]]
+    assert [row["winner"] for row in saved(job)["results"]["corrected"]] == ["PNH"]
+
+
+def test_totals_that_differ_from_the_standings_name_the_teams_and_save_nothing(job):
+    results(job, *THREE)
+    more = game(4, "2026-12-29", "HCG", "RDG", "80-81")
+    rows, (wrong,) = results(job, *THREE, more, day=30)
+    assert rows == SAVED
+    assert wrong == (
+        "BALLDONTLIE's results weren't used: HCG are 1-1 by its games and 1-0 in its standings, "
+        "RDG are 1-1 by its games and 0-1 in its standings"
+    )
+
+
+def test_the_second_part_of_the_list_is_read_too(job):
+    first = RESULTS.format(29)
+    parts = {first: listed(*THREE[:2], after=77), f"{first}&cursor=77": listed(THREE[2])}
+    assert results(job, parts=parts) == (SAVED, [])
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        NotRead("it answered 503"),
+        "[]",
+        listed(game(1, "2026-12-26", "HCG", "PNH", "99-99")),
+        listed(game(1, "2026-12-26", "XXX", "PNH", "9-8")),
+    ],
+)
+def test_results_that_cannot_be_read_leave_the_old_ones(job, answer):
+    results(job, *THREE)
+    rows, wrong = results(job, day=30, parts={RESULTS.format(30): answer})
+    assert rows == SAVED and "BALLDONTLIE's list of results wasn't used" in wrong[0]
+
+
+def test_a_team_with_two_games_on_one_day_is_not_believed(job):
+    twice = game(4, "2026-12-28", "HCM", "RDG", "90-80")
+    rows, (wrong,) = results(job, *THREE, twice)
+    assert rows == [] and "a team has two games on one day" in wrong
+
+
+@pytest.mark.parametrize("answer", [NotRead("it answered 503"), "[]", json.dumps({"data": []})])
+def test_without_the_standings_nothing_is_saved(job, answer):
+    rows, (wrong,) = results(job, *THREE, parts={STANDINGS: answer})
+    assert rows == [] and "BALLDONTLIE's table of standings wasn't used" in wrong
+
+
+def test_undoing_a_day_keeps_the_results(job):
+    results(job, *THREE)
+    undo(job.practice, "2026-12-28", "2026-12-29", job.start)
+    assert load(job.practice).results.through.isoformat() == "2026-12-28"
+
+
+def test_nothing_is_read_once_the_whole_season_is_in(job):
+    job.start["games.csv"] += "2026-10-20,HCG,PNH,HCG,x\n2027-04-11,none,none,none,x\n"
+    job(datetime(2027, 4, 20, 13, 0, tzinfo=UTC))
+    assert job.results_asked == []

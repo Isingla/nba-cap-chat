@@ -14,6 +14,7 @@ from pathlib import Path
 from .data import COLUMNS, BadData, League, load
 from .facts import is_rule
 from .judge import site
+from .standings import FILE as GAMES
 
 STATES = ("confirmed", "being checked")
 # What a row's source is about. A new value here replaces the row's links. Any other change adds its links to them.
@@ -226,6 +227,8 @@ def _check_fact(fact: object, day: str) -> str:
     _only(fact, {"file", "state", "sources", "checked"}, {*ACTIONS, "from", "to", "rule", "note"})
     if fact["file"] not in list(COLUMNS):
         raise _Wrong(f"file is {fact['file']!r}. It has to be one of: {', '.join(COLUMNS)}")
+    if fact["file"] == GAMES:
+        raise _Wrong(f"{GAMES} isn't changed by moves. The daily job keeps it")
     if fact["state"] not in STATES:
         raise _Wrong(f"state is {fact['state']!r}. It has to be one of: {', '.join(STATES)}")
     _links(fact, "sources")

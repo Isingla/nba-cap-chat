@@ -9,13 +9,13 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from math import inf
 
-from . import after_season, bonuses, dates, leans, limits, next_season, two_way_seasons
+from . import after_season, bonuses, dates, leans, limits, next_season, standings, two_way_seasons
 from .after_trade import judged_again, likely_bonus_change
 from .assets import Bonus, FreeAgent, LetGo, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
-from .facts import FIRST, SECOND, figures, season_after, seasons_before
+from .facts import FIRST, SECOND, figures, season_after
 from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
@@ -35,7 +35,6 @@ BUYOUT_RULE = Doubt(
     "whether the buyout rule also stops a team from claiming him, and not only from signing him",
     question="S13-waiver-claim",
 )
-LAST_SEASON_COUNTS_UNTIL = 11, 30  # by-laws 5.05
 
 
 def _blank(kind: str, league: League, team: str, player: str) -> dict:
@@ -409,28 +408,6 @@ def _not_on_waivers(league: League, team: str, player: str) -> dict | Doubt | No
     return check | {"why": "own waiver"} if league.on_waivers[player].contract[0].team == team else None
 
 
-def _who_first(league: League, team: str, old_team: str, waived: date) -> dict:
-    """By-laws 5.05: the claiming team with the worst record when he was waived gets him. From the end of a season
-    through November 30 it goes by that season. We don't have this season's standings."""
-    amounts = figures(league.season)
-    about = {"rule": "S16", "standings": "this season", "worse": [], "same": [], "unknown": []}
-    until = date(int(league.season[:4]), *LAST_SEASON_COUNTS_UNTIL)
-    if waived > until and not dates.after_season(waived, amounts):
-        return about
-    season = league.season if waived > until else seasons_before(league.season, 1)[0]
-    about["standings"] = "last season"
-    wins = {id_: league.team_results.get((id_, season)) for id_ in league.teams}
-    mine = wins[team]
-    for id_ in sorted(league.teams, key=lambda one: (wins[one].wins if wins[one] else 0, one)):
-        if id_ in (team, old_team):
-            continue
-        if not mine or not wins[id_]:
-            about["unknown"].append(_team(league, id_))
-        elif wins[id_].wins <= mine.wins:
-            about["worse" if wins[id_].wins < mine.wins else "same"].append(_team(league, id_))
-    return about
-
-
 def _nothing_owed(salaries: Sequence[Salary], held: Waived) -> tuple[Salary, ...]:
     """The salaries once his old team no longer owes him that contract. It can still owe him for an earlier one."""
     if held.dead_money is None:
@@ -471,7 +448,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
     move |= {
         "from_team": _team(league, old_team),
         "claim_until": clears.isoformat(),
-        "who_first": _who_first(league, team, old_team, free.waived),
+        "who_first": standings.who_first(league, team, old_team, free.waived, made_up_waiver=held.facts is not None),
         "tradeable_from": dates.claim_wait(clears, amounts).isoformat(),
     }
     facts = facts_for(replace(waived, salaries=(*others, *his_rows)), [team], [player])
