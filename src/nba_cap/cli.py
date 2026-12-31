@@ -18,6 +18,7 @@ ONE_NAME = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas 
 TRADE_USAGE = (
     'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER, PICK, CASH" [--on DAY] [--all-ways] [--json] [--data DATA]. '
     'Write picks like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap". '
+    'Say what a protected pick turns into with "then": "2029 first top-4 protected, then 2030 second". '
     'Write cash like "$1,000,000". Write nothing for a team that sends none. '
     'With three or more teams, say who gets each thing: "PLAYER to TEAM, PICK to TEAM"'
 )

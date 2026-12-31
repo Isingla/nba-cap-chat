@@ -27,9 +27,9 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **T18. Trades with three or more teams:** No CBA sentence says each team in a trade is checked on its own. cbaguide says so, and the rules are written for "a Team".
 - **T19. Three or more teams: each must "touch" two others:** It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule. Which protected picks count. cbaguide's list wants a pick that "actually conveys", but its own example counts a protected second, and Spotrac counts protected picks. Answer "can't tell" if a team's second link is only a protected pick, or a pick the sender may not get. Whether a team can only send, or only get. cbaguide says "send and/or receive". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer "can't tell" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second. Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer "can't tell".
 - **P2. Seven-draft limit:** No official text found: it is not in the CBA or the June 2024 by-laws. The quote is from cbaguide, and Hoops Rumors agrees.
-- **P3. Frozen picks:** That a frozen pick can't be used in a swap either. The CBA bars trading it "either conditionally or unconditionally", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't.
-- **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says "newly traded draft picks" and names no years, so we answer "likely not legal". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer "can't tell". That older deals keep their protections comes from ESPN.
-- **P5. Does the team really own the pick?:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a freeze reaches a first that came from another team. Answer "can't tell". That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is "likely not legal".
+- **P3. Frozen picks:** That a frozen pick can't be used in a swap either. The CBA bars trading it "either conditionally or unconditionally", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't. That a frozen pick can't be what a protected pick turns into. That is our reading of "conditionally". A blind second answer agrees, and we found no example.
+- **P4. New ban on 12-15 protections:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says "newly traded draft picks" and names no years, so we answer "likely not legal". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer "can't tell". That older deals keep their protections comes from ESPN. Whether the ban covers the picks a protected pick can turn into. "Newly traded draft picks" seems to, so we answer "likely not legal". That is our reading.
+- **P5. Does the team really own the pick?:** No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it. What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites. Whether a freeze reaches a first that came from another team. Answer "can't tell". That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is "likely not legal". Whether a protected pick can turn into another team's pick that this team only gets on terms, and what is owed if older terms send the first pick to another team. No source we found says. Answer "can't tell". That a protected pick can end with nothing owed. No source bars it, and RealGM lists [one that can](https://basketball.realgm.com/nba/teams/Philadelphia-Sixers/22/draft-picks), but no rule text says it. We allow it.
 - **P6. A first-round pick can’t be sold for cash:** No source says what counts as "its equivalent". For cash and other picks, with no player, answer "can't tell": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that. In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer "can't tell".
 - **S12. Exceptions shrink late in the season:** That January 10 itself is the first day that counts rests on one site's worked example, Hoops Rumors. How the league rounds is not published. We round to the nearest dollar.
 - **S13. Buyout rule:** The CBA says "signs". Whether claiming such a player on waivers counts is unclear. Answer "can't tell" for those.
@@ -465,10 +465,11 @@ In a trade with three or more teams, each team has to send something to, or get 
 A team cannot make a trade that might leave it with no first-round pick in two drafts in a row. Another team’s first counts. Protections matter, because the rule looks at what could happen.
 
 - **Kind:** draft pick. **Season:** 2026-27
+- **A protected pick that turns into another:** every way it can turn out counts. A 2028 first that can move to 2029 also blocks the 2027 and 2030 firsts, unless the team has another first in the right year.
 - **Quote:** "if the result of such trade or exchange may be to leave the Member without first-round picks in any two (2) consecutive future NBA Drafts" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Source:** [League by-laws 7.03 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
-- **Blind second answer:** agrees. 2026-12-26
+- **Blind second answer:** agrees. 2026-12-31. Protected picks that turn into another pick were part of it
 
 ### P2. Seven-draft limit
 
@@ -476,10 +477,11 @@ Picks can only be traded up to seven drafts ahead. The window moves after each d
 
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Latest pick now: 2033
+- **A protected pick that turns into another:** every pick it can turn into has to be inside the limit too. A first in the last draft can still turn into a second in that same draft, as with the [Warriors' 2030 first](https://www.hoopsrumors.com/2023/07/warriors-wizards-officially-complete-chris-paul-jordan-poole-trade.html), traded in July 2023.
 - **Quote:** "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade." ([source](https://cbaguide.com/transactions/trades/traderules/))
 - **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
 - **Not confirmed:** No official text found: it is not in the CBA or the June 2024 by-laws. The quote is from cbaguide, and Hoops Rumors agrees.
-- **Blind second answer:** agrees. 2026-12-28
+- **Blind second answer:** agrees. 2026-12-31. Protected picks that turn into another pick were part of it
 
 ### P3. Frozen picks
 
@@ -491,7 +493,8 @@ A team that ends a season over the second apron cannot trade its first-round pic
 - **Source:** [CBA Article VII 2(f)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Frozen pick tracker](https://www.yardbarker.com/nba/articles/nba_frozen_draft_pick_tracker/s1_14822_44277250); [JJNBA, frozen picks](https://jjnba.com/frozen-picks/)
 - **Not confirmed:** That a frozen pick can't be used in a swap either. The CBA bars trading it "either conditionally or unconditionally", and only one cap site, [JJNBA](https://jjnba.com/frozen-picks/), says it outright. The league hasn't.
-- **Blind second answer:** agrees. 2026-12-30
+- **Not confirmed:** That a frozen pick can't be what a protected pick turns into. That is our reading of "conditionally". A blind second answer agrees, and we found no example.
+- **Blind second answer:** agrees. 2026-12-31. A frozen pick as what another pick turns into was part of it
 
 ### P4. New ban on 12-15 protections
 
@@ -503,7 +506,8 @@ Teams can no longer put top-12, top-13, top-14 or top-15 protection on a pick th
 - **Quote:** "Teams cannot attach top-12 through top-15 protections on newly traded picks." ([source](https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform))
 - **Source:** [NBA.com](https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform); [NBA release](https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/)
 - **Not confirmed:** The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says "newly traded draft picks" and names no years, so we answer "likely not legal". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer "can't tell". That older deals keep their protections comes from ESPN.
-- **Blind second answer:** agrees. 2026-12-30
+- **Not confirmed:** Whether the ban covers the picks a protected pick can turn into. "Newly traded draft picks" seems to, so we answer "likely not legal". That is our reading.
+- **Blind second answer:** agrees. 2026-12-31. The ban on a pick that another one turns into: it also reads the ban as covering it, with low to medium confidence
 
 ### P5. Does the team really own the pick?
 
@@ -523,7 +527,9 @@ A team can trade a pick only if it already holds the right to it, and only what 
 - **Not confirmed:** What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.
 - **Not confirmed:** Whether a freeze reaches a first that came from another team. Answer "can't tell".
 - **Not confirmed:** That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is "likely not legal".
-- **Blind second answer:** agrees. 2026-12-30
+- **Not confirmed:** Whether a protected pick can turn into another team's pick that this team only gets on terms, and what is owed if older terms send the first pick to another team. No source we found says. Answer "can't tell".
+- **Not confirmed:** That a protected pick can end with nothing owed. No source bars it, and RealGM lists [one that can](https://basketball.realgm.com/nba/teams/Philadelphia-Sixers/22/draft-picks), but no rule text says it. We allow it.
+- **Blind second answer:** agrees. 2026-12-31. Another team's pick, held on terms, as what a protected pick turns into: it found no source either. Older terms on the first pick were not part of it
 
 ### P6. A first-round pick can’t be sold for cash
 

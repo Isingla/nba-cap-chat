@@ -69,6 +69,13 @@
       "commands": [["python3", "checks/real_teams.py"]]
     },
     {
+      "id": "real-fallbacks",
+      "step": 3,
+      "what": "Through the real command line: protected picks from three real trades, typed with their fallback picks, give the owners in our picks list",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_fallbacks.py"]]
+    },
+    {
       "id": "daily-updates",
       "step": 3,
       "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",
