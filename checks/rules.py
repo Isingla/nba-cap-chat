@@ -87,12 +87,13 @@ def likely_problems(rule_id: str, likely: dict) -> list[str]:
     return [f"likely {likely.get('id')}: {problem}" for problem in found]
 
 
-def side_problems(rule_id: str, lean: dict, way: str) -> list[str]:
-    found = [f"{field} is missing" for field in ("question", "would_settle") if not str(lean.get(field) or "").strip()]
+def side_problems(rule_id: str, lean: dict, field: str) -> list[str]:
+    """What is wrong with either kind. field is where it says which way it goes."""
+    found = [f"{part} is missing" for part in ("question", "would_settle") if not str(lean.get(part) or "").strip()]
     if not re.fullmatch(rf"{re.escape(rule_id)}(-[a-z]+)+", str(lean.get("id"))):
         found.append(f"id must look like {rule_id}-two-groups")
-    if lean.get(way) not in LEANS:
-        found.append(f"{way} must be one of: {', '.join(sorted(LEANS))}")
+    if lean.get(field) not in LEANS:
+        found.append(f"{field} must be one of: {', '.join(sorted(LEANS))}")
     for side in ("for", "against"):
         said = lean.get(side) or []
         if not said or not all(str(one.get("text") or "").strip() for one in said):
@@ -100,7 +101,7 @@ def side_problems(rule_id: str, lean: dict, way: str) -> list[str]:
         if not all(LEAN_LINK.fullmatch(one["url"]) for one in said if "url" in one):
             found.append(f"a link in {side} isn't one")
     second = lean.get("second_check") or {}
-    if second.get(way) not in LEANS or second[way] != lean.get(way):
+    if second.get(field) not in LEANS or second[field] != lean.get(field):
         found.append("the second check doesn't lean the same way, so it has to stay can't tell. Take the lean out")
     elif not is_day(second.get("date") or ""):
         found.append("its second_check needs a date")

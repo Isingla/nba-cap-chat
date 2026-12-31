@@ -8,6 +8,9 @@ import pytest
 from test_trade import M, broken, check, open_rules, team
 from test_trade_after_season import DAY_AFTER, after, pay  # noqa: F401
 
+from nba_cap.data import load
+from nba_cap.engine import answer
+
 PICKED = ("Gulls", "9006", "Goats", "Abner Whitlock with his option picked up")
 PLAIN = ("Gulls", "9006", "Goats", "Abner Whitlock")
 DOWN = ("Gulls", "9006", "Goats", "Abner Whitlock with his option turned down")
@@ -72,7 +75,26 @@ def test_without_it_the_answer_is_not_legal_and_names_both_ways_to_fix_it(option
     said = words(*option.args)
     assert "pick up his player option first, then trade him" in said
     assert '"Abner Whitlock with his option picked up"' in said
-    assert "with it unless an option is picked up (rule T10)" in said
+    assert "with it unless his option is picked up (rule T10)" in said
+
+
+def test_an_option_doesnt_help_while_someone_else_in_the_trade_has_an_expiring_deal(option, words):
+    """Inkwell has no deal after this season."""
+    move = option("Gulls", "9006", "Goats", "Abner Whitlock, Horace Inkwell")
+    assert move["verdict"] == "not legal" and "unless" not in words(*option.args)
+
+
+def test_the_option_is_simply_picked_up_once_the_trade_is_done(option, league):
+    option(kind="team option", sure="no")
+    asked = {"kind": "trade", "sends": [("Gulls", ["9006"]), ("Goats", [PICKED[3]])], "day": DAY_AFTER}
+    (player,) = answer(load(league.folder), players=["9053"], moves=[asked])["players"]
+    later = player["contracts"][-1]
+    assert (later["season"], later["team"]["name"], later["option"]) == (
+        "2027-28",
+        "Harbor City Gulls",
+        "team option, picked up",
+    )
+    assert later["guaranteed"] == "not reported"
 
 
 def test_a_deal_with_no_option_has_no_such_fix(after, pay, words):  # noqa: F811
@@ -181,7 +203,7 @@ def test_on_june_30_it_is_too_late(option, words):
     move = option(on="2027-06-30")
     assert (move["verdict"], move["conditions"], move["notes"]) == ("not legal", [], [])
     said = words(*option.args)
-    assert "had to be picked up by June 29" in said and "unless an option" not in said
+    assert "had to be picked up by June 29, 2027" in said and "unless" not in said
 
 
 # How it can be typed
@@ -247,7 +269,7 @@ def test_in_a_three_team_trade(option):
     assert [c["what"] for c in move["conditions"]] == ["picks up"]
 
 
-def test_the_option_stays_picked_up_after_the_trade_and_only_the_next_trade_day_moves(option):
+def test_while_trades_are_closed_the_first_day_is_the_one_after_the_season(option):
     """On March 1 trades are closed. The first day is the day after the season, and it's still only likely then."""
     move = option(as_of="2027-03-01", on="2027-03-01", playoffs="")
     assert move["verdict"] == "not legal"

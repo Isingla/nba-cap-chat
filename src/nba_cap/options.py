@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from .data import League, Salary
-from .dates import IN_TRADE, LAST_DAY, after_season, deadline, kind, open_option, option_day, ran_out
+from .dates import IN_TRADE, LAST_DAY, after_season, day_in_words, deadline, kind, open_option, option_day, ran_out
 from .facts import season_after
 from .parcels import PICKED_UP, TURNED_DOWN, Deal
 from .unconfirmed import Fact, links_in
@@ -150,7 +150,7 @@ def notes(league: League, deal: Deal) -> list[dict]:
         {
             "rule": "T10",
             "what": f"if {league.players[player].name} would be a restricted free agent without the option, it had to "
-            "be picked up before June 25",
+            f"be picked up before {day_in_words(option_day(league, RESTRICTED_BY))}",
         }
         for player, how in deal.options
         if how == PICKED_UP

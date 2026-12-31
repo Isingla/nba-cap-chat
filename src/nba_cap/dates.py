@@ -187,7 +187,7 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
                 check
                 | {"rule": "T10", "why": "deal could end", "first_day": None}
                 | {"option": option and kind(option), "can_use_option": can_use_option(league, salary.player)}
-                | {"turned_down": False}
+                | {"turned_down": False, "use_option_by": option_day(league, LAST_DAY).isoformat()}
             )
         if to in own.cannot_go_to:
             team = league.teams[to].name

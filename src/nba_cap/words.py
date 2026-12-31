@@ -4,6 +4,7 @@ from datetime import date
 
 from .dates import day_in_words
 from .judge import MINIMUM, OURS, STORY
+from .parcels import PICKED_UP, TURNED_DOWN
 from .pick_trades import ROUNDS
 from .sheet import FACT_NAMES, LINE_NAMES
 
@@ -674,7 +675,7 @@ def _use_options(conditions: list[dict]) -> str:
     """Who has to agree to pick up or turn down an option, and how fast the trade has to follow."""
     using, said = [condition for condition in conditions if condition["rule"] == "T10"], []
     for one in using:
-        does = {"picks up": "pick up", "turns down": "turn down"}[one["what"]]
+        does = {PICKED_UP: "pick up", TURNED_DOWN: "turn down"}[one["what"]]
         said.append(f"{one['name']} agrees to {does} his {one['season']} {one['option']} as part of the trade")
     if using:
         said.append(f"the trade follows within {using[0]['within_hours']} hours of that (rule T10)")
@@ -738,7 +739,11 @@ def _when(move: dict) -> list[str]:
         names = _list([f"{p['name']}'s" for p in first["because"]])
         deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
         cannot = "likely can't" if _rests_on_one_source(move) else "can't"
-        unless = " unless an option is picked up" if any(p["can_use_option"] for p in first["because"]) else ""
+        unless = (
+            f" unless {'those options are' if len(first['because']) > 1 else 'his option is'} picked up"
+            if all(p["can_use_option"] for p in first["because"])
+            else ""
+        )
         because = f"{names} {deals} with it{unless}"
         said.append(f"It {cannot} happen this season, because {because} (rule {first['rule']}).")
     elif not first["day"]:
@@ -795,7 +800,7 @@ def _trade_date(check: dict) -> str:
             )
             said += f'up as part of the trade: type "{name} with his option picked up".'
         elif check["option"]:
-            said += f" His {check['option']} had to be picked up by June 29."
+            said += f" His {check['option']} had to be picked up by {_day(check['use_option_by'])}."
         return said
     offer = f"his team matched an offer the {check['offer_from']} made him"
     return f"NOT LEGAL: {name} can't go there for a year, because {offer} {rule}."

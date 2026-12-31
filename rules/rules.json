@@ -924,7 +924,8 @@
         }
       ],
       "not_confirmed": [
-        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example."
+        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example.",
+        "How much of an option year is guaranteed when nobody has reported it. Going by the season before is our reading of the CBA, a blind second answer read it the same way, and an older RealGM guide says a team's option year is always fully guaranteed."
       ],
       "second_check": {
         "result": "agrees",
@@ -965,6 +966,11 @@
           "text": "no such agreement may be made during the period from the last day of the last Regular Season covered by the Contract (or the last day of any Regular Season that could be the last Regular Season covered by the Contract based upon the exercise or non-exercise of an Option or ETO) through the following June 30",
           "about": "the line that can be read against it",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "Any Option must be exercised by 5:00 p.m. eastern time on the June 29 immediately prior to the Season covered by the Option, except that an Option in favor of a player who would become a Restricted Free Agent if the Option were not exercised must be exercised prior to the June 25 immediately prior to the Season covered by such Option",
+          "about": "the last day to pick up an option",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "sources": [
@@ -979,6 +985,10 @@
         {
           "name": "NBA key dates",
           "url": "https://www.nba.com/news/key-dates"
+        },
+        {
+          "name": "CBA Article XII 4, for the last day",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "second_check": {
@@ -1020,6 +1030,19 @@
             "date": "2026-12-31",
             "note": "It was about 90% sure that picking it up in the trade works"
           }
+        }
+      ],
+      "not_confirmed": [
+        "Whether an option can be picked up as part of a trade between the end of the season and June 30. One line of the CBA allows it and another can be read against it, so we say \"likely legal\". Both sides are below."
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, for June 29",
+          "url": "https://hoopsrumors.com/2025/04/nba-team-option-decisions-for-2025-26.html"
+        },
+        {
+          "name": "cbaguide, for options after the season and in a trade",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ]
     },
