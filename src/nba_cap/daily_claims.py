@@ -1,5 +1,6 @@
 """A waiver claim: the new team takes over the whole contract, and the old one owes nothing (rule S16)."""
 
+from collections.abc import Sequence
 from dataclasses import replace
 
 from .assets import FreeAgent
@@ -7,7 +8,7 @@ from .daily_deals import PAID_BY, Deal, off_waivers, waived_after_trade
 from .data import HardCap, League
 from .dates import claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
-from .facts import FIRST
+from .facts import FIRST, cite, figures, season_of
 from .judge import Judged
 from .limits import apron
 from .sheet import cap_sheet
@@ -23,6 +24,21 @@ def claim_of(line: Line, now: Now) -> Line | None:
     ]
     first = min(after, key=lambda one: (one.day, one.kind != "claim"), default=None)
     return first if first and first.kind == "claim" else None
+
+
+def traded_early(line: Line, lines: Sequence[Line]) -> str | None:
+    """A trade that shows our first day for a claimed player is too late. The watch ends once rule T16 is confirmed."""
+    past = [one for one in lines if one.player == line.player and one.kind != "trade" and one.day < line.day]
+    last = max(past, key=lambda one: (one.day, one.kind == "claim"), default=None)
+    amounts = figures(season_of(date.fromisoformat(line.day)))
+    if line.kind != "trade" or not last or last.kind != "claim" or not amounts or not cite("T16")["not_confirmed"]:
+        return None
+    claimed, traded = date.fromisoformat(last.day), date.fromisoformat(line.day)
+    if traded >= (ours := claim_wait(claimed, amounts)):
+        return None
+    begins = max(claimed, date.fromisoformat(amounts["regular_season_starts"]))
+    days = f"{(traded - begins).days} days after {'he was claimed' if begins == claimed else 'opening night'}"
+    return f"This can settle rule T16: {line.text} That is {days}, and our first day for him was {ours}"
 
 
 def claim(line: Line, now: Now) -> Done:

@@ -1,0 +1,89 @@
+"""What changes on a known day without a move: pay that becomes guaranteed.
+
+Most contracts do on the same day of the season (rule S17). One with a date of its own is left to that date.
+"""
+
+import json
+from collections.abc import Collection
+
+from .data import League, Salary
+from .day import rows
+from .dead_money import UNTIL
+from .facts import cite, figures
+from .judge import site
+
+OURS = "The daily job wrote this because the day had come"  # tells it from a guarantee that a person wrote down
+
+
+def guaranteed(
+    league: League, files: dict[str, str], records: dict[str, str], today: str, unsure: Collection[str], log: str
+) -> list[tuple[str, dict, dict]]:
+    """Each player whose pay is guaranteed by today: the day it goes under, the move, and what the report says.
+
+    unsure is who has a line in the log that the job couldn't do. He may be gone, so nothing changes for him.
+    log is the link to the log, which shows that the others are still there.
+    """
+    everyone = (figures(league.season) or {}).get("pay_guaranteed_from")
+    found = []
+    for salary in league.salaries:
+        if salary.status != "active" or salary.season < league.season or salary.player in unsure:
+            continue
+        if salary.guaranteed.startswith("yes") or ("option" in salary.option and "picked up" not in salary.option):
+            continue
+        own = UNTIL.search(salary.guaranteed)
+        ruled = salary.season == league.season and (not own or own[1] == everyone)
+        day = everyone if ruled else own and own[1]
+        if day and day <= today:
+            day = max(day, _last_change(records, salary.player))
+            found.append((day, *_move(league, files, salary, today, ruled, log)))
+    return found
+
+
+def _move(
+    league: League, files: dict[str, str], salary: Salary, today: str, ruled: bool, log: str
+) -> tuple[dict, dict]:
+    where = {"team": salary.team, "season": salary.season, "player_id": salary.player, "status": "active"}
+    fact = {"file": "salaries.csv", "change": where, "from": {"guaranteed": salary.guaranteed}}
+    fact |= {"to": {"guaranteed": "yes"}, "checked": today}
+    links = [log]
+    if ruled:
+        links.append(cite("S17")["link"])
+        fact |= {"state": "confirmed", "rule": "S17", "sources": links}
+    else:
+        (row,) = rows(files, "salaries.csv", **where)
+        terms = [link for link in row["source"].split() if site(link)]  # where his date comes from
+        two = len({site(link) for link in terms}) > 1
+        links = [*terms, *(link for link in links if link not in terms)]
+        fact |= {"state": "confirmed" if two else "being checked", "sources": links}
+        fact |= {"note": "His deal has its own date, and he was still on the team after it"}
+    what = f"{league.players[salary.player].name}'s pay for {salary.season} is now guaranteed"
+    about = {"what": what, "day": today, "team": salary.team, "player": salary.player, "pay": []}
+    return {"what": what, "official": links, "facts": [fact], "note": OURS}, about
+
+
+def _last_change(records: dict[str, str], player: str) -> str:
+    """The last day a record changed his pay. The guarantee has to come after it to find his row."""
+    return max((day for day, text in records.items() for move in _moves(text) if _pays(move, player)), default="")
+
+
+def _moves(text: str) -> list[dict]:
+    return json.loads(text)["moves"]
+
+
+def _pays(move: dict, player: str) -> bool:
+    facts = [fact for fact in move["facts"] if fact["file"] == "salaries.csv"]
+    return any(fact.get(part, {}).get("player_id") == player for fact in facts for part in ("add", "change", "remove"))
+
+
+def undone(records: dict[str, str], players: Collection[str], since: str) -> dict[str, str]:
+    """The records without these players' guarantees from since on. The log can be late with a move from before one."""
+
+    def is_theirs(move: dict) -> bool:
+        return move.get("note") == OURS and any(_pays(move, player) for player in players)
+
+    found = {}
+    for day, text in records.items():
+        kept = [move for move in _moves(text) if not is_theirs(move)]
+        if day >= since and len(kept) < len(_moves(text)):
+            found[day] = json.dumps({"moves": kept}, indent=2, ensure_ascii=False) + "\n"
+    return records | found
