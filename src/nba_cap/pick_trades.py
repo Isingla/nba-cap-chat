@@ -4,7 +4,7 @@ A pick whose owner is still open is kept as every way it can turn out, together 
 Stepien rule asks what could happen, so it looks for a way that leaves a team with no first two years in a row.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from itertools import product
@@ -12,6 +12,7 @@ from itertools import product
 from .assets import LinkedFirsts, Pick
 from .data import League
 from .facts import draft_year
+from .leans import LEGAL, settled
 from .matching import Doubt
 from .parcels import Asset, Cash, Deal, Key, Parcel, PickSent, Rights
 
@@ -20,6 +21,7 @@ ROUNDS = {1: "first", 2: "second"}
 FIRST_PLACES = (1, 31)  # where each round starts
 GONE_FIRST = Doubt("P5", "what is owed if older terms send a pick to another team before its protection counts", True)
 NOT_LINKED = Doubt("P5", "how the picks it could still get are linked", missing=True)
+FIRST_BACK = "P6-first-back-and-cash"  # a question in rules/rules.json that we have a lean on
 
 
 @dataclass(frozen=True)
@@ -430,7 +432,26 @@ def _has_first(asset: PickSent) -> bool:
     return any(step.round == 1 for step in asset.steps())
 
 
-def _sold(gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
+def _firsts(asset: PickSent, count: Callable[[Iterable[int]], int]) -> int:
+    """How many firsts, or swaps of one, go here: the most or the least of every way it can turn out."""
+    return count(sum(isinstance(one, PickSent) and one.round == 1 for one in way) for way in asset.outcomes())
+
+
+def _gets_as_many_firsts(league: League, gives: Sequence[Parcel], takes: Sequence[Parcel]) -> bool:
+    """Does it get a first that is sure to come, or the right to swap one, for each first it gives up? In the one trade
+    like that we know of, the cash came from the team that gave the swap. So every team that pays has to give one."""
+    out = [asset for p in gives for asset in p.assets if isinstance(asset, PickSent)]
+    back = [
+        (p.giver, _firsts(asset, min))
+        for p in takes
+        for asset in p.assets
+        if isinstance(asset, PickSent) and sure_to_go(league, p.giver, replace(asset, swap=False))
+    ]
+    paid_by, gave_one = {p.giver for p in takes if p.cash()}, {giver for giver, firsts in back if firsts}
+    return paid_by <= gave_one and sum(_firsts(asset, max) for asset in out) <= sum(firsts for _, firsts in back)
+
+
+def _sold(league: League, gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
     """Rule P6. None if no first is given for money."""
     firsts = [(p.taker, a) for p in gives for a in p.assets if isinstance(a, PickSent) and _has_first(a)]
     paid_by = {p.giver for p in takes if p.cash() or p.promised()}
@@ -444,11 +465,17 @@ def _sold(gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
         )
         what += "player comes from another team"
         return _result("P6", unclear=[Doubt("P6", what, missing=True)])
+    if _gets_as_many_firsts(league, gives, takes) and not any(p.promised() for p in takes):
+        if our_call := settled(league, FIRST_BACK):
+            what = "it gives up a first for another first, or the right to swap one, and cash"
+            return _result("P6") if our_call == LEGAL else _result("P6", what, "broken")
+        what = "whether a first can go for another first, or the right to swap one, and cash, with no player"
+        return _result("P6", unclear=[Doubt("P6", what, missing=True, question=FIRST_BACK)])
     if any(not isinstance(asset, Cash) for p in takes for asset in p.assets):
         what = (
-            "whether a first can go for cash and other picks, with no player. One report says it can't, and one past "
+            "whether a first can go for cash and other picks, with no player. One report says it can't, and no trade "
         )
-        what += "trade seems to go against that"
+        what += "we found settles it"
         return _result("P6", unclear=[Doubt("P6", what, missing=True)])
     if all(asset.swap for _, asset in firsts):
         return _result("P6", unclear=[Doubt("P6", "whether the right to swap a first can be sold for cash", True)])
@@ -475,6 +502,11 @@ def sure_to_go(league: League, team: str, asset: PickSent) -> bool:
         )
         for group in league.linked_firsts
     )
+
+
+def surely_has(league: League, team: str, asset: PickSent) -> bool:
+    """Does the team have this pick and every one it can turn into, whatever older terms do?"""
+    return all(sure_to_go(league, team, replace(step, protected=None)) for step in asset.steps())
 
 
 def _may_be_gone(groups: list[_Group], asset: PickSent, giver: str) -> bool:
@@ -516,7 +548,7 @@ def check(league: League, deal: Deal, amounts: dict) -> tuple[dict[str, list[dic
     for team in deal.teams:
         if any(giver == team and _has_first(asset) for giver, _, asset in moved):
             checks[team].append(_stepien(league, groups, team, amounts))
-        if sold := _sold(deal.out_of(team), deal.into(team)):
+        if sold := _sold(league, deal.out_of(team), deal.into(team)):
             checks[team].append(sold)
         for asset in (asset for parcel in deal.out_of(team) for asset in parcel.assets):
             if isinstance(asset, Rights):
