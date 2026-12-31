@@ -17,6 +17,11 @@ def _plain(text: str) -> str:
     return " ".join(SHORT.get(word, word) for word in re.sub(r"[^a-z0-9 ]", "", letters).split())
 
 
+def slug(name: str) -> str:
+    """The name as the league and Hoops Rumors write it in a link."""
+    return _plain(name).replace(" ", "-")
+
+
 def _without_suffix(name: str) -> str:
     words = name.split()
     return " ".join(words[:-1] if len(words) > 1 and words[-1] in SUFFIXES else words)
