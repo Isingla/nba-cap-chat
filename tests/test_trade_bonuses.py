@@ -125,7 +125,7 @@ def test_a_trade_that_only_works_without_part_of_the_bonus_is_legal_on_that_cond
     needs = {"rule": "T9", "player": "9053", "name": "Abner Whitlock", "what": "gives up some of his trade bonus"}
     assert (move["verdict"], move["conditions"]) == (
         "legal",
-        [needs | {"amount": 546_658, "whole": False, "or_shared_with": []}],
+        [needs | {"amount": 546_658, "whole": False, "by_promise": False, "or_shared_with": []}],
     )
     assert team(move, "HCG")["after"]["apron_salary"]["amount"] == 209_015_000
 

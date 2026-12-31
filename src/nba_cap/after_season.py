@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from .bonuses import Arrival, bonuses_in, protected
-from .data import League, Salary
+from .data import HardCap, League, Salary
 from .dates import after_season, could_end
 from .facts import SECOND, day_in_words, season_after
 from .matching import Amount, Doubt, Range
@@ -158,8 +158,11 @@ def player_doubts(league: League, team: str, sent: Sequence[Salary], amounts: di
 
 def next_lock(league: League, team: str) -> str | None:
     """The line it is already locked under next season, by a move it made since this regular season ended."""
-    later = season_after(league.season)
-    return tightest(*(h.line for h in league.hard_caps if (h.team, h.season) == (team, later)))
+    return tightest(*(h.line for h in _next_locks(league, team) if not h.by_promise))
+
+
+def _next_locks(league: League, team: str) -> list[HardCap]:
+    return [h for h in league.hard_caps if (h.team, h.season) == (team, season_after(league.season))]
 
 
 def tightest(*lines: str | None) -> str | None:
@@ -177,5 +180,9 @@ def next_season_doubts(
         return [Doubt("L1", what)]
     if moves_players and locked:
         what = f"whether it still fits under next season's {LINE_NAMES[locked]}. It is already locked under it"
+        return [Doubt("L1", what)]
+    if moves_players and any(h.by_promise for h in _next_locks(league, team)):
+        what = f"whether it still fits under next season's {LINE_NAMES[SECOND]}. By our reading it is already locked "
+        what += "under it, because it promised cash"
         return [Doubt("L1", what)]
     return []
