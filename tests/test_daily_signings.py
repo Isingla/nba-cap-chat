@@ -921,3 +921,56 @@ def test_trades_the_log_leaves_out_still_count_when_he_signs_again(start, cell, 
     lines = [line | {"player_id": "9017"} for line in lines]
     result = fine(run(*day_of(*lines, converted()), begin, {}))
     assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after
+
+
+def rights(*trades, player=NEW):
+    """Trades of a player's draft rights, as a person wrote them down. The log and the roster pages leave them out."""
+    keys = ("team", "traded_to", "day")
+    return {"rights_trades": [{"player_id": player} | dict(zip(keys, trade, strict=True)) for trade in trades]}
+
+
+DRAFT_NIGHT = (("HCG", "LKF", "2026-06-24"), ("LKF", "PNH", "2026-06-24"))
+
+
+def test_every_team_that_sent_his_draft_rights_is_named_when_a_draftee_signs(start):
+    today, evidence = day_of(signed("Two-Way Contract", player=NEW, name="Rupert Ellery Jr."))
+    result = fine(run(today, evidence | rights(*DRAFT_NIGHT), start, {}))
+    (row,) = rows(result, NEW, "trade_facts.csv")
+    assert row.split(",")[10] == "HCG:2026-06-24:rights LKF:2026-06-24:rights"  # not the Herons, who have him
+
+
+@pytest.mark.parametrize(
+    ("trades", "after"),
+    [
+        (DRAFT_NIGHT, "HCG:2026-06-24:waived"),  # only the Foxes sent his rights to the team that waived him
+        ((("HCG", "LKF", "2026-06-13"), DRAFT_NIGHT[1]), "none"),  # the last Finals game was that day
+    ],
+)
+def test_draft_rights_count_when_a_draftee_was_waived_and_signs_again(start, trades, after):
+    first = moved("signing", "PNH", "2026-07-08", "Signed.") | {"player_id": NEW}
+    waived = moved("waive", "PNH", "2026-12-20") | {"player_id": NEW}
+    again = signed("Two-Way Contract", player=NEW, name="Rupert Ellery Jr.", team="RDG", id_="Signing 10")
+    today, evidence = day_of(first, waived, again)
+    result = fine(run(today, evidence | rights(*trades), start, {}))
+    assert rows(result, NEW, "trade_facts.csv")[0].split(",")[10] == after
+
+
+def test_who_got_his_rights_first_counts_for_a_player_we_started_with(start):
+    """The Goats sent his rights to the Foxes, who sent them to the Gulls. Then the Gulls waived him."""
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9017,")]
+    cells = row.split(",")
+    both = ",".join([*cells[:10], "RDG:2026-06-24:rights LKF:2026-06-24:rights", *cells[11:]])
+    lines = [moved("signing", "HCG", "2026-07-08", "Signed."), moved("waive", "HCG", "2026-12-20"), converted()]
+    today, evidence = day_of(*[line | {"player_id": "9017"} for line in lines])
+    begin = edited(start, row, both, "trade_facts.csv")
+    trade = rights(("RDG", "LKF", "2026-06-24"), player="9017")
+    result = fine(run(today, evidence | trade, begin, {}))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:waived"
+
+
+@pytest.mark.parametrize("wrong", [{"day": "June 24"}, {"team": ""}, {"traded_to": None}])
+def test_a_rights_trade_that_is_not_written_right_stops_the_run(start, wrong):
+    today, evidence = day_of(signed("Two-Way Contract"))
+    trade = rights(DRAFT_NIGHT[0])["rights_trades"][0] | wrong
+    result = run(today, evidence | {"rights_trades": [trade]}, start, {})
+    assert "a trade of draft rights needs" in result.report["failed"][0] and not result.records

@@ -81,6 +81,16 @@ class Rosters:
 
 
 @dataclass(frozen=True)
+class RightsTrade:
+    """A trade of a player's draft rights, before he signed. The log and the roster pages leave some out."""
+
+    player: str
+    team: str
+    traded_to: str
+    day: str
+
+
+@dataclass(frozen=True)
 class Evidence:
     log_link: str
     lines: tuple[Line, ...]
@@ -91,6 +101,7 @@ class Evidence:
     picks: tuple[PickSaid, ...] = ()
     locks: tuple[tuple[str, str, str], ...] = ()  # a site, a team, and the apron the site says it is locked under
     rosters: Rosters | None = None
+    rights_trades: tuple[RightsTrade, ...] = ()  # each player's in the order they happened
     news: dict = field(default_factory=dict)  # what teams announced, as it was saved
     schedules: dict[str, tuple[str, ...]] = field(default_factory=dict)  # the days each team plays, if it was read
     schedule_links: dict[str, str] = field(default_factory=dict)
