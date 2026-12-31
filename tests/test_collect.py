@@ -120,7 +120,7 @@ def job(tmp_path):
     row = "PNH,2026-27,9073,active,2449421,0,0,,"
     start["salaries.csv"] = start["salaries.csv"].replace(row + "yes", row + "no")
 
-    def run(now=NOW, links=NO_LINKS, real=None, more=(), announced=None, **sites):
+    def run(now=NOW, links=NO_LINKS, real=None, more=(), announced=None, rights_trades=(), **sites):
         links_to = {"log": LOG, "sheet": SHEET, "list": LIST, "news": NEWS, "everyone": EVERYONE}
         pages = SITES | dict(more) | {links_to[name]: text for name, text in sites.items()}
 
@@ -130,7 +130,8 @@ def job(tmp_path):
                 raise pages[url]
             return pages[url]
 
-        return update(run.practice, now, start, real or {}, links, {"9073": 9, "9001": 2}, read, IDS, announced)
+        years = {"9073": 9, "9001": 2}
+        return update(run.practice, now, start, real or {}, links, years, read, IDS, announced, rights_trades)
 
     run.asked, run.practice, run.start = [], tmp_path / "practice", start
     return run
@@ -595,6 +596,17 @@ def test_an_announced_move_goes_through_with_its_link(job):
     (move,) = json.loads((job.practice / "moves" / "2026-12-28.json").read_text())["moves"]
     assert move["official"] == ["https://www.nba.com/herons/news/saltmarsh"]
     assert job(NOW.replace(hour=20), announced=ANNOUNCED, **QUIET)["changed"] == []
+
+
+def test_trades_of_draft_rights_that_a_person_wrote_down_are_used_and_saved(job):
+    signing = move(9, "2026-12-28", 9100, "rupert-ellery", "Signing")
+    signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Rupert Ellery to a Two-Way Contract."
+    trades = [{"player_id": "9100", "team": "HCG", "traded_to": "PNH", "day": "2026-06-24"}]
+    down = {"https://www.hoopsrumors.com/players/rupert-ellery": NotRead("it's down")}
+    job(log=log(signing), more=down, rights_trades=trades)
+    (row,) = [line for line in (job.practice / "trade_facts.csv").read_text().splitlines() if line.startswith("9100,")]
+    assert row.split(",")[10] == "HCG:2026-06-24:rights"
+    assert saved(job)["rights_trades"] == trades
 
 
 def test_the_log_can_catch_up_with_an_announced_move(job):
