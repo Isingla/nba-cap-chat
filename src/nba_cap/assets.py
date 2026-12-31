@@ -255,6 +255,7 @@ def holds(
 
 
 ONLY = ", only "  # after a fact only one source has, and before that source
+MAYBE = ", maybe "  # in tradeable_from, before a later first day that some sources give
 
 
 def _years(row: Row) -> tuple[int | None, str]:
@@ -544,6 +545,7 @@ class TradeFacts:
     pay_last_season: int | None = None
     rookie_extension: bool | None = None
     tradeable_from: date | None = None
+    maybe_from: date | None = None  # a later first day that isn't confirmed (rule T11). It's never a wait by itself
     wait_rule: str = ""
     combine_from: date | None = None
     can_veto: bool | None = None
@@ -562,6 +564,34 @@ MAX_PERCENTS = ("", *map(str, range(25, 36)))
 PERCENT = re.compile(r"(\d{1,2}(\.\d+)?)?")
 
 
+def split_wait(cell: str) -> tuple[str, str]:
+    """What tradeable_from says for sure, and the later day that isn't confirmed. That one is empty if there is none."""
+    sure, _, maybe = cell.partition(MAYBE)
+    return sure, maybe
+
+
+def join_wait(sure: str, maybe: str) -> str:
+    """The cell again. A day that isn't later than the sure one adds nothing, so it's left out."""
+    return f"{sure}{MAYBE}{maybe}" if maybe and (sure == "none" or "" < sure < maybe) else sure
+
+
+def _maybe_from(row: Row) -> date | None:
+    """Take the day that isn't confirmed out of tradeable_from, and leave the rest."""
+    cell = row.cells["tradeable_from"]
+    row.cells["tradeable_from"], maybe = split_wait(cell)
+    if MAYBE not in cell:
+        return None
+    if not row.cells["tradeable_from"]:
+        row.bad('tradeable_from needs a day or none before ", maybe"')
+    try:
+        if (day := date.fromisoformat(maybe)).isoformat() == maybe:  # the daily job compares them as text
+            return day
+    except ValueError:
+        pass
+    row.bad(f'tradeable_from has {maybe!r} after "maybe". Write days like 2026-12-26')
+    return None
+
+
 def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, str]) -> TradeFacts:
     def yes_no(column: str) -> bool | None:
         return YES_NO.get(row.one_of(column, (*YES_NO, "")))
@@ -577,7 +607,10 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
             row.bad(f"{column} has to list teams from teams.csv, with spaces between them, or say none")
         return found
 
+    maybe_from = _maybe_from(row)
     tradeable_from, cannot_go_to = wait("tradeable_from"), listed("cannot_go_to")
+    if maybe_from and tradeable_from and maybe_from <= tradeable_from:
+        row.bad(f'the day after "maybe" in tradeable_from has to be later than {tradeable_from}')
     if tradeable_from:
         row.one_of("wait_rule", WAIT_RULES)
     else:
@@ -603,6 +636,7 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         pay_last_season=row.dollars("pay_last_season"),
         rookie_extension=yes_no("rookie_extension"),
         tradeable_from=tradeable_from,
+        maybe_from=maybe_from,
         wait_rule=row.cells["wait_rule"],
         combine_from=wait("combine_from"),
         can_veto=yes_no("can_veto"),

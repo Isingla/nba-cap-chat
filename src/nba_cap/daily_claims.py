@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from .assets import FreeAgent, from_a_cell, in_a_cell
+from .assets import FreeAgent, from_a_cell, in_a_cell, join_wait, split_wait
 from .daily_deals import PAID_BY, Deal, off_waivers, sent_to_waiver, traded_away_by, waived_after_trade
 from .data import HardCap, League
 from .dates import claim_wait, combine_from, lock_of
@@ -127,8 +127,9 @@ class _Claim(Deal):
             self._fact("trade_facts.csv", "remove", {"player_id": self.line.player}, "S16")
         row = {column: value for column, value in old[0].items() if column != "source"}
         wait = claim_wait(self.day, self.amounts).isoformat()
-        if row["tradeable_from"] == "none" or "" < row["tradeable_from"] < wait:
-            row |= {"tradeable_from": wait, "wait_rule": "T16"}
+        had, maybe = split_wait(row["tradeable_from"])
+        if had == "none" or "" < had < wait:
+            row |= {"tradeable_from": join_wait(wait, maybe), "wait_rule": "T16"}
         combine = combine_from(self.day, self.amounts).isoformat()
         if used and "S1" in used:
             combine = "none" if used["S1"] else ""

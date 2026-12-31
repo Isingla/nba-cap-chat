@@ -10,9 +10,11 @@ from math import inf
 
 from .assets import CapException, FreeAgent, LetGo
 from .data import League, Salary
-from .facts import both_sides, season_of
+from .facts import both_sides, day_in_words, season_of
 from .judge import MINIMUM, SITES, site
 from .matching import Doubt, Range
+
+SECOND_DAY = "T11-sign-and-trade"  # the question in rules.json
 
 # How far off a salary can be when one source prints it: this share of it, or this many dollars if that's more. In our
 # own test of that season's pay, on 2026-12-31, none of 35 such amounts in our data were further off, and none of 410 on
@@ -83,6 +85,24 @@ def _two_way_end_fact(league: League, player: str) -> Fact:
     own = league.trade_facts[player]
     what = f"that {league.players[player].name}'s two-way deal ends with the {own.two_way_ends} season"
     return Fact(_two_way_end_key(player), "T10", what, None, own.two_way_ends_by, ())
+
+
+def _second_day_key(player: str) -> tuple[str, ...]:
+    return "second day", player
+
+
+def second_day_is_open(league: League, player: str) -> bool:
+    """Can he be traded today, unless the later of two days that sources give is the right one (rule T11)?"""
+    own = league.trade_facts.get(player)
+    if not own or not own.maybe_from or own.tradeable_from and league.day < own.tradeable_from:
+        return False
+    return league.day < own.maybe_from and _second_day_key(player) not in league.trusted
+
+
+def second_day_fact(league: League, player: str) -> Fact:
+    until = day_in_words(league.trade_facts[player].maybe_from)
+    what = f"that {league.players[player].name}, who came in a sign-and-trade with a big raise, can be traded before "
+    return Fact(_second_day_key(player), "T11", what + until, None, "", (), question=SECOND_DAY)
 
 
 def years_fact(league: League, free: FreeAgent, rule: str) -> Fact:
@@ -207,7 +227,8 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
             what = f"what the rest of {league.players[b.player].name}'s bonuses are for. By the ones that are "
             add(_bonus_key(b.player), "M9", what + "reported, they don't count", b.amount, _sites(b.source), b.source)
     ends = [_two_way_end_fact(league, player) for player in sorted(players) if two_way_end_is_open(league, player)]
-    return [*found.values(), *ends]
+    waits = [second_day_fact(league, player) for player in sorted(players) if second_day_is_open(league, player)]
+    return [*found.values(), *ends, *waits]
 
 
 def also_unconfirmed(facts: Collection[Fact], rests_on: Collection[Fact]) -> list[dict]:

@@ -20,6 +20,7 @@ _Avoid_: Invalid, fails, rejected
 **Likely legal**, **likely not legal**:
 The verdict when the evidence is strong but not confirmed: our best figure for a fact, when another figure it
 could be would change the answer, or a rule that only one side states outright, a source or the official text. It says what it rests on.
+So is trading a player on after a sign-and-trade with a big raise (rule T11), though a few good sources disagree (#149).
 _Avoid_: Probably, should be fine
 
 **We say legal**, **we say not legal**:
