@@ -5,6 +5,7 @@ import re
 from collections.abc import Collection
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -134,7 +135,7 @@ class League:
     # And each (player, season) of a made-up deal we count as guaranteed only because nobody said how much of it is
     taken_as_guaranteed: frozenset[tuple[str, str]] = frozenset()
 
-    @property
+    @cached_property
     def season(self) -> str:
         return season_of(self.day)
 
