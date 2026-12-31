@@ -256,19 +256,23 @@ online. `made-up-days/` has an example, and the real ones are in the private rep
 
 | Name | What it holds |
 |---|---|
-| `log` | `link`, and `lines` from the NBA's log. Each has `id` (the league's name for the move), `day`, `kind` (`waive`, `claim`, `signing`, `trade` or `conversion`), `team`, `player_id` (0 for a pick or cash) and `text`. The live job adds `slug`, his name in the log's links. Include older signings: a deal signed during the season is counted from that day |
+| `log` | `link`, and `lines` from the NBA's log. Each has `id` (the league's name for the move), `day`, `kind` (`waive`, `claim`, `signing`, `trade` or `conversion`), `team`, `player_id` (0 for "draft consideration") and `text`. A trade has one line for each player or pick a team got, all with one `id`, and each says who sent it in `from`. The live job adds `slug`, his name in the log's links. Include older signings: a deal signed during the season is counted from that day |
 | `stories` | A list. Each has a `link` and its `claims`. The live job adds `title`, `published` and `text` |
 | `pages` | A list. Each has a `source` (`Capsheets` or `BALLDONTLIE`), a `link` and its `rows` |
 | `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
-playing there. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says
+playing there. `trade exception` is what a team has left of one, and `player_id` is then the player it traded to get it. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says
 it got the amount from. If anything is missing or can't be read, or the log is empty, the run changes nothing and says why.
 
-A page can also have `team` and `total`, what the site says the team's players and dead money add up to. `unmatched` and
+A story's claim about a pick has `what` as `pick`, then `team` (whose pick it was at first), `year`, `round`, `from` and `to`.
+
+A page can also have `team`, with `total`, what the site says the team's players and dead money add up to, and `locked`: the apron
+it shows the team locked under, `first apron`, `second apron` or `none`. Its trade exceptions and `locked` count for a trade
+only once the page has the players the team got and not the ones it sent. `unmatched` and
 `not_read` are lists of what went wrong while the day was read, and they go straight into the report.
 
-The report has `changed`, `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
+The report has `changed`, `to_check` (moves that went in with something only a person can settle, such as which pick moved), `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
 doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `unmatched` (names that fit
 no player or more than one), `not_read` (sources that were down, changed or much smaller than last time) and `failed`.
 A site's total is its own rows added up, so `payrolls` is a warning and never confirms an amount.

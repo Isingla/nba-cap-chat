@@ -1,0 +1,132 @@
+"""What the daily job knows about one day. Each kind of move works from this, and daily.py runs them."""
+
+import csv
+import io
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from .data import League, Salary
+from .judge import MINIMUM, Claim, Judged
+
+
+@dataclass(frozen=True)
+class Line:
+    """One line of the NBA's log. id is the league's own name for the move, so a trade has several lines with one id."""
+
+    id: str
+    day: str
+    kind: str
+    team: str
+    player: str
+    text: str
+    giver: str = ""  # the team that sent him, or the pick. Only a trade has one
+
+
+@dataclass(frozen=True)
+class Said:
+    """A claim and what it's about."""
+
+    player: str
+    team: str
+    season: str
+    what: str
+    claim: Claim
+
+
+@dataclass(frozen=True)
+class Term:
+    """Something a source says about a deal in words, not dollars, such as the exception that paid for it."""
+
+    player: str
+    team: str
+    season: str
+    what: str
+    says: str
+    claim: Claim
+
+
+@dataclass(frozen=True)
+class Payroll:
+    """The total a site prints for a team's players and dead money, and the rows of it that we could match."""
+
+    source: str
+    team: str
+    total: int
+    rows: tuple[Said, ...]
+
+
+@dataclass(frozen=True)
+class PickSaid:
+    """A pick that a story says one team sent another. team is whose pick it was at first."""
+
+    team: str
+    year: int
+    round: int
+    giver: str
+    taker: str
+    link: str
+
+
+@dataclass(frozen=True)
+class Evidence:
+    log_link: str
+    lines: tuple[Line, ...]
+    said: tuple[Said, ...]
+    payrolls: tuple[Payroll, ...]
+    years: dict[str, int]
+    terms: tuple[Term, ...] = ()
+    picks: tuple[PickSaid, ...] = ()
+    locks: tuple[tuple[str, str, str], ...] = ()  # a site, a team, and the apron the site says it is locked under
+
+
+@dataclass(frozen=True)
+class Now:
+    """The league just before a move, and what the job knows about it."""
+
+    files: dict[str, str]
+    league: League
+    seen: Evidence
+    today: str
+    before: Callable[[str], dict[str, str] | None]  # the files without the record of a move, by its name in the log
+
+    def rows(self, name: str, **where: str) -> list[dict[str, str]]:
+        """The rows of a file that have these values."""
+        return rows(self.files, name, **where)
+
+    def contract(self, player: str) -> list[Salary]:
+        """His rows from the team he plays for now, this season's first."""
+        league = self.league
+        found = [s for s in league.salaries if s.player == player and s.season >= league.season]
+        return sorted((s for s in found if s.status != "waived"), key=lambda s: s.season)
+
+
+@dataclass(frozen=True)
+class Done:
+    """What a move comes to: the move for the record, what the report says about it, and what a person has to look at
+    although the move itself went in."""
+
+    move: dict
+    about: dict
+    to_check: list[str] = field(default_factory=list)
+
+
+class AskOwner(Exception):
+    """A line of the log that the job can't turn into a change by itself."""
+
+
+def rows(files: dict[str, str], name: str, **where: str) -> list[dict[str, str]]:
+    found = csv.DictReader(io.StringIO(files[name], newline=""))
+    return [row for row in found if where.items() <= row.items()]
+
+
+def pay_report(season: str, was: int | None, judged: Judged) -> dict:
+    """What the report says about one player's pay in one season."""
+    return {
+        "season": season,
+        "was": was,
+        "now": judged.amount,
+        "state": "confirmed" if judged.confirmed else "being checked",
+        "source": judged.source,
+        "at_least": judged.source == MINIMUM,
+        "notes": list(judged.notes),
+    }

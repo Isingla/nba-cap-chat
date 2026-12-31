@@ -83,6 +83,13 @@ class Judged:
     notes: tuple[str, ...] = ()
 
 
+def follows_from(settled: Judged, amount: int) -> Judged:
+    """Another amount that a rule works out from one that is confirmed, and that nothing else can change."""
+    return Judged(
+        amount, settled.confirmed, "" if settled.confirmed else OURS, settled.links, by_rule=settled.confirmed
+    )
+
+
 def _agree(one: Claim, other: Claim) -> bool:
     return abs(one.amount - other.amount) <= max(ROUNDING, (one.rounded_to + other.rounded_to) / 2)
 
