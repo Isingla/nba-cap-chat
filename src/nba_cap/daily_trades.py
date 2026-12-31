@@ -34,7 +34,14 @@ CAUSES = {
     "T4": "Combined salaries to get",
     "T8": "Used a signing exception to get",
 }
-CHECKED_BY_US = ("salary matching", "hard cap", "trade date", "trade deadline", "roster")  # needs no pick or cash
+CHECKED_BY_US = (
+    "salary matching",
+    "hard cap",
+    "trade date",
+    "trade deadline",
+    "July freeze",
+    "roster",
+)  # needs no pick or cash
 
 
 @dataclass(frozen=True)

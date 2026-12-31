@@ -448,6 +448,15 @@ def test_a_trade_on_an_odd_day_goes_in_with_a_warning(start, day, text):
     assert any(text in one for one in result.report["to_check"])
 
 
+def test_a_trade_dated_in_the_july_freeze_goes_in_with_a_warning(start):
+    files = {name: text.replace('"as_of": "2026-12-26"', '"as_of": "2026-07-01"') for name, text in start.items()}
+    for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08"):
+        files["hard_caps.csv"] = files["hard_caps.csv"].replace(day, "2026-07-01")
+    result = run(*saved(*[one | {"day": "2026-07-03"} for one in SWAP], day="2026-07-04"), files, {})
+    done(result)
+    assert any("it couldn't be done that day (L17)" in one for one in result.report["to_check"])
+
+
 def test_the_new_teams_season_decides_his_bonuses(start):
     """The Miners reached the Finals last season and the Gulls didn't, so $1,500,000 more is likely now (M9)."""
     result = run(*saved(got("9002", "HCG", "HCM")), start, {})

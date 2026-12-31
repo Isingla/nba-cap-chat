@@ -643,8 +643,8 @@ def _hour(text: str) -> str:
 
 
 NO_TRADES = {
-    "trade deadline": "the trade deadline has passed, and trades open again on {day}",
-    "July freeze": "teams can't complete a trade until noon ET on {day}",
+    "T10": "the trade deadline has passed, and trades open again on {day}",
+    "L17": "teams can't complete a trade until noon ET on {day}",
 }
 
 
@@ -656,7 +656,7 @@ def _when(move: dict) -> list[str]:
     if move["closes_at"]:
         said.append(f"Trades close at {_hour(move['closes_at'])} that day (rule T10).")
     for check in move["checks"]:
-        why = NO_TRADES[check["about"]].format(day=_day(check["first_day"]))
+        why = NO_TRADES[check["rule"]].format(day=_day(check["first_day"]))
         said.append(f"NOT LEGAL: {why} (rule {check['rule']}).")
     if not _is_legal(move["verdict"]):
         if agree := _agrees(move["conditions"]):

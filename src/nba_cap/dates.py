@@ -110,7 +110,7 @@ def claim_wait(day: date, amounts: dict) -> date:
 
 
 def league_checks(day: date, amounts: dict) -> list[dict]:
-    """The weeks with no trades at all, rules T10 and L17. They cover picks, draft rights and cash too."""
+    """The weeks with no trades at all, rules T10 and L17. They stop a trade of only picks or draft rights too."""
     found = []
     if _closed(day, amounts):
         found.append({"rule": "T10", "about": "trade deadline", "first_day": reopens(amounts).isoformat()})

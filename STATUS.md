@@ -72,7 +72,7 @@ Updated: 2026-12-31
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
-  Cash is "can't tell" until #75. A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
+  Cash is "can't tell" until #75. No trade from July 1 to 5, and one on July 6 has to be after noon ET (L17, #107, 2026-12-31). A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - How sure (#61, 2026-12-31): a move that rests on an unconfirmed amount is "likely" and names it. Any amount is tried, as nobody knows how far off it can be.
   Eight "we say" calls (T5, two on T6, T19, S13 and S16 on claims, S3 and S12 on restricted free agents) are in `rules/rules.json`, scored in `rules/scorecard.json`. #30 has to use `certainty.py` and `limits.verdict`.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
@@ -81,7 +81,6 @@ Updated: 2026-12-31
   could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Not checked: league bans (#92), who has the worst record.
 - Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal or likely legal, 1 "can't tell". Next: years kept after a waiver (S2), private repo.
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
-- July freeze (#107, 2026-12-31): no trade from July 1 to 5, and one on July 6 has to be after noon ET (L17). Four real July 6 trades pass it.
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). Since #57 (2026-12-31) `python3 daily_update.py` in
   the private repo does a whole run: read the sources, look again at what's open, check, save one commit and print the message. `saves_to` in `daily.json` says where, now `practice`.
   It does waivers, trades, signings, extensions and claims. This season's 4 trades and 42 other moves, done again, match our file within $2.
