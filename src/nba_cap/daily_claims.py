@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import date
 
 from .assets import FreeAgent, from_a_cell, in_a_cell
-from .daily_deals import PAID_BY, Deal, after_waiver, off_waivers, traded_away_by, waived_after_trade
+from .daily_deals import PAID_BY, Deal, off_waivers, traded_away_by, waived_after_trade
 from .data import HardCap, League
 from .dates import claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
@@ -14,6 +14,7 @@ from .judge import Judged
 from .limits import apron
 from .sheet import cap_sheet
 from .signing import MOST_SEASONS, Offer, routes
+from .trade_back import after_waiver
 
 
 def claim_of(line: Line, now: Now) -> Line | None:

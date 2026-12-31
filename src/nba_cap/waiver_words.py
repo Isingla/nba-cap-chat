@@ -216,7 +216,7 @@ def claiming(move: dict) -> list[str]:
     if not broken and (way or move["two_way"]):
         lines += _notes(move)
         lines += _who_first(move["who_first"])
-        lines.append(f"He then can't be traded before {_day(move['tradeable_from'])} (rule T16).")
+        lines.append(f"He then can't be traded before {_day(move['tradeable_from'])} (rule {move['wait_rule']}).")
         if move["combine_from"]:
             until = _day(move["combine_from"])
             lines.append(f"In a trade he can't be combined with other players before {until} (rule T13).")

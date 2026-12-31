@@ -301,6 +301,9 @@ def _question(question: dict) -> list[str]:
     asked, about, options = question["asked"], question["about"], question["options"]
     if question["problem"] == "fits several":
         said = [f'"{asked}" fits more than one {about}. Which one?']
+    elif about == "reported trade":
+        said = [f'"{asked}" {question["problem"]}.' + " The list:" * bool(options)]
+        return said + [f"  {option['id']}: {option['name']}" for option in options]
     elif question["problem"] != "not found":
         where = options[0].get("team") if options else None
         return [
@@ -921,18 +924,28 @@ def _move(move: dict) -> list[str]:
 
 
 def in_words(answer: dict) -> str:
-    from .signing_words import signing  # these use the helpers above, so they can't be loaded before them
+    from . import scenario_words as rows  # these use the helpers above, so they can't be loaded before them
+    from .signing_words import signing
     from .waiver_words import claiming, waiving
 
     by_kind = {"sign": signing, "waive": waiving, "claim": claiming}
 
-    said = [line for question in answer["questions"] for line in [*_question(question), ""]]
+    questions = [line for question in answer["questions"] for line in [*_question(question), ""]]
+    count = answer["scenario"]["moves"]
+    in_a_row = count > 1
+    said = rows.summary(answer["scenario"]) if in_a_row else questions
     for move in answer["moves"]:
+        said += rows.before_a_move(move, count) if in_a_row else []
+        said += rows.reported_move(move)
         said += by_kind.get(move["kind"], _move)(move)
+        said += rows.after_a_move(move, count)
+    if in_a_row:
+        said += questions + rows.start_and_end(answer)
     for sheet in answer["cap_sheets"] if not answer["moves"] else []:  # a move already says where its teams end up
         said += _sheet(sheet, answer["rules"])
     for player in answer["players"]:
         said += _player(player)
+    said += rows.reported_notes(answer)
     used = {rule for move in answer["moves"] for rule in move["rules"]} if answer["moves"] else set(answer["rules"])
     if used:
         said += ["Rules used"]

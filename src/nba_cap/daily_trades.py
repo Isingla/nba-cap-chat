@@ -15,7 +15,6 @@ from math import inf
 from . import dates
 from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapException, Pick, in_a_cell
 from .bonuses import Arrival, arrives
-from .daily_deals import traded_away
 from .data import TRADE_BONUS, League, Salary, why_far_off
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_of
@@ -25,6 +24,7 @@ from .names import exact
 from .pages import SALARY, TRADE_EXCEPTION
 from .parcels import Deal, Parcel
 from .trade import EXCEPTION_RULES, trade
+from .trade_back import traded_away
 from .unconfirmed import salary_ranges
 
 PICK_LINE = "0"  # the log's player id for a pick

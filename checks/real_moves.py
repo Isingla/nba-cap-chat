@@ -1,6 +1,6 @@
 """Run the real command line and compare it with answers worked out by hand.
 
-So far that is cap sheets, trades and signings for the made-up league. What it can't check yet is printed, so a pass
+So far that is cap sheets, trades, signings, waivers and several moves in a row for the made-up league. What it can't check yet is printed, so a pass
 never looks like more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in
 real_teams.py.
 """
@@ -530,6 +530,55 @@ def wrong_waivers(league: Path) -> list[str]:
     return found
 
 
+# Several moves in a row, worked out by hand:
+# 1. The Goats combine $19,000,000 and $13,000,000 for $25,000,000 and end at $214,686,001, locked under the second
+#    apron. The Herons go up by $7,000,000 to $167,961,000 with the bigger matching rule, which locks the first apron.
+# 2. Silverthorn's whole $2,449,421 stays on the Gulls' books.
+# 3. $4,000,000 for $2,449,421: the Gulls go up by $1,550,579 and the Goats down by as much, to $213,135,422.
+# 4. The taxpayer mid-level is $6,064,000. The Goats then have $219,199,422, which is $2,486,578 under the line.
+# 5. $3,000,000 more would put them over it. On its own it breaks nothing for the Herons.
+IN_A_ROW = [
+    ["trade", "Goats", "9052, 9053", "Herons", "9065"],
+    ["waive", "Gulls", "9014"],
+    ["trade", "Gulls", "9012", "Goats", "9055"],
+    ["sign", "Goats", "Dovetail", "6,064,000", "1"],
+    ["trade", "Goats", "9054", "Herons", "9067"],
+    ["waive", "Goats", "9054"],
+]
+ENDS = {
+    "HCG": (199_550_579, 14, "first_apron"),
+    "RDG": (219_199_422, 13, "second_apron"),
+    "PNH": (167_961_000, 12, "first_apron"),
+}
+STARTS = {"HCG": (198_000_000, 15, "first_apron"), "RDG": (221_686_001, 13, None), "PNH": (160_961_000, 11, None)}
+
+
+def wrong_in_a_row(league: Path) -> list[str]:
+    """Each move has to start from where the one before it left the teams, and nothing after a broken one counts."""
+    typed = [word for i, move in enumerate(IN_A_ROW) for word in (["then"] * bool(i) + move)]
+    command = ["uv", "run", "cap", "scenario", *typed, "--json", "--data", str(league)]
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if done.returncode:
+        raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
+    answer, found = json.loads(done.stdout), []
+
+    def teams(part: str) -> dict:
+        return {
+            sheet["team"]["id"]: (sheet["team_salary"]["amount"], len(sheet["players"]), sheet["hard_cap"]["line"])
+            for sheet in answer[part]
+        }
+
+    for what, got, expected in (
+        ("verdicts", [move["verdict"] for move in answer["moves"]], ["legal"] * 4 + ["not legal"]),
+        ("where it stopped", answer["scenario"]["stopped_at"], {"move": 5, "why": "not legal"}),
+        ("starts", teams("started_from"), STARTS),
+        ("ends", teams("cap_sheets"), ENDS),
+    ):
+        if got != expected:
+            found.append(f"Several moves in a row, {what}: expected {expected}, got {got}")
+    return found
+
+
 def cap_sheet(team: str, league: Path) -> dict:
     """The parts of a cap sheet that a person works out by hand."""
     command = ["uv", "run", "cap", "sheet", team, "--json", "--data", str(league)]
@@ -565,6 +614,6 @@ def compare(answers: dict[str, dict], league: Path) -> list[str]:
 if __name__ == "__main__":
     wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE) + wrong_bonuses(MADE_UP_LEAGUE)
     wrong += wrong_after_season(MADE_UP_LEAGUE) + wrong_signings(MADE_UP_LEAGUE)
-    wrong += wrong_waivers(MADE_UP_LEAGUE)
+    wrong += wrong_waivers(MADE_UP_LEAGUE) + wrong_in_a_row(MADE_UP_LEAGUE)
     print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
     sys.exit(1 if wrong else 0)

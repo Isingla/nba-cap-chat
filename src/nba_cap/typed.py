@@ -14,6 +14,7 @@ from .parcels import PICKED_UP, TURNED_DOWN, Asset, Cash, Deal, Parcel, PickSent
 from .pick_trades import ROUNDS, find_pick
 from .signing import MINIMUM, Offer
 
+ONE_PIECE = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end one
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
 PICK = re.compile(r"\b(picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights)\b", re.IGNORECASE)
 
@@ -78,6 +79,18 @@ HOW = (
     'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected", '
     '"2029 first top-4 protected, then 2030 second" or "2029 first swap"'
 )
+
+
+def pieces(typed: str) -> list[str]:
+    """What one team sends, piece by piece: "9006, 2029 first, $1,000,000" is three. "nothing" is none."""
+    names = [name.strip() for name in ONE_PIECE.findall(typed) if name.strip()]
+    return [] if [name.lower() for name in names] == ["nothing"] else names
+
+
+def known_names(league: League) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """What each team and each player can be called, by id, with the full name first."""
+    teams = {team.id: [team.full_name, team.name] for team in league.teams.values()}
+    return teams, {player.id: [player.name] for player in league.players.values()}
 
 
 class _Unread(Exception):

@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with nineteen files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with nineteen files, and one more it can go without: `reported.csv`. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -254,6 +254,22 @@ players is "can't tell". Fill it in from the day after the regular season.
 | `source` | Never empty |
 
 `still in` is only sure on the day in `checked_on`. On a later day the team may be out, so the answer is "can't tell".
+
+## reported.csv
+Trades in the news that aren't official yet. The file is optional: without it there are none, and adding it doesn't change
+`format`. It never changes a roster. One row for each team in the trade, with the same `trade` on each.
+
+| Column | What it holds |
+|---|---|
+| `trade` | A short name for it, such as `goats-herons`. People can type it |
+| `reported_on` | The day of the report |
+| `team` | The team's id |
+| `sends` | What it sends, typed as in `cap trade` but with ids for players: `9068, 2028 second`. With three or more teams each thing says who gets it: `9068 to RDG`. `nothing` if it sends none |
+| `reporter`, `link` | Who reported it, and the story. The link starts with `https://` |
+
+A mistake in it stops the load like one in any other file. A trade that no longer fits the rosters doesn't, because that is
+how it looks once it's official: a player has changed teams, or a pick's draft is over. It then gives no notes, and asking
+for it says what doesn't fit. Take it off the list then, and when the deal is dead.
 
 ## Records of moves
 The nineteen files are built from a starting point plus one record for each day with official moves, so nothing is typed over and

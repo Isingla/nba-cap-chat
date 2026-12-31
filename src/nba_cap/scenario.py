@@ -1,0 +1,44 @@
+"""Several moves in a row: what each one builds on, and how the whole line of them came out."""
+
+from collections.abc import Sequence
+from dataclasses import replace
+
+from .data import League
+from .facts import figures
+from .limits import LEGAL, roster_check
+from .sheet import cap_sheet
+
+
+def builds_on(earlier: Sequence[dict]) -> list[dict]:
+    """The earlier moves that aren't plainly legal, or that could count differently if unconfirmed pay is off.
+
+    left_out is one whose effect we couldn't work out, so the teams are as if it hadn't happened.
+    """
+    return [
+        {"move": move["number"], "verdict": move["verdict"], "left_out": move["left_out"], "if_pay_is_off": off}
+        for move in earlier
+        if (off := _if_off(move)) or move["verdict"] != LEGAL
+    ]
+
+
+def _if_off(move: dict) -> bool:
+    parts = [move, *move["teams"]]
+    return any(part.get(key) for part in parts for key in ("lock_if_off", "way_if_off", "gives_up_if_off"))
+
+
+def settled(before: League, after: League, move: dict) -> League:
+    """The league the next move starts from. It remembers which teams still have to waive someone for this move."""
+    owes = {part["team"] for part in move["conditions"] if part["rule"] == "T15"}
+    return replace(after, day=before.day, owes_waivers=after.owes_waivers | owes)
+
+
+def in_short(league: League, moves: int, stopped: dict | None) -> dict:
+    """How many moves there were, the one it stopped at and why, and the teams that still have too many players."""
+    amounts, waive = figures(league.season), []
+    for team in sorted(league.owes_waivers) if amounts else ():
+        sheet = cap_sheet(league, league.teams[team])
+        found = roster_check(league, sheet, sheet, amounts)
+        if found["too_many"] or found["too_many_two_way"]:
+            about = {"team": {"id": team, "name": league.teams[team].full_name}, "rule": "T15"}
+            waive.append(about | {"players": found["too_many"], "two_way": found["too_many_two_way"]})
+    return {"moves": moves, "stopped_at": stopped, "still_to_waive": waive}
