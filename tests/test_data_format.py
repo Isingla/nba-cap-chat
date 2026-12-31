@@ -127,6 +127,20 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
         ("picks.csv", "HCG,2027,2,HCG", "HCG,2027,2,XXX", "line 3: owner XXX isn't in teams.csv"),
         ("trade_facts.csv", "9001,no,", "9001,maybe,", "trade_facts.csv line 2: minimum_deal is 'maybe'"),
         ("trade_facts.csv", "9001,no,0,0,", "9001,no,0,all,", "line 2: trade_bonus is 'all'"),
+        *(
+            ("trade_facts.csv", "9001,no,0,0,no,none,", f'9001,no,0,0,no,"{cell}",{rule}', f"line 2: {says}")
+            for cell, rule, says in [
+                ("none, maybe soon", "", "tradeable_from has 'soon' after"),
+                ("none, maybe 20270115", "", "tradeable_from has '20270115' after"),
+                ("none, maybe ", "", "tradeable_from is 'none, maybe'"),
+                (", maybe 2027-01-15", "", "tradeable_from needs a day or none before"),
+                ("soon, maybe 2027-01-15", "T11", "tradeable_from is 'soon'"),
+                ("2026-12-15,maybe 2027-01-15", "T11", "tradeable_from is '2026-12-15,maybe 2027-01-15'"),
+                ("2027-01-15, maybe 2027-01-15", "T11", 'the day after "maybe" in tradeable_from has to be later'),
+                ("2027-01-16, maybe 2027-01-15", "T11", 'the day after "maybe" in tradeable_from has to be later'),
+                ("none, maybe 2027-01-15", "T11", "wait_rule has to be empty"),
+            ]
+        ),
         ("trade_facts.csv", "9001,no,0,0,no,none", "9001,no,0,0,no,soon", "line 2: tradeable_from is 'soon'"),
         ("trade_facts.csv", "9001,no,0,0,no,none,", "9001,no,0,0,no,2027-01-15,", "line 2: wait_rule is ''"),
         ("trade_facts.csv", "9001,no,0,0,no,none,", "9001,no,0,0,no,none,T11", "line 2: wait_rule has to be empty"),

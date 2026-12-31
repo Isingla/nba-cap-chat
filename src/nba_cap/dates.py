@@ -14,7 +14,14 @@ from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
 from .facts import FIRST, last_day, season_after, season_of, season_start
 from .matching import Doubt
-from .unconfirmed import Fact, let_go_fact, two_way_end_is_open, unused_option_fact
+from .unconfirmed import (
+    Fact,
+    let_go_fact,
+    second_day_fact,
+    second_day_is_open,
+    two_way_end_is_open,
+    unused_option_fact,
+)
 
 
 def trade_facts_of(league: League, player: str) -> TradeFacts:
@@ -211,6 +218,8 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
         own, name = trade_facts_of(league, salary.player), league.players[salary.player].name
         if "tradeable_from" in own.unknown:
             doubts.append(Doubt("T11", f"whether {name} still has to wait before he can be traded", missing=True))
+        if second_day_is_open(league, salary.player):
+            doubts.append(Doubt("T11", second_day_fact(league, salary.player).what, missing=True))
         if league.day > deadline(amounts) and could_end(league, salary.player) is None:
             doubts.append(Doubt("T10", f"whether {name}'s two-way deal ends this season", missing=True))
         if own.can_veto is None:
