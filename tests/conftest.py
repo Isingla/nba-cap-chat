@@ -48,6 +48,19 @@ def league(tmp_path):
 
 
 @pytest.fixture
+def sign(ask, league):
+    """Check a signing in the made-up league after some changes to it."""
+
+    def run(*typed, edits=(), code=0):
+        for edit in edits:
+            league(*edit)
+        answer = ask("sign", *typed, "--data", league.folder, code=code)
+        return answer["moves"][0] if answer["moves"] else answer["questions"]
+
+    return run
+
+
+@pytest.fixture
 def trade(ask, league):
     """Check a trade in the made-up league after some changes to it."""
 
