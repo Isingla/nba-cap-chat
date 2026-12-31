@@ -62,7 +62,7 @@ def waiving(move: dict) -> list[str]:
         lines.append("A roster spot opens at once (rule S17).")
     lines += [f"{part['season']}: {_amount(part)} (rule S17)." for part in move["dead_money"]]
     if move["frees"]:
-        lines.append(f"That takes {_money(move['frees'])} off the team's books this season.")
+        lines.append(f"That takes {_money(move['frees'])} off the team's salary this season.")
     lines.append(
         f"He is on waivers until 5 p.m. ET on {_day(move['claim_until'])}, or a day longer if he is waived after "
         "5 p.m. ET. If another team claims him, his old team owes nothing and nothing stays (rule S16)."

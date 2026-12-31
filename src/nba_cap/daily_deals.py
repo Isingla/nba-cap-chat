@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import date
 from fractions import Fraction
 
+from . import dates
 from .assets import CapException
 from .data import HardCap, League, Player, Salary
 from .day import AskOwner, Done, Line, Now
@@ -302,10 +303,7 @@ def waived_after_trade(player: str, team: str, day: str, contract: Sequence[Sala
     then has to wait to get him back. An option nobody has picked up leaves the last season of his deal unclear."""
     if not (trades := now.rows("last_trades.csv", player_id=player, traded_to=team, waived="")):
         return None
-    option = contract[-1].option
-    ends = "" if "option" in option and "picked up" not in option else contract[-1].season
-    if contract[0].status == "two-way":  # the data only has its first season
-        ends = ""
+    ends = dates.deal_ends(contract) or ""
     return {
         "change": {"player_id": player, "team": trades[0]["team"], "traded_to": team},
         "from": {"waived": ""} | ({"deal_ends": ""} if ends else {}),

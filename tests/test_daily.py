@@ -475,3 +475,13 @@ def test_what_could_not_be_read_or_matched_reaches_the_report(start):
     assert (report["not_read"], report["unmatched"]) == (["Capsheets is down"], ["A name"])
     report = run(day, trouble | {"log": None}, start, {}).report
     assert report["not_read"] == ["Capsheets is down"] and report["failed"]
+
+
+def test_a_waived_player_whose_trades_nobody_knows_is_something_to_check(start):
+    (row,) = [one for one in start["trade_facts.csv"].splitlines() if one.startswith("9073,")]
+    cells = row.split(",")
+    column = start["trade_facts.csv"].splitlines()[0].split(",").index("traded_away_by")
+    unknown = ",".join([*cells[:column], "", *cells[column + 1 :]])
+    start = edited(start, row, unknown, "trade_facts.csv")
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    assert any("L13" in one for one in result.report["to_check"])

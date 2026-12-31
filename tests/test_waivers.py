@@ -357,3 +357,104 @@ def test_money_owed_only_this_season_is_a_note(move):
     answer = move("claim", "Gulls", "Quimby", edits=[was, (later[0], later[1] + ",4000000,,,,,,made up\n", "")])
     assert answer["verdict"] == "legal"
     assert "L9" in [part["rule"] for part in answer["not_counted_yet"]]
+
+
+# What the reviews of this code found
+
+
+HERONS_LOCK = (
+    "hard_caps.csv",
+    "PNH,2026-27,none,,,,made up",
+    "PNH,2026-27,first apron,S4,Signed someone,2026-07-08,made up",
+)
+NO_HERONS_EXCEPTIONS = (
+    ("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,,made up\n", ""),
+    ("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,,made up\n", ""),
+)
+
+
+def test_a_trade_exception_of_a_disputed_size_is_a_doubt(move):
+    """The Gulls' other one is $1,200,000, and two reports differ. Take the $6,500,000 one away and only it is left."""
+    gone = ("exceptions.csv", "HCG,2026-27,trade,available,6500000", "HCG,2026-27,trade,available,1")
+    said = move("claim", "Gulls", "Quimby", edits=[quimby(5_600_000), gone])
+    assert said["verdict"] == "can't tell" and said["unclear"][0]["rule"] == "T3"
+
+
+def test_unlikely_bonuses_that_fit_are_not_counted_twice(move):
+    """$2,900,000 and $60,000 is $2,960,000 at most, whether or not the bonus turns out likely."""
+    said = move("claim", "Herons", "Quimby", edits=[quimby(2_900_000, unlikely=60_000), OVER_THE_CAP])
+    assert result(said) == ("legal", "S4")
+
+
+def test_an_unknown_total_does_not_take_the_extra_250_000_away(move):
+    """Nobody knows the Herons' holds, so nobody knows if $4,100,000 into $4,000,000 of room is allowed."""
+    said = move(
+        "claim", "Herons", "Quimby", edits=[quimby(4_100_000), ("holds.csv", "PNH,2026-27,,none,,,,,made up\n", "")]
+    )
+    assert said["verdict"] == "can't tell"
+
+
+def test_a_team_whose_exceptions_nobody_listed_might_have_a_big_one(move):
+    said = move("claim", "Herons", "Quimby", edits=[quimby(20_000_000), OVER_THE_CAP, *NO_HERONS_EXCEPTIONS])
+    assert said["verdict"] == "can't tell" and "T3" in [doubt["rule"] for doubt in said["unclear"]]
+
+
+def test_leaving_unlikely_bonuses_out_makes_a_trade_exception_likely_too(move):
+    """Larkspur makes $36,000,000 and $2,000,000 in bonuses that the Herons' last season doesn't make likely."""
+    big = (
+        "exceptions.csv",
+        HERONS_FULL + ",2027-04-11,,",
+        "PNH,2026-27,trade,available,36000000,2027-04-11,none,Made up",
+    )
+    said = move("claim", "Herons", "9002", edits=[OVER_THE_CAP, big])
+    assert result(said) == ("likely legal", "T3")
+    assert "unlikely bonuses" in " ".join(doubt["what"] for doubt in said["rests_on"])
+
+
+def test_it_does_not_give_up_exceptions_it_can_keep(move):
+    """Both cost no new lock, but cap room would cost the Herons $4,000,001 of exceptions."""
+    said = move("claim", "Herons", "Quimby", edits=[quimby(3_000_000), HERONS_LOCK])
+    assert said["way"]["rule"] == "S4"
+
+
+def test_the_contract_he_had_says_he_was_let_go_from_a_big_deal(move):
+    edits = [
+        quimby(20_000_000),
+        ("free_agents.csv", "2026-12-28,4200000", "2026-12-28,"),
+        goats_tpe(20_000_000, "none"),
+    ]
+    said = move("claim", "Goats", "Quimby", edits=edits)
+    assert (result(said), [d["rule"] for d in said["rests_on"]]) == (("likely legal", "T3"), ["S13"])
+
+
+def test_his_own_deal_can_say_an_earlier_day_for_full_pay(move):
+    edit = ("salaries.csv", NOT_GUARANTEED[0], NOT_GUARANTEED[1] + " ,".strip(" ,") + "")
+    edit = (edit[0], edit[1] + ",", NOT_GUARANTEED[1][:-2] + '"no, until 2026-12-30",')
+    (note,) = [n for n in move("waive", "Goats", "9053", edits=[edit])["notes"] if n["note"] == "pay gets guaranteed"]
+    assert note["day"] == "2026-12-29"
+
+
+def test_a_whole_name_on_another_team_is_not_part_of_a_name_here(ask, league):
+    league("players.csv", "Jasper Fairweather", "Marcus Williams")
+    names = {row.split(",")[0]: row.split(",")[1] for row in (league.folder / "players.csv").read_text().splitlines()}
+    league("players.csv", names["9053"], "Marcus Williamson")
+    answer = ask("waive", "Goats", "Marcus Williams", "--data", league.folder, code=1)
+    assert "is not on the Goats" in answer["questions"][0]["problem"]
+
+
+def test_the_bi_annual_locks_too(move):
+    edits = [OVER_THE_CAP, quimby(1_000_001), ("exceptions.csv", HERONS_FULL, "PNH,2026-27,full mid-level,used up,0")]
+    said = move("claim", "Herons", "Quimby", edits=edits)
+    assert (result(said), said["lock"]["line"]) == (("legal", "S7"), FIRST)
+
+
+def test_a_two_way_player_needs_only_a_two_way_spot(move):
+    edit = ("on_waivers.csv", QUIMBY, "LKF,2026-27,9104,two-way,,0,0,,,,no,0")
+    said = move(
+        "claim", "Goats", "Quimby", edits=[edit, ("free_agents.csv", "2026-12-28,4200000", "2026-12-28,two-way")]
+    )
+    assert (said["verdict"], said["way"], said["after"]["players"]) == ("legal", None, 13)
+
+
+def test_it_says_that_league_bans_are_not_checked(move):
+    assert "league has barred" in str(move("claim", "Gulls", "Quimby")["not_counted_yet"])

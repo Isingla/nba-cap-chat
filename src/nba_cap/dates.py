@@ -198,6 +198,14 @@ def _july_after(season: str) -> date:
     return season_start(season_after(season))
 
 
+def deal_ends(contract: Sequence[Salary]) -> str | None:
+    """The last season of a deal, for rule L13. None if it has an option nobody has picked up, or is a two-way deal,
+    because the data only has the first season of those."""
+    option = contract[-1].option
+    unsettled = "option" in option and "picked up" not in option
+    return None if unsettled or contract[0].status == "two-way" else contract[-1].season
+
+
 def return_ban(league: League, team: str, player: str) -> dict | Doubt | None:
     """Rule L13: a team can't sign or claim a player it traded away if the team it sent him to waived him.
 

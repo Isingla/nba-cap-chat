@@ -122,8 +122,11 @@ def answer(
 def _on_the_team(league: League, team: str, typed: str, pick, questions: list[dict], names: dict) -> list[str]:
     """The player on that team. Someone who isn't on it comes back in questions."""
     ours = {id_: name for id_, name in names.items() if (his := league.contract(id_)) and his.team == team}
-    if len(find(typed, ours)[0]) == 1:
-        return pick(typed, "player", ours)
+    fits = [
+        id_ for id_ in find(typed, names)[0] if id_ in ours
+    ]  # a whole name on another team wins over part of one here
+    if fits:
+        return fits if len(fits) == 1 else pick(typed, "player", ours)
     if not (found := pick(typed, "player", names)):
         return []
     option = {"id": found[0], "name": names[found[0]][0], "team": _team_of(league, found[0])}

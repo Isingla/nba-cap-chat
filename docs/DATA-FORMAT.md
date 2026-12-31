@@ -123,7 +123,7 @@ row goes once he clears waivers or is claimed. He is also in `free_agents.csv`, 
 
 ## last_trades.csv
 The trades that can stop a team from signing or claiming a player it traded away (rule L13): each player's last trade to the team he is on, and
-each one where the team that got him then waived him. A player who isn't here has none that we know of.
+each one where the team that got him then waived him. A player who isn't here has none that we know of. A row without `waived` goes when he signs a new deal.
 
 | Column | What it holds |
 |---|---|

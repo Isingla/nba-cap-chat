@@ -270,7 +270,7 @@ def free_agents(rows: list[Row], players: Collection[str], signed: Collection[st
             waived=waived,
             free_from=free_from,
             old_salary=0 if row.cells["old_salary"] == "two-way" else row.dollars("old_salary"),
-            unknown=frozenset(c for c in ("waived",) if not row.cells[c]),
+            unknown=frozenset() if row.cells["waived"] else frozenset(["waived"]),
         )
     return found
 

@@ -701,6 +701,8 @@ def after_claim(league: League, team: str, tool: _Tool, uses: int, amounts: dict
 def let_go_from_a_big_deal(league: League, player: str, amounts: dict) -> bool:
     """Rule S13, for a player who can be claimed. It's False if it can't be shown."""
     free = league.free_agents.get(player)
+    if free and free.old_salary is None and player in league.on_waivers:  # the contract he had says it too
+        free = replace(free, old_salary=league.on_waivers[player].contract[0].cap_hit)
     return bool(free) and _buyout(league, free, amounts) is True
 
 

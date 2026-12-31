@@ -189,6 +189,9 @@ class _Signing(Deal):
             self._fact("players.csv", "add", {"player_id": self.line.player, "name": self.name}, "M2")
         if self.line.player in self.league.free_agents:
             self._fact("free_agents.csv", "remove", {"player_id": self.line.player}, "M2")
+        if not self.now.contract(self.line.player):  # the deal he was traded on ran out
+            for row in self.now.rows("last_trades.csv", player_id=self.line.player, waived=""):
+                self._fact("last_trades.csv", "remove", {k: row[k] for k in ("player_id", "team", "traded_to")}, "L13")
         for row in off_waivers(self.line.player, self.now):
             self._fact("on_waivers.csv", "remove", row, "M2")
         self.facts += end_holds(self.line.player, self.now, self.checked)

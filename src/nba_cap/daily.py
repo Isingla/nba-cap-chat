@@ -195,12 +195,15 @@ def _waiver(line: Line, now: Now) -> Done | None:
         facts.append({"file": "on_waivers.csv", "add": row} | about | {"state": state})
     if change := waived_after_trade(line.player, line.team, line.day, contract, now):
         facts.append({"file": "last_trades.csv", **change, "state": "confirmed", "rule": "L13"} | checked)
+    to_check = []
+    if "traded_away_by" in league.trade_facts.get(line.player, TradeFacts()).unknown:
+        to_check.append("whether the team that traded him away has to wait to get him back (rule L13)")
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
     move = {"what": what, "log": [line.id], "official": [seen.log_link], "facts": facts}
     if pay and today <= clears:
         move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
-    return Done(move, about)
+    return Done(move, about, to_check)
 
 
 def _can_be_signed(line: Line, now: Now, row: Salary, years: int | None, clears: str) -> dict:

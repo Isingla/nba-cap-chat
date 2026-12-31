@@ -588,3 +588,11 @@ def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
     result = fine(run(*day_of(line, story=said[:1], caps=said[:1], years=9, today="2026-10-03"), start, {}))
     assert rows(result, name="trade_facts.csv")[0].split(",")[5:7] == ["", ""]
     assert any("20%" in one for one in result.report["to_check"])
+
+
+def test_a_new_deal_ends_the_trade_that_came_before_it(start):
+    """The Foxes traded Coalbrook to the Herons in February and that deal ran out. The Herons waiving him from this new
+    one doesn't stop the Foxes (rule L13)."""
+    start = edited(start, "9064,LKF,PNH", "9074,LKF,PNH,2026-02-03,,,made up\n9064,LKF,PNH", "last_trades.csv")
+    result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
+    assert "\n9074," not in result.files["last_trades.csv"] and "\n9064," in result.files["last_trades.csv"]
