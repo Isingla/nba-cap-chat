@@ -7,7 +7,7 @@ import pytest
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 9', '"format": 7', "league.json: format"),
+        ("league.json", '"format": 8', '"format": 7', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),

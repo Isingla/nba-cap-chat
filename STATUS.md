@@ -76,7 +76,7 @@ Updated: 2026-12-31
 ## Next
 - Building the rules engine (step 3). Interview answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. The spec is issue #15, split into tickets #16 to
   #33. #16 to #26 and #77 are done. Since #23 (2026-12-30) a trade counts trade bonuses, and judges other bonuses by each team's own last season: `uv run cap
-  trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`, or real teams once `NBA_CAP_DATA` is set (format 9). A waiver claim blocks
+  trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`, or real teams once `NBA_CAP_DATA` is set (format 8). A waiver claim blocks
   trades through day 30 (T16). "Likely" verdicts cover only partly published bonuses, some protection on picks (P4, P5) and T19. Since #24 picks,
   swaps, draft rights and cash count, but cash is "can't tell" until #75 is built. Since #25 (2026-12-30) a trade can have any number of teams (T19 is
   only on cap sites): `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls"`. Since #26 (2026-12-31) trades from April 12 to June 30, 2027 work: a deal that could end is "not legal" (T10), playoff teams can't trade their playoff roster (T21), and what next season's aprons could change is "can't tell" (L1). By 2027-04-12, build L1 and start filling in `postseason.csv`. New 2026-12-31: #75 (yearly cash limit), then #76 (draft rights). Since #77 a protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
