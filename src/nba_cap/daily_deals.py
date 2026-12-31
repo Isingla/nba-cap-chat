@@ -353,7 +353,7 @@ def _not_in_log(
     started with they are in his row already, so there they only say who got him."""
     logged = {(names.get(_sent_by(one)), day) for one in his if one.kind == "trade" for day in (one.day, "")}
     cells = [row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)]
-    sent = {one.team: one for one in rights}  # a team that did it twice counts once, with its last trade
+    sent = {one.team: one for one in rights}  # nobody's rights went through one team twice so far
     written = [TradedAway(one.team, date.fromisoformat(one.day), RIGHTS) for one in sent.values()]
     began = [one for cell in cells for one in from_a_cell(cell)] if cells else written
     away = tuple(one for one in began if (one.team, str(one.day or "")) not in logged)
