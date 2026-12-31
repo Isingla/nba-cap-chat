@@ -1,5 +1,6 @@
-"""Trades in the news as agreed that aren't official yet. They never change a roster: a person can ask to see one, and
-then it's a made-up move like any other. The list is optional and is kept by hand (docs/DATA-FORMAT.md).
+"""Trades and signings in the news as agreed that aren't official yet. They never change a roster: a person can
+ask to see one, and then it's a made-up move like any other. Both lists are optional and kept by hand
+(docs/DATA-FORMAT.md).
 """
 
 from collections.abc import Collection
@@ -8,21 +9,27 @@ from datetime import date
 from pathlib import Path
 
 from .data import League
-from .names import find
+from .names import find, slug
+from .own import LONGER
 from .parcels import Deal
-from .rows import Row, read_rows
-from .typed import DRAFT_OVER, NOT_ON, SEVERAL, known_names, pieces, read_trade
+from .rows import Row, read_rows, unique
+from .signing import MINIMUM
+from .typed import DRAFT_OVER, NOT_ON, PICK, SEVERAL, known_names, pieces, read_trade
 
 FILE = "reported.csv"
 COLUMNS = ["trade", "reported_on", "team", "sends", "reporter", "link"]
 SAME = ("reported_on", "reporter", "link")  # the same on every row of a trade
+SIGNINGS = "reported_signings.csv"
+SIGNING_COLUMNS = ["player_id", "team", "seasons", "salary", "reported_on", "reporter", "link"]
+PAY = "Use whole dollars with no commas, or minimum, or leave it empty if the report doesn't say"
 NOTE = "It was reported and isn't official yet, so the details could change"
 
 
 @dataclass(frozen=True)
 class Reported:
     """sends is each team and what it sends, typed as in a trade but with ids. deal is None if that no longer fits the
-    rosters, because a player has moved since or the draft of a pick is over. Then why says what doesn't fit."""
+    rosters, because a player has moved since or the draft of a pick is over. Then why says what doesn't fit. named is
+    every player in it, whether it still fits or not."""
 
     id: str
     day: date
@@ -30,15 +37,93 @@ class Reported:
     link: str
     sends: tuple[tuple[str, tuple[str, ...]], ...]
     deal: Deal | None
+    named: frozenset[str]
     why: str = ""
 
     @property
     def players(self) -> set[str]:
         return {player for parcel in self.deal.parcels for player in parcel.players} if self.deal else set()
 
+    @property
+    def move(self) -> dict:
+        """The made-up move that it is, for the front door."""
+        return {"kind": "trade", "sends": self.sends}
+
+
+@dataclass(frozen=True)
+class ReportedSigning:
+    """salary is this season's pay, MINIMUM, or None if the report doesn't say. why is empty, or says why the signing is
+    out of date."""
+
+    id: str
+    day: date
+    reporter: str
+    link: str
+    player: str
+    team: str
+    seasons: int
+    salary: int | str | None
+    why: str = ""
+
+    @property
+    def named(self) -> set[str]:
+        return {self.player}
+
+    @property
+    def players(self) -> set[str]:
+        return set() if self.why else {self.player}
+
+    @property
+    def move(self) -> dict:
+        """The made-up move that it is. With no pay reported that's the most the team can offer, and never a guess."""
+        salary = "most" if self.salary is None else self.salary
+        return {"kind": "sign", "team": self.team, "player": self.player, "salary": salary, "seasons": self.seasons}
+
+
+def read_signings(folder: Path, league: League, problems: list[str]) -> tuple[ReportedSigning, ...]:
+    """The list of signings, or nothing if there is no such file."""
+    if not (folder / SIGNINGS).exists():
+        return ()
+    rows = read_rows(folder, SIGNINGS, SIGNING_COLUMNS, problems)
+    unique(rows, "player_id")
+    return tuple(one for row in rows if (one := _read_signing(league, row)))
+
+
+def _read_signing(league: League, row: Row) -> ReportedSigning | None:
+    had = len(row.problems)
+    player = row.known("player_id", league.players, "players.csv")
+    team = row.known("team", league.teams, "teams.csv")
+    seasons = row.one_of("seasons", [str(n) for n in range(1, LONGER + 1)])
+    salary = MINIMUM if row.cells["salary"] == MINIMUM else row.number("salary", PAY)
+    if salary == 0:
+        row.bad("salary is 0. Leave it empty if the report doesn't say what he's paid")
+    day = _read_source(row)
+    if len(row.problems) > had:
+        return None
+    id_ = f"{player}-{slug(league.teams[team].name)}"
+    if id_ in {one.id for one in league.reported}:
+        row.bad(f"a trade in {FILE} is called {id_}, which is this signing's name. Give the trade another one")
+        return None
+    contract = league.contract(player)
+    why = (
+        f"{league.players[player].name} is under contract with the {league.teams[contract.team].name} now"
+        if contract
+        else ""
+    )
+    return ReportedSigning(id_, day, row.cells["reporter"], row.cells["link"], player, team, int(seasons), salary, why)
+
+
+def _read_source(row: Row) -> date | None:
+    """Who reported it, where and when. Returns the day."""
+    row.text("reporter")
+    if not row.cells["link"].startswith("https://"):
+        row.bad("link has to be the report's own page, starting with https://")
+    return row.day("reported_on")
+
 
 def read(folder: Path, league: League, problems: list[str]) -> tuple[Reported, ...]:
-    """The list, or nothing if there is no such file. Anything wrong in it is a problem, as in every other file."""
+    """The list of trades, or nothing if there is no such file. Anything wrong in either list is a problem, as in every
+    other file."""
     if not (folder / FILE).exists():
         return ()
     trades: dict[str, list[Row]] = {}
@@ -53,10 +138,7 @@ def _read_one(league: League, id_: str, rows: list[Row]) -> Reported:
         had = len(row.problems)
         row.known("team", league.teams, "teams.csv")
         row.text("sends")
-        row.text("reporter")
-        row.day("reported_on")
-        if not row.cells["link"].startswith("https://"):
-            row.bad("link has to be the report's own page, starting with https://")
+        _read_source(row)
         for column in SAME:
             if row.cells[column] != first.cells[column]:
                 row.bad(f"{column} isn't the same as on the first row of trade {id_}")
@@ -67,7 +149,13 @@ def _read_one(league: League, id_: str, rows: list[Row]) -> Reported:
     sends = tuple((row.cells["team"], tuple(pieces(row.cells["sends"]))) for row in rows)
     deal, why = _deal(league, id_, sends, first) if sound else (None, "")
     day = date.fromisoformat(first.cells["reported_on"]) if sound else league.as_of
-    return Reported(id_, day, first.cells["reporter"], first.cells["link"], sends, deal, why)
+    return Reported(id_, day, first.cells["reporter"], first.cells["link"], sends, deal, _named(league, sends), why)
+
+
+def _named(league: League, sends: tuple) -> frozenset[str]:
+    """The players in it. A pick starts with its year, which must not be taken for a player's id."""
+    typed = [piece for _, sent in sends for piece in sent if not PICK.search(piece)]
+    return frozenset(id_ for piece in typed if (id_ := piece.split()[0]) in league.players)
 
 
 def _deal(league: League, id_: str, sends: tuple, first: Row) -> tuple[Deal | None, str]:
@@ -99,47 +187,66 @@ def _name(league: League, asked: str) -> str:
     return league.players[asked].name if asked in league.players else asked
 
 
-def look_up(league: League, typed: str, pick, questions: list[dict]) -> Reported | None:
+def _all(league: League) -> tuple[Reported | ReportedSigning, ...]:
+    return *league.reported, *league.reported_signings
+
+
+def look_up(league: League, typed: str, pick, questions: list[dict]) -> Reported | ReportedSigning | None:
     """The one a person means by its id or by a player in it. None if that has to be cleared up. questions says why."""
-    listed = {one.id: one for one in league.reported}
-    if one := listed.get(typed):
-        return one
-    involved = {player: [league.players[player].name] for one in league.reported for player in one.players}
-    found = pick(typed, "player", involved) if find(typed, involved)[0] else []
-    those = [one for one in league.reported if one.players & set(found)]
+    listed = _all(league)
+    for one in listed:
+        if one.id == typed:
+            return one
+    # One that is out of date still counts here, so that asking for it says why
+    names = {player: [league.players[player].name] for one in listed for player in one.named}
+    known = find(typed, names)[0]
+    found = pick(typed, "player", names) if known else []
+    those = [one for one in listed if one.named & set(found)]
     if len(those) == 1:
         return those[0]
-    if those or not find(typed, involved)[0]:
+    if those or not known:
         problem = (
-            "is in several trades that were reported" if those else "isn't in a trade on our list of reported ones"
+            "is in more than one move that was reported. Type the name of the one you mean"
+            if those
+            else "isn't in a trade or signing on our lists of reported ones"
         )
-        options = [{"id": one.id, "name": _teams(league, one)} for one in those or league.reported]
-        questions.append({"asked": typed, "about": "reported trade", "problem": problem, "options": options})
+        options = [{"id": one.id, "name": _title(league, one)} for one in those or listed]
+        questions.append({"asked": typed, "about": "reported move", "problem": problem, "options": options})
     return None
 
 
-def _teams(league: League, one: Reported) -> str:
-    names = [league.teams[team].name for team, _ in one.sends]
-    return f"{', '.join(names[:-1])} and {names[-1]}, reported by {one.reporter}"
+def _title(league: League, one: Reported | ReportedSigning) -> str:
+    if isinstance(one, ReportedSigning):
+        what = f"{league.players[one.player].name} to the {league.teams[one.team].name}"
+    else:
+        names = [league.teams[team].name for team, _ in one.sends]
+        what = f"{', '.join(names[:-1])} and {names[-1]}"
+    return f"{what}, reported by {one.reporter}{', out of date now' * bool(one.why)}"
 
 
-def in_plain(league: League, one: Reported) -> dict:
-    """The report in plain data. players are the ones on the move, with the team each one is on and would go to."""
-    about = {"trade": one.id, "reported_on": one.day.isoformat(), "reporter": one.reporter, "link": one.link}
+def in_plain(league: League, one: Reported | ReportedSigning) -> dict:
+    """The report in plain data. In a trade, players are the ones on the move, with the team each one is on and would go
+    to. In a signing, salary is None if the report doesn't say what he's paid."""
+    about = {"id": one.id, "reported_on": one.day.isoformat(), "reporter": one.reporter, "link": one.link}
 
     def team(id_: str) -> dict:
         return {"id": id_, "name": league.teams[id_].full_name}
 
+    if isinstance(one, ReportedSigning):
+        player = {"id": one.player, "name": league.players[one.player].name}
+        about |= {"kind": "sign", "player": player, "team": team(one.team), "seasons": one.seasons}
+        return about | {"salary": one.salary, "note": NOTE}
     parcels = one.deal.parcels if one.deal else ()
     moving = [
         {"player": player, "name": league.players[player].name, "from": team(p.giver), "to": team(p.taker)}
         for p in parcels
         for player in p.players
     ]
+    about |= {"kind": "trade"}
     return about | {"teams": [team(id_) for id_, _ in one.sends], "players": moving, "note": NOTE}
 
 
 def about(league: League, players: Collection[str], added: Collection[str]) -> list[dict]:
-    """The reported trades those players are in, without the ones that were added as a move."""
+    """The reported trades and signings those players are in, without the ones that were added as a move."""
     asked = set(players)
-    return [in_plain(league, one) for one in league.reported if one.id not in added and one.players & asked]
+    return [in_plain(league, one) for one in _all(league) if one.id not in added and one.players & asked]
