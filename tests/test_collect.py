@@ -1,0 +1,294 @@
+"""The daily job from start to finish on made-up sites: what it reads, what it saves, and what it changes.
+
+Montague Saltmarsh was waived on December 28 and is owed $1,458,254, worked out by hand in test_daily.py.
+"""
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+from conftest import LEAGUE
+
+from nba_cap import collect
+from nba_cap.collect import TEAMS, Ids, today, update
+from nba_cap.data import load
+from nba_cap.links import COLUMNS
+from nba_cap.web import NotRead
+
+NOW = datetime(2026, 12, 29, 13, 0, tzinfo=UTC)
+IDS = {
+    "HCG": Ids("1", "11"),
+    "HCM": Ids("2", "12"),
+    "LKF": Ids("3", "13"),
+    "RDG": Ids("4", "14"),
+    "PNH": Ids("5", "15"),
+}
+LOG = "https://stats.nba.com/js/data/playermovement/NBA_Player_Movement.json"
+SHEET = "https://www.capsheets.com/pinewood-herons-cap-sheet-2026-2027-season/"
+LIST = "https://api.balldontlie.io/v1/contracts/teams?team_id=15&season=2026&per_page=100"
+NEWS = "https://www.hoopsrumors.com/players/montague-saltmarsh"
+OWED = 1_458_254
+NO_LINKS = ",".join(COLUMNS) + "\n"
+BY_HAND = "Capsheets,Emerick Winterborne,9070,by hand\n"
+
+
+def move(number, day, player, slug, kind="Waive", team=5):
+    return {
+        "Transaction_Type": kind,
+        "TRANSACTION_DATE": f"{day}T00:00:00",
+        "TRANSACTION_DESCRIPTION": f"A {kind} of {slug}.",
+        "TEAM_ID": float(team),
+        "PLAYER_ID": float(player),
+        "PLAYER_SLUG": slug,
+        "GroupSort": f"{kind} {number}",
+    }
+
+
+WAIVED = move(7, "2026-12-28", 9073, "montague-saltmarsh")
+OLDER = [move(1, "2026-09-08", 9073, "montague-saltmarsh", "Signing"), move(2, "2024-01-05", 9001, "abner-applewhite")]
+
+
+def log(*rows):
+    return json.dumps({"NBA_Player_Movement": {"rows": [*rows, *OLDER]}})
+
+
+def herons(**changed):
+    """The Herons' cap sheet page. The dead money is Saltmarsh's."""
+    league = load(LEAGUE)
+    pay = {
+        league.players[s.player].name: s.cap_hit
+        for s in league.salaries
+        if s.team == "PNH" and s.season == "2026-27" and s.status == "active" and s.player != "9073"
+    }
+    pay |= {name.replace("_", " "): amount for name, amount in changed.items()}
+    rows = [(str(n), name, amount) for n, (name, amount) in enumerate(pay.items(), 1)]
+    players = sum(pay.values())
+    rows += [("Total Payroll", players), ("Montague Saltmarsh", OWED), ("Dead Money", OWED)]
+    rows += [("Total Salaries", players + OWED)]
+    cells = "".join(
+        "<tr>" + "".join(f"<td>{f'$ {c:,}' if isinstance(c, int) else c}</td>" for c in row) + "</tr>" for row in rows
+    )
+    head = "<tr><td>Pinewood Herons (10/15 + 0/3)</td><td>Salary</td></tr>"
+    return f'<title>Herons 2026/2027 Season</title><table class="sgs-table">{head}{cells}</table>'
+
+
+def contract(id_, first, last, pay):
+    about = {"player": {"first_name": first, "last_name": last}, "team": {"abbreviation": "PNH"}}
+    return {"player_id": id_, "season": 2026, "cap_hit": pay} | about
+
+
+def news(day, link="https://www.hoopsrumors.com/2026/12/saltmarsh.html"):
+    about = json.dumps({"url": link, "headline": "Waived", "datePublished": f"{day}T10:00:00-06:00"})
+    script = f'<script class="lazy-schema-payload">{about}</script>'
+    return f'<article>{script}<div class="entry-content"><p>He is owed $1,458,254.</p></div></article>'
+
+
+SITES = {
+    LOG: log(WAIVED),
+    SHEET: herons(),
+    LIST: json.dumps({"data": [contract(501, "Emeric", "Winterbourne", 3_612_737)]}),
+    NEWS: f'<h1 class="entry-title">Montague Saltmarsh</h1>{news("2026-12-28")}{news("2026-10-01")}',
+}
+
+
+@pytest.fixture
+def job(tmp_path):
+    """Run the job on the made-up sites. job.asked is every page it read, and job.practice is its folder."""
+    start = {path.name: path.read_text(encoding="utf-8") for path in LEAGUE.iterdir()}
+    row = "PNH,2026-27,9073,active,2449421,0,0,,"
+    start["salaries.csv"] = start["salaries.csv"].replace(row + "yes", row + "no")
+
+    def run(now=NOW, links=NO_LINKS, real=None, **sites):
+        pages = SITES | {{"log": LOG, "sheet": SHEET, "list": LIST, "news": NEWS}[k]: v for k, v in sites.items()}
+
+        def read(url):
+            run.asked.append(url)
+            if isinstance(pages[url], Exception):
+                raise pages[url]
+            return pages[url]
+
+        return update(run.practice, now, start, real or {}, links, {"9073": 9, "9001": 2}, read, IDS)
+
+    run.asked, run.practice, run.start = [], tmp_path / "practice", start
+    return run
+
+
+def saved(job, name="evidence.json"):
+    path = sorted(job.practice.glob(f"saved-days/*/*/{name}"))[-1]
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text) if name.endswith(".json") else text
+
+
+def all_saved(job):
+    """Each run's evidence, in the order the job takes them."""
+    return [json.loads(path.read_text()) for path in sorted(job.practice.glob("saved-days/*/*/evidence.json"))]
+
+
+def pay(job, player="9073"):
+    rows = (job.practice / "salaries.csv").read_text().splitlines()
+    return [row.split(",")[3:5] for row in rows if row.split(",")[2] == player]
+
+
+def test_a_waived_player_comes_through_from_the_pages(job):
+    report = job()
+    assert [one["what"] for one in report["changed"]] == ["The Herons waived Montague Saltmarsh"]
+    assert report["changed"][0]["pay"][0]["state"] == "confirmed"
+    assert pay(job) == [["waived", str(OWED)]]
+    assert not any(report[part] for part in report if part not in ("day", "changed"))
+    assert job.asked == [LOG, SHEET, LIST, NEWS]  # and no page about anyone else
+    assert load(job.practice).day.isoformat() == "2026-12-28"  # the practice copy works like the real data
+
+
+def test_what_each_source_said_is_saved(job):
+    job()
+    assert saved(job, "capsheets-PNH.html") == SITES[SHEET]
+    assert saved(job, "balldontlie-PNH.json") == json.loads(SITES[LIST])
+    assert saved(job, "hoopsrumors-9073.html") == SITES[NEWS]
+    assert saved(job, "nba-log.json") == [WAIVED, OLDER[0]]  # this season's moves
+    evidence = saved(job)
+    assert evidence["read_at"] == "2026-12-29T13:00:00+00:00" and evidence["experience"] == {"9073": 9}
+    (story,) = evidence["stories"]  # the one from October is about something else
+    assert story["text"] == "He is owed $1,458,254." and story["claims"] == []
+    dead = [row for row in evidence["pages"][0]["rows"] if row["what"] == "dead money"]
+    assert dead == [{"player_id": "9073", "team": "PNH", "season": "2026-27", "what": "dead money", "amount": OWED}]
+    links = (job.practice / "player_links.csv").read_text()
+    assert "BALLDONTLIE,501,9070,name\n" in links and "Capsheets,Montague Saltmarsh,9073,name\n" in links
+
+
+def test_a_second_run_that_day_changes_nothing_and_keeps_the_first(job):
+    job()
+    before = {path.name: path.read_text() for path in job.practice.iterdir() if path.is_file()}
+    report = job(NOW.replace(hour=22))
+    assert not any(report[part] for part in report if part != "day")
+    assert {path.name: path.read_text() for path in job.practice.iterdir() if path.is_file()} == before
+    assert len(list(job.practice.glob("saved-days/2026-12-29/*/evidence.json"))) == 2
+    assert job.asked[4:] == [LOG]  # nothing new, so there is nothing else to read
+
+
+def test_the_real_records_only_fill_a_new_practice_copy(job):
+    note = {"what": "A move", "log": ["Waive 7"], "official": ["https://log.example/a"], "facts": []}
+    report = job(real={"2026-12-28": json.dumps({"moves": [note]})})
+    assert report["changed"] == [] and job.asked == [LOG]
+    assert [path.name for path in (job.practice / "moves").iterdir()] == ["2026-12-28.json"]
+
+
+@pytest.mark.parametrize("answer", [NotRead("it answered 503"), "<html>Access Denied</html>", json.dumps({})])
+def test_nothing_changes_without_the_log(job, answer):
+    report = job(log=answer)
+    assert "The NBA's log wasn't used" in report["not_read"][0] and report["failed"]
+    assert pay(job) == [["active", "2449421"]] and job.asked == [LOG]
+    assert not list((job.practice / "moves").iterdir())
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        NotRead("it answered 503"),
+        "",
+        "<script>window.location.reload()</script>",
+        herons().replace("$ 45,000", "$ 46,000"),
+    ],
+)
+def test_a_page_that_is_down_or_changed_supplies_nothing(job, answer):
+    report = job(sheet=answer)
+    assert ["Capsheets' page for the Pinewood Herons wasn't used" in one for one in report["not_read"]] == [True]
+    fact = report["changed"][0]["pay"][0]  # the log still says he was waived, so our own figure shows
+    assert (fact["now"], fact["state"], fact["source"]) == (OWED, "being checked", "our estimate")
+
+
+def test_a_source_much_smaller_than_the_day_before_is_not_used(job):
+    more = [move(number, "2026-10-01", 9001, "abner-applewhite", "Signing") for number in range(100, 200)]
+    job(log=log(*more))
+    report = job(NOW.replace(day=30))  # the log lost 100 of 102 moves
+    assert "it has 3 rows and had 102 last time" in report["not_read"][0] and report["changed"] == []
+    report = job(NOW.replace(day=31))  # the small one isn't what the next day is compared with
+    assert "had 102 last time" in report["not_read"][0]
+
+
+def test_a_teams_page_is_compared_with_the_same_season_only(job):
+    job()
+    assert {"nba-log.json": 3, "2026-27 capsheets-PNH.html": 11}.items() <= saved(job)["sizes"].items()
+
+
+def test_a_team_page_that_lost_most_of_its_players_is_not_used(job):
+    job()
+    path = next(job.practice.glob("saved-days/*/*/evidence.json"))
+    path.write_text(path.read_text().replace('capsheets-PNH.html": 11', 'capsheets-PNH.html": 23'))
+    again = log(WAIVED, move(8, "2026-12-29", 9073, "montague-saltmarsh", "Signing"))
+    report = job(NOW.replace(hour=20), log=again)
+    assert "it has 11 rows and had 23 last time" in report["not_read"][0]
+
+
+def test_a_name_that_fits_no_player_is_reported(job):
+    odd = herons().replace("Emeric Winterbourne", "Emerick Winterborne")
+    report = job(sheet=odd)
+    assert "Capsheets has Emerick Winterborne on PNH, and that fits no player" in report["unmatched"][0]
+    assert not any(row["player_id"] == "9070" for row in saved(job)["pages"][0]["rows"])
+
+
+def test_a_link_by_hand_is_used(job):
+    odd = herons().replace("Emeric Winterbourne", "Emerick Winterborne")
+    report = job(sheet=odd, links=NO_LINKS + BY_HAND)
+    assert report["unmatched"] == []
+    assert any(row["player_id"] == "9070" for row in saved(job)["pages"][0]["rows"])
+
+
+def test_a_link_made_by_hand_later_reaches_a_copy_that_is_already_there(job):
+    odd = herons().replace("Emeric Winterbourne", "Emerick Winterborne")
+    job(sheet=odd)
+    again = log(WAIVED, move(8, "2026-12-29", 9073, "montague-saltmarsh", "Signing"))
+    report = job(NOW.replace(hour=20), sheet=odd, log=again, links=NO_LINKS + BY_HAND)
+    assert report["unmatched"] == [] and saved(job)["pages"]
+
+
+def test_a_run_that_stops_while_the_copy_is_filled_can_start_again(job, monkeypatch):
+    note = {"what": "A move", "official": ["https://log.example/a"], "facts": []}
+    real = {f"2026-12-{day}": json.dumps({"moves": [note | {"log": [f"Trade {day}"]}]}) for day in (27, 28)}
+    write = collect._write
+
+    def stop(path, text):
+        if path.name == "2026-12-28.json":
+            raise OSError("the disk is full")
+        write(path, text)
+
+    monkeypatch.setattr(collect, "_write", stop)
+    with pytest.raises(OSError):
+        job(real=real)
+    monkeypatch.undo()
+    (job.practice / ".moves" / "2026-12-26.json").write_text(real["2026-12-27"])  # from the run that stopped
+    job(NOW.replace(hour=20), real=real)
+    assert not (job.practice / "moves" / "2026-12-26.json").exists()
+    assert (job.practice / "moves" / "2026-12-27.json").read_text() == real["2026-12-27"]
+    assert "Trade 28" in (job.practice / "moves" / "2026-12-28.json").read_text()
+
+
+def test_the_latest_run_is_the_last_one_in_new_york(job):
+    many = [move(number, "2026-10-01", 9001, "abner-applewhite", "Signing") for number in range(100, 200)]
+    job(NOW.replace(hour=22))
+    job(NOW.replace(day=30, hour=2), log=log(*many))  # 9 PM on December 29
+    assert [one["sizes"]["nba-log.json"] for one in all_saved(job)] == [3, 102]
+
+
+def test_a_payroll_that_differs_is_a_warning(job):
+    report = job(sheet=herons(Emeric_Winterbourne=3_712_737))
+    assert "$100,000 more than ours: it has Emeric Winterbourne at $3,712,737" in report["payrolls"][0]
+
+
+def test_a_news_page_about_someone_else_is_not_used(job):
+    report = job(news=SITES[NEWS].replace("Montague Saltmarsh", "Basil Birdsong"))
+    assert "it's about Basil Birdsong" in report["not_read"][0] and saved(job)["stories"] == []
+
+
+def test_broken_data_reads_nothing(job):
+    job.start["league.json"] = job.start["league.json"].replace('"format": 8', '"format": 1')
+    assert job()["failed"] and job.asked == [] and not job.practice.exists()
+
+
+def test_the_day_is_the_leagues():
+    assert today(datetime(2026, 12, 31, 3, 0, tzinfo=UTC)) == "2026-12-30"
+
+
+def test_every_team_has_two_ids_of_its_own():
+    assert len(TEAMS) == 30
+    assert {ids[1] for ids in TEAMS.values()} == {str(number) for number in range(1, 31)}
+    assert {ids[0] for ids in TEAMS.values()} == {str(1610612737 + number) for number in range(30)}

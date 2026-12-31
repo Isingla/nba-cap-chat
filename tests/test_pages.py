@@ -1,0 +1,228 @@
+"""Each source's page reader on a made-up page laid out the same way. A page that changed is an error, not wrong pay."""
+
+import json
+
+import pytest
+
+from nba_cap.pages import Changed, cap_sheet, contracts, log_lines, stories
+
+TEAMS = {"1610619901": "PNH", "1610619902": "LKF"}
+
+
+def move(kind="Waive", number=7, **more):
+    return {
+        "Transaction_Type": kind,
+        "TRANSACTION_DATE": "2026-12-28T00:00:00",
+        "TRANSACTION_DESCRIPTION": "Pinewood Herons waived guard Montague Saltmarsh.",
+        "TEAM_ID": 1610619901.0,
+        "TEAM_SLUG": "herons",
+        "PLAYER_ID": 9073.0,
+        "PLAYER_SLUG": "montague-saltmarsh",
+        "Additional_Sort": 0.0,
+        "GroupSort": f"{kind} {number}",
+    } | more
+
+
+def log(*rows):
+    return json.dumps({"NBA_Player_Movement": {"columns": [], "rows": list(rows)}})
+
+
+def test_the_log_gives_a_line_for_each_move_this_season():
+    old = move(number=1, TRANSACTION_DATE="2026-06-30T00:00:00")
+    read = log_lines(log(move(), move("AwardOnWaivers", 6), old), TEAMS, "2026-07-01")
+    assert read.size == 3
+    assert [line["kind"] for line in read.lines] == ["waive", "claim"]
+    assert read.lines[0] == {
+        "id": "Waive 7",
+        "day": "2026-12-28",
+        "kind": "waive",
+        "team": "PNH",
+        "player_id": "9073",
+        "text": "Pinewood Herons waived guard Montague Saltmarsh.",
+        "slug": "montague-saltmarsh",
+    }
+
+
+def test_a_pick_in_a_trade_has_no_player():
+    pick = move("Trade", PLAYER_ID=0.0, PLAYER_SLUG="")
+    assert log_lines(log(pick), TEAMS, "2026-07-01").lines[0]["player_id"] == "0"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<html>Access Denied</html>",
+        "{}",
+        log(),
+        log(move("Suspension")),
+        log(move(TEAM_ID=5.0)),
+        log(move(PLAYER_ID=None)),
+        log(move(PLAYER_ID=9073.5)),
+        log(move(PLAYER_ID=float("nan"))),
+        log(move(PLAYER_ID=float("inf"))),
+        log(move(PLAYER_ID=0.0)),  # only a pick or cash in a trade has no player
+        log(move(TRANSACTION_DATE="12/28/2026")),
+        log({key: value for key, value in move().items() if key != "GroupSort"}),
+    ],
+)
+def test_a_log_that_changed_is_an_error(text):
+    with pytest.raises(Changed):
+        log_lines(text, TEAMS, "2026-07-01")
+
+
+# A cap sheet page. Two layouts are in use: the label over two columns, or an empty cell before it.
+PLAYERS = [("1", "Orson Winterbourne", " $ 3,612,737 "), ("2", "Júlio Brambleton Jr.", " $ 2,449,421 "), ("3", "", "")]
+WIDE, SPLIT = '<td colspan="2">{}</td><td> {} </td>', "<td></td><td>{}</td><td> {} </td>"
+
+
+def page(players=PLAYERS, dead=(("Montague Saltmarsh", "$ 1,458,254"),), label=WIDE, title="2026/2027", **totals):
+    totals = {"count": "2/15", "payroll": "$ 6,062,158", "owed": "$ 1,458,254", "all": "$ 7,520,412"} | totals
+    rows = [label.format(f"Pinewood Herons ({totals['count']} + 1/3)", "Salary")]
+    rows += ["".join(f"<td>{cell}</td>" for cell in player) for player in players]
+    rows += [label.format("Total Payroll", totals["payroll"])]
+    rows += [SPLIT.format(*one) for one in dead]
+    rows += [label.format("Dead Money", totals["owed"]), label.format("Total Salaries", totals["all"])]
+    rows += [label.format("Luxury Tax Room", "$ (469,322)"), SPLIT.format("Basil Birdsong", "$ 2,449,421")]
+    table = "".join(f"<tr>{row}</tr>" for row in rows)
+    return (
+        f"<html><head><title>Pinewood Herons Cap Sheet - {title} Season - Caps</title></head>"
+        "<body><script>1 < 2</script>"
+        f'<table class="sgs-table">{table}</table><table class="sgs-table"><tr><td>Exceptions</td></tr></table></body>'
+    )
+
+
+def read_sheet(text):
+    return cap_sheet(text, "Pinewood Herons", "2026-27")
+
+
+@pytest.mark.parametrize("label", [WIDE, SPLIT])
+def test_a_cap_sheet_gives_players_dead_money_and_the_total(label):
+    sheet = read_sheet(page(label=label))
+    assert sheet.rows == [
+        ("Orson Winterbourne", "salary", 3_612_737),
+        ("Júlio Brambleton Jr.", "salary", 2_449_421),
+        ("Montague Saltmarsh", "dead money", 1_458_254),
+    ]
+    assert sheet.total == 7_520_412
+
+
+def test_the_number_of_players_in_the_heading_can_be_wrong():
+    assert read_sheet(page(count="3/15")).size == 3  # it is typed by hand, and two real pages had it wrong
+
+
+def test_a_team_without_dead_money():
+    sheet = read_sheet(page(dead=(), owed="$ -", all="$ 6,062,158"))
+    assert [what for _, what, _ in sheet.rows] == ["salary", "salary"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<html><script>setTimeout(function(){ window.location.reload(); }, 5000)</script></html>",
+        page().replace("sgs-table", "new-table"),
+        page().replace("Pinewood Herons (", "Lakeport Foxes ("),
+        page(title="2027/2028"),
+        page().replace("Total Payroll", "Payroll"),
+        page().replace("Dead Money", "Waived"),
+        page().replace("Total Salaries", "Total"),
+        page().replace("$ 3,612,737", "3.6M"),
+        page().replace("$ 3,612,737", "$ 3,612,730"),  # the parts no longer add up to the total
+        page(dead=()),
+        page(players=(), dead=(), payroll="$ -", owed="$ -", all="$ -"),
+        page().replace("Pinewood Herons (2/15 + 1/3)", "Pinewood Herons"),
+        page().replace("<td>Orson Winterbourne</td>", "<td>Orson Winterbourne</td><td>25</td>"),
+    ],
+)
+def test_a_cap_sheet_that_changed_is_an_error(text):
+    with pytest.raises(Changed):
+        read_sheet(text)
+
+
+def contract(**more):
+    return {
+        "player_id": 501,
+        "season": 2026,
+        "cap_hit": 3612737,
+        "player": {"id": 501, "first_name": "Orson", "last_name": "Winterbourne"},
+        "team": {"abbreviation": "PNH"},
+    } | more
+
+
+def listed(*rows, **more):
+    return json.dumps({"data": list(rows)} | more)
+
+
+def test_a_contract_list_leaves_out_players_without_pay():
+    read = contracts(listed(contract(), contract(player_id=502, cap_hit=None)), "PNH", "2026-27")
+    assert read.rows == [("501", "Orson Winterbourne", 3_612_737)] and read.size == 2
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Unauthorized",
+        listed(),
+        listed(contract(season=2027)),
+        listed(contract(team={"abbreviation": "LKF"})),
+        listed(contract(cap_hit="3612737")),
+        listed(contract(cap_hit=-5)),
+        listed(contract(player_id=None)),
+        listed(contract(player={"first_name": "Orson"})),
+        listed(contract(), meta={"next_cursor": 25}),  # there is a second page we didn't read
+    ],
+)
+def test_a_contract_list_that_changed_is_an_error(text):
+    with pytest.raises(Changed):
+        contracts(text, "PNH", "2026-27")
+
+
+def story(**more):
+    about = {
+        "@type": "NewsArticle",
+        "headline": "Herons Waive Saltmarsh",
+        "datePublished": "2026-12-28T23:59:49-06:00",
+        "url": "https://news.example/2026/12/saltmarsh.html",
+    } | more
+    return (
+        f'<article class="post-5 post"><script type="application/json" class="lazy-schema-payload">{json.dumps(about)}'
+        '</script><h2>Herons Waive Saltmarsh</h2><div class="entry-content">'
+        "<p>The <b>Herons</b><script>var a = 1</script> waived him &amp; owe "
+        '<a href="#">$1,458,254</a>.</p><div>They may add</div><p>a guard.</p></div>'
+        '<div class="entry-footer">36 comments</div></article>'
+    )
+
+
+def news(*articles, name="Montague Saltmarsh"):
+    return f'<html><h1 class="entry-title">{name}</h1>{"".join(articles)}<aside>Other news</aside></html>'
+
+
+def test_a_news_page_gives_each_story_with_its_text():
+    read = stories(news(story()), "news.example")
+    assert read.name == "Montague Saltmarsh"
+    assert read.stories == [
+        {
+            "link": "https://news.example/2026/12/saltmarsh.html",
+            "title": "Herons Waive Saltmarsh",
+            "published": "2026-12-28T23:59:49-06:00",
+            "text": "The Herons waived him & owe $1,458,254.\nThey may add\na guard.",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<html>Try again later</html>",
+        news(),
+        news(story(), name=""),
+        news(story().replace("entry-content", "body")),
+        news(story().replace("lazy-schema-payload", "other")),
+        news(story(datePublished="yesterday")),
+        news(story(datePublished="2026-12-28T10:00:00")),  # no time zone, so the day isn't certain
+        news(story(url="https://elsewhere.example/a")),
+        news(story(headline=None)),
+    ],
+)
+def test_a_news_page_that_changed_is_an_error(text):
+    with pytest.raises(Changed):
+        stories(text, "news.example")

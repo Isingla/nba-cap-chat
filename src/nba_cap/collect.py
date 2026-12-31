@@ -1,0 +1,258 @@
+"""The daily job from start to finish: read the sources, save what each one said, and run the day on a practice copy.
+
+Only the practice copy's folder is ever written to. docs/DATA-FORMAT.md, "The practice copy", says what is in it.
+"""
+
+import json
+import shutil
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import NamedTuple
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
+
+from . import daily, pages, records
+from .data import BadData, League
+from .facts import season_start
+from .judge import BALLDONTLIE, CAPSHEETS
+from .links import FILE as LINKS
+from .links import Links
+from .names import exact
+from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, NotRead
+
+LOG_FILE = f"https://{LOG_HOST}/js/data/playermovement/NBA_Player_Movement.json"
+LOG_PAGE = "https://www.nba.com/players/transactions"  # the same moves, for a person to open
+NEW_YORK = ZoneInfo("America/New_York")
+STORY_DAYS = 30  # how long before a move a story can be and still be about it
+# A source this much smaller than last time wasn't read properly. The log only grows. A team can lose a few players.
+SMALLEST = {"log": 0.999, "page": 0.5}
+
+
+class Ids(NamedTuple):
+    """What two sources call a team."""
+
+    league: str
+    balldontlie: str
+
+
+# The league's are in its log, next to each team's name. BALLDONTLIE's are at https://api.balldontlie.io/v1/teams.
+_IDS = json.loads(Path(__file__).with_name("team_ids.json").read_text(encoding="utf-8"))
+TEAMS = {code: Ids(**ids) for code, ids in _IDS.items()}
+
+
+def today(now: datetime) -> str:
+    """The day it is for the league, which is in New York."""
+    return now.astimezone(NEW_YORK).date().isoformat()
+
+
+@dataclass
+class Day:
+    """What was read. evidence is what the job uses, and raw is each page as it came, by file name."""
+
+    evidence: dict
+    raw: dict[str, str] = field(default_factory=dict)
+
+
+class _Reader:
+    def __init__(self, read: Callable[[str], str], sizes: dict[str, int], season: str) -> None:
+        self.read, self.sizes, self.before, self.season = read, dict(sizes), sizes, season
+        self.raw: dict[str, str] = {}
+        self.not_read: list[str] = []
+
+    def page(self, what: str, url: str, name: str, parse: Callable[[str], object], kind: str = "page") -> object | None:
+        """The parsed page, or None after saying why not. The text is saved either way."""
+        try:
+            self.raw[name] = self.read(url)
+            found = parse(self.raw[name])
+            size = getattr(found, "size", None)
+            if size is not None:
+                key = name if kind == "log" else f"{self.season} {name}"  # a new season's page starts small
+                if size < SMALLEST[kind] * self.before.get(key, 0):
+                    raise pages.Changed(f"it has {size} rows and had {self.before[key]} last time")
+                self.sizes[key] = size
+            return found
+        except (NotRead, pages.Changed) as error:
+            self.not_read.append(f"{what} wasn't used: {error}")
+            return None
+
+
+def collect(
+    day: str,
+    league: League,
+    is_new: Callable[[str, str], bool],
+    links: Links,
+    read: Callable[[str], str],
+    *,
+    sizes: dict[str, int],
+    experience: dict[str, int],
+    teams: dict[str, tuple[str, str]] = TEAMS,
+) -> Day:
+    """Read the log, and then only the pages about the teams and players in moves that are new."""
+    reader = _Reader(read, sizes, league.season)
+    evidence = {"log": None, "stories": [], "pages": [], "experience": {}}
+    since = season_start(league.season).isoformat()
+    codes = {ids.league: code for code, ids in teams.items()}
+    log = reader.page(
+        "The NBA's log", LOG_FILE, "nba-log.json", lambda text: pages.log_lines(text, codes, since), kind="log"
+    )
+    if log:
+        reader.raw["nba-log.json"] = _this_season(reader.raw["nba-log.json"], since)
+        evidence["log"] = {"link": LOG_PAGE, "lines": log.lines}
+        new = [line for line in log.lines if is_new(line["id"], line["day"])]
+        for line in log.lines:
+            links.names.setdefault(line["player_id"], line["slug"])  # someone who isn't in our data yet
+            links.teams.setdefault(line["player_id"], set()).add(line["team"])
+        for team in dict.fromkeys(line["team"] for line in new):
+            evidence["pages"] += _team_pages(reader, league, team, links, teams[team].balldontlie)
+        movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
+        for line in movers.values():
+            evidence["stories"] += _stories(reader, line, links.names[line["player_id"]])
+        evidence["experience"] = {player: experience[player] for player in movers if player in experience}
+    evidence |= {"unmatched": links.unmatched, "not_read": reader.not_read, "sizes": reader.sizes}
+    return Day(evidence, reader.raw)
+
+
+def _this_season(text: str, since: str) -> str:
+    """The log goes back to 2015. Keep this season's moves exactly as they came."""
+    rows = json.loads(text)["NBA_Player_Movement"]["rows"]
+    kept = [json.dumps(row, ensure_ascii=False) for row in rows if row["TRANSACTION_DATE"] >= since]
+    return "[\n" + ",\n".join(kept) + "\n]\n"
+
+
+def _team_pages(reader: _Reader, league: League, team: str, links: Links, number: str) -> list[dict]:
+    full, season = league.teams[team].full_name, league.season
+    first, found = int(season[:4]), []
+    place = full.lower().replace(" ", "-")
+    url = f"https://{CAPSHEETS_HOST}/{place}-cap-sheet-{first}-{first + 1}-season/"
+    sheet = reader.page(
+        f"{CAPSHEETS}' page for the {full}",
+        url,
+        f"capsheets-{team}.html",
+        lambda text: pages.cap_sheet(text, full, season),
+    )
+    about = {"team": team, "season": season}
+    if sheet:
+        rows = [
+            {"player_id": player} | about | {"what": what, "amount": amount}
+            for name, what, amount in sheet.rows
+            if (player := links.player(CAPSHEETS, name, name, team))
+        ]
+        found.append({"source": CAPSHEETS, "link": url, "team": team, "total": sheet.total, "rows": rows})
+    url = f"https://{BALLDONTLIE_HOST}/v1/contracts/teams?team_id={number}&season={first}&per_page=100"
+    listed = reader.page(
+        f"{BALLDONTLIE}'s list for the {full}",
+        url,
+        f"balldontlie-{team}.json",
+        lambda text: pages.contracts(text, team, season),
+    )
+    if listed:
+        rows = [
+            {"player_id": player} | about | {"what": pages.SALARY, "amount": amount}
+            for theirs, name, amount in listed.rows
+            if (player := links.player(BALLDONTLIE, theirs, name, team))
+        ]
+        found.append({"source": BALLDONTLIE, "link": url, "rows": rows})
+    return found
+
+
+def _stories(reader: _Reader, line: dict, name: str) -> list[dict]:
+    """The stories about him since a month before his move. claims is empty: nobody has read the amounts out of them."""
+    what = f"Hoops Rumors' page for {name}"
+    news = reader.page(
+        what,
+        f"https://{NEWS_HOST}/players/{quote(line['slug'], safe='')}",
+        f"hoopsrumors-{line['player_id']}.html",
+        lambda text: pages.stories(text, NEWS_HOST),
+    )
+    if not news:
+        return []
+    if not any(exact(news.name, {line["player_id"]: name})):
+        reader.not_read.append(f"{what} wasn't used: it's about {news.name}")
+        return []
+    since = (date.fromisoformat(line["day"]) - timedelta(days=STORY_DAYS)).isoformat()
+    return [story | {"claims": []} for story in news.stories if story["published"][:10] >= since]
+
+
+# The practice copy
+
+
+def update(
+    practice: Path,
+    now: datetime,
+    start: dict[str, str],
+    real: dict[str, str],
+    links: str,
+    experience: dict[str, int],
+    read: Callable[[str], str],
+    teams: dict[str, tuple[str, str]] = TEAMS,
+) -> dict:
+    """Save today's evidence, run the job on it and give back the report. start is the starting point's files.
+
+    real is every record in the real data. They only fill a practice copy that is new. links is its
+    player_links.csv, and the links made by hand there count in every run.
+    """
+    day = today(now)
+    known = records.read(practice / "moves") if (practice / "moves").is_dir() else dict(real)
+    try:
+        league = records.league_of(records.build(start, known))
+        kept = practice / LINKS
+        linked = Links(kept.read_text(encoding="utf-8") if kept.is_file() else links, *_who(league))
+        linked.settle(links)
+    except BadData as error:  # the data was broken before today, so there is nothing to read for
+        return {"day": day} | {part: [] for part in daily.PARTS} | {"failed": error.problems}
+
+    is_new = daily.new_since(start, known, day)
+    found = collect(day, league, is_new, linked, read, sizes=_last_sizes(practice), experience=experience, teams=teams)
+    folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")
+    folder.mkdir(parents=True)  # a run never writes over another one
+    for name, text in found.raw.items():
+        _write(folder / name, text)
+    _write(folder / "evidence.json", _json({"read_at": now.isoformat(timespec="seconds")} | found.evidence))
+
+    result = daily.run(day, found.evidence, start, known)
+    _write(folder / "report.json", _json(result.report))
+    # A new copy's records appear all at once. With half of them there, the next run would do the others again.
+    moves = practice / "moves"
+    filling = moves if moves.is_dir() else practice / ".moves"
+    if filling != moves:
+        shutil.rmtree(filling, ignore_errors=True)  # left by a run that was cut short
+        filling.mkdir()
+    for name, text in result.records.items():
+        _write(filling / f"{name}.json", text)
+    filling.rename(moves)
+    for name, text in (result.files or {}).items():
+        _write(practice / name, text)
+    _write(practice / LINKS, linked.text())
+    return result.report
+
+
+def _json(data: dict) -> str:
+    return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+
+
+def _write(path: Path, text: str) -> None:
+    """All of it or nothing, because a file that is cut short would stop every later run."""
+    unfinished = path.with_name(f".{path.name}")
+    unfinished.write_text(text, encoding="utf-8", newline="")  # keep each line ending the way it came
+    unfinished.replace(path)
+
+
+def _who(league: League) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Every player's name, and the teams that pay each one from this season on."""
+    teams: dict[str, set[str]] = {}
+    for salary in league.salaries:
+        if salary.season >= league.season:
+            teams.setdefault(salary.player, set()).add(salary.team)
+    return {player.id: player.name for player in league.players.values()}, teams
+
+
+def _last_sizes(practice: Path) -> dict[str, int]:
+    """How much each source had the last time it was read properly."""
+    for path in sorted(practice.glob("saved-days/*/*/evidence.json"), reverse=True):
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))["sizes"]
+        except (ValueError, KeyError):  # a run that was cut short
+            continue
+    return {}

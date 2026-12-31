@@ -386,3 +386,62 @@ def test_a_change_that_breaks_the_data_is_not_saved(start):
     result = run(*saved("2026-12-31", WAIVED), start, records)
     assert result.records == records and result.files is None
     assert "2026-12-30.json: can't be read" in result.report["failed"][0]
+
+
+def payroll(total, *amounts, team="PNH"):
+    """A Capsheets page with a total. amounts are (player, amount)."""
+    rows = [
+        {"player_id": player, "team": team, "season": "2026-27", "what": "salary", "amount": amount}
+        for player, amount in amounts
+    ]
+    return {"source": "Capsheets", "link": CAPS, "team": team, "total": total, "rows": rows}
+
+
+def herons(files):
+    """Every Heron who counts this season, with his amount."""
+    rows = [text.split(",") for text in files["salaries.csv"].splitlines()]
+    return [(row[2], int(row[4])) for row in rows if row[:2] == ["PNH", "2026-27"] and row[3] != "two-way"]
+
+
+def with_page(page):
+    day, evidence = saved("2026-12-29", line("Signing 5", "2026-09-08", "signing"))
+    return day, evidence | {"pages": [page]}
+
+
+def test_a_payroll_that_matches_says_nothing(start):
+    amounts = herons(start)
+    total = sum(amount for _, amount in amounts)
+    for off in (0, 3, -3):  # a site's rows can each round by a dollar
+        assert run(*with_page(payroll(total + off, *amounts)), start, {}).report["payrolls"] == []
+
+
+def test_a_payroll_that_differs_names_the_players(start):
+    amounts = dict(herons(start))
+    total = sum(amounts.values())
+    gone = amounts.pop(SALTMARSH)
+    amounts[WINTERBOURNE] += 400
+    amounts["9001"] = 91_000
+    page = payroll(total - gone + 91_400, *amounts.items())
+    result = run(*with_page(page), start, {})
+    (said,) = result.report["payrolls"]
+    assert said.startswith("Capsheets has the Herons at $158,602,979, which is $2,358,021 less than ours: ")
+    assert "it has Abner Applewhite at $91,000 and we don't have him there" in said
+    assert "we have Montague Saltmarsh at $2,449,421 and couldn't find him on its page" in said
+    assert "it has Emeric Winterbourne at $3,613,137 and we have $3,612,737" in said
+    assert result.files["salaries.csv"] == start["salaries.csv"]  # a warning changes nothing
+
+
+def test_a_payroll_is_compared_after_the_days_moves(start):
+    amounts = dict(herons(start)) | {SALTMARSH: OWED}
+    day, evidence = saved("2026-12-29", WAIVED, caps=OWED)
+    evidence["pages"].append(payroll(sum(amounts.values()), *amounts.items()))
+    assert run(day, evidence, start, {}).report["payrolls"] == []
+
+
+def test_what_could_not_be_read_or_matched_reaches_the_report(start):
+    trouble = {"not_read": ["Capsheets is down"], "unmatched": ["A name"]}
+    day, evidence = saved("2026-12-29", WAIVED)
+    report = run(day, evidence | trouble, start, {}).report
+    assert (report["not_read"], report["unmatched"]) == (["Capsheets is down"], ["A name"])
+    report = run(day, trouble | {"log": None}, start, {}).report
+    assert report["not_read"] == ["Capsheets is down"] and report["failed"]

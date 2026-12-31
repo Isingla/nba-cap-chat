@@ -18,7 +18,8 @@ ONE_NAME = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas 
 TRADE_USAGE = (
     'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER, PICK, CASH" [--on DAY] [--all-ways] [--json] [--data DATA]. '
     'Write picks like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap". '
-    'Write cash like "$1,000,000". Write nothing for a team that sends none'
+    'Write cash like "$1,000,000". Write nothing for a team that sends none. '
+    'With three or more teams, say who gets each thing: "PLAYER to TEAM, PICK to TEAM"'
 )
 
 SIGN_USAGE = (
@@ -64,7 +65,9 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("sheet", parents=[shared], help="show a team's cap sheet").add_argument("name")
     commands.add_parser("player", parents=[shared], help="show a player's contract").add_argument("name")
-    trade = commands.add_parser("trade", parents=[shared], help="check a trade between two teams", usage=TRADE_USAGE)
+    trade = commands.add_parser(
+        "trade", parents=[shared], help="check a trade between two or more teams", usage=TRADE_USAGE
+    )
     trade.add_argument("sides", nargs="+", metavar="TEAM SENDS")
     trade.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
     trade.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")

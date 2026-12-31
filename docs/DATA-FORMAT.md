@@ -214,8 +214,8 @@ online. `made-up-days/` has an example, and the real ones are in the private rep
 
 | Name | What it holds |
 |---|---|
-| `log` | `link`, and `lines` from the NBA's log. Each has `id` (the league's name for the move), `day`, `kind` (`waive`, `claim`, `signing`, `trade` or `conversion`), `team`, `player_id` and `text`. Include older signings: a deal signed during the season is counted from that day |
-| `stories` | A list. Each has a `link` and its `claims` |
+| `log` | `link`, and `lines` from the NBA's log. Each has `id` (the league's name for the move), `day`, `kind` (`waive`, `claim`, `signing`, `trade` or `conversion`), `team`, `player_id` (0 for a pick or cash) and `text`. The live job adds `slug`, his name in the log's links. Include older signings: a deal signed during the season is counted from that day |
+| `stories` | A list. Each has a `link` and its `claims`. The live job adds `title`, `published` and `text` |
 | `pages` | A list. Each has a `source` (`Capsheets` or `BALLDONTLIE`), a `link` and its `rows` |
 | `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
 
@@ -223,8 +223,29 @@ A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead m
 playing there. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says
 it got the amount from. If anything is missing or can't be read, or the log is empty, the run changes nothing and says why.
 
+A page can also have `team` and `total`, what the site says the team's players and dead money add up to. `unmatched` and
+`not_read` are lists of what went wrong while the day was read, and they go straight into the report.
+
 The report has `changed`, `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
-doesn't, so he stays) and `failed`.
+doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `unmatched` (names that fit
+no player or more than one), `not_read` (sources that were down, changed or much smaller than last time) and `failed`.
+A site's total is its own rows added up, so `payrolls` is a warning and never confirms an amount.
+
+## The practice copy
+`update` in `src/nba_cap/collect.py` reads today's sources, saves what each one said and runs the job. It is the only part
+that writes, and only in the folder it is given. In the private repo that is `practice/`, and the command is
+`python3 run_day.py`. The league files there are a whole league, so `NBA_CAP_DATA` can point at it.
+
+| In the folder | What it holds |
+|---|---|
+| The league files | The starting point with every record in the practice copy's `moves/` |
+| `moves/` | A copy of the real records, plus the ones the job added |
+| `player_links.csv` | Starts as the real one, and links made by hand in the real one always count. Which player each site means: `source`, `theirs` (the site's id for him, or his name if it has no ids), `player_id` and `how` (`name` if the job linked him, `by hand` if a person did) |
+| `saved-days/DAY/TIME/` | One run, by New York time: each page as it came, `evidence.json` (a saved day, plus `read_at` and `sizes`, how many rows each source had) and `report.json`. The log is cut to this season. No run writes over another |
+
+It reads the log, then only the pages for teams and players in moves that are new. `src/nba_cap/pages.py` has a reader for each
+source, and `src/nba_cap/web.py` lists the only four sites it may ask, follows robots.txt and waits 3 seconds between pages.
+Nobody reads the amounts out of the stories yet, so their `claims` are empty until #54.
 
 ## Cap figures
 The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in
