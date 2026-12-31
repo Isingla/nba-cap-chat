@@ -372,8 +372,8 @@ def wrong_after_season(league: Path) -> list[str]:
         edits = [("league.json", "2026-12-26", "2027-05-05")]
         for player, was, (now, later, guaranteed) in zip(("HCG 9006", "RDG 9053"), (12, 13), pay, strict=True):
             team, id_ = player.split()
-            row = f"{team},2026-27,{id_},active,{was}000000,0,0,,yes,,made up\n"
-            then = f"{team},2027-28,{id_},active,{later},,,,{guaranteed},,made up\n"
+            row = f"{team},2026-27,{id_},active,{was}000000,0,0,,yes,,,made up\n"
+            then = f"{team},2027-28,{id_},active,{later},,,,{guaranteed},,,made up\n"
             edits.append(("salaries.csv", row, row.replace(f"{was}000000", f"{now}000000") + then))
         rows = f"source\nHCG,2026-27,missed,,,,made up\nRDG,2026-27,{playoffs},made up"
         edits.append(("postseason.csv", "source", rows))

@@ -225,7 +225,8 @@ def _as_good(old: dict, new: dict) -> bool:
     was, now = _written(old), _changes(old).get("from", {}) | _written(new)
     if any(was.get(column) != now.get(column) for column in ("player_id", "season", "team")):
         return False
-    if any(value and not now.get(column) for column, value in was.items() if column != "checking"):
+    leaves = ("checking",) if now.get("checking") else ("checking", "just_changed")  # the mark goes once it's confirmed
+    if any(value and not now.get(column) for column, value in was.items() if column not in leaves):
         return False
     source = {"": -1} | {name: place for place, name in enumerate(SOURCES)}
     if not was.get("cap_hit"):  # any number is better than none

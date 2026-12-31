@@ -7,9 +7,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 STORY, CAPSHEETS, BALLDONTLIE = "news story", "Capsheets", "BALLDONTLIE"
+ESPN = (
+    "ESPN"  # a story there, or one that credits it. It can confirm like any story, but its own numbers had big mistakes
+)
 OURS, MINIMUM = "our estimate", "minimum"
 SITES = (STORY, CAPSHEETS, BALLDONTLIE)  # who can make a claim, and whose number shows first
-SOURCES = (*SITES, OURS, MINIMUM)  # where a number that isn't confirmed can come from
+SOURCES = (*SITES, ESPN, OURS, MINIMUM)  # where a number that isn't confirmed can come from
 
 # A story that credits one of these rests on it. JJNBA follows Capsheets, and BALLDONTLIE is probably Spotrac. The other
 # salary sites copy each other, so none of them can confirm Capsheets either.
@@ -42,15 +45,20 @@ class Claim:
     @property
     def rests_on(self) -> str:
         """The source it really is. A story that credits a salary site is that site, and never a second source."""
-        credited = ["".join(filter(str.isalnum, name.lower())) for name in self.credits]
-        for site in (BALLDONTLIE, CAPSHEETS):  # the weaker one first, for a story that credits both
-            if any(owner in name for owner in OWNERS[site] for name in credited):
-                return site
+        for owner in (BALLDONTLIE, CAPSHEETS):  # the weaker one first, for a story that credits both
+            if self._credits(OWNERS[owner]):
+                return owner
         return self.source
+
+    def _credits(self, names: Sequence[str]) -> bool:
+        credited = ["".join(filter(str.isalnum, name.lower())) for name in self.credits]
+        return any(name in one for name in names for one in credited)
 
     @property
     def named(self) -> str:
         """What to call it in an answer. BALLDONTLIE itself said nothing if a story only credits Spotrac."""
+        if self.rests_on == STORY and (site(self.link) == "espn.com" or self._credits(("espn",))):
+            return ESPN
         return self.source if self.rests_on == BALLDONTLIE else self.rests_on
 
 
@@ -144,7 +152,7 @@ def judge(claims: Sequence[Claim], limits: Limits, minimum: int | None = None) -
         return Judged(amount, False, source if amount is not None else "", notes=notes)
 
     notes = [f"{c.named} says ${c.amount:,}" for c in claims if not _agree(shown, c)]
-    if shown.named != shown.rests_on:
+    if shown.named == shown.source != shown.rests_on:
         notes.append(f"The {shown.named} credits {', '.join(shown.credits)}")
     if not limits.allow(shown.amount):
         least, most = ("nobody knows" if x is None else f"${x:,}" for x in (limits.least, limits.most))
