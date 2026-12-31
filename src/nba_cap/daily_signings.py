@@ -401,7 +401,7 @@ class _Signing(Deal):
         row |= {"combine_from": "none"}
         again = "re-signed" in self.line.text  # then he may have a veto, or his team may have matched an offer (T14)
         row |= {"can_veto": "" if again else "no", "cannot_go_to": "" if again else "none"}
-        row |= {"traded_away_by": " ".join(away) or "none", "max_percent": ""}
+        row |= {"traded_away_by": " ".join(away) or "none", "max_percent": "", "two_way_ends": ""}
         self._fact("trade_facts.csv", "add", row | {"pay_last_season": "" if last is None else last}, rule, confirmed)
 
     def _paid_with(self, judged: Judged, seasons: int, by_scale: bool) -> None:

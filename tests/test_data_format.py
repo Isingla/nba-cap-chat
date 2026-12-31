@@ -2,12 +2,15 @@
 
 import pytest
 
+TWO_WAY = "9062,no,0,0,no,none,,none,no,none,none,,,"  # up to two_way_ends, which is empty
+REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
+
 
 @pytest.mark.parametrize(
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 13', '"format": 8', "league.json: format"),
+        ("league.json", '"format": 14', '"format": 8', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),
@@ -141,6 +144,20 @@ import pytest
             "9001,no,0,0,no,none,,none,no,none,none,40,",
             "max_percent",
         ),
+        ("trade_facts.csv", f"{TWO_WAY},", f"{TWO_WAY}2027,", "trade_facts.csv line 61: two_way_ends is '2027'"),
+        (
+            "trade_facts.csv",
+            f"{TWO_WAY},",
+            f"{TWO_WAY}2025-26,",
+            "line 61: two_way_ends has to be this season or the next",
+        ),
+        (
+            "trade_facts.csv",
+            f"{TWO_WAY},",
+            f"{TWO_WAY}2028-29,",
+            "line 61: two_way_ends has to be this season or the next",
+        ),
+        ("trade_facts.csv", f"{REGULAR},", f"{REGULAR}2026-27,", "line 2: two_way_ends has to be empty"),
         (
             "bonuses.csv",
             "9002,2026-27,1500000",
@@ -246,6 +263,16 @@ def test_bad_data_is_refused(ask, league, file, old, new, says):
     result = ask("sheet", "Gulls", "--data", folder, code=1)
     assert any(says in problem for problem in result["problems"]), result["problems"]
     assert "cap_sheets" not in result
+
+
+@pytest.mark.parametrize("season", ["2026-27", "2027-28"])
+def test_a_two_way_deals_last_season_is_no_problem_once_the_next_season_starts(ask, league, season):
+    """On July 1 nobody has a row for the new season yet, so other lines can be wrong, but not this one."""
+    league("trade_facts.csv", f"{TWO_WAY},", f"{TWO_WAY}{season},")
+    league("league.json", "2026-12-26", "2027-07-01")
+    league("salaries.csv", ",9062,two-way,", ",9062,two way,")  # so that there is a list to look at
+    problems = ask("sheet", "Gulls", "--data", league.folder, code=1)["problems"]
+    assert problems and not any("two_way_ends" in problem for problem in problems)
 
 
 def test_every_problem_is_listed_at_once(words, league):
