@@ -83,7 +83,7 @@ exception that runs past July 1 needs a new row then. A team with no rows for th
 | `expires` | The last day it can be used. Empty when not available |
 | `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`, for using it during the season. Once the regular season is over, one made before that always brings the first apron, and the code sees to it. The rules settle it for the others |
 | `detail` | For `trade`, how it was made. For `not available`, why |
-| `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it |
+| `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it. Keep our best figure in `amount`: a move that rests on it is "likely" |
 | `source` | Never empty |
 
 ## january_10.csv
@@ -247,8 +247,9 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 - The build stops, and says which record is wrong and why, if a player, team or row isn't there, a player ends up on two
   teams, a row is added twice, an old value doesn't match, or the files that come out don't follow this page.
 - It can't see a move that is only half written down, such as a trade that leaves out the new waiting dates.
-- A salary that is being checked needs `checking` in its row, so a cap sheet or a player's contract can say so. A trade's verdict doesn't yet (#61). An exception or a pick has to say
-  it in `unclear`.
+- A salary that is being checked needs `checking` in its row, so a cap sheet or a player's contract can say so. A trade or signing that rests on it
+  is then "likely legal" or "likely not legal". An exception says it in `unclear`, and the `amount` beside that has to be our best
+  figure. A pick says it in `unclear` too, and is "can't tell".
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the

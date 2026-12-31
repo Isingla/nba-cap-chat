@@ -18,14 +18,14 @@ from .ways import Case, Found, Limits, Room, Tool, Way, can, search, send_more, 
 class Doubt:
     """Why something isn't settled. missing is a fact we don't have. Without it, the rule isn't checked yet.
 
-    With best_figure, the usual amount is what the facts we do have say, so the answer can rest on it and say so.
+    question is the name of an unclear rule that rules/rules.json can have a lean on.
     """
 
     rule: str | None
     what: str
     missing: bool = False
     link: str | None = None
-    best_figure: bool = False
+    question: str | None = None
 
 
 @dataclass(frozen=True)
@@ -77,8 +77,12 @@ class MaybeRoom:
 
 
 NO_LIMIT_KNOWN = 10**12  # an exception whose size we don't know. Not inf, which marks a player who can't go in at all
-TWICE = Doubt("T5", "whether a team can combine salaries for two groups of players in one trade", missing=True)
-BOTH = Doubt("T6", "whether a team can use cap room and the room mid-level in one trade", missing=True)
+TWICE = Doubt(
+    "T5", "whether a team can combine salaries for two groups of players in one trade", True, question="T5-two-groups"
+)
+BOTH = Doubt(
+    "T6", "whether a team can use cap room and the room mid-level in one trade", True, question="T6-room-and-mid-level"
+)
 TOO_MANY = Doubt("T5", "there are too many ways to split this trade to try them all")
 
 
@@ -102,24 +106,17 @@ class Side:
     barred: tuple[tuple[str, Doubt | None], ...] = ()  # outgoing players who can't be combined, or may not be
     minimums: tuple[str, ...] = ()  # outgoing players of whom only one can be combined, with the reason
     minimums_why: Doubt | None = None
-
-    def on_best_figures(self) -> "Side":
-        """The same with every best figure taken as right."""
-
-        def sure(a: Amount) -> Amount:
-            return replace(a, ranges=tuple(r for r in a.ranges if not r.doubt.best_figure))
-
-        has = tuple(replace(h, uses=tuple(a and sure(a) for a in h.uses)) for h in self.has)
-        amounts = {name: tuple(map(sure, getattr(self, name))) for name in ("sent", "got", "free")}
-        return replace(self, **amounts, apron=sure(self.apron), has=has)
+    twice: Doubt | bool = TWICE  # whether it can combine salaries for two groups in one trade
+    both: Doubt | bool = BOTH  # whether it can use cap room and the room mid-level in one trade
+    unconfirmed: frozenset[str] = frozenset()  # players whose amount we take as right, though it isn't confirmed
 
     def rule_doubts(self) -> list[Doubt]:
         """Doubts about whether a way of matching can be used at all."""
         found = [*(h.doubt for h in self.has), *(r.doubt for r in self.rooms), self.maybe_taxpayer, self.maybe_room]
         found += [doubt for _, doubt in (*self.maybe_free, *self.barred)]
-        found += [self.minimums_why] * (len(self.minimums) > 1) + [TWICE] * (len(self.sent) > 3)
-        found += [BOTH] * (bool(self.rooms) and any(h.with_room for h in self.has))
-        return list(dict.fromkeys(filter(None, found)))
+        found += [self.minimums_why] * (len(self.minimums) > 1) + [self.twice] * (len(self.sent) > 3)
+        found += [self.both] * (bool(self.rooms) and any(h.with_room for h in self.has))
+        return [doubt for doubt in dict.fromkeys(found) if isinstance(doubt, Doubt)]
 
     def doubts(self) -> list[Doubt]:
         amounts = [*self.sent, *self.got, self.apron, *(a for h in self.has for a in h.uses if a)]
@@ -140,6 +137,9 @@ class Side:
 
         def sure(doubt: Doubt | None) -> bool:
             return doubt is None or (kind and doubt in kept)
+
+        def allowed(answer: Doubt | bool) -> bool:
+            return sure(answer) if isinstance(answer, Doubt) else answer
 
         out, into = (up, down) if kind else (down, up)
         stays = [i for i, a in enumerate(self.got) if not any(p == a.player and sure(d) for p, d in self.maybe_free)]
@@ -166,8 +166,8 @@ class Side:
             no_big_rule=self.used_taxpayer or (self.maybe_taxpayer in kept and not kind),
             alone=frozenset(i for i, a in enumerate(self.sent) if a.player in stopped),
             minimums=frozenset(i for i, a in enumerate(self.sent) if a.player in few),
-            combine_twice=sure(TWICE),
-            room_and_tools=sure(BOTH),
+            combine_twice=allowed(self.twice),
+            room_and_tools=allowed(self.both),
         )
 
 
@@ -285,7 +285,7 @@ def _left(side: Side, way: Way) -> list[dict]:
     for i, _ in way.saved:
         got = [side.got[j] for piece in way.pieces if i in piece.sent for j in piece.got]
         amount = side.sent[i].usual - sum(a.usual for a in got)
-        sure = all(a.known and not a.ranges for a in (side.sent[i], *got))
+        sure = all(a.known and not a.ranges and a.player not in side.unconfirmed for a in (side.sent[i], *got))
         left.append({"player": side.sent[i].player, "amount": amount if side.sent[i].known else None, "sure": sure})
     return [e for e in left if e["amount"] is None or e["amount"] > 0]
 

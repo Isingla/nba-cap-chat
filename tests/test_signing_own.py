@@ -385,3 +385,26 @@ def test_what_the_old_team_matches_with_is_named(sign, words, league):
     assert move["match"]["not_shrunk"] and {"S2", "S3", "S12", "S14", "T15"} <= set(move["rules"])
     said = words("sign", "Herons", "Dovetail", 4_000_000, 2, "--on", "2027-02-12", "--data", league.folder)
     assert "hasn't shrunk since January 10" in said
+
+
+# Pay that isn't confirmed
+
+PAY = "HCG,2026-27,9006,active,12000000,0,0,,yes,"
+NOT_SURE = ("salaries.csv", f"{PAY},", f"{PAY}BALLDONTLIE,")
+
+
+@pytest.mark.parametrize(("salary", "can"), [(7_923_342, "could likely match"), (7_923_343, "likely can't")])
+def test_whether_his_old_team_can_match_names_the_pay_it_rests_on(sign, words, league, salary, can):
+    """A dollar each side of the first apron, with a Gull whose pay isn't confirmed. The signing itself is legal."""
+    move = sign("Herons", "Dovetail", salary, 2, edits=[RESTRICTED, ROOM_FOR_16M, NOT_SURE])
+    assert (move["verdict"], move["rests_on"]) == ("legal", [])
+    assert [fact["what"] for fact in move["match"]["rests_on"]] == ["whether Jasper Fairweather's salary is right"]
+    assert can in words("sign", "Herons", "Dovetail", salary, 2, "--data", league.folder)
+
+
+def test_full_bird_rights_do_not_rest_on_what_others_are_paid(sign):
+    """They work over every line, and bring no lock."""
+    row = "RDG,2026-27,9048,active,55000000,0,0,,yes,"
+    unconfirmed = ("salaries.csv", f"{row},", f"{row}BALLDONTLIE,")
+    move = sign("Goats", "Dovetail", 20_000_000, 5, edits=[hold("RDG", "full bird"), unconfirmed])
+    assert (result(move), move["rests_on"]) == (("legal", "S3"), [])

@@ -300,8 +300,8 @@ def test_a_lottery_protected_pick_with_a_fallback_is_not_allowed_any_more(trade)
     ("typed", "result"),
     [
         ("2027 second top-40 protected, then 2028 second", "pass"),
-        ("2027 second top-40 protected, then 2028 second top-40 protected", "unclear"),
-        ("2027 second top-40 protected, then nothing", "unclear"),
+        ("2027 second top-40 protected, then 2028 second top-40 protected", "we say broken"),
+        ("2027 second top-40 protected, then nothing", "we say broken"),
     ],
 )
 def test_a_fallback_that_always_ends_in_a_pick_counts_as_dealing_with_the_other_team(trade, typed, result):

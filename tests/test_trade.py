@@ -31,43 +31,6 @@ def open_rules(move, id_=None):
     return {doubt["rule"] for doubt in (team(move, id_) if id_ else move)["unclear"]}
 
 
-@pytest.fixture
-def one_side(ask, league):
-    """The Goats' result when they start at a set apron salary and swap players paid these amounts with the Herons."""
-
-    def run(before, sends, gets, *, players=14, lock="none,,,", extra_players=0):
-        def rows(team, first, pays):
-            return [
-                f"{team},{CURRENT},{first + i},active,{pay},0,0,,yes,,made up\n"
-                for i, pay in enumerate([*pays, *[0] * extra_players * (team == "PNH")])
-            ]
-
-        rest = players - len(sends) - 1
-        goats = rows("RDG", 9048, [*sends, before - sum(sends), *[0] * rest])
-        herons = rows("PNH", 9063, [*gets, 100_000_000])
-        path = league.folder / "salaries.csv"
-        kept = [row for row in path.open() if not row.startswith(("RDG", "PNH"))]
-        path.write_text("".join([*kept, *goats, *herons]))
-        facts = league.folder / "trade_facts.csv"
-        lines = [row for row in facts.open() if not "9048" <= row[:4] <= "9074"]
-        lines += [f"{id_},no,0,0,no,none,,none,no,none,none,,,made up\n" for id_ in range(9048, 9075)]
-        facts.write_text("".join(lines))
-        spent = league.folder / "exceptions.csv"
-        spent.write_text("".join(row for row in spent.open() if not row.startswith("RDG")))
-        with spent.open("a") as file:
-            file.write(f"RDG,{CURRENT},bi-annual,not available,,,,Used last season,,made up\n")
-        caps = league.folder / "hard_caps.csv"
-        caps.write_text(caps.read_text().replace(f"RDG,{CURRENT},none,,,", f"RDG,{CURRENT},{lock}"))
-        out = ",".join(str(9048 + i) for i in range(len(sends)))
-        into = ",".join(str(9063 + i) for i in range(len(gets)))
-        if extra_players:
-            into += "," + ",".join(str(9063 + len(gets) + 1 + i) for i in range(extra_players))
-        (move,) = ask("trade", "Goats", out, "Herons", into, "--data", league.folder)["moves"]
-        return team(move, "RDG")
-
-    return run
-
-
 M = 1_000_000
 NOT_LOCKED = (
     "hard_caps.csv",
@@ -605,7 +568,10 @@ def test_a_contract_that_is_too_long_stays_out_of_an_exception_of_unknown_size(t
     now = "RDG,2026-27,9053,active,13000000"
     years = "".join(f"RDG,{season},9053,active,13000000,,,,yes,,made up\n" for season in ("2030-31", "2029-30"))
     years += "".join(f"RDG,{season},9053,active,13000000,,,,yes,,made up\n" for season in ("2028-29", "2027-28"))
-    edits = [("exceptions.csv", row + ",made up", row + "Reports differ,made up"), OVER_THE_CAP]
+    edits = [
+        ("exceptions.csv", row + ",made up", "PNH,2026-27,full mid-level,available,,2027-04-11,,,,made up"),
+        OVER_THE_CAP,
+    ]
     sides = ("Herons", "9070", "Goats", "9053")
     assert check(trade(*sides, edits=edits), "PNH")["result"] == "unclear"
     match = check(trade(*sides, edits=[("salaries.csv", now, years + now)]), "PNH")

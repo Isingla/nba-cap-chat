@@ -1,6 +1,6 @@
 """The checks that every kind of move shares: the hard cap, the roster limit, and how a doubt is said."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from math import inf
 
 from . import after_season, dates
@@ -15,8 +15,8 @@ USED_TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules
 MOST_STANDARD, FEWEST_FOR_LONG, FEWEST, MOST_TWO_WAY, MOST_BEFORE_SEASON = 15, 14, 12, 3, 21
 
 
-def apron(sheet: dict, got: Sequence[Amount]) -> Amount:
-    """The team's apron salary after the trade, with everything that could still raise it."""
+def apron(sheet: dict, got: Sequence[Amount], unconfirmed: Sequence[Range] = ()) -> Amount:
+    """The team's apron salary after the trade, with everything that could still change it."""
     total = sheet["apron_salary"]
     ranges = [
         Range(Doubt("M2" if m["fact"] == "cap_hit" else "M3", f"{m['name']}'s {FACT_NAMES[m['fact']]}", True), up=inf)
@@ -25,6 +25,7 @@ def apron(sheet: dict, got: Sequence[Amount]) -> Amount:
     if sheet["holds"]["status"] == "unknown":
         ranges.append(Range(Doubt("M3", "whether it has an open offer to a restricted free agent", True), up=inf))
     ranges += [r for amount in got for r in amount.ranges if r.doubt.rule == "T9"]
+    ranges += unconfirmed
     return Amount("", total["at_least"], tuple(ranges))
 
 
@@ -118,20 +119,50 @@ def used_taxpayer(league: League, sheet: dict) -> bool | Doubt:
     return any(e.kind == "taxpayer mid-level" and e.status == "used up" for e in ours) or USED_TAXPAYER
 
 
-def verdict(*, broken: bool = False, likely_broken: bool = False, unclear: bool = False, rests_on: bool = False) -> str:
-    """The one list of verdicts, for every kind of move. rests_on is whether it needs a best figure to be true."""
-    if broken:
-        return "not legal"
-    if likely_broken:
-        return "likely not legal"
-    if unclear:
-        return "can't tell"
-    return "likely legal" if rests_on else "legal"
+BROKEN, LIKELY_BROKEN, WE_SAY_BROKEN = "broken", "likely broken", "we say broken"
+UNCLEAR, WE_SAY, LIKELY = "unclear", "we say", "likely"
+LEGAL, CANT_TELL = "legal", "can't tell"
+# The first of these that any rule comes to is the verdict. A broken rule always comes before one that isn't.
+VERDICTS = {
+    BROKEN: "not legal",
+    LIKELY_BROKEN: "likely not legal",
+    WE_SAY_BROKEN: "we say not legal",
+    UNCLEAR: CANT_TELL,
+    WE_SAY: "we say legal",
+    LIKELY: "likely legal",
+}
+
+
+def how_sure(result: str, *, rests_on: bool, our_call: bool) -> str:
+    """What one rule comes to. rests_on is whether an unconfirmed fact could change it, and our_call whether it's only
+    settled by our own call on an unclear rule."""
+    if "broken" in result:
+        return WE_SAY_BROKEN if our_call else LIKELY_BROKEN if rests_on else result
+    if result == UNCLEAR:
+        return UNCLEAR
+    return WE_SAY if our_call else LIKELY if rests_on else "pass"
+
+
+def verdict(results: Iterable[str]) -> str:
+    """The one place that turns what each rule came to into a verdict, for every kind of move. That a move can't need
+    two of our own calls is in certainty.py, which picks the call before this looks at it."""
+    found = set(results)
+    return next((said for result, said in VERDICTS.items() if result in found), LEGAL)
 
 
 def plain(doubts: Sequence[Doubt]) -> list[dict]:
     kept = dict.fromkeys(doubts)
-    return [{"rule": d.rule, "what": d.what, "missing_fact": d.missing, "link": d.link} for d in kept]
+    return [
+        {
+            "rule": d.rule,
+            "what": d.what,
+            "missing_fact": d.missing,
+            "link": d.link,
+            "question": d.question,
+            "figure": None,
+        }
+        for d in kept
+    ]
 
 
 def under_cap(sheet: dict) -> int | None:

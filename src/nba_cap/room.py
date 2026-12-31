@@ -7,6 +7,7 @@ from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, CapException, Hold
 from .data import League
 from .dates import deadline, lock_of
 from .facts import FIRST, SECOND
+from .unconfirmed import exception_is_open
 
 FULL_ROSTER = 12  # rule M6: with fewer players than this before the season, each empty spot counts
 
@@ -148,7 +149,7 @@ def _filling(league: League, team: str, figures: dict | None) -> tuple[int, floa
         kind = EXCEPTION_KINDS[e.kind]
         if not kind.uses_room or (e.expires and e.expires < league.day):
             continue
-        if e.unclear:  # nobody agrees on the amount, or on whether it's there at all
+        if e.unclear and exception_is_open(league, e):  # nobody agrees on the amount, or if it's there at all
             most = math.inf
             why.append("disputed exceptions")
         elif e.status == "available" and e.amount is None:

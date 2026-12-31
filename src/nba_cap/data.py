@@ -44,6 +44,7 @@ class Salary:
     option: str
     guaranteed: str
     checking: str = ""  # where the amount comes from while it isn't confirmed. Empty once it is
+    source: str = ""
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,9 @@ class League:
     team_results: dict[tuple[str, str], assets.TeamResult]
     free_agents: dict[str, assets.FreeAgent]
     postseason: dict[tuple[str, str], assets.Postseason]
+    # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
+    trusted: frozenset[tuple[str, ...]] = frozenset()
+    leaning: frozenset[str] = frozenset()
 
     @property
     def season(self) -> str:
@@ -222,6 +226,7 @@ def load(folder: Path) -> League:
             option=row.shaped("option", OPTION),
             guaranteed=row.shaped("guaranteed", GUARANTEED),
             checking=row.one_of("checking", ("", *SOURCES)),
+            source=row.cells["source"],
         )
         if salary.checking and not row.cells["cap_hit"]:
             row.bad("checking says where cap_hit comes from, and cap_hit is empty")

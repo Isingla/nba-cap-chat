@@ -113,14 +113,14 @@ def test_two_teams_that_only_deal_with_the_third_break_the_rule(trade):
         ("Ignatius Birdsong", "pass", "legal"),  # a two-way player
         ("2028 second", "pass", "legal"),
         ("2028 first", "pass", "not legal"),  # it always gets one of two, but then has no first in 2027 and 2028
-        ("2027 second top-40 protected", "unclear", "can't tell"),
+        ("2027 second top-40 protected", "we say broken", "we say not legal"),
         ("draft rights to Ivo Santangelo", "unclear", "can't tell"),
         ("cash", "unclear", "can't tell"),
         ("$1,100,000", "pass", "can't tell"),  # the yearly cash limit isn't checked yet
         ("$600,000, $500,000 to Herons, $0.5 million", "pass", "can't tell"),
         ("$1,099,999", "broken", "not legal"),
         ("2028 second swap", "likely broken", "likely not legal"),
-        ("2028 second swap to Herons, 2027 second top-40 protected", "unclear", "can't tell"),
+        ("2028 second swap to Herons, 2027 second top-40 protected", "we say broken", "we say not legal"),
     ],
 )
 def test_what_counts_as_dealing_with_a_team(trade, thing, result, verdict):
@@ -145,7 +145,7 @@ def test_a_pick_a_team_only_might_get_is_not_sure_to_go(trade):
     """The Foxes only get the Miners' 2027 first at 6-30."""
     sides = ("Gulls", "9006 to Goats", "Goats", "9053 to Gulls, 2028 second to Foxes")
     move = trade(*sides, "Foxes", "2027 first from the Miners to the Gulls")
-    assert check(move, "LKF", "touch")["result"] == "unclear"
+    assert check(move, "LKF", "touch")["result"] == "we say broken"
 
 
 @pytest.mark.parametrize("sends", ["nothing", "2028 second swap to Goats", "$1 to Goats"])
@@ -253,6 +253,6 @@ def test_a_broken_touch_rule_in_words(words):
     for thing, line in [
         ("$1,000,000", "With the Herons, $1,000,000 in cash is too little to count, because it takes $1,100,000"),
         ("2028 second swap", "LIKELY NOT LEGAL: it only deals with the Goats"),
-        ("2027 second top-40 protected", "We don't know whether it deals with the Herons"),
+        ("2027 second top-40 protected", "WE SAY NOT LEGAL: it only deals with the Goats"),
     ]:
         assert line in words("trade", "Gulls", f"9006 to Goats, {thing} to Herons", *sides[2:]), line
