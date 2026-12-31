@@ -945,7 +945,8 @@
         "**Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).",
         "**Covers picks too:** the by-laws close trades of players, draft rights and picks.",
         "**Options:** a player and his team can also pick up a player or team option as part of the trade itself, within 48 hours of it. He has to agree, even to a team option. After the season our answer to that is \"likely legal\", with both sides below. Before the deadline it is firm. An early termination option isn't in that line of the CBA. Turning an option down after the season doesn't help, because his deal then ends.",
-        "**Last day:** an option has to be picked up by 5 p.m. ET on June 29 (Article XII 4), or before June 25 if he would become a restricted free agent without it."
+        "**Last day:** an option has to be picked up by 5 p.m. ET on June 29 (Article XII 4), or before June 25 if he would become a restricted free agent without it.",
+        "**Two-way players:** the same rule holds for them, and a two-way deal can't have an option. It covers two seasons at most (CBA II 11(d)). If nobody has said yet when his deal ends, the answer is \"can't tell\"."
       ],
       "quotes": [
         {
@@ -971,12 +972,21 @@
           "text": "Any Option must be exercised by 5:00 p.m. eastern time on the June 29 immediately prior to the Season covered by the Option, except that an Option in favor of a player who would become a Restricted Free Agent if the Option were not exercised must be exercised prior to the June 25 immediately prior to the Season covered by such Option",
           "about": "the last day to pick up an option",
           "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+          },
+          {
+          "text": "The term of a Two-Way Contract may not exceed two (2) Seasons in length and may not include any Option Year or Early Termination Option.",
+          "about": "two-way deals",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 8(c)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article II 11(d) (two-way deals)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
         },
         {
           "name": "League by-laws 4.01(a) (June 2024)",
@@ -1371,7 +1381,7 @@
       "details": [
         "**Goes with:** T10 (expiring deals) and T20 (what he counts for).",
         "**Play-in:** the by-laws define \"Postseason\" as the play-in games and the playoffs.",
-        "**Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10), and our data doesn't say when a two-way deal ends, so the answer is \"can't tell\" for now."
+        "**Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10)."
       ],
       "must_block": "On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match",
       "quotes": [

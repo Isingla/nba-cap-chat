@@ -319,12 +319,49 @@ def test_on_a_later_day_than_the_data_a_team_may_be_out(after):
     assert move["verdict"] == "can't tell" and "May 5, 2027" in doubt["what"]
 
 
+# When a two-way deal ends (T10). The CBA stops a trade in "the last Season of the player's Contract", Article VII 8(c)
+
+VANTERPOOL = ("Gulls", "2028 second", "Goats", "Lionel Vanterpool")  # he is on a two-way deal
+ENDS_UNKNOWN = "9062,no,0,0,no,none,,none,no,none,none,,,,"  # his row in trade_facts.csv, up to the source
+
+
+def ends(season):
+    return ("trade_facts.csv", ENDS_UNKNOWN, ENDS_UNKNOWN[:-1] + season + ",")
+
+
+@pytest.mark.parametrize("day", [DAY_AFTER, "2027-06-30"])
+def test_a_two_way_player_whose_deal_ends_this_season_cant_be_traded(after, words, day):
+    move = after(*VANTERPOOL, on=day, edits=[ends("2026-27")])
+    assert move["verdict"] == "not legal" and "T10" in move["rules"]
+    (broken_,) = [c for c in team(move, "RDG")["checks"] if c["result"] == "broken"]
+    assert (broken_["rule"], broken_["player"], broken_["first_day"]) == ("T10", "9062", None)
+    assert move["first_day"]["because"] == [{"player": "9062", "name": "Lionel Vanterpool", "can_use_option": False}]
+    said = words(*after.args)
+    assert (
+        "Lionel Vanterpool's deal ends this season or could" in said
+        and "T10 Trade deadline (trade date) https:" in said
+    )
+
+
+@pytest.mark.parametrize("row", ["missed,,", "still in,,9053", "still in,,", ""])
+def test_one_whose_deal_also_covers_next_season_can_even_by_a_playoff_team(after, row):
+    """The by-laws keep two-way players off the playoff roster, so rule T21 doesn't hold him either."""
+    move = after(*VANTERPOOL, on=MAY, playoffs=playoffs(RDG=row), edits=[ends("2027-28")])
+    assert move["verdict"] == "legal"
+
+
 @pytest.mark.parametrize("row", ["still in,,9053", "still in,,", ""])
-def test_two_way_players_arent_held_by_the_playoffs_but_we_dont_know_when_their_deals_end(after, row):
-    move = after("Gulls", "2029 second", "Goats", "Lionel Vanterpool", on=MAY, playoffs=playoffs(RDG=row))
-    open_ = {d["rule"]: d["what"] for d in team(move, "RDG")["unclear"]}
-    assert move["verdict"] == "can't tell" and "Lionel Vanterpool's two-way deal ends" in open_["T10"]
-    assert "T21" not in open_
+def test_not_knowing_when_his_deal_ends_is_cant_tell(after, row):
+    move = after(*VANTERPOOL, on=MAY, playoffs=playoffs(RDG=row))
+    open_ = {d["rule"]: d for d in team(move, "RDG")["unclear"]}
+    assert move["verdict"] == "can't tell" and "Lionel Vanterpool's two-way deal ends" in open_["T10"]["what"]
+    assert open_["T10"]["missing_fact"] and "T21" not in open_
+
+
+@pytest.mark.parametrize("season", ["", "2026-27", "2027-28"])
+def test_before_the_deadline_it_doesnt_matter_when_his_deal_ends(after, season):
+    move = after(*VANTERPOOL, on="2027-02-11", playoffs="", edits=[ends(season)])
+    assert move["verdict"] == "legal"
 
 
 @pytest.mark.parametrize(
