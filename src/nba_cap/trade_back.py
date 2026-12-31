@@ -4,9 +4,11 @@ It can't get him back until the season is over, and the by-laws' season ends at 
 game. A trade made after that day counts toward the next season. The days are in the figures for the season.
 """
 
+from collections.abc import Collection, Sequence
+from dataclasses import replace
 from datetime import date, timedelta
 
-from .assets import RIGHTS, TradedAway, TradeFacts
+from .assets import RIGHTS, WAIVED, TradedAway, TradeFacts
 from .data import League
 from .facts import day_in_words
 from .matching import Doubt
@@ -70,3 +72,14 @@ def ban(league: League, team: str, player: str, amounts: dict) -> dict | Doubt |
     check = {"rule": "L13", "about": "trade date", "result": "broken", "why": "traded him away", "until": until}
     check |= {"player": player, "name": name, "by": old, "first_day": first}
     return check | {"traded_on": away.day.isoformat() if away.day else None}
+
+
+def traded_away(away: Sequence[TradedAway], team: str, day: date) -> tuple[TradedAway, ...]:
+    """Rule L13: the teams that traded him away, the last one last, once this team has traded him too."""
+    return (*(one for one in away if one.team != team), TradedAway(team, day))
+
+
+def after_waiver(away: Sequence[TradedAway], senders: Collection[str]) -> tuple[TradedAway, ...]:
+    """The same once he has been waived. senders are the teams that sent him to the one that waived him. They are free
+    to trade for him (by-law 4.05(b)). For the others the by-law isn't clear, so they are marked."""
+    return tuple(replace(one, but=WAIVED) for one in away if one.but == WAIVED or one.team not in senders)

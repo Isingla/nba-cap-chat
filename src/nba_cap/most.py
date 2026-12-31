@@ -54,7 +54,7 @@ def most_offer(league: League, asked: AskedMost, all_ways: bool = False) -> tupl
     tried: dict[tuple[int | str, int], dict] = {}
     lengths = [asked.seasons] if asked.seasons else list(range(LONGER, 0, -1))
     if asked.player not in league.free_agents or not figures(league.season):
-        return check(MINIMUM, lengths[-1]) | {"most_offer": found}, league
+        return check(MINIMUM, lengths[-1]) | {"counted_as": None, "most_offer": found}, league
     points = {n: sorted(turning_points(league, asked.team, asked.player, n), reverse=True) for n in lengths}
     best = _biggest(points, check)
     if best:
@@ -81,7 +81,7 @@ def most_offer(league: League, asked: AskedMost, all_ways: bool = False) -> tupl
         if unsure
         else smallest
     )
-    return move | {"fix": None, "most_offer": found}, league
+    return move | {"fix": None, "counted_as": None, "most_offer": found}, league  # no offer to go on from
 
 
 def _biggest(

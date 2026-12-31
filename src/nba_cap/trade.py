@@ -7,6 +7,7 @@ from datetime import date
 from math import inf
 
 from . import after_season, cash_limit, dates, leans, matching, options, pick_trades, touch, trade_back
+from .after_trade import with_new_facts
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
 from .certainty import Tried, Weighed, weigh
@@ -677,9 +678,14 @@ def _fix(checks: list[dict]) -> dict | None:
     }
 
 
-def _settled(league: League, teams: list[dict]) -> League:
-    """The trade's own hard caps, and the exceptions it used or made, so the next move starts from them."""
+def _settled(before: League, league: League, deal: Deal, teams: list[dict], amounts: dict) -> League:
+    """The trade's own hard caps, the exceptions it used or made, and what is new about its players, so the next move
+    starts from them. before is the league without the trade."""
     caps, changed, new = [], dict(enumerate(league.exceptions)), []
+    by_room = {
+        p["player"] for t in teams for piece in t["checks"][0]["pieces"] if piece["rule"] == "T6" for p in piece["gets"]
+    }
+    late = league.day >= date.fromisoformat(amounts["exceptions_shrink_from"])
     for team in teams:
         id_, match = team["team"]["id"], team["checks"][0]
         names = " and ".join(p["name"] for p in (*team["gets"], *team["gets_assets"]))
@@ -690,16 +696,18 @@ def _settled(league: League, teams: list[dict]) -> League:
             caps.append((HardCap(id_, league.season, SECOND, "M4", "Sent cash in a trade", league.day), lock))
         for used in filter(None, (piece["exception"] for piece in match["pieces"])):
             status = "available" if used["left"] else "used up"
-            changed[used["key"]] = replace(changed[used["key"]], amount=used["left"], status=status)
+            old = changed[used["key"]]
+            was = old.on_january_10
+            if late and EXCEPTION_KINDS[old.kind].shrinks:  # rule S12 goes by what was unused that day
+                was = (old.amount if was is None else was) if used["left"] else None
+            changed[used["key"]] = replace(old, amount=used["left"], status=status, on_january_10=was)
+        gone = {"status": "not available", "amount": None, "expires": None, "unclear": "", "on_january_10": None}
         for lost in match["gives_up"]:
-            gone = {
-                "status": "not available",
-                "amount": None,
-                "expires": None,
-                "detail": "Given up to use cap room",
-                "unclear": "",
-            }
-            changed[lost["key"]] = replace(changed[lost["key"]], **gone)
+            changed[lost["key"]] = replace(changed[lost["key"]], **gone, detail="Given up to use cap room")
+        if cap_sheet(before, before.teams[id_])["cap_room"]["status"] == "room":  # rule M7: they don't come back
+            for key, e in current_exceptions(before, id_):
+                if e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room:
+                    changed[key] = replace(changed[key], **gone, detail="Lost to cap room")
         known = any(e.team == id_ and e.season == league.season for e in league.exceptions)
         for e in match["new_exceptions"] if known else ():  # one row would look like all the exceptions it has
             unclear = "" if e["sure"] else "The amount depends on something we don't know"
@@ -707,7 +715,8 @@ def _settled(league: League, teams: list[dict]) -> League:
             new.append(CapException(id_, league.season, "trade", "available", *row))
     later = season_after(league.season)
     lasting = [cap for cap, _ in caps] + [replace(cap, season=later) for cap, lock in caps if lock["next_season"]]
-    return replace(league, hard_caps=(*league.hard_caps, *lasting), exceptions=(*changed.values(), *new))
+    league = replace(league, hard_caps=(*league.hard_caps, *lasting), exceptions=(*changed.values(), *new))
+    return with_new_facts(before, league, deal, by_room, amounts)
 
 
 @dataclass(frozen=True)
@@ -895,7 +904,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
                 first = then["first_day"]
         return move | {"first_day": first}, league
     after = replace(options.settle(league, weighed.best.after), trusted=league.trusted, leaning=league.leaning)
-    return move, _settled(after, teams)
+    return move, _settled(league, after, deal, teams, amounts)
 
 
 def _date_checks(move: dict) -> list[dict]:

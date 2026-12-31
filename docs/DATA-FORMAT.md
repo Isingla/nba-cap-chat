@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with twenty files. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with twenty files, and one more it can go without: `reported.csv`. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -255,6 +255,22 @@ players is "can't tell". Fill it in from the day after the regular season.
 
 `still in` is only sure on the day in `checked_on`. On a later day the team may be out, so the answer is "can't tell".
 
+## reported.csv
+Trades in the news that aren't official yet. The file is optional: without it there are none, and adding it doesn't change
+`format`. It never changes a roster. One row for each team in the trade, with the same `trade` on each.
+
+| Column | What it holds |
+|---|---|
+| `trade` | A short name for it, such as `goats-herons`. People can type it |
+| `reported_on` | The day of the report |
+| `team` | The team's id |
+| `sends` | What it sends, typed as in `cap trade` but with ids for players: `9068, 2028 second`. With three or more teams each thing says who gets it: `9068 to RDG`. `nothing` if it sends none |
+| `reporter`, `link` | Who reported it, and the story. The link starts with `https://` |
+
+A mistake in it stops the load like one in any other file. A trade that no longer fits the rosters doesn't, because that is
+how it looks once it's official: a player has changed teams, or a pick's draft is over. It then gives no notes, and asking
+for it says what doesn't fit. Take it off the list then, and when the deal is dead.
+
 ## cash.csv
 Every payment of cash in a trade since July 1, one row for each (rule L11). The league's log never shows cash, so this comes from
 reports. A team with no row has sent and gotten none that we know of. The totals can't be over the yearly limit, and a team that
@@ -286,7 +302,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the nineteen csv files it's in |
+| `file` | Which of the twenty csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |

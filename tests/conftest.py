@@ -160,3 +160,16 @@ def change_leans(monkeypatch, tmp_path):
     yield run
     monkeypatch.undo()
     forget()
+
+
+@pytest.fixture
+def plan(ask, league):
+    """Line up moves, each typed the way it would be on its own."""
+
+    def run(*moves, edits=(), code=0):
+        for edit in edits:
+            league(*edit)
+        typed = [word for i, move in enumerate(moves) for word in (["then"] * bool(i) + [*move])]
+        return ask("scenario", *typed, "--data", league.folder, code=code)
+
+    return run

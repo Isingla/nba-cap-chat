@@ -1,19 +1,22 @@
 """The one front door. The command line, the chatbot and the website all call answer()."""
 
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from datetime import date, datetime
+from functools import partial
 
+from . import reported
 from .data import League
 from .dates import next_open_day
 from .facts import cite, day_in_words, figures, last_day
 from .most import most_offer
 from .names import find
+from .scenario import builds_on, in_short, settled
 from .sheet import being_checked, by_pay, cap_sheet, rules_used
 from .signing import Offer, sign, unlisted
 from .signing import rules_in as signing_rules
 from .trade import rules_in, trade
-from .typed import read_offer, read_trade
+from .typed import known_names, read_offer, read_trade
 from .waivers import claim, waive
 from .waivers import rules_in as waiver_rules
 
@@ -35,7 +38,11 @@ def answer(
     """Answer in plain data: dollars are whole numbers, dates are text, and None is something we don't know.
 
     teams and players are names as a person typed them. A name that fits several, or none, comes back in "questions".
-    moves is one made-up move for now. A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
+    moves is one made-up move, or several in the order they happen. Each one is checked against where the ones before it
+    left the teams. It stops at the first one that isn't legal, or that has something to clear up, and "scenario" says
+    which. Nothing is ever saved: the real rosters stay as they are. started_from has the cap sheets of the teams in the
+    moves before any of them, in the same shape as cap_sheets.
+    A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
     With three or more teams, each thing says who gets it: ("Gulls", ["Larkspur to the Goats", "2029 first to Foxes"]).
     A player's option can be part of it: "Larkspur with his option picked up", or "turned down".
     A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
@@ -44,18 +51,21 @@ def answer(
     the most the team can offer, for any number of seasons or the one given, and "most_offer" says what that is.
     {"kind": "waive", "team": "Gulls", "player": "Larkspur"} waives someone, and "claim" claims him off waivers, or
     asks what would happen if his team waived him.
+    {"kind": "reported", "trade": "Larkspur"} is the trade he's in that was reported and isn't official yet, by a player
+    in it or by its name on our list. It's checked as a made-up trade. "reported" lists the ones that the players asked
+    about are in, unless it was added as a move: the real rosters don't have them yet.
     Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
     teams. all_ways adds every other kind of legal way to match a trade's salaries, to sign the player, or to claim him.
 
     A move is checked today, or on the day in its "day", such as "2027-01-31". clock is the time in New York, where the
     league keeps its own. After the trade deadline has passed that day, a trade with no day is checked on the next one.
+    A later move with no day is on the day of the one before it.
     Without a clock, and always for a made-up league, today is the day the rosters are from.
     """
     questions = []
-    team_names = {team.id: [team.full_name, team.name] for team in league.teams.values()}
-    player_names = {player.id: [player.name] for player in league.players.values()}
+    team_names, player_names = known_names(league)
 
-    def pick(typed: str, about: str, names: dict[str, list[str]]) -> list[str]:
+    def pick(league: League, typed: str, about: str, names: dict[str, list[str]]) -> list[str]:
         fits, close = find(typed, names)
         if len(fits) == 1:
             return fits
@@ -66,62 +76,128 @@ def answer(
         questions.append({"asked": typed, "about": about, "problem": problem, "options": options})
         return []
 
-    if len(moves) > 1:
-        raise ValueError("only one move at a time can be checked so far")
-    checked = []
     now = league.as_of
     if clock and not league.made_up:
         now = max(now, next_open_day(clock, figures(league.season)))
-    for move in moves:
-        if not (day := _day(league, move.get("day"), now, questions)):
-            continue
-        league = replace(league, day=day)
-        if move["kind"] == "sign":
-            asked = len(questions)
-            if offer := read_offer(league, move, pick, questions, team_names, player_names):
-                check = sign if isinstance(offer, Offer) else most_offer
-                result, league = check(league, offer, all_ways)
-                teams = [*teams, offer.team]
-            elif [(q["about"], q["options"]) for q in questions[asked:]] == [("player", [])]:
-                questions.pop()  # nobody we know has a name like that, so he isn't on the list
-                (team,) = pick(move["team"], "team", team_names)
-                result = unlisted(league, team, move["player"])
-            else:
-                continue
-            checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(signing_rules(result))})
-        elif move["kind"] in ("waive", "claim"):
-            found = pick(move["team"], "team", team_names)
-            if move["kind"] == "waive" and found:
-                who = _on_the_team(league, found[0], move["player"], pick, questions, player_names)
-            else:
-                who = pick(move["player"], "player", player_names)
-            if not found or not who:
-                continue
-            if move["kind"] == "waive":
-                result, league = waive(league, found[0], who[0])
-            else:
-                result, league = claim(league, found[0], who[0], all_ways)
-            checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(waiver_rules(result))})
-            teams = [*teams, *found]
-        elif move["kind"] != "trade":
-            checked.append(_not_checked(league, move, day > now))
-        elif len(move["sends"]) < 2:
-            raise ValueError("a trade needs at least two teams")
-        elif deal := read_trade(league, move["sends"], pick, questions, team_names, player_names):
-            result, league = trade(league, deal, all_ways)
-            checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(rules_in(result))})
-            teams = [*teams, *deal.teams]
-    sheets = [cap_sheet(league, league.teams[id_]) for typed in teams for id_ in pick(typed, "team", team_names)]
-    found = [_contracts(league, id_) for typed in players for id_ in pick(typed, "player", player_names)]
-    rules = set().union(*map(rules_used, sheets), *(move["rules"] for move in checked))
+    done = _line_up(league, moves, _Typed(pick, questions, team_names, player_names), now, all_ways)
+    asked_for = [id_ for typed in teams for id_ in pick(done.after, typed, "team", team_names)]
+    found = [
+        _contracts(done.after, id_) for typed in players for id_ in pick(done.after, typed, "player", player_names)
+    ]
+    touched = dict.fromkeys([*asked_for, *done.teams])
+    sheets = [cap_sheet(done.after, league.teams[id_]) for id_ in touched]
+    before = [cap_sheet(replace(league, day=now), league.teams[id_]) for id_ in dict.fromkeys(done.teams)]
+    added = [move["reported"]["trade"] for move in done.checked if move.get("reported")]
+    asked_about = [one["player"]["id"] for one in found] + [id_ for move in done.checked for id_ in _players_in(move)]
+    # "He isn't on that team" is about someone too, but a spelling that comes close isn't
+    said = [q["options"] for q in questions if q["about"] == "player" and q["problem"] != "not found"]
+    asked_about += [options[0]["id"] for options in said if len(options) == 1]
+    rules = set().union(*map(rules_used, sheets), *(move["rules"] for move in done.checked))
     return {
         "data": {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()},
-        "moves": checked,
+        "moves": done.checked,
+        "scenario": done.scenario,
+        "started_from": before,
         "cap_sheets": sheets,
         "players": found,
+        "reported": reported.about(league, asked_about, added),
         "questions": questions,
         "rules": {rule: cite(rule) for rule in sorted(rules)},
     }
+
+
+@dataclass(frozen=True)
+class _Typed:
+    """What reading a move needs: how to look a name up, and where to put what has to be cleared up first."""
+
+    pick: Callable[[League, str, str, dict], list[str]]  # the league is where the moves so far left it
+    questions: list[dict]
+    team_names: dict[str, list[str]]
+    player_names: dict[str, list[str]]
+
+
+@dataclass(frozen=True)
+class _Done:
+    checked: list[dict]
+    teams: list[str]  # every team the moves touched
+    after: League
+    scenario: dict
+
+
+def _line_up(league: League, moves: Sequence[dict], typed: _Typed, now: date, all_ways: bool) -> _Done:
+    """Check each move against where the ones before it left the teams. The league itself is never changed."""
+    checked, teams, stopped, earliest = [], [], None, now
+    for number, move in enumerate(moves, 1):
+        why = "question"
+        if day := _day(league, move.get("day"), earliest, typed.questions, follows=number > 1):
+            before = replace(league, day=day)
+            if found := _check(before, move, typed, all_ways):
+                result, after, touched = found
+                result |= {"number": number, "builds_on": builds_on(checked)}
+                result |= {"assumes_todays_rosters": day > now, "left_out": after is before}
+                checked.append(result)
+                teams += touched
+                if "not legal" not in result["verdict"]:
+                    league, earliest = settled(before, after, result), day
+                    continue
+                why, league = result["verdict"], before
+        stopped = {"move": number, "why": why}
+        break
+    return _Done(checked, teams, league, in_short(league, len(moves), stopped, now, earliest))
+
+
+def _check(league: League, move: dict, typed: _Typed, all_ways: bool) -> tuple[dict, League, list[str]] | None:
+    """The answer for one move, the league after it and the teams in it. None if something has to be cleared up first.
+
+    The league comes back as it was if the move can't happen, or if we can't work out what it would do.
+    """
+    pick, questions = partial(typed.pick, league), typed.questions
+    team_names, player_names = typed.team_names, typed.player_names
+    if move["kind"] == "sign":
+        asked = len(questions)
+        if offer := read_offer(league, move, pick, questions, team_names, player_names):
+            check = sign if isinstance(offer, Offer) else most_offer
+            result, after = check(league, offer, all_ways)
+            return result | {"rules": sorted(signing_rules(result))}, after, [offer.team]
+        if [(q["about"], q["options"]) for q in questions[asked:]] != [("player", [])]:
+            return None
+        questions.pop()  # nobody we know has a name like that, so he isn't on the list
+        (team,) = pick(move["team"], "team", team_names)
+        result = unlisted(league, team, move["player"])
+        return result | {"rules": sorted(signing_rules(result))}, league, []
+    if move["kind"] in ("waive", "claim"):
+        found = pick(move["team"], "team", team_names)
+        if move["kind"] == "waive" and found:
+            who = _on_the_team(league, found[0], move["player"], pick, questions, player_names)
+        else:
+            who = pick(move["player"], "player", player_names)
+        if not found or not who:
+            return None
+        if move["kind"] == "waive":
+            result, after = waive(league, found[0], who[0])
+        else:
+            result, after = claim(league, found[0], who[0], all_ways)
+            found = [*found, *([result["from_team"]["id"]] if result["from_team"] else [])]
+        return result | {"rules": sorted(waiver_rules(result))}, after, found
+    if move["kind"] == "reported":
+        if not (one := reported.look_up(league, move["trade"], pick, questions)):
+            return None
+        if not one.deal:
+            problem = f"was reported, but it doesn't fit the rosters any more: {one.why}"
+            questions.append({"asked": move["trade"], "about": "reported trade", "problem": problem, "options": []})
+            return None
+        if not (found := _check(league, {"kind": "trade", "sends": one.sends}, typed, all_ways)):
+            return None
+        result, after, touched = found
+        return result | {"reported": reported.in_plain(league, one)}, after, touched
+    if move["kind"] != "trade":
+        return _not_checked(league, move), league, []
+    if len(move["sends"]) < 2:
+        raise ValueError("a trade needs at least two teams")
+    if not (deal := read_trade(league, move["sends"], pick, questions, team_names, player_names)):
+        return None
+    result, after = trade(league, deal, all_ways)
+    return result | {"rules": sorted(rules_in(result))}, after, list(deal.teams)
 
 
 def _on_the_team(league: League, team: str, typed: str, pick, questions: list[dict], names: dict) -> list[str]:
@@ -140,29 +216,40 @@ def _on_the_team(league: League, team: str, typed: str, pick, questions: list[di
     return []
 
 
-def _not_checked(league: League, move: dict, later: bool) -> dict:
+def _players_in(move: dict) -> list[str]:
+    """Everyone who changes teams in it, or would have."""
+    his = [move["player"]["id"]] if move.get("player") else []
+    return [id_ for id_ in his if id_] + [sent["player"] for team in move["teams"] for sent in team["sends"]]
+
+
+def _not_checked(league: League, move: dict) -> dict:
     """A kind of move the engine doesn't know yet. It says so, and never guesses."""
     what = f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
     unclear = [{"rule": None, "what": what, "missing_fact": False, "link": None, "question": None, "figure": None}]
     about = {"kind": move["kind"], "day": league.day.isoformat(), "verdict": "can't tell"}
     about |= {"teams": [], "leans": [], "unclear": unclear, "rules": [], "conditions": [], "checks": []}
     about |= {"first_day": None}
-    return about | {"closes_at": None, "notes": [], "assumes_todays_rosters": later}
+    return about | {"closes_at": None, "notes": []}
 
 
-def _day(league: League, typed: str | None, now: date, questions: list[dict]) -> date | None:
-    """The day to check a move on, or None if we can't. Then questions says why."""
+def _day(league: League, typed: str | None, now: date, questions: list[dict], *, follows: bool = False) -> date | None:
+    """The day to check a move on, or None if we can't. Then questions says why.
+
+    now is the day if nobody typed one. follows is if that's the day of the move before this one.
+    """
     last = last_day(league.season)
     try:
         day = date.fromisoformat(typed) if typed else now
     except ValueError:
         problem = "isn't a day we can read. Write it like 2027-01-31"
     else:
-        if league.as_of <= day <= last:
+        if (now if follows else league.as_of) <= day <= last:
             return day
         problem = (
             f"we can only check days up to {day_in_words(last)}. A new season starts after that, with new cap figures"
             if day > last
+            else f"the move before it is on {day_in_words(now)}, and moves have to be in order"
+            if follows
             else f"our rosters are from {day_in_words(league.as_of)}, so we can't check an earlier day"
         )
     questions.append({"asked": typed or "today", "about": "day", "problem": problem, "options": []})

@@ -13,9 +13,9 @@ from itertools import groupby
 from math import inf
 
 from . import dates
+from .after_trade import likely_bonus_change
 from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapException, Pick, in_a_cell
 from .bonuses import Arrival, arrives
-from .daily_deals import traded_away
 from .data import TRADE_BONUS, League, Salary, why_far_off
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_of
@@ -25,6 +25,7 @@ from .names import exact
 from .pages import SALARY, TRADE_EXCEPTION
 from .parcels import Deal, Parcel
 from .trade import EXCEPTION_RULES, trade
+from .trade_back import traded_away
 from .unconfirmed import salary_ranges
 
 PICK_LINE = "0"  # the log's player id for a pick
@@ -315,7 +316,7 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
         new = in_a_cell(traded_away(facts.traded_away_by, parcel.giver, move.day))
         _change(move, "trade_facts.csv", about, {"traded_away_by": old}, {"traded_away_by": new}, True, "L13")
     if pay.arrival.changes and facts.likely_bonus is not None:
-        more = sum(-b.amount if b.counts else b.amount for b in pay.arrival.changes)
+        more = likely_bonus_change(pay.arrival.changes)
         new = {"likely_bonus": facts.likely_bonus + more}
         sure = all(bonus.all_known for bonus in pay.arrival.changes)
         _change(move, "trade_facts.csv", about, {"likely_bonus": facts.likely_bonus}, new, sure, "M9")

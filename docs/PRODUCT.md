@@ -116,11 +116,19 @@ Decided by Ishaan. Add a date when something changes.
   later date we assume rosters and contracts stay as they are now, and say so (2026-12-29).
 - People can line up several moves in a row, such as a rebuild, and see where their team ends up. Each move is checked
   against where the earlier ones left the teams. If one isn't legal, we stop there and say which one (2026-12-29).
+  Built this way (2026-12-31, #31). The first point is from the ticket, the others are our suggestion, not decided:
+  - "Likely" and "we say" not legal stop it too. After anything less sure than "legal" it carries on, and each later answer
+    names the moves it builds on.
+  - When we can't tell how a signing or claim is paid for, he still goes on the team. We count the way that limits the team
+    least, of those that may work, and say which. If we can't work out what a move does at all, it's left out and we say so.
+  - A move with no day is on the day of the one before it. They have to be in order.
+  - A team with too many players doesn't have to waive anyone between moves. At the end we say who still has to.
 - The first version handles trades between any number of teams, signing a free agent, waiving a player and claiming a
   waived player. For any other move, such as an extension or a sign-and-trade, we say we don't check it yet (2026-12-29).
 - Real rosters change only when a move is official. A question about a player in a reported trade starts from his current
   team, with a note that the trade was reported. People can ask to see the reported trade, and we add it as a made-up move
-  they can build on. We keep a short list of reported trades by hand until daily updates exist (2026-12-29).
+  they can build on. We keep a short list of reported trades by hand until daily updates exist (2026-12-29). The list is
+  `reported.csv` with the rosters, for trades only so far (#31).
 - When a move is legal in more than one way, we show the one that limits the team least and name the rule it used. If every
   way locks the team under an apron, we say so. The other ways are there if someone asks (2026-12-29).
 - When someone asks about a signing without a salary, we give the most the team could offer (first-year salary, years and

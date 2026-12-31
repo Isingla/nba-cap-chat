@@ -10,7 +10,8 @@ from datetime import date, timedelta
 from math import inf
 
 from . import after_season, bonuses, dates, leans, limits
-from .assets import FreeAgent, LetGo, TradeFacts
+from .after_trade import judged_again, likely_bonus_change
+from .assets import Bonus, FreeAgent, LetGo, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
@@ -19,6 +20,7 @@ from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
 from .signing import MOST_SEASONS, _hard_cap_line, _Tool, after_claim, claim_tools, let_go_from_a_big_deal
+from .trade_back import after_waiver
 from .unconfirmed import also_unconfirmed, exception_can_be_used, exception_is_open, facts_for, ranges_on, salary_ranges
 
 FIRST_CHOICES = ("S8", "T3", "S1", "S6", "S7", "S4", "L15")  # when two ways limit the team as much as each other
@@ -40,7 +42,7 @@ def _blank(kind: str, league: League, team: str, player: str) -> dict:
     move = {"kind": kind, "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
     move |= {"conditions": [], "checks": [], "first_day": None, "closes_at": None, "notes": []}
     move |= {"team": _team(league, team), "player": {"id": player, "name": league.players[player].name}}
-    move |= dict.fromkeys(("after", "lock", "lock_if_off", "way_if_off", "way", "claim_until"))
+    move |= dict.fromkeys(("after", "lock", "lock_if_off", "way_if_off", "way", "claim_until", "counted_as"))
     return move | {
         "other_ways": [],
         "tried": [],
@@ -164,6 +166,7 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
             replace(row, cap_hit=amount, unlikely_bonus=0 if row.unlikely_bonus else row.unlikely_bonus, **gone)
         )
     facts, known = dates.trade_facts_of(league, player), league.free_agents.get(player, FreeAgent(player))
+    known = replace(known, years=dict(league.years).get(player, known.years))
     pay = 0 if now.status == "two-way" else now.cap_hit
     free = replace(known, pay_last_season=facts.pay_last_season, waived=league.day, free_from=_clears(league.day))
     ends = dates.deal_ends(contract)
@@ -173,11 +176,17 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
         else one
         for one in league.last_trades
     )
+    if "traded_away_by" not in facts.unknown:
+        senders = {
+            one.team for one in league.last_trades if (one.player, one.to, one.waived) == (player, now.team, None)
+        }
+        facts = replace(facts, traded_away_by=after_waiver(facts.traded_away_by, senders))
+    held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, facts, tuple(left))
     return replace(
         league,
         salaries=(*(s for s in league.salaries if s not in contract), *left),
         free_agents=league.free_agents | {player: replace(free, old_salary=pay, unknown=frozenset())},
-        on_waivers=league.on_waivers | {player: Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus)},
+        on_waivers=league.on_waivers | {player: held},
         trade_facts={p: f for p, f in league.trade_facts.items() if p != player},
         last_trades=trades,
         let_go=(*league.let_go, LetGo(now.team, player, _clears(league.day), False, False, contract[-1].season)),
@@ -196,6 +205,7 @@ class _Claimed:
     top_up: int
     seasons: int
     minimum_deal: bool | None
+    changes: tuple[Bonus, ...] = ()  # the bonuses that now count the other way (rule M9)
 
 
 @dataclass(frozen=True)
@@ -396,11 +406,24 @@ def _who_first(league: League, team: str, old_team: str, waived: date) -> dict:
     return about
 
 
+def _nothing_owed(salaries: Sequence[Salary], held: Waived) -> tuple[Salary, ...]:
+    """The salaries once his old team no longer owes him that contract. It can still owe him for an earlier one."""
+    if held.dead_money is None:
+        now, seasons = held.contract[0], {row.season for row in held.contract}
+        gone = (now.player, now.team, "waived")
+        return tuple(s for s in salaries if (s.player, s.team, s.status) != gone or s.season not in seasons)
+    left = list(salaries)
+    for row in held.dead_money:
+        left.remove(row)
+    return tuple(left)
+
+
 def claim(league: League, team: str, player: str, all_ways: bool = False) -> tuple[dict, League]:
-    """The answer, and the league once the claim is won. If it isn't legal, or we can't tell, it stays as it was."""
+    """The answer, and the league once the claim is won. If it isn't legal, or nothing could pay for it, it stays as
+    it was. counted_as is the same as for a signing."""
     move, amounts = _blank("claim", league, team, player), figures(league.season)
     move |= {"from_team": None, "if_waived": False, "contract": [], "counts": None, "more_ways": 0, "who_first": None}
-    move |= {"tradeable_from": None, "combine_from": None, "two_way": False}
+    move |= {"tradeable_from": None, "wait_rule": "T16", "combine_from": None, "two_way": False}
     if not amounts:
         lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": limits.plain([lines])}, league
@@ -418,12 +441,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         waived = league
     held, free = waived.on_waivers[player], waived.free_agents[player]
     old_team, clears = held.contract[0].team, free.free_from or _clears(free.waived)
-    seasons = {row.season for row in held.contract}
-    others = tuple(  # his old team no longer owes him anything
-        s
-        for s in waived.salaries
-        if not (s.player == player and s.team == old_team and s.status == "waived" and s.season in seasons)
-    )
+    others = _nothing_owed(waived.salaries, held)
     waived, his_rows = replace(waived, salaries=others), tuple(replace(row, team=team) for row in held.contract)
     move |= {
         "from_team": _team(league, old_team),
@@ -450,6 +468,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         named = [] if verdict == "not legal" else named
         named += [fact for check in move["checks"] for fact in check.get("rests_on", ())]
         move |= {"verdict": verdict, "rests_on": named, "after": None, "combine_from": None, "conditions": []}
+        move["counted_as"] = None
         return move, league
     move |= {"verdict": verdict, "rests_on": [*readings, *named]}
     if not found.after:
@@ -489,7 +508,8 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
         ways = sorted(tried, key=lambda way: way.order)
     works = [way for way in ways if way.result == "works"]
     best = works[0] if works else None
-    new = _won(league, team, rows, held, best, his, clears, amounts)
+    perhaps = None if best else next((way for way in ways if way.result == "unclear"), None)
+    new = _won(league, team, rows, held, best or perhaps, his, clears, amounts)
     after = cap_sheet(new, league.teams[team])
     roster = limits.roster_check(league, sheet, after, amounts)
 
@@ -526,13 +546,17 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
         move["conditions"] = [about | {"players": roster["too_many"], "two_way": roster["too_many_two_way"]}]
     won = bool(best) or two_way
     if won:
-        combine = new.trade_facts[player].combine_from
+        facts = new.trade_facts[player]
+        combine, wait = facts.combine_from, facts.tradeable_from
         move |= {"after": _after(after), "combine_from": combine.isoformat() if combine else None}
+        move |= {"tradeable_from": wait.isoformat(), "wait_rule": facts.wait_rule}
     results = [way, *(check["result"] for check in checks), *[limits.UNCLEAR] * bool(unclear)]
     questions = tuple(doubt.question for doubt in unclear if doubt.question)
     cost = best.lock_size if best else 0
     outcome = way, bool(best and best.rests_on)  # more pay can mean that it only fits with the extra (S16)
-    return Tried(_Worked(move, way, new if won else None), limits.verdict(results), {"way": outcome}, questions, cost)
+    move["counted_as"] = _said(league, perhaps) if perhaps else None
+    worked = _Worked(move, way, new if won or perhaps else None)
+    return Tried(worked, limits.verdict(results), {"way": outcome}, questions, cost)
 
 
 def _what_he_counts(league: League, held: Waived, team: str, amounts: dict) -> tuple[_Claimed, tuple[Salary, ...]]:
@@ -553,7 +577,9 @@ def _what_he_counts(league: League, held: Waived, team: str, amounts: dict) -> t
             Range(Doubt("M3", f"{name}'s minimum top-up", missing=True), up=amounts["full_minimum_by_years"][2])
         )
     salary = Amount(now.player, row.cap_hit or 0, tuple(ranges), row.cap_hit is not None)
-    return _Claimed(salary, row.unlikely_bonus, row.min_top_up or 0, len(arrival.rows), held.minimum_deal), arrival.rows
+    top_up, seasons = row.min_top_up or 0, len(arrival.rows)
+    his = _Claimed(salary, row.unlikely_bonus, top_up, seasons, held.minimum_deal, tuple(arrival.changes))
+    return his, arrival.rows
 
 
 def _won(
@@ -568,7 +594,9 @@ def _won(
 ) -> League:
     """The league with him on his new team."""
     player, exceptions, holds, caps = rows[0].player, league.exceptions, league.holds, league.hard_caps
-    if way and way.tool.rule == "T3":
+    if way and way.tool.rule == "T3" and way.tool.limit == inf:
+        pass  # we don't know which exception it is, or how much is left of it
+    elif way and way.tool.rule == "T3":
         old = exceptions[way.tool.key]
         left = max(0, (old.amount or 0) - way.uses)
         used = replace(old, amount=left) if left else replace(old, amount=0, status="used up")
@@ -580,14 +608,18 @@ def _won(
         caps = tuple(c for c in caps if c.team != team or c.season != league.season or c.line)
         caps += (HardCap(team, league.season, way.lock, "S16", cause, league.day),)
     room = way is not None and way.tool.rule == "S1"  # rule T13 leaves out a player who came with cap room
-    facts = TradeFacts(
+    facts = held.facts or TradeFacts(
         minimum_deal=held.minimum_deal,
         likely_bonus=held.likely_bonus,
-        tradeable_from=dates.claim_wait(clears, amounts),
-        wait_rule="T16",
-        combine_from=None if room or not way else dates.combine_from(clears, amounts),
-        unknown=frozenset(["cannot_go_to"]),
+        unknown=frozenset(["cannot_go_to", "traded_away_by"]),
     )
+    facts = replace(facts, combine_from=None if room or not way else dates.combine_from(clears, amounts))
+    facts = replace(facts, unknown=facts.unknown - {"combine_from"})
+    wait = dates.claim_wait(clears, amounts)
+    if not facts.tradeable_from or facts.tradeable_from < wait:  # one he already had goes on if it's longer
+        facts = replace(facts, tradeable_from=wait, wait_rule="T16")
+    if facts.likely_bonus is not None:
+        facts = replace(facts, likely_bonus=facts.likely_bonus + likely_bonus_change(his.changes))
     return replace(
         league,
         salaries=(*(s for s in league.salaries if s.player != player or s.status == "waived"), *rows),
@@ -597,6 +629,7 @@ def _won(
         trade_facts=league.trade_facts | {player: facts},
         free_agents={p: f for p, f in league.free_agents.items() if p != player},
         on_waivers={p: w for p, w in league.on_waivers.items() if p != player},
+        bonuses=judged_again(league.bonuses, his.changes),
     )
 
 
@@ -605,7 +638,11 @@ def rules_in(move: dict) -> set[str]:
     if move["kind"] == "waive":
         rules = {"S16"} | ({"M2"} if move["two_way"] else {"S17", "L9"})
         return rules | {note["rule"] for note in move["notes"]}
-    rules = {"S16"} | ({"T16"} if move["tradeable_from"] else set()) | ({"T13"} if move["combine_from"] else set())
+    rules = (
+        {"S16"}
+        | ({move["wait_rule"]} if move["tradeable_from"] else set())
+        | ({"T13"} if move["combine_from"] else set())
+    )
     rules |= {part["rule"] for key in ("unclear", "rests_on", "leans", "conditions", "notes") for part in move[key]}
     rules |= {check["rule"] for check in move["checks"] if check["result"] != "pass" or check.get("note")}
     for way in filter(None, [move["way"], *move["other_ways"], *move["tried"]]):

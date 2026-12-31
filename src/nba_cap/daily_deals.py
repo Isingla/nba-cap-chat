@@ -4,18 +4,19 @@ Signings, waiver claims and extensions build on this.
 """
 
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 from fractions import Fraction
 
 from . import dates
-from .assets import RIGHTS, WAIVED, CapException, TradedAway, from_a_cell
+from .assets import RIGHTS, CapException, TradedAway, from_a_cell
 from .data import NEW_DEAL, HardCap, League, Player, Salary
 from .day import AskOwner, Done, Line, Now, RightsTrade, rows
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
 from .pages import SALARY, TOTAL
+from .trade_back import after_waiver, traded_away
 
 TOOLS = {  # the rule behind each way to pay a player, and what the data calls it
     "S4": "full mid-level",
@@ -310,17 +311,6 @@ def waived_after_trade(player: str, team: str, day: str, contract: Sequence[Sala
         "from": {"waived": ""} | ({"deal_ends": ""} if ends else {}),
         "to": {"waived": day} | ({"deal_ends": ends} if ends else {}),
     }
-
-
-def traded_away(away: Sequence[TradedAway], team: str, day: date) -> tuple[TradedAway, ...]:
-    """Rule L13: the teams that traded him away, the last one last, once this team has traded him too."""
-    return (*(one for one in away if one.team != team), TradedAway(team, day))
-
-
-def after_waiver(away: Sequence[TradedAway], senders: Collection[str]) -> tuple[TradedAway, ...]:
-    """The same once he has been waived. senders are the teams that sent him to the one that waived him. They are free
-    to trade for him (by-law 4.05(b)). For the others the by-law isn't clear, so they are marked."""
-    return tuple(replace(one, but=WAIVED) for one in away if one.but == WAIVED or one.team not in senders)
 
 
 def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...]:

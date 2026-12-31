@@ -72,6 +72,8 @@ def roster_check(league: League, before: dict, after: dict, amounts: dict) -> di
         grew, two_grew = now > was, two_now > two_was
         if now < FEWEST_FOR_LONG:
             check["note"] = f"it has to get back to {FEWEST_FOR_LONG} players, within two weeks of dropping below that"
+    if before["team"]["id"] in league.owes_waivers:  # it isn't over the limit by a special case, but by a made-up move
+        grew = two_grew = True
     if is_over and playing is None and not too_many and now > MOST_STANDARD and grew:
         what = f"whether its season is over. Once it is, it can have {MOST_BEFORE_SEASON} players"
         return check | {"result": "unclear", "unclear": [Doubt("T15", what, missing=True)]}

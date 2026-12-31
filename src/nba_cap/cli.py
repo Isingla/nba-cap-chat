@@ -3,18 +3,18 @@
 import argparse
 import json
 import os
-import re
+import sys
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .data import BadData, load
 from .engine import NOT_CHECKED, answer
+from .typed import pieces
 from .words import in_words
 
 MADE_UP_LEAGUE = Path(__file__).resolve().parents[2] / "made-up-league"
 SETTING = "NBA_CAP_DATA"
-ONE_NAME = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end a name
 TRADE_USAGE = (
     'cap trade TEAM "PLAYER, PLAYER" TEAM "PLAYER, PICK, CASH" [--on DAY] [--all-ways] [--json] [--data DATA]. '
     'Write picks like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap". '
@@ -29,6 +29,13 @@ SIGN_USAGE = (
     "[--all-ways] [--json] [--data DATA]. SALARY is what he's paid this season, like '$5,000,000' or 'minimum'. YEARS "
     "counts this season. Leave both out for the most the team can offer, or write 'most' and then YEARS"
 )
+THEN = "then"
+NOT_A_MOVE = ("sheet", "player", "scenario", "-h", "--help")
+SCENARIO_USAGE = (
+    f"cap scenario MOVE {THEN} MOVE [{THEN} MOVE ...]. Type each move as you would on its own, such as "
+    f'cap scenario waive Gulls "PLAYER" {THEN} sign Gulls "PLAYER" minimum 1 --on 2027-01-15. '
+    "--json and --data go after any move"
+)
 
 
 def clock() -> datetime:
@@ -36,8 +43,27 @@ def clock() -> datetime:
     return datetime.now(ZoneInfo("America/New_York"))
 
 
+def _line_up(typed: list[str], parser: argparse.ArgumentParser) -> argparse.Namespace:
+    """Several moves, each typed as it would be on its own, with the word "then" in between."""
+    moves: list[list[str]] = [[]]
+    for word in typed:
+        if word.lower() == THEN:
+            moves.append([])
+        else:
+            moves[-1].append(word)
+    if any(not move or move[0] in NOT_A_MOVE for move in moves):
+        parser.error(f"scenario takes moves with the word {THEN} between them. {SCENARIO_USAGE}")
+    each = [parser.parse_args(move) for move in moves]
+    data = next((one.data for one in each if one.data), None)
+    return argparse.Namespace(command="scenario", each=each, json=any(one.json for one in each), data=data)
+
+
 def _asked(args: argparse.Namespace) -> dict:
     """What was typed, as the front door wants it."""
+    if args.command == "scenario":
+        asked = [_asked(one) for one in args.each]
+        moves = [move for one in asked for move in one["moves"]]
+        return {"moves": moves, "all_ways": any(one.get("all_ways") for one in asked)}
     if args.command == "sheet":
         return {"teams": [args.name]}
     if args.command == "player":
@@ -50,12 +76,13 @@ def _asked(args: argparse.Namespace) -> dict:
     if args.command in ("waive", "claim"):
         move = {"kind": args.command, "team": args.team, "player": args.player, "day": args.on}
         return {"moves": [move], "all_ways": args.command == "claim" and args.all_ways}
+    if args.command == "reported":
+        return {"moves": [{"kind": "reported", "trade": args.name, "day": args.on}], "all_ways": args.all_ways}
     if args.command != "trade":
         return {"moves": [{"kind": args.command}]}
     sends = []
     for team, typed in zip(args.sides[::2], args.sides[1::2], strict=True):
-        names = [name.strip() for name in ONE_NAME.findall(typed) if name.strip()]
-        sends.append((team, [] if [name.lower() for name in names] == ["nothing"] else names))
+        sends.append((team, pieces(typed)))
     return {"moves": [{"kind": "trade", "sends": sends, "day": args.on}], "all_ways": args.all_ways}
 
 
@@ -76,6 +103,10 @@ def main(argv: list[str] | None = None) -> int:
     trade.add_argument("sides", nargs="+", metavar="TEAM SENDS")
     trade.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
     trade.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
+    known = commands.add_parser("reported", parents=[shared], help="check a trade that was reported but isn't official")
+    known.add_argument("name", metavar="PLAYER", help="a player in it, or its name on our list")
+    known.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
+    known.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
     sign = commands.add_parser("sign", parents=[shared], help="check signing a free agent", usage=SIGN_USAGE)
     for name in ("team", "player"):
         sign.add_argument(name)
@@ -97,9 +128,13 @@ def main(argv: list[str] | None = None) -> int:
             waiver.add_argument("--all-ways", action="store_true", help="show the other ways to pay for it too")
     for kind, name in NOT_CHECKED.items():
         commands.add_parser(kind, parents=[shared], help=f"{name}: not checked yet").add_argument("rest", nargs="*")
-    args = parser.parse_args(argv)
-    if args.command == "trade" and (len(args.sides) < 4 or len(args.sides) % 2):
-        trade.error("give each team and then what it sends, with commas in between")
+    commands.add_parser("scenario", help="check several moves in a row", usage=SCENARIO_USAGE)
+    argv = sys.argv[1:] if argv is None else argv
+    lines_up = argv[:1] == ["scenario"] and argv[1:2] not in (["-h"], ["--help"])
+    args = _line_up(argv[1:], parser) if lines_up else parser.parse_args(argv)
+    for one in args.each if lines_up else [args]:
+        if one.command == "trade" and (len(one.sides) < 4 or len(one.sides) % 2):
+            trade.error("give each team and then what it sends, with commas in between")
     setting = os.environ.get(SETTING)
     try:
         league = load(args.data or Path(setting or MADE_UP_LEAGUE))

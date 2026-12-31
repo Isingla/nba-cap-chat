@@ -15,6 +15,10 @@ from .parcels import PICKED_UP, TURNED_DOWN, Asset, Cash, Deal, Parcel, PickSent
 from .pick_trades import ROUNDS, find_pick
 from .signing import MINIMUM, Offer
 
+# Problems that reported.py looks for, to tell a trade that has gone through from one that was typed wrong
+NOT_ON, DRAFT_OVER, SEVERAL = "not on the", "is from a draft that is over", "fits several"
+
+ONE_PIECE = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end one
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
 PICK = re.compile(r"\b(picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights)\b", re.IGNORECASE)
 
@@ -85,6 +89,18 @@ HOW = (
     'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected", '
     '"2029 first top-4 protected, then 2030 second" or "2029 first swap"'
 )
+
+
+def pieces(typed: str) -> list[str]:
+    """What one team sends, piece by piece: "9006, 2029 first, $1,000,000" is three. "nothing" is none."""
+    names = [name.strip() for name in ONE_PIECE.findall(typed) if name.strip()]
+    return [] if [name.lower() for name in names] == ["nothing"] else names
+
+
+def known_names(league: League) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """What each team and each player can be called, by id, with the full name first."""
+    teams = {team.id: [team.full_name, team.name] for team in league.teams.values()}
+    return teams, {player.id: [player.name] for player in league.players.values()}
 
 
 class _Unread(Exception):
@@ -214,7 +230,7 @@ def _means(league: League, team: str, year: int, round_: int) -> tuple[str, ...]
         {"id": f"{t} {year} {ROUNDS[round_]}", "name": f"{year} {ROUNDS[round_]} from the {league.teams[t].full_name}"}
         for t in dict.fromkeys(held + maybe)
     ]
-    raise _Unread("fits several", options)
+    raise _Unread(SEVERAL, options)
 
 
 def _without_taker(text: str, other: str, team_names: dict[str, list[str]]) -> str:
@@ -242,7 +258,7 @@ def _pick(league: League, team: str, other: str, typed: str, team_names: dict[st
         raise _Unread(f"has to be one pick, with its year and round. {HOW}")
     year, (round_,) = int(years[0]), rounds
     if year < draft_year(league.season):
-        raise _Unread(f"is from a draft that is over. The next one is in {draft_year(league.season)}")
+        raise _Unread(f"{DRAFT_OVER}. The next one is in {draft_year(league.season)}")
     own = bool(re.search(r"\bown\b", text))
     text = re.sub(r"\b20\d\d\b|\b(firsts?|1st|seconds?|2nd|round [12]|swaps?)\b", " ", text)
     protected, text = _protection(text, round_)
@@ -464,7 +480,7 @@ def read_trade(
                 else:
                     options = [{"id": found[0], "name": player_names[found[0]][0]}]
                     options[0]["team"] = league.teams[plays_for[found[0]]].full_name if found[0] in plays_for else None
-                    problem = f"not on the {league.teams[team].name}"
+                    problem = f"{NOT_ON} {league.teams[team].name}"
                     questions.append({"asked": name, "about": "player", "problem": problem, "options": options})
     if len(questions) == asked and _twice([asset for sent in assets.values() for asset in sent]):
         everything = ", ".join(name for _, names in typed for name in names)
