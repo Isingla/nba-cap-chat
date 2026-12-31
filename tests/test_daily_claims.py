@@ -199,6 +199,28 @@ def test_who_is_free_to_trade_for_a_draftee_after_a_waiver(start, before, more, 
     assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after
 
 
+def test_a_team_the_log_calls_something_else_is_free_too(start):
+    """The league writes "LA Clippers" for the Los Angeles Clippers. The log's own code for the team settles it."""
+    traded = TO_THE_FOXES | {"day": "2026-12-28", "from": "HCG"}
+    traded["text"] = "Lakeport Foxes received Ignatius Birdsong from HC Gulls."
+    waived = moved("waive", "LKF", "2026-12-28", "9017", "Waive 11")
+    begin, lines = drafted(start, "RDG:2026-06-24:rights", traded, waived)
+    lines.append(moved("claim", "PNH", "2026-12-30", "9017", "AwardedOnWaivers 12"))
+    result = fine(run(*day_of(*lines, today="2026-12-31"), begin, {}))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:waived"
+
+
+def test_a_trade_only_a_person_wrote_down_counts_for_a_claim(start):
+    """The log missed it, so it's only in the records."""
+    begin, lines = drafted(start, "none")
+    traded = TO_THE_FOXES | {"day": "2026-12-28", "from": "HCG"}
+    records = run(*day_of(*lines, traded, today="2026-12-28"), begin, {}).records
+    lines.append(moved("waive", "LKF", "2026-12-29", "9017", "Waive 11"))
+    lines.append(moved("claim", "PNH", "2026-12-31", "9017", "AwardedOnWaivers 12"))
+    result = fine(run(*day_of(*lines, today="2026-12-31"), begin, records))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "none"
+
+
 def test_the_old_contract_is_off_waivers_once_he_is_claimed(start):
     for today in ("2026-12-28", "2026-12-31"):
         _, evidence = claimed("9064", by="HCM")
