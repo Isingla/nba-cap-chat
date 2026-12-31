@@ -2,7 +2,7 @@
 
 from .sheet import LINE_NAMES
 from .signing_words import TOOLS, _legal_if
-from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money
+from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _our_calls
 
 WAYS = TOOLS | {"T3": "a trade exception"}
 
@@ -15,6 +15,7 @@ def _head(move: dict, legal_if: str = "") -> list[str]:
     for part in move["rests_on"]:
         reading = f"This rests on: {part['what']} (rule {part['rule']})."
         said.append(f"  {_basis(part) if part['figure'] else reading}")
+    said += [f"  {line}" for line in _our_calls(move)]
     return [*said, ""]
 
 
@@ -43,8 +44,8 @@ def _amount(part: dict) -> str:
 NOTES = {
     "pay gets guaranteed": "After {day} his whole pay for the season counts, so waiving him later frees nothing",
     "has to refill": "The team is short of players then: {what}",
-    "likely no lock": "He was let go from a deal above the full mid-level. Signing him would lock the team under the "
-    "first apron, but claiming him likely doesn't. No source says it outright, and we found no real case",
+    "may lock": "He was let go from a deal above the full mid-level. Signing him would lock the team under the first "
+    "apron. The CBA's words lean toward no lock for a claim, but no source says it outright",
 }
 
 

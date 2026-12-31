@@ -74,7 +74,7 @@ Updated: 2026-12-31
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
   Cash is "can't tell" until #75. A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - How sure (#61, 2026-12-31): a move that rests on an unconfirmed amount is "likely" and names it. Any amount is tried, as nobody knows how far off it can be.
-  Four "we say" calls (T5, two on T6, T19) are in `rules/rules.json`, scored in `rules/scorecard.json`. #30 has to use `certainty.py` and `limits.verdict`.
+  Four "we say" calls (T5, two on T6, T19) are in `rules/rules.json`, scored in `rules/scorecard.json`. Two on claims (S13, S16) are off until Ishaan says yes. #30 has to use `certainty.py` and `limits.verdict`.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim

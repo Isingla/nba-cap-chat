@@ -2137,13 +2137,41 @@
         }
       ],
       "not_confirmed": [
-        "Whether it also stops a team from claiming such a player on waivers. The CBA's row D says only \"signs\", while rows A and B, on the mid-level and bi-annual, say \"signs or acquires\". So it likely doesn't. A blind second answer agreed. No source says it outright, and we found no real case.",
-        "So on its own it makes a claim \"likely legal\", and the answer says why."
+        "Whether it also stops a team from claiming such a player on waivers. No source says it outright, and we found no real case. Our own call is below."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-31"
-      }
+      },
+      "leans": [
+        {
+          "id": "S13-waiver-claim",
+          "question": "Can a team over the first apron claim a player it couldn't sign because of the buyout rule?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "The CBA's row D says only \"signs\", while rows A and B, on the mid-level and bi-annual, say \"signs or acquires\" (Article VII 2(e)(4))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "The NBA's own summary draws the same line, and says \"acquire by trade or waiver claim\" where it means claims too. It comes from the league, like the CBA",
+              "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf"
+            }
+          ],
+          "against": [
+            {
+              "text": "No source says outright that a claim is fine, and we found no real one. A claim would get such a team the same kind of player the rule keeps from it"
+            }
+          ],
+          "would_settle": "A real claim by a team over the first apron of a player let go from a deal above the full mid-level, or the league or a cap writer saying it outright",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-31",
+            "note": "It said the rule likely doesn't cover a claim"
+          },
+          "agreed": null
+        }
+      ]
     },
     {
       "id": "S14",
@@ -2302,12 +2330,46 @@
       ],
       "not_confirmed": [
         "Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. We check it at the claim, and say so.",
-        "That the extra $250,000 allowed in a trade, or $100,000 for the injured player exception, also counts for a claim rests on the CBA wording alone. So does leaving his unlikely bonuses out when a team uses cap room or a trade exception. A blind second answer leaned the same way. A claim that needs one of these is \"likely legal\"."
+        "That the extra $250,000 allowed in a trade also counts for a claim. The NBA's own summary says it outright, \"players acquired by trade or waiver claim\", for a trade exception and for cap room. The $100,000 for the injured player exception is in the CBA for a player a team acquires, and the summary says that includes a claim. Both come from the league, so it's one source. Hoops Rumors says only that the room or exception has to cover his salary. A claim that needs the extra is \"likely legal\".",
+        "Whether his unlikely bonuses have to fit when a team uses cap room or a trade exception. No source says it outright for a claim. Our own call is below."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-31"
-      }
+      },
+      "leans": [
+        {
+          "id": "S16-unlikely-bonuses",
+          "question": "Can a team claim a player with cap room or a trade exception that covers his salary, but not his unlikely bonuses too?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "The CBA asks for room for his \"post-assignment Salaries\", and for the mid-level and bi-annual it adds \"and Unlikely Bonuses\" (Article VII 6(d), 6(e), 6(j)(1))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "cbaguide counts only likely bonuses in the salary a team takes in, though it is about trades",
+              "url": "https://cbaguide.com/transactions/trades/tradesalary/"
+            }
+          ],
+          "against": [
+            {
+              "text": "When a team signs a player with cap room, his unlikely bonuses do have to fit (Article VII 5(b)(2))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "No source says it outright for a claim, and we found no real one"
+            }
+          ],
+          "would_settle": "A real claim where only his salary fit, or the league or a cap writer saying it outright",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-31",
+            "note": "It leaned legal, more surely for a trade exception than for cap room"
+          },
+          "agreed": null
+        }
+      ]
     },
     {
       "id": "S17",

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from nba_cap import facts
 from nba_cap.cli import main
 
 LEAGUE = Path(__file__).resolve().parent.parent / "made-up-league"
@@ -131,3 +132,27 @@ def one_side(ask, league):
         return next(team for team in move["teams"] if team["team"]["id"] == "RDG")
 
     return run
+
+
+@pytest.fixture
+def change_leans(monkeypatch, tmp_path):
+    """Change our own calls in a copy of the rules list."""
+
+    def run(change):
+        copy = tmp_path / "rules"
+        shutil.copytree(facts.RULES, copy)
+        listed = json.loads((copy / "rules.json").read_text())
+        for rule in listed["rules"]:
+            for lean in rule.get("leans", []):
+                change(lean)
+        (copy / "rules.json").write_text(json.dumps(listed))
+        monkeypatch.setattr(facts, "RULES", copy)
+        forget()
+
+    def forget():
+        facts._rules.cache_clear()
+        facts.questions.cache_clear()
+
+    yield run
+    monkeypatch.undo()
+    forget()

@@ -63,6 +63,8 @@ Decided by Ishaan. Add a date when something changes.
     using room the trade itself opens (T6), and cap room with the room mid-level (T6, only our own reading). We say not legal: a
     pick that might never go as all a team has with a second team (T19). They are in `rules/rules.json`, each with a day it was
     agreed, and the code reads them from there.
+  - Two more on waiver claims wait for Ishaan's yes, and are "can't tell" until then (#27, 2026-12-31): the buyout rule not covering
+    a claim (S13), and unlikely bonuses not having to fit with cap room or a trade exception (S16). Both lean legal.
   - Built this way in #61, not decided by Ishaan: nobody knows how far an unconfirmed amount could be off, so we try any
     amount, down to zero and up without a limit. A disputed exception goes by the figure in our data. If salaries match in a
     surer way, that way is used first.

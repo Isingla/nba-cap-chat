@@ -55,6 +55,15 @@ def goats_tpe(amount, lock="first apron"):
     return ("exceptions.csv", GOATS_TPE, f"RDG,2026-27,trade,available,{amount},2027-01-20,{lock}")
 
 
+def herons_tpe(amount):
+    """In place of their full mid-level."""
+    return (
+        "exceptions.csv",
+        HERONS_FULL + ",2027-04-11,,",
+        f"PNH,2026-27,trade,available,{amount},2027-04-11,none,Made up",
+    )
+
+
 def traded_away(*rows):
     return ("last_trades.csv", LAST_TRADE, LAST_TRADE + "".join(f"9104,{row},made up\n" for row in rows))
 
@@ -222,17 +231,52 @@ def test_the_extra_250_000_makes_it_likely_and_only_under_the_first_apron(move):
 # The buyout rule (S13)
 
 
-def test_the_buyout_rule_alone_makes_a_claim_likely_legal(move, words, league):
+BIG_DEAL = (quimby(20_000_000), ("free_agents.csv", "2026-12-28,4200000", "2026-12-28,20000000"))
+GOATS_FIT_HIM = goats_tpe(20_000_000, "none")
+
+
+@pytest.fixture
+def our_calls(change_leans):
+    """Switch our calls on claims on or off, or turn them the other way."""
+
+    def run(agreed="2026-12-31", leans="legal"):
+        def change(lean):
+            if lean["id"] in ("S13-waiver-claim", "S16-unlikely-bonuses"):
+                lean |= {"agreed": agreed, "leans": leans}
+                lean["second_check"]["leans"] = leans
+
+        change_leans(change)
+
+    return run
+
+
+def test_the_buyout_rule_is_our_own_call_on_a_claim(move, words, league, our_calls):
     """Hartsock-size pay: $20,000,000 is above the full mid-level, and the Goats end over the first apron."""
-    edits = [
-        quimby(20_000_000),
-        ("free_agents.csv", "2026-12-28,4200000", "2026-12-28,20000000"),
-        goats_tpe(20_000_000, "none"),
-    ]
-    said = move("claim", "Goats", "Quimby", edits=edits)
-    assert (result(said), [d["rule"] for d in said["rests_on"]]) == (("likely legal", "T3"), ["S13"])
+    our_calls()
+    said = move("claim", "Goats", "Quimby", edits=[*BIG_DEAL, GOATS_FIT_HIM])
+    assert (result(said), [call["id"] for call in said["leans"]]) == (("we say legal", "T3"), ["S13-waiver-claim"])
     text = words("claim", "Goats", "Quimby", "--data", league.folder)
-    assert "no source says it outright" in text and "no real case" in text
+    assert "Our own call, not confirmed" in text and "Against: No source says outright" in text
+
+
+def test_without_our_call_the_buyout_rule_leaves_a_claim_open(move, our_calls):
+    our_calls(agreed=None)
+    said = move("claim", "Goats", "Quimby", edits=[*BIG_DEAL, GOATS_FIT_HIM])
+    assert (said["verdict"], said["leans"]) == ("can't tell", [])
+    assert "S13-waiver-claim" in [doubt["question"] for doubt in said["unclear"]]
+
+
+def test_the_other_call_would_stop_a_team_over_the_first_apron(move, our_calls):
+    our_calls(leans="not legal")
+    said = move("claim", "Goats", "Quimby", edits=[*BIG_DEAL, GOATS_FIT_HIM])
+    assert (said["verdict"], [call["leans"] for call in said["leans"]]) == ("we say not legal", ["not legal"])
+
+
+def test_a_team_under_the_first_apron_does_not_need_our_call(move, our_calls):
+    our_calls()
+    said = move("claim", "Herons", "Quimby", edits=[*BIG_DEAL, OVER_THE_CAP, herons_tpe(20_000_000)])
+    assert (result(said), said["leans"]) == (("legal", "T3"), [])
+    assert [note["note"] for note in said["notes"] if note["rule"] == "S13"] == ["may lock"]
 
 
 # Who can be claimed
@@ -399,16 +443,23 @@ def test_a_team_whose_exceptions_nobody_listed_might_have_a_big_one(move):
     assert said["verdict"] == "can't tell" and "T3" in [doubt["rule"] for doubt in said["unclear"]]
 
 
-def test_leaving_unlikely_bonuses_out_makes_a_trade_exception_likely_too(move):
+@pytest.mark.parametrize(
+    ("switch", "verdict"),
+    [({}, "we say legal"), ({"agreed": None}, "can't tell"), ({"leans": "not legal"}, "we say not legal")],
+)
+def test_leaving_unlikely_bonuses_out_is_our_own_call(move, our_calls, switch, verdict):
     """Larkspur makes $36,000,000 and $2,000,000 in bonuses that the Herons' last season doesn't make likely."""
-    big = (
-        "exceptions.csv",
-        HERONS_FULL + ",2027-04-11,,",
-        "PNH,2026-27,trade,available,36000000,2027-04-11,none,Made up",
-    )
-    said = move("claim", "Herons", "9002", edits=[OVER_THE_CAP, big])
-    assert result(said) == ("likely legal", "T3")
-    assert "unlikely bonuses" in " ".join(doubt["what"] for doubt in said["rests_on"])
+    our_calls(**switch)
+    said = move("claim", "Herons", "9002", edits=[OVER_THE_CAP, herons_tpe(36_000_000)])
+    assert said["verdict"] == verdict
+    assert [call["id"] for call in said["leans"]] == ["S16-unlikely-bonuses"] * ("we say" in verdict)
+
+
+def test_a_claim_that_needs_both_of_our_calls_stays_open(move, our_calls):
+    """Larkspur again. The Goats end over the first apron, so the buyout rule comes in too."""
+    our_calls()
+    said = move("claim", "Goats", "9002", edits=[goats_tpe(36_000_000, "none")])
+    assert (said["verdict"], len(said["leans"])) == ("can't tell", 2)
 
 
 def test_it_does_not_give_up_exceptions_it_can_keep(move):
@@ -417,14 +468,15 @@ def test_it_does_not_give_up_exceptions_it_can_keep(move):
     assert said["way"]["rule"] == "S4"
 
 
-def test_the_contract_he_had_says_he_was_let_go_from_a_big_deal(move):
+def test_the_contract_he_had_says_he_was_let_go_from_a_big_deal(move, our_calls):
+    our_calls()
     edits = [
         quimby(20_000_000),
         ("free_agents.csv", "2026-12-28,4200000", "2026-12-28,"),
         goats_tpe(20_000_000, "none"),
     ]
     said = move("claim", "Goats", "Quimby", edits=edits)
-    assert (result(said), [d["rule"] for d in said["rests_on"]]) == (("likely legal", "T3"), ["S13"])
+    assert (result(said), [call["rule"] for call in said["leans"]]) == (("we say legal", "T3"), ["S13"])
 
 
 def test_his_own_deal_can_say_an_earlier_day_for_full_pay(move):
