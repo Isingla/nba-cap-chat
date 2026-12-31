@@ -1,4 +1,4 @@
-# NBA cap chat
+# AskGM
 
 Ask about an NBA team's salary cap, a trade, a signing or a waiver, and get an answer with the rule behind it. The code works
 out every rule and dollar. This will be a public website where an AI reads your question and the code writes the answer. Today it's a command line, `cap`.
