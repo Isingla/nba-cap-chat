@@ -2,13 +2,13 @@
 
 import json
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import assets, league_bans, standings
+from . import assets, changes, league_bans, standings
 from .facts import FIRST, LOCKS, LOCKS_NEXT_SEASON, draft_year, figures, season_after, season_of
 from .judge import SOURCES
 from .rows import Row, read_rows, unique
@@ -124,6 +124,7 @@ class League:
     cash: tuple[assets.CashPaid, ...]
     bans: tuple[league_bans.LeagueBan, ...]
     draft_rights: dict[str, assets.DraftRights]
+    not_yet: tuple[str, ...] = ()  # the format changes this data doesn't have yet, so what they add isn't known
     results: standings.Results = standings.Results()  # this season's games, for who comes first on a claim (S16)
     reported: tuple["Reported", ...] = ()  # trades in the news that aren't official yet
     reported_signings: tuple["ReportedSigning", ...] = ()  # and signings
@@ -155,7 +156,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 21
+FORMAT = 21  # the last number. Every change since then has a name (changes.py)
 # In guaranteed, for what a team owes someone it waived, until he has cleared waivers. A claim makes it $0 (rule S16).
 UNLESS_CLAIMED = "yes unless he was claimed"  # and nothing else about the amount is in doubt
 UNSURE_UNLESS_CLAIMED = f"{UNLESS_CLAIMED}. The amount isn't sure either"
@@ -164,7 +165,7 @@ STATUSES = {"active", "waived", "two-way"}
 SHARE = re.compile(r"(\d+(?:\.\d+)?)%(?: to (\d+(?:\.\d+)?)%)?")
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
-COLUMNS = {
+COLUMNS = {  # in format 21. A new file or column goes in format-changes/, not here
     "teams.csv": ["team", "city", "name"],
     "players.csv": ["player_id", "name"],
     "salaries.csv": [
@@ -175,6 +176,38 @@ COLUMNS = {
     standings.FILE: standings.COLUMNS,
     **assets.COLUMNS,
 }
+
+
+def layout(names: Iterable[str]) -> changes.Layout:
+    """What data with these files has to look like. Raises BadData if this code can't read it."""
+    problems: list[str] = []
+    found = changes.layout(COLUMNS, names, problems)
+    if problems:
+        raise BadData(problems)
+    return found
+
+
+def _marks_needed(file: str, there: Collection[str], has: changes.Layout) -> str:
+    names = {name for (where, column), name in has.later_columns.items() if where == file and column in there}
+    return f"If it does have it, {' and '.join(changes.mark(name) for name in sorted(names))} has to say so"
+
+
+def _tables(folder: Path, has: changes.Layout, problems: list[str]) -> dict[str, list[Row]]:
+    """Each file's rows. A file or column that comes with a change this data doesn't have yet can't be there."""
+    tables: dict[str, list[Row]] = {}
+    for file, columns in has.columns.items():
+        before, late = len(problems), has.not_known.get(file, {})
+        tables[file] = read_rows(folder, file, columns, problems, late)
+        if len(problems) > before and not tables[file] and (folder / file).is_file():
+            with (folder / file).open(encoding="utf-8-sig", errors="replace") as lines:
+                there = {cell.strip() for cell in lines.readline().split(",")}
+            if why := has.why_not(file, there):
+                problems[-1] += f". {why}. {_marks_needed(file, there, has)}"
+    for file, name in has.later_files.items():
+        tables[file] = []
+        if (folder / file).is_file():
+            problems.append(f"{file} comes with the change {name}, and {changes.mark(name)} isn't there")
+    return tables
 
 
 def _about(folder: Path, problems: list[str]) -> tuple[str, bool, date | None]:
@@ -339,9 +372,10 @@ def load(folder: Path) -> League:
     """Read and check the folder. Raises BadData with every problem found, never a half-read league."""
     if not folder.is_dir():
         raise BadData([f"there is no folder {folder}"])
+    has = layout(path.name for path in folder.iterdir())
     problems: list[str] = []
     name, made_up, as_of = _about(folder, problems)
-    tables = {file: read_rows(folder, file, columns, problems) for file, columns in COLUMNS.items()}
+    tables = _tables(folder, has, problems)
     unique(tables["teams.csv"], "team")
     unique(tables["players.csv"], "player_id")
     teams = {r.cells["team"]: Team(r.cells["team"], r.text("city"), r.text("name")) for r in tables["teams.csv"]}
@@ -416,6 +450,7 @@ def load(folder: Path) -> League:
         bans=bans,
         draft_rights=rights,
         results=results,
+        not_yet=tuple(change.name for change in has.not_yet),
     )
     from . import reported  # it reads trades as a person types them, and that needs a league
 

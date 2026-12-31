@@ -6,13 +6,12 @@ next season too. This season's cap and second apron are written out here again, 
 """
 
 import csv
-import shutil
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from private import folder_or_stop
+from private import copy_league, folder_or_stop
 from real_moves import changed, run_move
 
 DAY, NOW, LATER = "2027-05-05", "2026-27", "2027-28"
@@ -75,8 +74,7 @@ def problems(data: Path) -> list[str]:
     with tempfile.TemporaryDirectory() as folder:
         league = Path(folder) / "real"
         league.mkdir()
-        for file in (*data.glob("*.csv"), data / "league.json"):
-            shutil.copy(file, league)
+        copy_league(data, league)
         out = "".join(f"{team},{NOW},missed,,,,made up for this check\n" for team in teams)
         head = "team,season,status,out_on,checked_on,roster,source\n"
         copy = changed(league, [("league.json", as_of, DAY)], folder)

@@ -2,12 +2,14 @@
 
 import csv
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import date
 from pathlib import Path
+from types import MappingProxyType
 
 from .facts import season_of
 
+NOTHING: Mapping[str, str] = MappingProxyType({})
 SEASON = re.compile(r"\d{4}-\d{2}")
 
 
@@ -71,7 +73,14 @@ class Row:
         return value
 
 
-def read_rows(folder: Path, name: str, columns: list[str], problems: list[str]) -> list[Row]:
+def read_rows(
+    folder: Path,
+    name: str,
+    columns: list[str],
+    problems: list[str],
+    not_known: Mapping[str, str] = NOTHING,
+) -> list[Row]:
+    """not_known has the columns this data doesn't have yet, with the cell that says so (changes.py)."""
     if not (folder / name).is_file():
         problems.append(f"{name} is missing")
         return []
@@ -81,13 +90,13 @@ def read_rows(folder: Path, name: str, columns: list[str], problems: list[str]) 
             reader = csv.reader(file, strict=True)
             has = next(reader, [])
             if sorted(has) != sorted(columns):
-                problems.append(f"{name}: needs the columns {', '.join(columns)}. It has {', '.join(has)}")
+                problems.append(f"{name} line 1: needs the columns {', '.join(columns)}. It has {', '.join(has)}")
                 return []
             for cells in reader:
                 place = f"{name} line {reader.line_num}"
                 if len(cells) == len(has):
                     values = dict(zip(has, (cell.strip() for cell in cells), strict=True))
-                    rows.append(Row(values, place, problems))
+                    rows.append(Row(values | not_known, place, problems))
                 elif cells:
                     problems.append(f"{place}: has {len(cells)} cells, not {len(has)}")
     except (csv.Error, UnicodeDecodeError) as error:
