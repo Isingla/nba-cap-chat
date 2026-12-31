@@ -79,7 +79,7 @@ Updated: 2026-12-31
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim
   could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Not checked: league bans (#92), who has the worst record.
-- Own free agents and offer sheets (#29): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal or likely legal, 1 "can't tell". Next: years kept after a waiver (S2), private repo.
+- Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal or likely legal, 1 "can't tell". Next: years kept after a waiver (S2), private repo.
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). Since #57 (2026-12-31) `python3 daily_update.py` in
   the private repo does a whole run: read the sources, look again at what's open, check, save one commit and print the message. `saves_to` in `daily.json` says where, now `practice`.

@@ -125,7 +125,7 @@ def test_giving_up_a_restricted_players_early_rights_is_our_own_call(sign, words
     said = words("sign", "Goats", "Dovetail", 10_000_000, 1, "--data", league.folder)
     assert "Our own call, not confirmed" in said and "First it has to give up its early Bird rights" in said
     move = sign("Goats", "Dovetail", 10_800_001, 1)  # 120% of $9,000,000 is the most
-    assert (move["verdict"], called(move)) == ("not legal", [])
+    assert (move["verdict"], called(move), move["fix"]) == ("not legal", [], None)  # $10,800,000 is only our own call
     move = sign("Goats", "Dovetail", 10_000_000, 2)  # his early Bird rights are enough for two seasons
     assert (result(move), rights(move), called(move)) == (("legal", "S3"), "early bird", [])
 
@@ -345,6 +345,13 @@ def test_an_offer_sheet_that_needs_the_whole_exception_after_the_deadline_is_our
     assert "WE SAY NOT LEGAL" in said and "Our own call, not confirmed" in said
     move = sign("Goats", "Dovetail", 6_064_001, 2, "--on", "2027-02-12")
     assert (move["verdict"], called(move)) == ("not legal", [])
+
+
+def test_more_than_the_whole_of_a_disputed_exception_is_plainly_not_legal(sign):
+    row = "RDG,2026-27,taxpayer mid-level,available,6064000,2027-04-11,,,"
+    edits = [*OVER_THE_FIRST_APRON, ("exceptions.csv", row, f"{row}Two reports differ")]
+    move = sign("Goats", "Dovetail", 6_064_001, 2, "--on", "2027-02-12", edits=edits)
+    assert (move["verdict"], move["rests_on"], called(move)) == ("not legal", [], [])
 
 
 def test_the_whole_exception_is_never_in_doubt_for_a_player_who_is_not_restricted(sign):

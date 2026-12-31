@@ -165,19 +165,19 @@ def bird_ways(
     scale = amounts["full_minimum_by_years"]
     for_all = max(percent_of(scale[min(years, len(scale) - 1)], NON_BIRD_PERCENT), hold.offer or 0)
     what = f"whether {name} is a restricted free agent, whose one-year offer the {club} could always pay"
-    restricted, unsure = Doubt("S3", what, missing=True), ()
+    maybe_restricted, unsure = Doubt("S3", what, missing=True), ()
     if early and hold.offer != 0:
         our_call = leans.settled(league, STEP_DOWN)
         if our_call == leans.NOT_LEGAL and hold.offer:
             return found
         if our_call == leans.NOT_LEGAL:
-            unsure = (restricted,)
+            unsure = (maybe_restricted,)
         elif not our_call:
             what = f"whether a team can step down from early Bird rights to {name} while he is a restricted free agent"
             unsure = (Doubt("S3", what, missing=True, question=STEP_DOWN),)
     from_pay("non-bird", NON_BIRD_PERCENT, for_all, steps_down=early, doubts=unsure)
     if hold.offer is None:
-        add("non-bird", inf, steps_down=early, doubts=tuple(dict.fromkeys((*unsure, restricted))))
+        add("non-bird", inf, steps_down=early, doubts=tuple(dict.fromkeys((*unsure, maybe_restricted))))
     if hold.rights is None:
         doubt = Doubt("S2", f"which Bird rights the {club} have to {name}", missing=True)
         add(None, most, longest=LONGER, most_raise=BIGGER_RAISE, doubts=(doubt,))
