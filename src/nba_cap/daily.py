@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .assets import TradeFacts
 from .data import BadData, League, Salary
+from .day import AskOwner, Evidence, Line, Payroll, Said
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import season_of
 from .judge import MINIMUM, ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
@@ -33,54 +34,8 @@ class Outcome:
     report: dict
 
 
-@dataclass(frozen=True)
-class Line:
-    """One line of the NBA's log. id is the league's own name for the move, so a trade has several lines with one id."""
-
-    id: str
-    day: str
-    kind: str
-    team: str
-    player: str
-    text: str
-
-
-@dataclass(frozen=True)
-class Said:
-    """A claim and what it's about."""
-
-    player: str
-    team: str
-    season: str
-    what: str
-    claim: Claim
-
-
-@dataclass(frozen=True)
-class Payroll:
-    """The total a site prints for a team's players and dead money, and the rows of it that we could match."""
-
-    source: str
-    team: str
-    total: int
-    rows: tuple[Said, ...]
-
-
-@dataclass(frozen=True)
-class Evidence:
-    log_link: str
-    lines: tuple[Line, ...]
-    said: tuple[Said, ...]
-    payrolls: tuple[Payroll, ...]
-    years: dict[str, int]
-
-
 class _Unusable(Exception):
     """Evidence that wasn't read properly. Nothing may change because of it."""
-
-
-class _AskOwner(Exception):
-    """A line of the log that the job can't turn into a change by itself."""
 
 
 def read_day(path: Path) -> dict:
@@ -115,7 +70,7 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
             added = records | {line.day: _with(records.get(line.day), move)}
             files, records = build(start, added), added
             report["changed"].append(changed)
-        except _AskOwner as why:
+        except AskOwner as why:
             report["needs_owner"].append(f"{line.id}, {line.day}: {line.text} {why}")
         except BadData as error:
             report["failed"] += [f"{line.id}, {line.day}: {line.text} {problem}" for problem in error.problems]
@@ -151,21 +106,25 @@ def _links_of(files: dict[str, str], player: str) -> dict[str, list[str]]:
 
 def _move(line: Line, league: League, links: dict[str, list[str]], seen: Evidence, today: str) -> tuple[dict, dict]:
     """The move for the record, and what the report says about it."""
-    if line.kind != "waive":
-        raise _AskOwner("The job doesn't handle this kind of move yet")
+    if line.kind == "waive":
+        return _waiver(line, league, links, seen, today)
+    raise AskOwner("The job doesn't handle this kind of move yet")
+
+
+def _waiver(line: Line, league: League, links: dict[str, list[str]], seen: Evidence, today: str) -> tuple[dict, dict]:
     if line.player not in league.players:
-        raise _AskOwner("He isn't in players.csv")
+        raise AskOwner("He isn't in players.csv")
     contract = _contract(league, line.player)
     if not contract or contract[0].team != line.team:
-        raise _AskOwner("He isn't on that team in our data")
+        raise AskOwner("He isn't on that team in our data")
     if season_of(date.fromisoformat(line.day)) != league.season:
-        raise _AskOwner("It's from another season than our data")
+        raise AskOwner("It's from another season than our data")
     if any(s.player == line.player and s.team == line.team and s.status == "waived" for s in league.salaries):
-        raise _AskOwner("They already have dead money for him, and a site can't show which deal a number is for")
+        raise AskOwner("They already have dead money for him, and a site can't show which deal a number is for")
     if any(
         other.kind == "claim" and other.player == line.player and line.day <= other.day <= today for other in seen.lines
     ):
-        raise _AskOwner("Another team claimed him, so there is no dead money, and the job doesn't handle claims yet")
+        raise AskOwner("Another team claimed him, so there is no dead money, and the job doesn't handle claims yet")
     facts, pay = [], []
     checked = {"sources": [seen.log_link], "checked": today}
     if contract[0].status == "two-way":
