@@ -1,0 +1,70 @@
+"""Who sends what to whom in a trade. Every part of the engine that looks at a trade gets it like this."""
+
+from dataclasses import dataclass
+
+Key = tuple[str, int, int]  # the team whose pick it was at first, the draft and the round
+
+
+@dataclass(frozen=True)
+class PickSent:
+    """A pick, or the right to swap one. of is whose pick it was at first: several if it's whichever one the team gets.
+
+    theirs is what the other team would swap for it: empty if it has none, and None if we can't tell which it is.
+    """
+
+    year: int
+    round: int
+    of: tuple[str, ...]
+    swap: bool = False
+    theirs: tuple[str, ...] | None = ()
+    protected: tuple[int, int] | None = None  # the places where the pick doesn't go
+
+    def keys(self, theirs: bool = False) -> list[Key]:
+        """The picks it's about, or the ones the other team would swap for them. Only a swap has those."""
+        return [(team, self.year, self.round) for team in (self.theirs or () if theirs else self.of)]
+
+
+@dataclass(frozen=True)
+class Cash:
+    amount: int | None  # None if nobody said how much
+
+
+@dataclass(frozen=True)
+class Rights:
+    """The draft rights to a player who was picked but hasn't signed."""
+
+    name: str
+
+
+Asset = PickSent | Cash | Rights
+
+
+@dataclass(frozen=True)
+class Parcel:
+    """What one team gives one other team. assets are picks, swaps, draft rights and cash."""
+
+    giver: str
+    taker: str
+    players: tuple[str, ...]
+    assets: tuple[Asset, ...] = ()
+
+
+@dataclass(frozen=True)
+class Deal:
+    """A whole trade. The teams and parcels are kept in one order, so it doesn't matter how the trade was typed.
+
+    teams has every team in the trade, even one that sends or gets nothing.
+    """
+
+    teams: tuple[str, ...]
+    parcels: tuple[Parcel, ...]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "teams", tuple(sorted(self.teams)))
+        object.__setattr__(self, "parcels", tuple(sorted(self.parcels, key=lambda p: (p.giver, p.taker))))
+
+    def out_of(self, team: str) -> tuple[Parcel, ...]:
+        return tuple(p for p in self.parcels if p.giver == team)
+
+    def into(self, team: str) -> tuple[Parcel, ...]:
+        return tuple(p for p in self.parcels if p.taker == team)

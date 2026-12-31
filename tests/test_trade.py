@@ -735,11 +735,6 @@ def test_other_moves_say_they_are_not_checked_yet(ask, words, kind):
     assert "Not checked yet" in words(kind)
 
 
-def test_three_teams_are_not_checked_yet(ask):
-    (move,) = ask("trade", "Gulls", "9001", "Foxes", "9033", "Goats", "9048")["moves"]
-    assert (move["verdict"], move["rules"]) == ("can't tell", ["T18", "T19"])
-
-
 @pytest.mark.parametrize(
     ("sides", "problem"),
     [

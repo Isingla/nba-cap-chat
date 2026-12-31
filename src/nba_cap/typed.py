@@ -7,8 +7,8 @@ from decimal import Decimal
 from .data import League
 from .facts import draft_year
 from .names import find
-from .pick_trades import ROUNDS, Asset, Cash, PickSent, Rights, find_pick
-from .trade import Sends
+from .parcels import Asset, Cash, Deal, Parcel, PickSent, Rights
+from .pick_trades import ROUNDS, find_pick
 
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
 PICK = re.compile(r"\b(picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights)\b", re.IGNORECASE)
@@ -27,6 +27,12 @@ PROTECTED = (
 LOTTERY = 14  # rule P4: what "lottery protected" has meant until now
 SMALL_WORDS = re.compile(
     r"\b(a|an|the|their|its|own|from|via|of|to|for|with|in|picks?|round|draft|rights?|unprotected|s)\b"
+)
+# "to the Goats" ends where words about the pick itself start again, such as "from the Foxes" or "top-4 protected"
+TAKER = re.compile(
+    r"\b(?:to|with|for)\b(?P<who>.*?)(?=\b(?:to|with|for|from|via|top|lottery|(?:un)?protected|swaps?|20\d\d|firsts?|seconds?|"
+    r"1st|2nd)\b|\b\d+\s*[-–]\s*\d+|[()]|$)",
+    re.IGNORECASE,
 )
 HOW = 'Write it like "2029 first", "2028 second from the Goats", "2029 first top-4 protected" or "2029 first swap"'
 
@@ -169,6 +175,24 @@ def _asset(league: League, team: str, other: str, typed: str, team_names: dict[s
     return _pick(league, team, other, typed, team_names)
 
 
+def _taker(typed: str, others: Sequence[str], team_names: dict[str, list[str]]) -> tuple[str, str | None]:
+    """What is sent and which of these teams gets it, from "Jasper Fairweather to the Goats". The team is None if the
+    text doesn't say. Raises _Unread if it names a team that isn't one of them."""
+    wrong = None
+    for found in reversed(list(TAKER.finditer(typed))):
+        name = " ".join(SMALL_WORDS.sub(" ", found["who"].lower()).split())
+        if not name or name.isdigit():
+            continue
+        fits = find(name, team_names)[0]
+        ours = [team for team in fits if team in others]
+        if len(ours) == 1:
+            return " ".join((typed[: found.start()] + " " + typed[found.end() :]).split()), ours[0]
+        wrong = wrong or (name if fits else None)
+    if wrong and len(others) > 1:
+        raise _Unread(f'has "{wrong}" in it, which isn\'t one other team in this trade')
+    return typed, None
+
+
 def _twice(assets: Sequence[Asset]) -> bool:
     # A swap between two teams whose picks are linked has the same picks on both sides, so each asset counts once
     keys = [key for a in assets if isinstance(a, PickSent) for key in {*a.keys(), *a.keys(theirs=True)}]
@@ -182,22 +206,35 @@ def read_trade(
     questions: list[dict],
     team_names: dict[str, list[str]],
     player_names: dict[str, list[str]],
-) -> list[Sends] | None:
-    """Both sides of the trade, or None if a name has to be cleared up first. Then questions says which."""
+) -> Deal | None:
+    """The trade, or None if a name has to be cleared up first. Then questions says which.
+
+    With three or more teams, everything has to say who gets it: "Jasper Fairweather to the Goats".
+    """
     ids = [pick(team, "team", team_names) for team, _ in typed]
     if not all(ids):
         return None
     teams = [id_ for (id_,) in ids]
-    if teams[0] == teams[1]:
-        questions.append({"asked": typed[1][0], "about": "team", "problem": "same team twice", "options": []})
+    if again := [i for i, team in enumerate(teams) if team in teams[:i]]:
+        questions.append({"asked": typed[again[0]][0], "about": "team", "problem": "same team twice", "options": []})
         return None
     asked = len(questions)
     plays_for = {id_: salary.team for id_ in player_names if (salary := league.contract(id_))}
-    sides = []
-    for team, other, (_, names) in zip(teams, teams[::-1], typed, strict=True):
-        players, assets = [], []
+    players: dict[tuple[str, str], list[str]] = {}
+    assets: dict[tuple[str, str], list[Asset]] = {}
+    for team, (_, names) in zip(teams, typed, strict=True):
+        others = [other for other in teams if other != team]
         ours = {id_: names_ for id_, names_ in player_names.items() if plays_for.get(id_) == team}
-        for name in names:
+        for whole in names:
+            try:
+                name, taker = _taker(whole, others, team_names)
+                if not taker and len(others) > 1:
+                    problem = "doesn't say which team gets it. Write it like "
+                    raise _Unread(f'{problem}"{whole} to the {league.teams[others[0]].name}"')
+            except _Unread as why:
+                questions.append({"asked": whole, "about": "taker", "problem": why.problem, "options": []})
+                continue
+            other = taker or others[0]
             words_only = ONLY_ASSET.fullmatch(name) and not name.isdigit()
             fits = () if words_only else find(name, ours)[0]
             if not fits and (words_only or not find(name, player_names)[0]):
@@ -207,20 +244,31 @@ def read_trade(
                     questions.append({"asked": name, "about": "pick", "problem": why.problem, "options": why.options})
                     continue
                 if asset:
-                    assets.append(asset)
+                    assets.setdefault((team, other), []).append(asset)
                     continue
             if found := pick(name, "player", ours if fits else player_names):
                 if fits:
-                    players += found
+                    players.setdefault((team, other), []).extend(found)
                 else:
                     options = [{"id": found[0], "name": player_names[found[0]][0]}]
                     options[0]["team"] = league.teams[plays_for[found[0]]].full_name if found[0] in plays_for else None
                     problem = f"not on the {league.teams[team].name}"
                     questions.append({"asked": name, "about": "player", "problem": problem, "options": options})
-        sides.append(Sends(team, tuple(dict.fromkeys(players)), tuple(assets)))
-    if len(questions) == asked and _twice([a for side in sides for a in side.assets]):
+    if len(questions) == asked and _twice([asset for sent in assets.values() for asset in sent]):
         everything = ", ".join(name for _, names in typed for name in names)
         questions.append(
             {"asked": everything, "about": "pick", "problem": "has the same pick in it twice", "options": []}
         )
-    return None if len(questions) > asked else sides
+    sent_to: dict[str, str] = {}
+    for (_, taker), sent in players.items():
+        for player in dict.fromkeys(sent):
+            if sent_to.setdefault(player, taker) != taker:
+                name = player_names[player][0]
+                questions.append({"asked": name, "about": "player", "problem": "goes to two teams", "options": []})
+    if len(questions) > asked:
+        return None
+    parcels = [
+        Parcel(*way, tuple(dict.fromkeys(players.get(way, ()))), tuple(assets.get(way, ())))
+        for way in {**players, **assets}
+    ]
+    return Deal(tuple(teams), tuple(parcels))

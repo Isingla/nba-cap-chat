@@ -34,6 +34,7 @@ def answer(
 
     teams and players are names as a person typed them. A name that fits several, or none, comes back in "questions".
     moves is one made-up move for now. A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
+    With three or more teams, each thing says who gets it: ("Gulls", ["Larkspur to the Goats", "2029 first to Foxes"]).
     Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
     teams. all_ways adds every other kind of legal way to match a trade's salaries.
 
@@ -66,12 +67,12 @@ def answer(
         if not (day := _day(league, move.get("day"), now, questions)):
             continue
         league = replace(league, day=day)
-        if move["kind"] != "trade" or len(move["sends"]) != 2:
+        if move["kind"] != "trade":
             checked.append(_not_checked(league, move, day > now))
-        elif sends := read_trade(league, move["sends"], pick, questions, team_names, player_names):
-            result, league = trade(league, sends, all_ways)
+        elif deal := read_trade(league, move["sends"], pick, questions, team_names, player_names):
+            result, league = trade(league, deal, all_ways)
             checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(rules_in(result))})
-            teams = [*teams, *(side.team for side in sorted(sends, key=lambda side: side.team))]
+            teams = [*teams, *deal.teams]
     sheets = [cap_sheet(league, league.teams[id_]) for typed in teams for id_ in pick(typed, "team", team_names)]
     found = [_contracts(league, id_) for typed in players for id_ in pick(typed, "player", player_names)]
     rules = set().union(*map(rules_used, sheets), *(move["rules"] for move in checked))
@@ -87,13 +88,11 @@ def answer(
 
 def _not_checked(league: League, move: dict, later: bool) -> dict:
     """A kind of move the engine doesn't know yet. It says so, and never guesses."""
-    rules, what = [], f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
-    if move["kind"] == "trade":
-        rules, what = ["T18", "T19"], "we don't check trades with three or more teams yet"
-    unclear = [{"rule": rule, "what": what, "missing_fact": False, "link": None} for rule in rules or [None]]
+    what = f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
+    unclear = [{"rule": None, "what": what, "missing_fact": False, "link": None}]
     about = {"kind": move["kind"], "day": league.day.isoformat(), "verdict": "can't tell"}
-    about |= {"teams": [], "unclear": unclear, "rules": rules, "conditions": [], "checks": [], "first_day": None}
-    return about | {"closes_at": None, "assumes_todays_rosters": later}
+    about |= {"teams": [], "unclear": unclear, "rules": [], "conditions": [], "checks": [], "first_day": None}
+    return about | {"closes_at": None, "notes": [], "assumes_todays_rosters": later}
 
 
 def _day(league: League, typed: str | None, now: date, questions: list[dict]) -> date | None:

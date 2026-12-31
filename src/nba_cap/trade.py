@@ -1,18 +1,18 @@
-"""Check a trade between two teams, and work out where it leaves them. matching.py does the salary part."""
+"""Check a trade between any number of teams, and work out where it leaves them. matching.py does the salary part."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import dates, matching, pick_trades
+from . import dates, matching, pick_trades, touch
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
 from .data import HardCap, League, Salary
 from .dates import trade_facts_of as _facts
 from .facts import FIRST, SECOND, figures
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
-from .pick_trades import Asset, Cash
+from .parcels import Cash, Deal, Parcel
 from .sheet import DISPUTED_PAY, FACT_NAMES, LINE_NAMES, by_pay, cap_sheet
 from .ways import Room
 
@@ -40,25 +40,20 @@ ROOM_UNKNOWN = Doubt("M7", "whether it has cap room. A team that does can't matc
 USED_TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out taking back more", missing=True)
 
 
-@dataclass(frozen=True)
-class Sends:
-    """What one team gives the other. assets are picks, swaps, draft rights and cash."""
-
-    team: str
-    players: tuple[str, ...]
-    assets: tuple[Asset, ...] = ()
-
-
-def move_players(league: League, sends: Sequence[Sends], arrivals: dict[str, Arrival]) -> League:
-    """The league with every player's contract on his new team. Dead money stays where it is."""
-    leaves = sorted(player for side in sends for player in side.players)
+def move_players(league: League, arrivals: dict[str, Arrival]) -> League:
+    """The league with these players' contracts on their new teams. Dead money stays where it is."""
+    leaves = sorted(arrivals)
     stays = [s for s in league.salaries if s.player not in leaves or s.status == "waived" or s.season < league.season]
     moved = [row for player in leaves for row in arrivals[player].rows]
     return replace(league, salaries=(*stays, *moved))
 
 
-def _arrivals(league: League, side: Sends, to: str, amounts: dict, given_up: dict[str, int]) -> dict[str, Arrival]:
-    return {p: arrives(league, p, to, amounts, given_up.get(p, 0)) for p in side.players}
+def _arrivals(league: League, parcels: Sequence[Parcel], amounts: dict, given_up: dict[str, int]) -> dict[str, Arrival]:
+    return {
+        player: arrives(league, player, parcel.taker, amounts, given_up.get(player, 0))
+        for parcel in parcels
+        for player in parcel.players
+    }
 
 
 def _sent(league: League, salary: Salary, amounts: dict) -> Amount:
@@ -338,13 +333,19 @@ def _date_doubts(day: date) -> list[Doubt]:
     return []
 
 
-def _listed(league: League, salaries: Sequence[Salary]) -> list[dict]:
+def _short(league: League, team: str) -> dict:
+    return {"id": team, "name": league.teams[team].full_name}
+
+
+def _listed(league: League, salaries: Sequence[Salary], way: str, others: dict[str, str]) -> list[dict]:
+    """The players a team sends or gets. way is "to_team" or "from_team", and others has that team for each player."""
     return [
         {
             "player": s.player,
             "name": league.players[s.player].name,
             "salary": s.cap_hit,
             "two_way": s.status == "two-way",
+            way: _short(league, others[s.player]),
         }
         for s in by_pay(list(salaries), league)
     ]
@@ -433,8 +434,8 @@ def _combine_wait(league: League, side: matching.Side, sent: Sequence[Salary]) -
 
 
 @dataclass(frozen=True)
-class _Deal:
-    """One team's half of the trade, with what each player it gets counts for."""
+class _Half:
+    """One team's part of the trade, with what each player it gets counts for."""
 
     after_league: League
     after: dict
@@ -442,39 +443,39 @@ class _Deal:
     arrivals: dict[str, Arrival]
 
 
-def _deal(league: League, before: dict, ours: Sends, theirs: Sends, amounts: dict, given_up: dict[str, int]) -> _Deal:
-    comes = _arrivals(league, theirs, ours.team, amounts, given_up)
-    after_league = move_players(league, (ours, theirs), comes | _arrivals(league, ours, theirs.team, amounts, {}))
-    after = cap_sheet(after_league, league.teams[ours.team])
-    sent = [league.contract(p) for p in ours.players]
-    return _Deal(after_league, after, _side(league, before, after, sent, list(comes.values()), amounts), comes)
+def _half(league: League, before: dict, deal: Deal, team: str, amounts: dict, given_up: dict[str, int]) -> _Half:
+    comes = _arrivals(league, deal.into(team), amounts, given_up)
+    after_league = move_players(league, comes | _arrivals(league, deal.out_of(team), amounts, {}))
+    after = cap_sheet(after_league, league.teams[team])
+    sent = [league.contract(p) for parcel in deal.out_of(team) for p in parcel.players]
+    return _Half(after_league, after, _side(league, before, after, sent, list(comes.values()), amounts), comes)
 
 
-def _works(before: dict, deal: _Deal, amounts: dict, *, maybe: bool = False) -> bool:
+def _works(before: dict, half: _Half, amounts: dict, *, maybe: bool = False) -> bool:
     """Whether the money is legal, going by the best figures where we have one. With maybe, whether it could be."""
-    side = deal.side.on_best_figures()
+    side = half.side.on_best_figures()
     lock = _lock_check(before, side.apron, amounts)
     if maybe:
         return (not lock or lock["result"] != "broken") and matching.check(side)["result"] != "broken"
     return (not lock or lock["result"] == "pass") and matching.matches(side)
 
 
-def _give_up(league: League, before: dict, ours: Sends, theirs: Sends, amounts: dict) -> tuple[dict[str, int], bool]:
+def _give_up(league: League, before: dict, deal: Deal, team: str, amounts: dict) -> tuple[dict[str, int], bool]:
     """Rule T9: the least of their trade bonuses the players it gets have to give up. False if even all isn't enough.
 
     If something else is unclear even without them, it's the least that leaves the trade possible.
     """
 
-    def deal(given_up: dict[str, int]) -> _Deal:
-        return _deal(league, before, ours, theirs, amounts, given_up)
+    def half(given_up: dict[str, int]) -> _Half:
+        return _half(league, before, deal, team, amounts, given_up)
 
-    full = deal({})
+    full = half({})
     everything = {p: a.trade_bonus.seasons.get(league.season, 0) for p, a in full.arrivals.items()}
     everything = {p: amount for p, amount in everything.items() if amount}
     if not everything or _works(before, full, amounts):
         return {}, True
-    maybe = not _works(before, deal(everything), amounts)
-    if maybe and not _works(before, deal(everything), amounts, maybe=True):
+    maybe = not _works(before, half(everything), amounts)
+    if maybe and not _works(before, half(everything), amounts, maybe=True):
         return everything, False
     if maybe and _works(before, full, amounts, maybe=True):
         return {}, True
@@ -482,9 +483,9 @@ def _give_up(league: League, before: dict, ours: Sends, theirs: Sends, amounts: 
     for player in sorted(everything, key=lambda p: (-everything[p], p)):
         too_little, enough = -1, everything[player]
         while enough - too_little > 1:
-            half = (too_little + enough) // 2
-            works = _works(before, deal(given_up | {player: half}), amounts, maybe=maybe)
-            too_little, enough = (too_little, half) if works else (half, enough)
+            middle = (too_little + enough) // 2
+            works = _works(before, half(given_up | {player: middle}), amounts, maybe=maybe)
+            too_little, enough = (too_little, middle) if works else (middle, enough)
         given_up[player] = enough
     return {p: amount for p, amount in given_up.items() if amount}, True
 
@@ -547,21 +548,26 @@ def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict]) 
 
 
 def _team(
-    league: League, ours: Sends, theirs: Sends, amounts: dict, all_ways: bool, pick_checks: list[dict]
+    league: League, deal: Deal, id_: str, amounts: dict, all_ways: bool, more_checks: list[dict]
 ) -> tuple[dict, dict[str, Arrival]]:
-    """The answer for one team, and the players it gets as they count there."""
-    team = league.teams[ours.team]
+    """The answer for one team, and the players it gets as they count there.
+
+    more_checks are the ones on its picks and cash, and on which teams it deals with.
+    """
+    team, gives, takes = league.teams[id_], deal.out_of(id_), deal.into(id_)
     before = cap_sheet(league, team)
-    cash = [asset for asset in ours.assets if isinstance(asset, Cash)]
+    cash = [asset for parcel in gives for asset in parcel.assets if isinstance(asset, Cash)]
     if cash:
         before = _with_cash_lock(before)
-    given_up, enough = _give_up(league, before, ours, theirs, amounts)
-    deal = _deal(league, before, ours, theirs, amounts, given_up)
-    after_league, after, side = deal.after_league, deal.after, deal.side
-    sent = [league.contract(p) for p in ours.players]
-    got = [arrival.rows[0] for arrival in deal.arrivals.values()]
-    uncut = _arrivals(league, theirs, ours.team, amounts, {})
-    counts = [_counts(league, ours.team, a, uncut[p], given_up.get(p, 0)) for p, a in deal.arrivals.items()]
+    given_up, enough = _give_up(league, before, deal, id_, amounts)
+    half = _half(league, before, deal, id_, amounts, given_up)
+    after_league, after, side = half.after_league, half.after, half.side
+    goes_to = {player: parcel.taker for parcel in gives for player in parcel.players}
+    comes_from = {player: parcel.giver for parcel in takes for player in parcel.players}
+    sent = [league.contract(p) for p in goes_to]
+    got = [arrival.rows[0] for arrival in half.arrivals.values()]
+    uncut = _arrivals(league, takes, amounts, {})
+    counts = [_counts(league, id_, a, uncut[p], given_up.get(p, 0)) for p, a in half.arrivals.items()]
     counts = [c for c in counts if c]
     match, rests_on = _match(side, all_ways)
     ways = [_way(league, after_league, before, after, w) for w in match["other_ways"]]
@@ -569,17 +575,19 @@ def _team(
     match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
     checks = [match, *filter(None, [_lock_check(before, side.apron, amounts)])]
     checks.append(roster := _roster_check(league, before, after, amounts))
-    checks += pick_checks
+    checks += more_checks
     unclear = [doubt for check in checks for doubt in check["unclear"]]
-    unclear += dates.player_doubts(league, sent, theirs.team, amounts)
-    unclear += dates.after_season_doubts(league, ours.team, sent, amounts)
+    unclear += [
+        doubt for salary in sent for doubt in dates.player_doubts(league, [salary], goes_to[salary.player], amounts)
+    ]
+    unclear += dates.after_season_doubts(league, id_, sent, amounts)
     if cash:
         unclear.append(CASH_LIMIT)
         unclear += [CASH_NEXT_SEASON] * dates.after_season(league.day, amounts)
     match["depends_on"] = _plain(match["depends_on"])
-    rests_on = [*rests_on, *(doubt for check in pick_checks for doubt in check["rests_on"])]
+    rests_on = [*rests_on, *(doubt for check in more_checks for doubt in check["rests_on"])]
     checks = [check | {key: _plain(check[key]) for key in ("unclear", "rests_on") if key in check} for check in checks]
-    checks += dates.player_checks(league, sent, theirs.team, amounts)
+    checks += [c for salary in sent for c in dates.player_checks(league, [salary], goes_to[salary.player], amounts)]
     line = match["locks_under"]
     lock = {
         "line": line,
@@ -589,13 +597,22 @@ def _team(
     }
     return {
         "team": {"id": team.id, "name": team.full_name},
-        "sends": _listed(league, sent),
-        "gets": _listed(league, got),
-        "sends_assets": [pick_trades.shown(league, ours.team, asset) for asset in ours.assets],
-        "gets_assets": [pick_trades.shown(league, theirs.team, asset, True) for asset in theirs.assets],
+        "other_teams": len(deal.teams) - 1,
+        "sends": _listed(league, sent, "to_team", goes_to),
+        "gets": _listed(league, got, "from_team", comes_from),
+        "sends_assets": [
+            pick_trades.shown(league, id_, asset) | {"to_team": _short(league, parcel.taker)}
+            for parcel in gives
+            for asset in parcel.assets
+        ],
+        "gets_assets": [
+            pick_trades.shown(league, parcel.giver, asset, True) | {"from_team": _short(league, parcel.giver)}
+            for parcel in takes
+            for asset in parcel.assets
+        ],
         "checks": checks,
         "conditions": [
-            *dates.conditions(league, sent, theirs.team),
+            *(c for salary in sent for c in dates.conditions(league, [salary], goes_to[salary.player])),
             *(_gives_up(league, given_up, counts) if enough else ()),
             *_waive_first(league, team.id, roster),
         ],
@@ -615,7 +632,7 @@ def _team(
             "apron_salary": after["apron_salary"],
             "lines": after["lines"],
         },
-    }, deal.arrivals
+    }, half.arrivals
 
 
 def _fix(checks: list[dict]) -> dict | None:
@@ -669,44 +686,38 @@ def _settled(league: League, teams: list[dict]) -> League:
     return replace(league, hard_caps=(*league.hard_caps, *caps), exceptions=(*changed.values(), *new))
 
 
-def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tuple[dict, League]:
+def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, League]:
     """The answer, and the league after the trade. If the trade isn't legal, or likely isn't, the league stays
     as it was.
 
     all_ways adds the other legal ways to match the salaries, besides the one that limits the team least.
     """
-    one, two = sorted(sends, key=lambda side: side.team)
     amounts = figures(league.season)
     move = {"kind": "trade", "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
-    move |= {"not_counted_yet": [], "checks": [], "conditions": [], "first_day": None, "closes_at": None}
+    move |= {"not_counted_yet": [], "checks": [], "conditions": [], "first_day": None, "closes_at": None, "notes": []}
     if not amounts:
         no_lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": _plain([no_lines])}, league
-    pick_checks, picked = pick_trades.check(
-        league,
-        {s.team: s.assets for s in (one, two)},
-        {one.team: bool(two.players), two.team: bool(one.players)},
-        amounts,
-    )
-    halves = [
-        _team(league, ours, theirs, amounts, all_ways, pick_checks[ours.team])
-        for ours, theirs in ((one, two), (two, one))
-    ]
-    teams, after = [team for team, _ in halves], move_players(picked, (one, two), halves[0][1] | halves[1][1])
+    pick_checks, picked = pick_trades.check(league, deal, amounts)
+    touches = touch.check(league, deal, amounts)
+    parts = [_team(league, deal, id_, amounts, all_ways, pick_checks[id_] + touches[id_]) for id_ in deal.teams]
+    teams = [team for team, _ in parts]
+    after = move_players(picked, {player: arrival for _, arrivals in parts for player, arrival in arrivals.items()})
     unclear = _date_doubts(league.day)
-    if not all(side.players or side.assets for side in (one, two)):
+    if len(deal.teams) == 2 and not all(map(deal.out_of, deal.teams)):
         unclear.append(SEND_SOMETHING)
     move |= {"teams": teams, "unclear": _plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
+    move["notes"] = touch.notes(deal)
     if any(t["checks"][0]["result"] == "unclear" for t in teams):
         move["not_counted_yet"] = [DISPUTED_PAY, NEW_EXCEPTIONS]
-    sent = [league.contract(player) for side in (one, two) for player in side.players]
+    sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
     move["checks"] = dates.league_checks(league.day, amounts)
     move["conditions"] = [part for team in teams for part in team.pop("conditions")]
     move["closes_at"] = dates.closes_at(league.day, amounts)
     if move["checks"] or any(t["broken"] for t in teams):
         first = dates.first_day(league, _date_checks(move), sent, amounts)
         if first and first["day"]:
-            then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), sends)
+            then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), deal)
             first |= {
                 "verdict": then["verdict"],
                 "conditions": then["conditions"],
@@ -729,7 +740,7 @@ def _date_checks(move: dict) -> list[dict]:
 
 def rules_in(move: dict) -> set[str]:
     """Every rule the answer rests on."""
-    rules = {part["rule"] for key in ("unclear", "checks", "conditions") for part in move[key]}
+    rules = {part["rule"] for key in ("unclear", "checks", "conditions", "notes") for part in move[key]}
     rules |= {"T10"} if move["closes_at"] else set()
     if first := move["first_day"]:
         rules |= {first["rule"], *(part["rule"] for part in first["conditions"])}
@@ -750,4 +761,5 @@ def rules_in(move: dict) -> set[str]:
             rules |= {"M7"} if check["gives_up"] else set()
             rules |= {rule for way in check["other_ways"] for rule in way["way"]}
             rules |= {*check["lock_may_be_avoided_by"], *check["smaller_change_by"]}
+    rules |= {"T18"} if len(move["teams"]) > 2 else set()
     return rules - {None}

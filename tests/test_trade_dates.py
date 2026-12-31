@@ -226,11 +226,6 @@ def test_how_long_a_two_way_deal_runs_is_not_known(trade):
     assert doubt["missing_fact"] and "Ignatius Birdsong" in doubt["what"]
 
 
-def test_a_kind_of_trade_we_do_not_check_yet_still_says_what_a_later_day_assumes(trade):
-    move = trade("Gulls", "nothing", "Goats", "nothing", "Foxes", "nothing", on="2027-02-01")
-    assert (move["verdict"], move["day"], move["assumes_todays_rosters"]) == ("can't tell", "2027-02-01", True)
-
-
 def test_picks_cannot_be_traded_after_the_deadline_either(trade):
     move = trade("Gulls", "2029 first", "Goats", "2029 second", on="2027-03-01")
     assert (move["verdict"], [c["rule"] for c in move["checks"]]) == ("not legal", ["T10"])
