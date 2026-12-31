@@ -5,10 +5,13 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from test_trade_options import option  # noqa: F401
+from test_trade_promised_cash import THREE
 
 from nba_cap import matching
 from nba_cap import trade as trades
 
+PROMISED = "2027 second top-40 protected to Herons, then $1,100,000"
 SPEED = Path(__file__).resolve().parent.parent / "checks" / "speed.py"
 
 
@@ -45,12 +48,35 @@ def test_a_team_is_not_worked_out_again_for_an_amount_it_does_not_depend_on(
     assert len(worked_out) <= most
 
 
-@pytest.mark.parametrize("name", ["2 teams", "3 teams"])
-def test_the_answer_is_the_one_from_working_everything_out_each_time(words, speed, big_league, monkeypatch, name):
-    typed = "trade", *speed.HARD[name], "--data", big_league, "--json"
-    remembered = words(*typed)
-    monkeypatch.setattr(trades, "remembering", lambda work_out: work_out)
-    assert words(*typed) == remembered
+@pytest.fixture
+def same_every_time(words, monkeypatch):
+    """Whether a trade's answer is the one from working every team out again for each try."""
+
+    def run(*typed):
+        remembered = words(*typed, "--json")
+        with monkeypatch.context() as change:
+            change.setattr(trades, "remembering", lambda work_out: work_out)
+            return words(*typed, "--json") == remembered
+
+    return run
+
+
+@pytest.mark.parametrize("name", ["2 teams", "3 teams", "6 teams"])
+def test_a_hard_trade_gets_the_answer_from_working_everything_out_each_time(speed, big_league, same_every_time, name):
+    assert same_every_time("trade", *speed.HARD[name], "--data", big_league)
+
+
+def test_so_does_one_with_an_option_that_we_guess_is_guaranteed(option, same_every_time):  # noqa: F811
+    move = option(kind="team option", sure="no")
+    assert {"T10", "T20"} <= {fact["rule"] for team in move["teams"] for fact in team["rests_on"]}
+    assert same_every_time(*option.args)
+
+
+def test_so_does_one_that_needs_our_own_call(ask, same_every_time):
+    typed = "trade", "Gulls", f"9006 to Goats, {PROMISED}", *THREE
+    (move,) = ask(*typed)["moves"]
+    assert [lean["id"] for lean in move["leans"]] == ["T19-promised-cash"]
+    assert same_every_time(*typed)
 
 
 def test_how_far_off_a_team_is_only_gets_worked_out_for_an_answer_that_shows_it(ask, speed, big_league, monkeypatch):
