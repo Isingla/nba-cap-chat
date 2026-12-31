@@ -367,23 +367,23 @@ def test_a_call_one_team_needs_does_not_change_how_another_matches(one_side, ask
 
 # How the rules combine, in the order they are looked at
 
-PAIRS = ("Gulls", "9006 to Goats, {} to Herons", "Goats", "9053 to Gulls, 9055 to Herons{}", "Herons", "9070 to Goats")
+PAIRS = ("Gulls", "9006 to Goats, {} to Herons", "Goats", "9053 to Gulls, 9055 to Herons{}", "Herons")
 MAY_NOT_GO = "2027 second top-40 protected"
 
 
-def linked(trade, thing=MAY_NOT_GO, more="", edits=()):
+def linked(trade, thing=MAY_NOT_GO, more="", herons="9070 to Goats", edits=()):
     sides = [side.format(thing if i == 1 else more) for i, side in enumerate(PAIRS)]
-    return trade(*sides, edits=edits)
+    return trade(*sides, herons, edits=edits)
 
 
 def test_a_broken_rule_comes_before_everything(trade):
-    move = linked(trade, more=", 2031 first top-14 protected to Gulls, 2034 second to Gulls")
+    move = linked(trade, more=", 2034 second to Gulls", herons="nothing")
     results = {c["result"] for t in move["teams"] for c in t["checks"]}
     assert {"broken", "likely broken", "unclear"} <= results and move["verdict"] == "not legal"
 
 
 def test_a_likely_broken_rule_comes_before_our_own_call(trade):
-    move = linked(trade, more=", 2031 first top-14 protected to Gulls")
+    move = linked(trade, herons="nothing")
     results = {c["result"] for t in move["teams"] for c in t["checks"]}
     assert {"likely broken", "unclear"} <= results and move["verdict"] == "likely not legal"
 

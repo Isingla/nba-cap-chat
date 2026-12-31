@@ -66,11 +66,11 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #107 and #109 are done.
-  Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick).
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #80, #107 and #109 are done.
+  Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights) and #81 (protection added to a pick).
   By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 12).
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
-  sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
+  sites). With three or more, a team that only sends or only gets is "likely not legal" (T19), and top-12 to top-15 protection on a 2030 or later first is "can't tell" (P4, #80, 2026-12-31). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
   Cash is "can't tell" until #75. No trade from July 1 to 5, and one on July 6 has to be after noon ET (L17, #107, 2026-12-31). A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - How sure (#61, 2026-12-31): a move that rests on an unconfirmed amount is "likely" and names it. Any amount is tried, as nobody knows how far off it can be.

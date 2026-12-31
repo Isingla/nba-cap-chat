@@ -1373,12 +1373,15 @@
       "kind": "trade",
       "status": "now",
       "season": "2026-27",
-      "summary": "In a trade with three or more teams, each team has to send something to, or get something from, at least two of the others. A player, draft rights, a pick that is sure to be delivered, or $1,100,000 in cash counts. The right to swap picks likely doesn't count on its own.",
+      "summary": "In a trade with three or more teams, each team has to send something to, or get something from, at least two of the others. A player, draft rights, a pick that is sure to be delivered, or $1,100,000 in cash counts. The right to swap picks likely doesn't count on its own. Each team also has to send something and get something. Less is enough for that: any one player, pick or swap, or $110,000 in cash in total.",
       "details": [
         "**Cash amount:** cbaguide and Yahoo both say $1.1M.",
-        "**Swaps:** cbaguide lists swap rights for two-team trades but not for bigger ones. Yahoo says the Clippers added $1.1M to a swap in the 2023 Harden trade because the swap wasn't enough. So a team whose second link is only a swap gets \"likely not legal\"."
+        "**Swaps:** cbaguide lists swap rights for two-team trades but not for bigger ones. Yahoo says the Clippers added $1.1M to a swap in the 2023 Harden trade because the swap wasn't enough. So a team whose second link is only a swap gets \"likely not legal\".",
+        "**Sending and getting:** a team that only sends or only gets something is \"likely not legal\". Cash is added up over all the teams it goes to, or comes from. Draft rights as the only thing are \"can't tell\" until we have a list of who owns them (#76), and so is cash with no amount.",
+        "**What is enough for that:** the list is the [CBA FAQ](http://www.cbafaq.com/salarycap17.htm)'s, question 84. Real trades fit it: the Jazz sent [$55,000 to each of two teams](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) in February 2025, and in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
+        "**A pick that can vanish:** if all a team sends or gets is a pick in the very next draft that can end with nothing going, it may not count once the season has started. Only cbaguide says so, so the answer mentions it but doesn't change."
       ],
-      "must_block": "A trades with B, B trades with C, nothing between A and C",
+      "must_block": "A trades with B, B trades with C, nothing between A and C. Or C gets a player from A and from B, and sends nothing",
       "quotes": [
         {
           "text": "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams.",
@@ -1412,7 +1415,7 @@
       "not_confirmed": [
         "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
         "Which picks count. Guides want a pick that really arrives, but cbaguide's own example counts a protected second, and Spotrac counts protected picks. If a team's second link is only a pick that might never go, it's our own call: we say it's not legal.",
-        "Whether a team can only send, or only get. cbaguide says \"send and/or receive\". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer \"can't tell\" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
+        "That each team has to both send and get something. The [CBA FAQ](http://www.cbafaq.com/salarycap17.htm) (2017 CBA), [CBA 101](https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf) and [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) (the page was gone on 2026-12-31) all say so, and Spotrac says every team has to send. They could share a source. cbaguide says \"send and/or receive\", which could mean one is enough. Answer \"likely not legal\". CBA 101's list of what counts is stricter: $1.1M, or a pick that will be delivered.",
         "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer \"can't tell\"."
       ],
       "second_check": {
@@ -1575,10 +1578,11 @@
       "kind": "draft pick",
       "status": "now",
       "season": "2026-27",
-      "summary": "Teams can no longer put top-12, top-13, top-14 or top-15 protection on a pick they trade. So \"lottery protected\" is out for new trades. Older protections are not covered by the ban.",
+      "summary": "Teams can no longer put top-12, top-13, top-14 or top-15 protection on a first in the 2027, 2028 or 2029 draft when they trade it. So \"lottery protected\" is out for new trades. Whether the ban covers 2030 and later isn't known. Older protections are not covered by it.",
       "figures": "Part of the lottery system for the 2027, 2028 and 2029 drafts",
       "details": [
-        "**New:** the league added this in 2026."
+        "**New:** the league added this in 2026.",
+        "**Picks that move to a later year:** each year is judged on its own. Top-14 on a 2029 first is not legal, and top-14 on the 2030 first it turns into is \"can't tell\"."
       ],
       "quotes": [
         {
@@ -1594,11 +1598,16 @@
         {
           "name": "NBA release",
           "url": "https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/"
+        },
+        {
+          "name": "NBA one-page summary",
+          "url": "https://ak-static.cms.nba.com/wp-content/uploads/sites/46/2026/05/NBA-3-2-1-Draft-Lottery.pdf"
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. The release doesn't mention swaps, or ranges that end at 12 to 15 or run past them, such as 5-14 and 5-30, and a blind second check didn't lean either way. Answer \"can't tell\". That older deals keep their protections comes from ESPN.",
-        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, so we answer \"likely not legal\". That is our reading."
+        "Whether the ban covers picks in 2030 and later. The league's [one-page summary](https://ak-static.cms.nba.com/wp-content/uploads/sites/46/2026/05/NBA-3-2-1-Draft-Lottery.pdf) lists it in a plan with \"Sunset after 2029 draft\". Its [release](https://www.nba.com/news/nba-board-governors-approve-new-draft-lottery-system) bans it on \"newly traded draft picks\" and names no years for the ban. Both are the league, so that is one source, and no trade tests it. Answer \"can't tell\".",
+        "The league's exact rule text hasn't been seen, only its release and summary. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. The release doesn't mention swaps, or ranges that end at 12 to 15 or run past them, such as 5-14 and 5-30, and a blind second check didn't lean either way. Answer \"can't tell\". That older deals keep their protections comes from ESPN.",
+        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, so a 2027 to 2029 one gets the same \"not legal\" as any other. That is our reading."
       ],
       "second_check": {
         "result": "agrees",
@@ -2905,13 +2914,15 @@
         }
       ],
       "not_confirmed": [
-        "Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source.",
-        "Check this before building it."
+        "The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-28"
-      }
+      },
+      "details": [
+        "**Rookie extensions are exempt:** the text names only veteran ones (7(a)), and the [CBA FAQ](http://www.cbafaq.com/salarycap17.htm) (2017 CBA), question 101, note 5, says the same."
+      ]
     },
     {
       "id": "L17",

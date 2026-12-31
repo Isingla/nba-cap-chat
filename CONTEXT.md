@@ -48,7 +48,7 @@ _Avoid_: Transaction, action
 
 **Touch**:
 Dealing with another team in a trade with three or more: sending it something that counts, or getting it. Each team has to
-touch two others.
+touch two others. Sending something and getting something is a separate check, and less is enough for it.
 _Avoid_: Link, connection
 
 **Record**:

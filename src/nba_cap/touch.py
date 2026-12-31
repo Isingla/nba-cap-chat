@@ -1,10 +1,15 @@
-"""Rule T19: in a trade with three or more teams, each one has to deal with at least two of the others.
+"""Rule T19: in a trade with three or more teams, each one has to deal with at least two of the others, and has to send
+something and get something.
 
-No official text we found has this rule, only cap sites. So does the list of what counts: a player, a pick that is sure
-to go, draft rights to a player picked not too long ago, or enough cash.
+No official text we found has this rule, only cap sites. So does the list of what counts as dealing with a team: a
+player, a pick that is sure to go, draft rights to a player picked not too long ago, or enough cash. Less is enough to
+have sent or gotten something: any pick, a swap, or a tenth of the cash, added up over all the teams.
 """
 
+from datetime import date
+
 from .data import League
+from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
 from .parcels import Cash, Deal, Parcel, PickSent, Rights
@@ -19,6 +24,10 @@ MIGHT_GO = "T19-pick-that-might-not-go"  # a question in rules/rules.json that w
 SWAP_BASIS = (
     "One report says a swap doesn't count on its own, and a cap site leaves it off its list. No official text says"
 )
+NOT_IN_ANY_TEXT = "We found it in no official text"
+MAY_VANISH = (
+    "a {year} pick that can end with nothing going may not count once the season has started. Only cbaguide says so"
+)
 
 
 def notes(deal: Deal) -> list[dict]:
@@ -26,10 +35,13 @@ def notes(deal: Deal) -> list[dict]:
 
 
 def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
-    """One check for each team, or none at all in a trade between two."""
+    """Two checks for each team, or none at all in a trade between two."""
     if not deal.is_multi_team:
         return {team: [] for team in deal.teams}
-    return {team: [_check(league, deal, team, amounts["touch_cash"])] for team in deal.teams}
+    return {
+        team: [_check(league, deal, team, amounts["touch_cash"]), _both_ways(league, deal, team, amounts)]
+        for team in deal.teams
+    }
 
 
 def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
@@ -73,7 +85,6 @@ def _check(league: League, deal: Deal, team: str, least_cash: int) -> dict:
             what = f"whether it deals with the {league.teams[other].name}: all that moves between them is "
             question = MIGHT_GO if kind == "might go" else None
             doubts.append(Doubt("T19", what + kinds[kind][other], missing=True, question=question))
-        doubts += _one_way(league, deal, team, least_cash)
         return result | {"result": "unclear" if doubts else "pass", "unclear": doubts}
     names = [league.teams[other].name for other in sorted(sure | maybe)]
     what = f"it only deals with the {and_(names)}" if names else "it deals with no other team"
@@ -85,17 +96,59 @@ def _check(league: League, deal: Deal, team: str, least_cash: int) -> dict:
     return result | {"result": "broken", "what": what}
 
 
-def _one_way(league: League, deal: Deal, team: str, least_cash: int) -> list[Doubt]:
-    """cbaguide says "send and/or receive". A cap analyst says each team has to do both, with something that counts.
+def _both_ways(league: League, deal: Deal, team: str, amounts: dict) -> dict:
+    """Does the team send something and get something? Every guide but one says it has to do both."""
+    result = {"rule": "T19", "about": "send and get", "result": "pass", "what": None, "note": None, "unclear": []}
+    ways = [("sends", "gets", deal.out_of(team)), ("gets", "sends", deal.into(team))]
+    least_cash = amounts["send_or_get_cash"]
+    came_to = {verb: _something(parcels, least_cash) for verb, _, parcels in ways}
+    for verb, other, parcels in ways:
+        if came_to[verb] != "no":
+            continue
+        cash = sum(asset.amount for parcel in parcels for asset in parcel.assets)  # anything else would count
+        what = f"it {other} something and {verb} nothing"
+        if cash:
+            what = f"all it {verb} is ${cash:,} in cash, and it takes ${least_cash:,} to count"
+        what += ". Cap guides say every team in a trade has to send something and get something"
+        return result | {"result": "likely broken", "what": what, "rests_on": [Doubt("T19", NOT_IN_ANY_TEXT)]}
+    doubts = [
+        Doubt("T19", f"whether it {verb} anything that counts: all it {verb} is {came_to[verb]}", missing=True)
+        for verb, _, _ in ways
+        if came_to[verb] != "yes"
+    ]
+    if any(_only_may_vanish(league, parcels, amounts) for _, _, parcels in ways):
+        result["note"] = MAY_VANISH.format(year=draft_year(league.season))
+    return result | {"result": "unclear" if doubts else "pass", "unclear": doubts}
 
-    A pick that might not go is enough here: the Clippers only got a top-55 protected second in a July 2026 trade.
-    """
-    sends, gets = (
-        any(_counts(league, parcel, least_cash)[0] in ("sure", "maybe", "might go") for parcel in way)
-        for way in (deal.out_of(team), deal.into(team))
+
+def _something(parcels: tuple[Parcel, ...], least_cash: int) -> str:
+    """Do these add up to something? "yes", "no", or the thing that leaves it open."""
+    assets = [asset for parcel in parcels for asset in parcel.assets]
+    cash = [asset.amount for asset in assets if isinstance(asset, Cash)]
+    if any(parcel.players for parcel in parcels) or any(isinstance(asset, PickSent) for asset in assets):
+        return "yes"
+    if sum(amount or 0 for amount in cash) >= least_cash:
+        return "yes"
+    if any(isinstance(asset, Rights) for asset in assets):
+        return "draft rights, which only count if the player was picked not too long ago"
+    return f"cash, which has to be at least ${least_cash:,} in total" if None in cash else "no"
+
+
+def _only_may_vanish(league: League, parcels: tuple[Parcel, ...], amounts: dict) -> bool:
+    """Is all of it picks in the very next draft that may not go, with nothing owed then, after the season started?"""
+    if league.day < date.fromisoformat(amounts["regular_season_starts"]) or any(parcel.players for parcel in parcels):
+        return False
+    sent = [(parcel.giver, asset) for parcel in parcels for asset in parcel.assets]
+    if any(isinstance(asset, Rights) for _, asset in sent):
+        return False
+    if sum(asset.amount or 0 for _, asset in sent if isinstance(asset, Cash)) >= amounts["send_or_get_cash"]:
+        return False
+    picks = [(giver, asset) for giver, asset in sent if isinstance(asset, PickSent)]
+    return bool(picks) and all(
+        pick.year == draft_year(league.season)
+        and not pick.swap
+        and not pick.otherwise
+        and might_go(league, giver, pick)
+        and not sure_to_go(league, giver, pick)
+        for giver, pick in picks
     )
-    if sends and gets:
-        return []
-    missing = "sends" if gets else "gets" if sends else "sends or gets"
-    what = f"whether a trade works when a team {missing} nothing that counts. One cap site says a team can "
-    return [Doubt("T19", what + "only send or only get, and a cap analyst says it has to do both", missing=True)]

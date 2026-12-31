@@ -68,8 +68,7 @@ def test_a_fallback_is_judged_by_every_way_it_could_turn_out(trade, sends, has, 
         ("2027 first top-4 protected, then 2028 first", "P3", "broken", "2028 first is frozen"),
         ("2029 first top-4 protected, then 2030 first from the Gulls", "P5", "broken", "it goes to the Gulls"),
         ("2032 second top-40 protected, then 2034 second", "P2", "broken", "2034 pick is too far away"),
-        # The league's words name newly traded picks. That a pick that comes later is one too is our reading
-        ("2027 first top-4 protected, then 2029 first top-14 protected", "P4", "likely broken", "top-14"),
+        ("2027 first top-4 protected, then 2029 first top-14 protected", "P4", "broken", "top-14"),
         ("2029 first top-14 protected, then 2030 first", "P4", "broken", "top-14"),
         ("2029 first top-4 protected, then 2030 first top-11 protected", "P4", "pass", None),
     ],
@@ -79,7 +78,7 @@ def test_every_step_is_checked(trade, sends, rule, result, what):
     (bad,) = [c for c in pick_checks(move, "Goats", rule) if c["result"] == result][-1:]
     assert what is None or what in bad["what"]
     if what:
-        assert move["verdict"] == {"broken": "not legal", "likely broken": "likely not legal"}[result]
+        assert move["verdict"] == "not legal"
 
 
 def test_a_pick_held_only_on_terms_as_a_later_step_gives_cant_tell(trade):
