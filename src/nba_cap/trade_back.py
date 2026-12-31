@@ -9,11 +9,12 @@ from dataclasses import replace
 from datetime import date, timedelta
 
 from .assets import RIGHTS, WAIVED, TradedAway, TradeFacts
-from .data import League
+from .data import League, Salary
 from .facts import day_in_words
 from .matching import Doubt
 from .unconfirmed import Fact
 
+DRAFT_PICK_WAIT = 30  # days before a new draft pick can be traded (rule T11). A free agent waits longer
 THIS, NEXT = "this season", "next season"  # whose last Finals game the team has to wait for
 HOOPS_RUMORS = "https://www.hoopsrumors.com/2020/01/players-who-cant-be-traded-to-specific-teams-this-season.html"
 CBAGUIDE = "https://cbaguide.com/transactions/trades/traderules/"
@@ -83,3 +84,22 @@ def after_waiver(away: Sequence[TradedAway], senders: Collection[str]) -> tuple[
     """The same once he has been waived. senders are the teams that sent him to the one that waived him. They are free
     to trade for him (by-law 4.05(b)). For the others the by-law isn't clear, so they are marked."""
     return tuple(replace(one, but=WAIVED) for one in away if one.but == WAIVED or one.team not in senders)
+
+
+def sent_his_rights(league: League, contract: Sequence[Salary], facts: TradeFacts) -> set[str]:
+    """The team that sent his draft rights to the team he is on now. Nobody if he may have come some other way.
+
+    The data doesn't say who got his rights in each trade. But the last trade is last, so whoever got them then is the
+    team he first signed with. That is the team he is on unless something here says he has moved since, or that he
+    signed as a free agent because nobody had his rights any more.
+    """
+    away, now = facts.traded_away_by, contract[0]
+    if not away or any(one.but != RIGHTS for one in away):  # traded or waived since he signed
+        return set()
+    let_go = any(one.player == now.player for one in league.let_go)  # such as a 10-day deal that ran out
+    # Rule M8: a draft pick his own team signs adds nothing for the tax. None is something we don't know.
+    free_agent = now.status != "two-way" and now.min_top_up != 0
+    wait, longest = facts.tradeable_from, league.day + timedelta(days=DRAFT_PICK_WAIT)
+    long_wait = "tradeable_from" in facts.unknown or (facts.wait_rule == "T11" and wait > longest)
+    claimed = facts.wait_rule == "T16"
+    return set() if let_go or free_agent or long_wait or claimed else {away[-1].team}
