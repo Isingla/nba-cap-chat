@@ -185,6 +185,14 @@ PICKS = [
     (("Goats", "2028 second", "Gulls", "2027 second"), "legal", set()),
     # The yearly cash limit isn't checked yet
     (("Gulls", "2028 second", "Herons", "$1,000,000"), "can't tell", set()),
+    # A pick that turns into another. The Goats have two firsts in 2027, and their own 2028 first is frozen
+    (
+        ("Goats", "9053, HCG 2027 first top-4 protected, then 2028 second", "Gulls", "9006"),
+        "legal",
+        set(),
+    ),
+    (("Goats", "9053, HCG 2027 first top-4 protected, then 2028 first", "Gulls", "9006"), "not legal", {"P3"}),
+    (("Foxes", "2027 first top-4 protected, then 2034 first", "Gulls", "2028 second"), "not legal", {"P2"}),
     # Two reports disagree on who gets the Herons' first
     (("Miners", "PNH 2028 first", "Herons", "2028 second"), "can't tell", set()),
 ]

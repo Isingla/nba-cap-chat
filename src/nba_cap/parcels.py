@@ -1,6 +1,7 @@
 """Who sends what to whom in a trade. Every part of the engine that looks at a trade gets it like this."""
 
 from dataclasses import dataclass
+from itertools import product
 
 Key = tuple[str, int, int]  # the team whose pick it was at first, the draft and the round
 
@@ -18,10 +19,26 @@ class PickSent:
     swap: bool = False
     theirs: tuple[str, ...] | None = ()
     protected: tuple[int, int] | None = None  # the places where the pick doesn't go
+    otherwise: tuple["PickSent", ...] = ()  # what goes instead if it lands there. Nothing if it's empty
 
     def keys(self, theirs: bool = False) -> list[Key]:
         """The picks it's about, or the ones the other team would swap for them. Only a swap has those."""
         return [(team, self.year, self.round) for team in (self.theirs or () if theirs else self.of)]
+
+    def every_key(self) -> list[Key]:
+        """All the picks it could move, with the other team's if it's a swap."""
+        return [key for step in self.steps() for key in step.keys()] + self.keys(theirs=True)
+
+    def steps(self) -> list["PickSent"]:
+        """This pick and every pick it can turn into, in order."""
+        return [self, *(step for pick in self.otherwise for step in pick.steps())]
+
+    def outcomes(self) -> list[list["PickSent"]]:
+        """Every way it can turn out: the picks that go each time. Protected with nothing after it can end with none."""
+        if not self.protected:
+            return [[self]]
+        later = product(*(pick.outcomes() for pick in self.otherwise))
+        return [[self], *([pick for picks in way for pick in picks] for way in later)]
 
 
 @dataclass(frozen=True)
