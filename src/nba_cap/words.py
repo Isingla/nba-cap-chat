@@ -302,7 +302,7 @@ def _question(question: dict) -> list[str]:
     asked, about, options = question["asked"], question["about"], question["options"]
     if question["problem"] == "fits several":
         said = [f'"{asked}" fits more than one {about}. Which one?']
-    elif about == "reported trade":
+    elif about == "reported move":
         said = [f'"{asked}" {question["problem"]}.' + " The list:" * bool(options)]
         return said + [f"  {option['id']}: {option['name']}" for option in options]
     elif question["problem"] != "not found":
@@ -957,7 +957,7 @@ def in_words(answer: dict) -> str:
     in_a_row = count > 1
     said = scenario_words.summary(answer["scenario"]) if in_a_row else questions
     for move in answer["moves"]:
-        said += scenario_words.before_a_move(move, count) if in_a_row else []
+        said += scenario_words.before_a_move(move, answer) if in_a_row else []
         said += scenario_words.reported_move(move)
         said += by_kind.get(move["kind"], _move)(move)
         said += scenario_words.after_a_move(move, count)

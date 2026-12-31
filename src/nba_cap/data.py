@@ -14,7 +14,7 @@ from .judge import SOURCES
 from .rows import Row, read_rows, unique
 
 if TYPE_CHECKING:
-    from .reported import Reported
+    from .reported import Reported, ReportedSigning
 
 
 @dataclass(frozen=True)
@@ -105,6 +105,7 @@ class League:
     cash: tuple[assets.CashPaid, ...]
     bans: tuple[league_bans.LeagueBan, ...]
     reported: tuple["Reported", ...] = ()  # trades in the news that aren't official yet
+    reported_signings: tuple["ReportedSigning", ...] = ()  # and signings
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
     trusted: frozenset[tuple[str, ...]] = frozenset()
     leaning: frozenset[str] = frozenset()
@@ -354,9 +355,10 @@ def load(folder: Path) -> League:
         cash=paid,
         bans=bans,
     )
-    from .reported import read as read_reported  # it reads trades as a person types them, and that needs a league
+    from . import reported  # it reads trades as a person types them, and that needs a league
 
-    league = replace(league, reported=read_reported(folder, league, problems))
+    league = replace(league, reported=reported.read(folder, league, problems))
+    league = replace(league, reported_signings=reported.read_signings(folder, league, problems))
     if problems:
         raise BadData(problems)
     return league

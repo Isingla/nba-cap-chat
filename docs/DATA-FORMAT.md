@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with twenty files, and one more it can go without: `reported.csv`. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with twenty files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -271,6 +271,23 @@ Trades in the news that aren't official yet. The file is optional: without it th
 A mistake in it stops the load like one in any other file. A trade that no longer fits the rosters doesn't, because that is
 how it looks once it's official: a player has changed teams, or a pick's draft is over. It then gives no notes, and asking
 for it says what doesn't fit. Take it off the list then, and when the deal is dead.
+
+## reported_signings.csv
+Signings in the news that aren't official yet. Optional too: without it there are none, and adding it doesn't change `format`.
+It never changes a roster, a salary or a cap sheet. One row for each player. If a newer report says something else, replace the row.
+
+| Column | What it holds |
+|---|---|
+| `player_id`, `team` | Who signs, and the team he agreed with |
+| `seasons` | How long the deal is, from 1 to 5, counting this season and any option year |
+| `salary` | This season's pay in whole dollars, or `minimum`. Empty if the report doesn't say. Then `cap reported` gives the most the team could offer for that many seasons, and says so |
+| `reported_on` | The day of the report |
+| `reporter`, `link` | Who reported it, and the story. The link starts with `https://` |
+
+Raises, bonuses and options aren't on the list, so a check of reported pay leaves them out and says that. Leave out two-way, 10-day and
+sign-and-trade deals, which the signing check doesn't do. People can type the player's name, or the signing's own name, which is his
+id and the team's name: `9101-gulls`. No trade in `reported.csv` can have that name. A mistake stops the load. A player who is under contract again doesn't: that row gives no
+notes, and asking for it says why. Take it off the list then, and when the deal is dead.
 
 ## cash.csv
 Every payment of cash in a trade since July 1, one row for each (rule L11). The league's log never shows cash, so this comes from
