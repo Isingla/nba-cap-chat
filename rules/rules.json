@@ -3075,12 +3075,13 @@
       "kind": "league",
       "status": "now",
       "season": "2026-27",
-      "summary": "The league can bar a team from getting a player, as a penalty for breaking the salary cap rules. That team can't sign him, trade for him or claim him. Other teams aren't affected.",
+      "summary": "The league can bar a team from getting a player, as a penalty for breaking the salary cap rules. That team can't sign him, trade for him, claim him or match an offer sheet to him. Other teams aren't affected.",
       "figures": "One ban so far, in `rules/bans.json`: the Bucks can't get Gary Trent Jr. back. The league announced it on December 19, 2026 and gave no end date",
       "details": [
         "**How it works:** each ban is on the list with the league's words and a link. It counts from the day it was announced. One with a last day stops the day after it.",
         "**What it doesn't depend on:** his salary, the exception used, how many teams are in a trade, or which team he comes from.",
         "**Claims too:** the release says \"re-acquire\" and doesn't name claims. The league's by-laws say that a team that wins a claim gets to \"acquire\" the player, and a blind second answer read it the same way.",
+        "**Matching an offer sheet counts:** this is our reading, because no source names offer sheets. Matching makes a new contract between him and his old team, and the ban is on having him again. A blind second answer read it the same way. If the ban ends before the last day to match, the team can match from the day after it ends.",
         "**Not the same as:** a matched offer sheet (T14), a buyout or a stretch (L9), or a team that traded him away (L13). Those have an end that the CBA or the by-laws set."
       ],
       "must_block": "The Bucks sign Gary Trent Jr. for the minimum, or trade for him from any team",
@@ -3104,6 +3105,11 @@
           "text": "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf",
           "about": "a claim is a way to acquire him"
+        },
+        {
+          "text": "such Restricted Free Agent and the ROFR Team shall be deemed to have entered into a Player Contract",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html",
+          "about": "matching makes a new contract with his old team"
         }
       ],
       "sources": [
@@ -3114,6 +3120,10 @@
         {
           "name": "CBA Article XIII 3(b)(iii)(C)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html"
+        },
+        {
+          "name": "CBA Article XI 5(g)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         },
         {
           "name": "League by-laws 5.05 (June 2024)",
@@ -3127,7 +3137,8 @@
         }
       ],
       "not_confirmed": [
-        "Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement."
+        "Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement.",
+        "Whether a ban stops a team from matching an offer sheet. No source says so. It's our reading, also that a team can match once a ban has ended. We found no real case."
       ],
       "second_check": {
         "result": "agrees",

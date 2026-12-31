@@ -4,6 +4,7 @@ from .sheet import LINE_NAMES
 from .words import (
     _after,
     _also_unconfirmed,
+    _barred,
     _basis,
     _day,
     _doubt,
@@ -207,22 +208,43 @@ def _legal_if(conditions: list[dict]) -> str:
     return f", if {' and '.join(said)}" if said else ""
 
 
+def _more_on_ban(ban: dict) -> list[str]:
+    return [
+        f'  The league\'s words: "{ban["words"]}" {ban["link"]}',
+        f"  That a ban covers matching is our reading, not confirmed (rule {ban['rule']}).",
+    ]
+
+
 def _match(match: dict) -> list[str]:
     """What his old team can do about an offer sheet, and by when."""
     until, them = {when: _day(day) for when, day in match["until"].items()}, match["team"]["name"]
+    ban, sheet = match["ban"], "He is a restricted free agent, so this is an offer sheet"
+    if ban and ban["blocks_match"]:
+        late = f" That is too late, because they have until {list(until.values())[-1]} at most to match."
+        return [
+            f"{sheet} (rule {match['rule']}). The {them} can't match it, because {_barred(ban, 'them', 'him')}"
+            + late * bool(ban["last_day"]),
+            *_more_on_ban(ban),
+        ]
     if "in the freeze" in until:
         by = f"until 11:59 p.m. ET on {until['in the freeze']}"
+    elif ban and "before noon" in ban["too_late_for"]:
+        by = "but only if they get it from noon ET on. Then they have until 11:59 p.m. ET on " + until["from noon"]
     else:
         by = f"until 11:59 p.m. ET on {until['before noon']} if they get it before noon ET"
         by += f", or {until['from noon']} if later"
-    said = f"He is a restricted free agent, so this is an offer sheet. The {them} can keep him by matching it, {by}"
+    said = f"{sheet}. The {them} can keep him by matching it, {by}"
     likely = "likely " * bool(match["rests_on"] or match["one_source"])
     can = {
         "yes": lambda: f"They could {likely}match it {_way(match['way'])}.",
         "no": lambda: f"As things stand they {likely}can't, because they have no legal way to pay it.",
         "not sure": lambda: " ".join(["We can't tell if they have a way to pay it.", *map(_doubt, match["unclear"])]),
     }[match["can"]]()
-    lines = [f"{said} (rule {match['rule']}).", f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
+    lines = [f"{said} (rule {match['rule']})."]
+    if ban:
+        starts = f"They can't match it before {_day(ban['first_day'])}"
+        lines += [f"  {starts}, because {_barred(ban, 'them', 'him')}", *_more_on_ban(ban)]
+    lines += [f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
     lines += [f"  {line}" for line in _also_unconfirmed(match["also_unconfirmed"], "that")]
     if match["one_source"]:
         lines.append("  Only the CBA's own text says a bi-annual exception can be used to match (rule S14).")
