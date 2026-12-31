@@ -83,8 +83,8 @@ We haven't decided if the site launches with this. The page works with or withou
 - **How we work it out:** pictures with real numbers, such as dragging a player's pay to see when he becomes overpaid.
 
 ## The AI
-- It only fills in a fixed form that says what was asked. Our code checks the form, works out the answer and draws it. The AI never writes a verdict or a number of
-  its own. See "The same picture every time".
+- It only fills in a fixed form that says what was asked. Our code checks the form, works out the answer and draws it. The AI writes no
+  words that visitors see. Our code writes them all (2026-12-31). See "The same picture every time".
 - Any company's model is fine, and so is a local one. Accuracy decides. We test about 200 questions, three times each, cheapest first, and take the first that passes. One wrong verdict or number fails it.
 
 ## Limits, privacy and hosting
@@ -112,7 +112,7 @@ Agreed by Ishaan 2026-12-31. The AI never draws anything. The same data always g
 
 1. The AI fills in the form: which kind of answer, and which teams, players, picks and pay.
 2. The rules engine works it out and returns data, the same data as `--json` on the command line.
-3. The page hands that data to one fixed picture for that kind of answer. If the AI adds a line of text, it can't hold a verdict or a number that isn't in the data.
+3. The page hands that data to one fixed picture for that kind of answer. Our code also writes every word on it.
 
 What keeps it from breaking:
 - **One fixed shape for each kind of answer:** trade, signing, waive, claim, team, player, cap rule, league, compare, not checked, and "which one did you mean". The shape lists
