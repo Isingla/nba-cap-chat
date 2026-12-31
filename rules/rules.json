@@ -2900,12 +2900,12 @@
       "id": "L17",
       "name": "July freeze on trades",
       "kind": "trade date",
-      "status": "later",
+      "status": "now",
       "season": "2026-27",
       "summary": "Teams can agree to a trade from July 1 but can't complete it until after noon ET on July 6.",
-      "why": "The next freeze is July 1, 2027",
       "figures": "Next one is July 1 to July 6, 2027",
       "details": [
+        "**Covers:** players, draft rights and picks, with any number of teams. We found no kind of trade that is exempt. Only the by-laws name picks and draft rights. The other sources just say trades.",
         "**Not the same as:** the CBA's own freeze section (II 15) covers signings, not trades."
       ],
       "must_block": "Trade completed July 3",
@@ -2913,6 +2913,16 @@
         {
           "text": "no Assignment Transactions may take place during the Moratorium Period",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "about": "what an Assignment Transaction is",
+          "text": "assign to other Members the contracts of Players, draft rights to particular Players, or draft choices",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "about": "the dates",
+          "text": "from 12:01 a.m. eastern time on July 1 of such Salary Cap Year through 12:00 p.m. eastern time on the following July 6",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "sources": [
@@ -2941,7 +2951,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-31"
       }
     },
     {
