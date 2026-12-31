@@ -313,26 +313,41 @@ def waived_after_trade(player: str, team: str, day: str, contract: Sequence[Sala
     }
 
 
-def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...]:
+def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...] | None:
     """Rule L13: the teams that traded him away since the last Finals game, from the log's own words and what the log
-    leaves out. let_go is the day he was waived, if only our own list has that."""
+    leaves out. let_go is the day he was waived, if only our own list has that. If we started without knowing, the log
+    can't tell us either, so it's what a person filled in since then, or None."""
+    if any(not row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)):
+        cell = next((row["traded_away_by"] for row in now.rows("trade_facts.csv", player_id=line.player)), "")
+        return from_a_cell(cell) if cell else None
+    return _trades_and_waivers(now, line, let_go)[0]
+
+
+def sent_to_waiver(now: Now, line: Line) -> set[str]:
+    """Rule L13: the teams that sent him, or his draft rights, to the team that waived him last."""
+    return _trades_and_waivers(now, line)[1]
+
+
+def _trades_and_waivers(now: Now, line: Line, let_go: str = "") -> tuple[tuple[TradedAway, ...], set[str]]:
+    """What traded_away_by and sent_to_waiver say. They have to agree, so both come from here."""
     names = {team.full_name: team.id for team in now.league.teams.values()}
     since = figures(now.league.season)["last_finals_ended"]
     his = [one for one in now.seen.lines if one.player == line.player and since < one.day <= line.day]
     rights = [one for one in now.seen.rights_trades if one.player == line.player and since < one.day <= line.day]
     away, sent_to = _not_in_log(now, line, his, names, rights)
+    senders: set[str] = set()
     holder = ""  # who has him, for a waiver that only our list knows about
     for day in sorted({one.day for one in his} | ({let_go} if since < let_go <= line.day else set())):
-        for team, to in _in_order([(names.get(_sent_by(one)), one.team) for one in his if _is(one, "trade", day)]):
+        for team, to in _in_order([(_sent_by(one, names), one.team) for one in his if _is(one, "trade", day)]):
             holder = to
             if team:
                 away, sent_to[team] = traded_away(away, team, date.fromisoformat(day)), to
         waived_by = [one.team for one in his if _is(one, "waive", day)] or [holder] * (day == let_go)
         for by in waived_by:
-            away = after_waiver(away, [team for team, to in sent_to.items() if to == by])
-            sent_to = {}
+            senders = {team for team, to in sent_to.items() if to == by}
+            away, sent_to = after_waiver(away, senders), {}
         holder = next((one.team for one in his if one.id != line.id and _is(one, "signing", day)), holder)
-    return away
+    return away, senders
 
 
 def _not_in_log(
@@ -341,7 +356,7 @@ def _not_in_log(
     """The trades we started with that the log hasn't got, and who got him in each. The job reads the log from July 1,
     and the league leaves trades of draft rights out of it. rights are the ones a person wrote down. For a player we
     started with they are in his row already, so there they only say who got him."""
-    logged = {(names.get(_sent_by(one)), day) for one in his if one.kind == "trade" for day in (one.day, "")}
+    logged = {(_sent_by(one, names), day) for one in his if one.kind == "trade" for day in (one.day, "")}
     cells = [row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)]
     sent = {one.team: one for one in rights}  # nobody's rights went through one team twice so far
     written = [TradedAway(one.team, date.fromisoformat(one.day), RIGHTS) for one in sent.values()]
@@ -350,7 +365,7 @@ def _not_in_log(
     got = {row["team"]: row["traded_to"] for row in rows(now.start, "last_trades.csv", player_id=line.player)}
     # Whoever got his draft rights last is the first team the log has him with.
     first = min(his, key=lambda one: one.day, default=line)
-    had = names.get(_sent_by(first), "") if first.kind == "trade" else first.team
+    had = _sent_by(first, names) if first.kind == "trade" else first.team
     return away, {
         one.team: (sent[one.team].traded_to if one.team in sent else had)
         if one.but == RIGHTS
@@ -363,12 +378,14 @@ def _is(line: Line, kind: str, day: str) -> bool:
     return (line.kind, line.day) == (kind, day)
 
 
-def _sent_by(line: Line) -> str:
+def _sent_by(line: Line, names: dict[str, str]) -> str:
+    """The team that traded him. The log's own code for it comes first, because its words can call a team something
+    else, such as "LA Clippers"."""
     found = re.search(r" from (?:the )?(.+?)\.?$", line.text)
-    return found[1] if found else ""
+    return line.giver or names.get(found[1] if found else "", "")
 
 
-def _in_order(trades: list[tuple[str | None, str]]) -> list[tuple[str | None, str]]:
+def _in_order(trades: list[tuple[str, str]]) -> list[tuple[str, str]]:
     """One day's trades of one player, each as who sent him and who got him. The log can have the last one first."""
     left, found = list(trades), []
     while left:

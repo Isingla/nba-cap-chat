@@ -483,8 +483,9 @@ class TradedAway:
         return ":".join(filter(None, [self.team, self.day and self.day.isoformat(), self.but]))
 
 
-def in_a_cell(away: Sequence[TradedAway]) -> str:
-    return " ".join(map(str, away)) or "none"
+def in_a_cell(away: Sequence[TradedAway] | None) -> str:
+    """None is something we don't know, so it stays blank."""
+    return "" if away is None else " ".join(map(str, away)) or "none"
 
 
 def from_a_cell(cell: str) -> tuple[TradedAway, ...]:

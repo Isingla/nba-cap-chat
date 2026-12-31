@@ -688,6 +688,11 @@ GULLS_GOT = moved(
         # The Goats sent him to the team that waived him, so they are free. For the Foxes the by-law isn't clear
         ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-10-01")], "LKF:2026-08-01:waived"),
         ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-09-01")], "LKF:2026-08-01:waived"),
+        # The log writes "LA Clippers" for the Los Angeles Clippers, so its own code for the team counts
+        (
+            [GOATS_GOT | {"text": "Received him from LP Foxes.", "from": "LKF"}, GULLS_GOT],
+            "LKF:2026-08-01 RDG:2026-09-01",
+        ),
         ([GOATS_GOT, moved("waive", "RDG", "2026-08-02"), GULLS_GOT], "RDG:2026-09-01"),
         # The Goats' deal ran out, so it was the Gulls' own deal that they waived. The Foxes didn't send him there
         (
@@ -921,6 +926,20 @@ def test_trades_the_log_leaves_out_still_count_when_he_signs_again(start, cell, 
     lines = [line | {"player_id": "9017"} for line in lines]
     result = fine(run(*day_of(*lines, converted()), begin, {}))
     assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after
+
+
+def test_what_a_person_filled_in_stays_when_a_two_way_deal_becomes_a_regular_one(start):
+    """We started without knowing who traded him away. Then somebody looked it up."""
+    begin = edited(
+        start, "9017,no,0,0,no,none,,none,no,none,none,", "9017,no,0,0,no,none,,none,no,none,,", "trade_facts.csv"
+    )
+    fact = {"file": "trade_facts.csv", "change": {"player_id": "9017"}, "from": {"traded_away_by": ""}}
+    fact |= {"to": {"traded_away_by": "RDG:2026-06-24:rights"}, "state": "confirmed", "rule": "L13"}
+    fact |= {"sources": ["https://a.example/1", "https://b.example/2"], "checked": "2026-12-27"}
+    move = {"what": "Who traded him away", "official": ["https://a.example/1"], "facts": [fact]}
+    records = {"2026-12-27": json.dumps({"moves": [move]})}
+    result = fine(run(*day_of(converted()), begin, records))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:rights"
 
 
 def rights(*trades, player=NEW):
