@@ -10,7 +10,7 @@ import json
 import pytest
 from conftest import LEAGUE
 
-from nba_cap.daily import run
+from nba_cap.daily import names_of, run
 
 LOG, NEWS, CAPS, BDL = (f"https://{site}.example/x" for site in ("log", "news", "caps", "bdl"))
 FREE, NEW = "9074", "9100"  # Dexter Coalbrook has no team. The other isn't in our data yet
@@ -596,3 +596,21 @@ def test_a_new_deal_ends_the_trade_that_came_before_it(start):
     start = edited(start, "9064,LKF,PNH", "9074,LKF,PNH,2026-02-03,,,made up\n9064,LKF,PNH", "last_trades.csv")
     result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
     assert "\n9074," not in result.files["last_trades.csv"] and "\n9064," in result.files["last_trades.csv"]
+
+
+def test_the_end_of_a_10_day_deal_that_was_undone_stays_out(start):
+    day = day_of(signed("10-Day Contract"), caps=[says(amount=140_771)], years=4, today="2027-01-08")
+    ended = run(*day, start, {})
+    (move,) = json.loads(ended.records["2027-01-07"])["moves"]
+    left = {day: text for day, text in ended.records.items() if day != "2027-01-07"}
+    again = run(*day, start, left, dict.fromkeys(names_of(move), "2027-01-08"))
+    assert again.records == left and again.report["failed"] == again.report["needs_owner"] == []
+
+
+def test_a_season_nobody_can_price_is_still_open(start):
+    """The total doesn't fit the first season, so the later ones have no amount at all."""
+    said = [says(amount=1_800_000), says("total", amount=30_000_000, seasons=3)]
+    result = fine(run(*day_of(signed("Contract"), story=said, caps=said, years=2), start, {}))
+    blank = [row for row in rows(result) if row.split(",")[4] == ""]
+    told = [fact for fact in result.report["open"][0]["facts"] if "no amount yet" in fact]
+    assert len(told) == len(blank) > 0

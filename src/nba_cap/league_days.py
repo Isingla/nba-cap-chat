@@ -11,8 +11,12 @@ from .day import rows
 from .dead_money import UNTIL
 from .facts import cite, figures
 from .judge import site
+from .web import HOSTS
 
 OURS = "The daily job wrote this because the day had come"  # tells it from a guarantee that a person wrote down
+
+# A record only has links to sites the job may read. Our starting point was made by hand and cites a few others.
+READ = {site(f"https://{host}") for host in HOSTS}
 
 
 def guaranteed(
@@ -53,9 +57,12 @@ def _move(
         (row,) = rows(files, "salaries.csv", **where)
         terms = [link for link in row["source"].split() if site(link)]  # where his date comes from
         two = len({site(link) for link in terms}) > 1
-        links = [*terms, *(link for link in links if link not in terms)]
-        fact |= {"state": "confirmed" if two else "being checked", "sources": links}
-        fact |= {"note": "His deal has its own date, and he was still on the team after it"}
+        ours = [link for link in terms if site(link) in READ]
+        note = "His deal has its own date, and he was still on the team after it"
+        if len(ours) < len(terms):
+            note += ". The starting point has every link for the date"
+        links = [*ours, *(link for link in links if link not in ours)]
+        fact |= {"state": "confirmed" if two and ours else "being checked", "sources": links, "note": note}
     what = f"{league.players[salary.player].name}'s pay for {salary.season} is now guaranteed"
     about = {"what": what, "day": today, "team": salary.team, "player": salary.player, "pay": []}
     return {"what": what, "official": links, "facts": [fact], "note": OURS}, about

@@ -4,14 +4,15 @@ Montague Saltmarsh was waived on December 28 and is owed $1,458,254, worked out 
 """
 
 import json
-from datetime import UTC, datetime
+import re
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import LEAGUE
 
 from nba_cap import collect
-from nba_cap.collect import TEAMS, Ids, today, update
-from nba_cap.data import load
+from nba_cap.collect import TEAMS, Ids, today, undo, update
+from nba_cap.data import BadData, load
 from nba_cap.links import COLUMNS
 from nba_cap.web import NotRead
 
@@ -156,7 +157,7 @@ def test_a_waived_player_comes_through_from_the_pages(job):
     assert [one["what"] for one in report["changed"]] == ["The Herons waived Montague Saltmarsh"]
     assert report["changed"][0]["pay"][0]["state"] == "confirmed"
     assert pay(job) == [["waived", str(OWED)]]
-    assert not any(report[part] for part in report if part not in ("day", "changed"))
+    assert not any(report[part] for part in report if part not in ("day", "changed", "news"))
     assert job.asked == [LOG, SHEET, LIST, NEWS, EVERYONE]  # and no page about anyone else
     assert load(job.practice).day.isoformat() == "2026-12-28"  # the practice copy works like the real data
 
@@ -370,6 +371,144 @@ def test_a_trade_reads_the_pages_of_both_teams(job):
     assert "PNH,2026-27,trade,available,3612737,2027-12-28" in (job.practice / "exceptions.csv").read_text()
 
 
+ODD = 1_500_000
+
+
+def said(report):
+    return dict(report["news"])
+
+
+def owed(amount):
+    """The Herons' page with another amount for Saltmarsh. The page's own total has to add up too."""
+    page = herons()
+    total = sum(int(cell.replace(",", "")) for cell in re.findall(r"\$ ([\d,]+)</td></tr><tr><td>Montague", page))
+    page = page.replace(f"$ {OWED:,}", f"$ {amount:,}")
+    return page.replace(f"$ {total + OWED:,}", f"$ {total + amount:,}")
+
+
+def test_an_open_amount_is_read_again_and_settled(job):
+    first = job(sheet=owed(ODD))
+    assert pay(job) == [["waived", str(ODD)]]
+    assert said(first)["What changed"] == [
+        "The Herons waived Montague Saltmarsh. 2026-27 pay $1,500,000, still being checked, from Capsheets"
+    ]
+    job.asked.clear()
+    report = job(NOW.replace(day=30))  # Capsheets has the amount the rules give by now
+    assert job.asked == [LOG, SHEET, LIST, NEWS] and pay(job) == [["waived", str(OWED)]]
+    assert said(report) == {
+        "What changed": ["Now confirmed: The Herons waived Montague Saltmarsh. 2026-27 pay $1,458,254, confirmed"]
+    }
+    job.asked.clear()
+    assert job(NOW.replace(day=31))["news"] == [] and job.asked == [LOG]
+
+
+def test_a_page_that_is_down_never_makes_an_open_amount_worse(job):
+    job(sheet=owed(ODD))
+    report = job(NOW.replace(day=30), sheet=NotRead("it answered 503"))
+    assert pay(job) == [["waived", str(ODD)]] and saved(job)["again"] == []
+    assert list(said(report)) == ["What went wrong"]
+
+
+def test_a_disagreement_reaches_the_owner_on_the_third_day_and_only_once(job):
+    news = [job(NOW + timedelta(days=days), sheet=owed(ODD))["news"] for days in range(6)]
+    assert [len(one) for one in news] == [1, 0, 0, 1, 0, 0]
+    ((title, (asked,)),) = news[3]
+    assert title == "Needs you" and asked.startswith("Still being checked after 3 days: The Herons waived Montague")
+    assert "$1,500,000 from Capsheets" in asked
+
+
+def test_a_missed_day_does_not_lose_the_question(job):
+    job(sheet=owed(ODD))
+    assert "Needs you" in said(job(NOW + timedelta(days=5), sheet=owed(ODD)))
+
+
+def test_what_needs_a_person_is_said_once_and_a_failure_every_day(job):
+    stranger = log(move(8, "2026-12-28", 1, "nobody-we-know"))
+    more = {"https://www.hoopsrumors.com/players/nobody-we-know": NotRead("it answered 404")}
+    sites = {"log": stranger, "more": more, "everyone": listed(*where())}
+    assert "Needs you" in said(job(**sites))
+    again = job(NOW.replace(day=30), **sites)
+    assert again["needs_owner"] and again["news"] == []
+    for day in (30, 31):
+        assert "What went wrong" in said(job(NOW.replace(day=day, hour=20), log=NotRead("it's down")))
+
+
+def test_a_day_is_undone_in_one_step_and_stays_out(job):
+    signing = move(9, "2026-12-27", 9074, "dexter-coalbrook", "Signing")
+    signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Dexter Coalbrook to a Two-Way Contract."
+    both = log(WAIVED, signing)
+    more = {"https://www.hoopsrumors.com/players/dexter-coalbrook": NotRead("it answered 503")}
+    job(log=both, more=more)
+    kept = (job.practice / "moves" / "2026-12-27.json").read_text()
+    assert undo(job.practice, "2026-12-28", "2026-12-29", job.start) == ["The Herons waived Montague Saltmarsh"]
+    assert pay(job) == [["active", "2449421"]] and pay(job, "9074") == [["two-way", ""]]
+    assert [path.name for path in (job.practice / "moves").iterdir()] == ["2026-12-27.json"]
+    assert (job.practice / "moves" / "2026-12-27.json").read_text() == kept
+    job.asked.clear()
+    report = job(NOW.replace(day=30), log=both, more=more)
+    assert report["changed"] == [] and pay(job) == [["active", "2449421"]] and SHEET not in job.asked
+    assert "It was undone on 2026-12-29" in said(report)["Needs you"][0]
+
+
+def test_a_day_that_later_ones_rest_on_is_not_undone(job):
+    back = move(9, "2026-12-29", 9073, "montague-saltmarsh", "Signing")
+    back["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Montague Saltmarsh to a Two-Way Contract."
+    job(log=log(WAIVED, back))
+    before = {path: path.read_text() for path in job.practice.rglob("*") if path.is_file()}
+    for day in ("2026-12-28", "2026-12-25"):
+        with pytest.raises(BadData):
+            undo(job.practice, day, "2026-12-30", job.start)
+    assert {path: path.read_text() for path in job.practice.rglob("*") if path.is_file()} == before
+
+
+def test_a_new_player_whose_move_did_not_go_in_leaves_no_link(job):
+    camp = move(9, "2026-12-28", 9099, "orson-quill", "Signing")
+    camp["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Orson Quill to an Exhibit 10 Contract."
+    more = {"https://www.hoopsrumors.com/players/orson-quill": NotRead("it answered 503")}
+    report = job(log=log(camp), sheet=herons(Orson_Quill=1_000_000), more=more)
+    assert report["needs_owner"] and ",9099," not in (job.practice / "player_links.csv").read_text()
+
+
+def test_undoing_a_new_players_signing_takes_his_link_out(job):
+    signing = move(9, "2026-12-28", 9099, "orson-quill", "Signing")
+    signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Orson Quill to a 10-Day Contract."
+    more = {"https://www.hoopsrumors.com/players/orson-quill": NotRead("it answered 503")}
+    job(log=log(signing), sheet=herons(Orson_Quill=140_771), more=more)
+    assert ",9099," in (job.practice / "player_links.csv").read_text()
+    undo(job.practice, "2026-12-28", "2026-12-29", job.start)
+    assert ",9099," not in (job.practice / "player_links.csv").read_text()
+
+
+def test_a_payroll_that_differs_gets_three_days_and_is_said_once(job):
+    """The page's total moves by a dollar amount each day, and it's still the same question. Saltmarsh stays open, so
+    the page is read every day."""
+    news = []
+    for days in range(5):
+        page = owed(ODD).replace("$ 3,612,737", f"$ {3_712_737 + 1000 * days:,}")
+        total = re.search(r"Total Payroll</td><td>\$ ([\d,]+)", page)[1]
+        whole = int(total.replace(",", ""))
+        more = 100_000 + 1000 * days
+        page = page.replace(f"$ {total}", f"$ {whole + more:,}").replace(
+            f"$ {whole + ODD:,}", f"$ {whole + more + ODD:,}"
+        )
+        news.append(said(job(NOW + timedelta(days=days), sheet=page)).get("Needs you", []))
+    assert [len(one) for one in news] == [0, 0, 0, 2, 0]
+    assert "$103,000 more than ours" in news[3][1]
+
+
+def test_guarantees_are_one_line_and_can_be_undone(job):
+    row = "PNH,2026-27,9070,active,3612737,0,0,,"
+    assert row + "yes" in job.start["salaries.csv"]
+    job.start["salaries.csv"] = job.start["salaries.csv"].replace(row + "yes", row + "no")
+    quiet, day = {"log": log(), "everyone": listed(*where())}, NOW.replace(year=2027, month=1, day=10)
+    (line,) = said(job(day, **quiet))["What changed"]
+    assert line.startswith("Pay for 2026-27 is now guaranteed for ")
+    assert "Emeric Winterbourne" in line and "Montague Saltmarsh" in line
+    undo(job.practice, "2027-01-10", "2027-01-11", job.start)
+    assert job(day.replace(day=11), **quiet)["changed"] == []
+    assert (job.practice / "salaries.csv").read_text() == job.start["salaries.csv"]
+
+
 # Every roster, once a week
 
 QUIET = {"log": log()}  # nothing new, so the comparison is all there is to read
@@ -520,4 +659,5 @@ def test_the_log_catches_up_on_a_day_with_another_move_of_his(job):
     }
     job(real=known, announced=ANNOUNCED, log=log(signed))
     report = job(NOW.replace(day=30), announced=ANNOUNCED, log=log(signed, WAIVED))
-    assert not any(report[part] for part in report if part not in ("day", "rosters"))
+    # He is on no team in the made-up list, and a signing without a salary leaves his pay open. The log is not why.
+    assert not any(report[part] for part in report if part not in ("day", "rosters", "news", "open"))

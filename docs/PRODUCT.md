@@ -214,6 +214,10 @@ Decided by Ishaan. Add a date when something changes.
   once a week, because the log misses some signings. The job also runs on known dates such as January 10, when contracts
   become guaranteed. An AI may read news stories, but code checks that the number is in the story and decides what saves.
   (2026-12-30).
+- Built for saving and messages 2026-12-31 (#57), with details of our own. "The third day" is three days after the job first
+  saw the move. A pick nobody is sure of is only asked about at once, not again. A run where one move fails still saves the rest,
+  and says what failed every day. Undoing a day means the day of the moves, not the day of the run, and the job then leaves
+  those moves out. A page that is down never makes a number worse.
 - Tests replay saved days through the whole job. Three parts also get their own tests: judging a fact, checking a number
   is in the story, and reading each source's page (2026-12-30).
 
