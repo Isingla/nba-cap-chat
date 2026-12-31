@@ -20,6 +20,7 @@ class PickSent:
     theirs: tuple[str, ...] | None = ()
     protected: tuple[int, int] | None = None  # the places where the pick doesn't go
     otherwise: tuple["PickSent", ...] = ()  # what goes instead if it lands there. Nothing if it's empty
+    cash: tuple["Cash", ...] = ()  # cash that goes too then, or by itself
 
     def keys(self, theirs: bool = False) -> list[Key]:
         """The picks it's about, or the ones the other team would swap for them. Only a swap has those."""
@@ -30,15 +31,19 @@ class PickSent:
         return [key for step in self.steps() for key in step.keys()] + self.keys(theirs=True)
 
     def steps(self) -> list["PickSent"]:
-        """This pick and every pick it can turn into, in order."""
+        """This pick and every pick it can turn into, in order. promised() has the cash."""
         return [self, *(step for pick in self.otherwise for step in pick.steps())]
 
-    def outcomes(self) -> list[list["PickSent"]]:
-        """Every way it can turn out: the picks that go each time. Protected with nothing after it can end with none."""
+    def promised(self) -> list["Cash"]:
+        """The cash that only goes if a pick stays."""
+        return [cash for step in self.steps() for cash in step.cash]
+
+    def outcomes(self) -> list[list["PickSent | Cash"]]:
+        """Every way it can turn out: what goes each time. Protected with nothing after it can end with nothing."""
         if not self.protected:
             return [[self]]
         later = product(*(pick.outcomes() for pick in self.otherwise))
-        return [[self], *([pick for picks in way for pick in picks] for way in later)]
+        return [[self], *([*(one for ones in way for one in ones), *self.cash] for way in later)]
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,14 @@ class Parcel:
     taker: str
     players: tuple[str, ...]
     assets: tuple[Asset, ...] = ()
+
+    def cash(self) -> list[Cash]:
+        """The cash that goes whatever happens."""
+        return [asset for asset in self.assets if isinstance(asset, Cash)]
+
+    def promised(self) -> list[Cash]:
+        """The cash that only goes if a protected pick stays. It counts on the day of the trade too (rule L11)."""
+        return [cash for asset in self.assets if isinstance(asset, PickSent) for cash in asset.promised()]
 
 
 PICKED_UP, TURNED_DOWN = "picks up", "turns down"

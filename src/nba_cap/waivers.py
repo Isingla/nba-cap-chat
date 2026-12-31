@@ -327,16 +327,17 @@ def _try(
         why.append({"why": "barred", "by": None, "line": None})
     held = _hard_cap_line(sheet, tool)
     line = FIRST if FIRST in (lock, held) else lock or held
+    line, by_promise = limits.under_promise(league, sheet, line, after, amounts)
+    doubts += by_promise
     if line and after.low > amounts[line]:
         why.append({"why": "over the line", "by": int(after.low - amounts[line]), "line": line})
     elif line and after.high > amounts[line]:
         doubts += [r.doubt for r in after.ranges]
     held_next = after_season.next_lock(league, sheet["team"]["id"])
     line_next = after_season.tightest(lock, held_next) if then else None
-    if line_next:
-        found = next_season.check(then, line_next, amounts, because_of_cash=False)
+    if then and (found := limits.next_season_check(league, sheet, then, line_next, amounts)):
         if found["result"] == "broken":
-            why.append({"why": "over next season", "by": found["over_by"], "line": line_next})
+            why.append({"why": "over next season", "by": found["over_by"], "line": found["line"]})
         doubts += found["unclear"]
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))

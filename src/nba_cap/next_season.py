@@ -40,6 +40,7 @@ class NextSeason:
             "season": self.season,
             "line": None,
             "line_amount": None,
+            "by_promise": False,
             "room": None,
             "apron_salary": {"amount": None if missing else self.apron.usual, "at_least": self.apron.usual},
             "missing": missing,
@@ -106,22 +107,23 @@ def total(league: League, team: str, amounts: dict, arrivals: Sequence[Arrival] 
     return NextSeason(later, Amount("", usual, tuple(ranges)), tuple(options))
 
 
-def with_line(part: dict, line: str | None, amounts: dict) -> dict:
-    """Before July 1 the line is this season's (VII 2(e)(3)(ii))."""
+def with_line(part: dict, line: str | None, amounts: dict, by_promise: bool = False) -> dict:
+    """Before July 1 the line is this season's (VII 2(e)(3)(ii)). by_promise is a lock by our own reading (rule M4)."""
     if not line:
         return part
     amount = part["apron_salary"]["amount"]
     return part | {
         "line": line,
         "line_amount": amounts[line],
+        "by_promise": by_promise,
         "room": None if amount is None else amounts[line] - amount,
     }
 
 
-def check(then: NextSeason, line: str, amounts: dict, *, because_of_cash: bool) -> dict:
-    """A team that is locked for next season already, or sends cash, can't end up over that line, however it matches."""
+def check(then: NextSeason, line: str, amounts: dict) -> dict:
+    """Whether it ends up over that line next season."""
     found = {"rule": "L1", "about": "next season", "line": line, "over_by": None, "at_least": False, "unclear": []}
-    found |= {"season": then.season, "because_of_cash": because_of_cash}
+    found |= {"season": then.season, "because_of_cash": False, "by_promise": False}
     doubts = [r.doubt for r in then.apron.ranges]
     if then.apron.low > amounts[line]:
         return found | {"result": "broken", "over_by": int(then.apron.low) - amounts[line], "at_least": bool(doubts)}

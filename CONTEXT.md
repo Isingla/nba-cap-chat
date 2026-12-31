@@ -136,6 +136,10 @@ _Avoid_: Restriction, condition
 The pick a team sends instead when a protected one stays. It can be protected too, with its own fallback.
 _Avoid_: Rollover, chain, conditional pick
 
+**Promised cash**:
+Cash a team sends only if a protected pick stays.
+_Avoid_: Conditional cash, backup cash
+
 **Linked picks**:
 Picks where one landing somewhere changes who gets another, so they are settled together.
 _Avoid_: Pick chain, conditional group

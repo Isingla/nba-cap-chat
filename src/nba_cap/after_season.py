@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from .bonuses import Arrival, bonuses_in, protected
-from .data import League, Salary
+from .data import HardCap, League, Salary
 from .dates import after_season, could_end
 from .facts import day_in_words, season_after
 from .matching import Amount, Doubt, Range
@@ -154,8 +154,16 @@ def player_doubts(league: League, team: str, sent: Sequence[Salary], amounts: di
 
 def next_lock(league: League, team: str) -> str | None:
     """The line it is already locked under next season, by a move it made since this regular season ended."""
-    later = season_after(league.season)
-    return tightest(*(h.line for h in league.hard_caps if (h.team, h.season) == (team, later)))
+    return tightest(*(h.line for h in _next_locks(league, team) if not h.by_promise))
+
+
+def next_lock_by_promise(league: League, team: str) -> bool:
+    """Whether it promised cash since then, which by our own reading locks it next season too (rule M4)."""
+    return any(h.by_promise for h in _next_locks(league, team))
+
+
+def _next_locks(league: League, team: str) -> list[HardCap]:
+    return [h for h in league.hard_caps if (h.team, h.season) == (team, season_after(league.season))]
 
 
 def tightest(*lines: str | None) -> str | None:
