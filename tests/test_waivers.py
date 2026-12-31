@@ -14,7 +14,7 @@ $1,000,001 of the bi-annual.
 import pytest
 
 FIRST, SECOND = "first_apron", "second_apron"
-QUIMBY = "LKF,2026-27,9104,active,4200000,0,0,,yes,,no,0"
+QUIMBY = "LKF,2026-27,9104,active,4200000,0,0,,yes,,,no,0"
 GOATS_TPE = "RDG,2026-27,trade,available,2000000,2027-01-20,first apron"
 HERONS_FULL = "PNH,2026-27,full mid-level,available,3000000"
 NO_MID_LEVEL = (
@@ -42,8 +42,8 @@ def move(ask, league):
 
 def quimby(pay=4_200_000, unlikely=0, minimum="no", likely="0", later=()):
     """His contract, with the same pay in each later season."""
-    rows = [f"LKF,2026-27,9104,active,{pay},{unlikely},0,,yes,,{minimum},{likely}"]
-    rows += [f"LKF,{season},9104,active,{pay},,,,yes,,," for season in later]
+    rows = [f"LKF,2026-27,9104,active,{pay},{unlikely},0,,yes,,,{minimum},{likely}"]
+    rows += [f"LKF,{season},9104,active,{pay},,,,yes,,,," for season in later]
     return ("on_waivers.csv", QUIMBY, ",made up\n".join(rows))
 
 
@@ -181,7 +181,7 @@ def test_the_taxpayer_mid_level_cannot_claim_anyone(move):
 
 def test_a_minimum_deal_needs_no_room(move):
     assert result(move("claim", "Goats", "Quimby", edits=[quimby(2_449_421, minimum="yes")])) == ("legal", "S8")
-    said = move("claim", "Goats", "Quimby", edits=[("on_waivers.csv", "yes,,yes,0", "yes,,,0")])
+    said = move("claim", "Goats", "Quimby", edits=[("on_waivers.csv", "yes,,,yes,0", "yes,,,,0")])
     assert (said["verdict"], {d["rule"] for d in said["unclear"]}) == ("can't tell", {"S8"})
 
 
@@ -480,7 +480,7 @@ def test_the_bi_annual_locks_too(move):
 
 
 def test_a_two_way_player_needs_only_a_two_way_spot(move):
-    edit = ("on_waivers.csv", QUIMBY, "LKF,2026-27,9104,two-way,,0,0,,,,no,0")
+    edit = ("on_waivers.csv", QUIMBY, "LKF,2026-27,9104,two-way,,0,0,,,,,no,0")
     said = move(
         "claim", "Goats", "Quimby", edits=[edit, ("free_agents.csv", "2026-12-28,4200000", "2026-12-28,two-way")]
     )
@@ -514,7 +514,7 @@ def test_a_claim_near_an_apron_names_the_pay_it_rests_on(move, words, league):
 def test_pay_one_source_prints_can_only_be_a_little_off_in_a_claim(move, words, league, pay, verdict):
     """The Gulls' trade exception is $6,500,000, and with $250,000 more a claim is "likely" anyway."""
     contract = quimby(pay)
-    unsure = (*contract[:2], contract[2].replace(",yes,,no", ",yes,BALLDONTLIE,no"))
+    unsure = (*contract[:2], contract[2].replace(",yes,,,no", ",yes,BALLDONTLIE,,no"))
     said = move("claim", "Gulls", "Quimby", edits=[unsure])
     assert said["verdict"] == verdict
     text = words("claim", "Gulls", "Quimby", "--data", league.folder)
@@ -524,6 +524,6 @@ def test_pay_one_source_prints_can_only_be_a_little_off_in_a_claim(move, words, 
 
 def test_his_own_pay_can_be_what_a_claim_rests_on(move):
     """$4,200,000 fits the Gulls' $6,500,000 trade exception, but more might not."""
-    unsure = ("on_waivers.csv", QUIMBY, QUIMBY.replace(",yes,,no", ",yes,our estimate,no"))
+    unsure = ("on_waivers.csv", QUIMBY, QUIMBY.replace(",yes,,,no", ",yes,our estimate,,no"))
     said = move("claim", "Gulls", "Quimby", edits=[unsure])
     assert (said["verdict"], rests_on(said)) == ("likely legal", ["whether Fergus Quimby's salary is right"])

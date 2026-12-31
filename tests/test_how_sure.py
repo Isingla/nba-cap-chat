@@ -126,7 +126,7 @@ def test_an_unconfirmed_salary_for_a_later_season_counts_for_his_trade_bonus(one
     one_side(200 * M, [20 * M], [20 * M], lock=FIRST_LOCK)
     league("trade_facts.csv", "9063,no,0,0,no", "9063,no,0,10,no")
     with (league.folder / "salaries.csv").open("a") as file:
-        file.write(f"PNH,2027-28,9063,active,{20 * M},,,,yes,Capsheets,made up\n")
+        file.write(f"PNH,2027-28,9063,active,{20 * M},,,,yes,Capsheets,,made up\n")
     (move,) = ask("trade", *one_side.sides, "--data", league.folder)["moves"]
     assert (move["verdict"], names(team(move, GOATS))) == (
         "likely legal",
@@ -166,8 +166,8 @@ def after_season(one_side, ask, league):
     def run(gets, guaranteed, checking=(), later=""):
         one_side(215 * M, [10 * M], [gets], checking=checking)
         with (league.folder / "salaries.csv").open("a") as file:
-            file.write(f"RDG,2027-28,9048,active,{12 * M},,,,{guaranteed},{later},made up\n")
-            file.write(f"PNH,2027-28,9063,active,{12 * M},,,,yes,,made up\n")
+            file.write(f"RDG,2027-28,9048,active,{12 * M},,,,{guaranteed},{later},,made up\n")
+            file.write(f"PNH,2027-28,9063,active,{12 * M},,,,yes,,,made up\n")
         nobody_in = "".join(f"{id_},2026-27,missed,,,,made up\n" for id_ in ("HCG", "HCM", "LKF", "RDG", "PNH"))
         head = "team,season,status,out_on,checked_on,roster,source\n"
         (league.folder / "postseason.csv").write_text(head + nobody_in)
@@ -255,10 +255,32 @@ def test_two_unconfirmed_salaries_are_tried_at_their_worst_together(one_side, ge
     assert len(goats["also_unconfirmed"]) == 2 * (verdict == "legal")
 
 
-@pytest.mark.parametrize("source", ["our estimate", "news story"])
-def test_pay_from_a_source_that_was_not_tested_could_be_any_amount(one_side, source):
-    goats = just_over(sends=20 * M, gets=1 * M, source=source, one_side=one_side)
+def test_our_own_estimate_could_be_any_amount(one_side):
+    goats = just_over(sends=20 * M, gets=1 * M, source="our estimate", one_side=one_side)
     assert (one_side.move["verdict"], goats["rests_on"][0]["figure"]["off_by"]) == ("likely legal", None)
+
+
+@pytest.mark.parametrize("site", ["Capsheets", "BALLDONTLIE", "news story"])
+@pytest.mark.parametrize(
+    ("cells", "verdict"),
+    [
+        (",made up", "legal"),
+        ("new deal,made up", "likely legal"),
+        ("trade bonus,made up", "likely legal"),
+    ],
+)
+def test_pay_nobody_confirmed_since_a_new_deal_or_a_trade_bonus_could_be_any_amount(
+    one_side, ask, league, site, cells, verdict
+):
+    just_over(sends=20 * M, gets=1 * M, source=site, one_side=one_side)
+    folder = league("salaries.csv", f"yes,{site},,made up", f"yes,{site},{cells}")
+    (move,) = ask("trade", *one_side.sides, "--data", folder)["moves"]
+    assert move["verdict"] == verdict
+
+
+@pytest.mark.parametrize(("site", "rests"), [("ESPN", 1), ("news story", 0)])
+def test_pay_only_espn_prints_could_be_any_amount(one_side, site, rests):
+    assert len(just_over(sends=20 * M, gets=1 * M, source=site, one_side=one_side)["rests_on"]) == rests
 
 
 @pytest.mark.parametrize(("gets", "rests"), [(3 * M, 0), (9 * M, 1)])
@@ -282,10 +304,10 @@ def with_one_more(one_side, ask, league):
     def run(before, sends, gets, status="active", **more):
         one_side(before, [sends], [gets], **more)
         path, paid = league.folder / "salaries.csv", before - sends
-        old = f"RDG,2026-27,9049,active,{paid},0,0,,yes,,made up\n"
-        new = f"RDG,2026-27,9049,active,{paid - 5 * M},0,0,,yes,,made up\n"
+        old = f"RDG,2026-27,9049,active,{paid},0,0,,yes,,,made up\n"
+        new = f"RDG,2026-27,9049,active,{paid - 5 * M},0,0,,yes,,,made up\n"
         assert old in path.read_text()
-        new += f"RDG,2026-27,9200,{status},{5 * M},0,0,,yes,Capsheets,made up\n"
+        new += f"RDG,2026-27,9200,{status},{5 * M},0,0,,yes,Capsheets,,made up\n"
         path.write_text(path.read_text().replace(old, new))
         with (league.folder / "players.csv").open("a") as file:
             file.write("9200,Extra Player\n")
@@ -480,7 +502,7 @@ def test_dead_money_for_a_player_who_comes_back_can_be_off_too(one_side, ask, le
     """The Goats end up on the second apron, and still owe the player they get for an older deal."""
     one_side(222 * M - 5 * M, [20 * M], [20 * M], lock=SECOND_LOCK, players=13)
     with (league.folder / "salaries.csv").open("a") as file:
-        file.write(f"RDG,2026-27,9063,waived,{5 * M},0,0,,yes,{ANY},made up\n")
+        file.write(f"RDG,2026-27,9063,waived,{5 * M},0,0,,yes,{ANY},,made up\n")
     (move,) = ask("trade", *one_side.sides, "--data", league.folder)["moves"]
     assert move["verdict"].startswith("likely")
     assert ["dead money" in fact["what"] for fact in team(move, GOATS)["rests_on"]] == [True]
@@ -623,9 +645,9 @@ def test_a_call_one_team_needs_does_not_change_how_another_matches(one_side, ask
     one_side(205 * M, pays, pays, others=155 * M)
     path = league.folder / "salaries.csv"
     miners = [
-        f"HCM,2026-27,{9018 + i},active,{pay},0,0,,yes,,made up\n" for i, pay in enumerate([20_250_000] * 4 + [M])
+        f"HCM,2026-27,{9018 + i},active,{pay},0,0,,yes,,,made up\n" for i, pay in enumerate([20_250_000] * 4 + [M])
     ]
-    more = [f"PNH,2026-27,{9200 + i},active,0,0,0,,yes,,made up\n" for i in range(8)]
+    more = [f"PNH,2026-27,{9200 + i},active,0,0,0,,yes,,,made up\n" for i in range(8)]
     path.write_text("".join([row for row in path.open() if not row.startswith("HCM")] + miners + more))
     with (league.folder / "players.csv").open("a") as file:
         file.write("".join(f"{9200 + i},Extra Player{i}\n" for i in range(8)))

@@ -70,18 +70,18 @@ Decided by Ishaan. Add a date when something changes.
   - Built this way in #61, not decided by Ishaan: an unconfirmed amount with no limit below could be any
     amount, down to zero and up without a limit. A disputed exception goes by the figure in our data. If salaries match in a
     surer way, that way is used first.
-  - How far off unconfirmed pay can be (#108, agreed by Ishaan 2026-12-31): this season's pay that Capsheets or
-    BALLDONTLIE prints can be 10% off, or $500,000 if that's more. If nothing in that range changes the verdict it's a
+  - How far off unconfirmed pay can be (#108, agreed by Ishaan 2026-12-31): this season's pay that one
+    source prints can be 10% off, or $500,000 if that's more. If nothing in that range changes the verdict it's a
     plain "legal" or "not legal", and the answer still names the salary and says how far off it would have to be. If
     something does, it's "likely". Our own test of 2026-27 pay, 2026-12-31: 0 of 35 of our amounts and 0 of 410 of BALLDONTLIE's were further off, but
     the sources overlap, and we picked the size after seeing the data.
-  - Any amount is still tried for later seasons, our own estimates, a minimum nobody reported, bonuses and exceptions. For
-    now that goes for everything a news story prints too, because our data can't show yet which of those are the first
-    report of a new deal. ESPN's own numbers were far off 4 times in 399. A new deal, or pay after a trade bonus, that only
-    Capsheets or BALLDONTLIE has printed gets the range for now, though it shouldn't: that needs the same mark. A confirmed amount that turns out further off is written down, so we can see if the range is too
-    small. Not decided by Ishaan: if pay in that range only changes how much of a trade bonus a player gives up, the answer
-    stays "legal" and says how much it could be. If pay in that range could bring a tighter lock, the answer shows the lock by our numbers
-    and says so beside it.
+  - Any amount is still tried for later seasons, our own estimates, a minimum nobody reported, bonuses and exceptions, and for
+    pay that rests on ESPN alone, because 4 of its 399 were far off. So is the first report of a new deal, and pay after a trade
+    bonus, until someone confirms it. The data marks those two in `just_changed`.
+  - A confirmed amount that turns out further off is written down, so we can see if the range is too small.
+  - Not decided by Ishaan: if pay in that range only changes how much of a trade bonus a player gives up, the answer stays
+    "legal" and says how much it could be. If it could bring a tighter lock or another way to pay, the answer goes by our
+    numbers and says so beside it.
 - One clearly broken rule makes it not legal, even if something else is unclear (2026-12-29).
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is

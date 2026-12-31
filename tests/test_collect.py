@@ -304,7 +304,7 @@ def test_a_news_page_about_someone_else_is_not_used(job):
 
 
 def test_broken_data_reads_nothing(job):
-    job.start["league.json"] = job.start["league.json"].replace('"format": 12', '"format": 1')
+    job.start["league.json"] = job.start["league.json"].replace('"format": 13', '"format": 1')
     assert job()["failed"] and job.asked == [] and not job.practice.exists()
 
 
@@ -341,8 +341,8 @@ def test_a_new_deals_later_seasons_and_terms_are_read(job):
     ]
     rows = [row for row in (job.practice / "salaries.csv").read_text().splitlines() if ",9074," in row]
     assert [row.rsplit(",", 1)[0] for row in rows] == [
-        "PNH,2026-27,9074,active,2126621,0,0,,not reported,Capsheets",  # nobody says how many years he has
-        "PNH,2027-28,9074,active,3700000,,,team option,not reported,BALLDONTLIE",
+        "PNH,2026-27,9074,active,2126621,0,0,,not reported,Capsheets,new deal",  # nobody says how many years he has
+        "PNH,2027-28,9074,active,3700000,,,team option,not reported,BALLDONTLIE,new deal",
     ]
     assert job.asked[3:5] == [years, deal]
 

@@ -59,9 +59,9 @@ def day_of(*lines, story=(), caps=(), bdl=(), years=None, today="2026-12-29", cr
 
 
 def rows(result, player=FREE, name="salaries.csv"):
-    """His rows in a file, without the source."""
+    """His rows in a file, without the source, and without just_changed when that's empty."""
     return [
-        line.rsplit(",", 1)[0]
+        line.rsplit(",", 1)[0].removesuffix("," * (name == "salaries.csv"))
         for line in result.files[name].splitlines()[1:]
         if player in line.split(",")[: 3 if name == "salaries.csv" else 1]
     ]
@@ -136,7 +136,7 @@ def test_a_deal_for_the_rest_of_the_season(start, years, claims, pay, state, sou
     claims = {kind: [says(amount=amount)] for kind, amount in claims.items()}
     result = fine(run(*day_of(signed("Rest-of-Season Contract"), years=years, **claims), start, {}))
     (row,) = rows(result)
-    assert row.split(",")[3:5] == ["active", str(pay)] and row.split(",")[-1] == source
+    assert row.split(",")[3:5] == ["active", str(pay)] and row.split(",", 9)[9] == (source and f"{source},new deal")
     (fact,) = result.report["changed"][0]["pay"]
     assert (fact["now"], fact["state"], fact["at_least"]) == (pay, state, source == "minimum")
     assert ",2027-03-28,T11,none," in rows(result, name="trade_facts.csv")[0]
@@ -283,7 +283,7 @@ def test_the_tax_top_up_is_for_the_same_days(start):
 
 def test_a_site_that_counts_ten_days_does_not_change_what_he_is_paid(start):
     result = fine(run(*ten_days("2027-02-15", amount=140_771), start, {}))
-    assert rows(result) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,minimum"]
+    assert rows(result) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,minimum,new deal"]
     assert "Capsheets says $140,771" in result.report["changed"][0]["pay"][0]["notes"]
 
 
@@ -324,7 +324,7 @@ def test_an_end_that_moved_after_he_signed_again_goes_to_a_person(start):
 
 def test_without_the_schedule_it_is_ten_days_and_not_confirmed(start):
     first = fine(run(*ten_days("2027-02-15", None, amount=140_771), start, {}))
-    assert rows(first) == [f"PNH,{NOW},9074,active,140771,0,0,,yes,Capsheets"]
+    assert rows(first) == [f"PNH,{NOW},9074,active,140771,0,0,,yes,Capsheets,new deal"]
     assert first.report["changed"][0]["pay"][0]["state"] == "being checked"
     assert "schedule" in first.report["to_check"][0]
     over = fine(run(*ten_days("2027-02-24", None), start, first.records))
@@ -356,7 +356,7 @@ def test_the_job_asks_about_the_same_day_game_once_the_schedule_is_back(start):
 
 def test_a_site_can_know_better_while_the_schedule_is_down(start):
     result = run(*ten_days("2027-02-15", None), start, {})  # Capsheets has eleven days
-    assert rows(result) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,Capsheets"]
+    assert rows(result) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,Capsheets,new deal"]
 
 
 def test_the_rest_of_the_run_goes_by_the_end_we_keep(start):
@@ -400,7 +400,7 @@ def test_an_announced_deal_keeps_its_day_when_the_log_has_another(start):
     assert rows(second) == rows(first) and second.report["to_check"] == []
 
 
-FULL = [f"PNH,{NOW},{9200 + n},active,2449421,0,0,,yes,,made up" for n in range(15)]
+FULL = [f"PNH,{NOW},{9200 + n},active,2449421,0,0,,yes,,,made up" for n in range(15)]
 
 
 def with_a_full_roster(start):
@@ -468,7 +468,7 @@ def test_later_seasons_get_their_own_rows(start):
     result = fine(run(*day, start, {}))
     assert rows(result) == [
         f"PNH,{NOW},9074,active,2126621,0,0,,not reported,",
-        "PNH,2027-28,9074,active,3219451,,,team option,not reported,news story",
+        "PNH,2027-28,9074,active,3219451,,,team option,not reported,news story,new deal",
     ]
     assert result.files["exceptions.csv"] == start["exceptions.csv"]
     assert "BALLDONTLIE says no, until 2027-01-10 (guaranteed)" in " ".join(
@@ -789,7 +789,7 @@ def test_raises_that_are_not_allowed_are_never_confirmed(start):
     """From $2,000,000 for 105 of 174 days, which is $3,314,286 for a whole season, to $9,000,000."""
     pay = [says(amount=2_000_000), says(season="2027-28", amount=9_000_000)]
     result = fine(run(*day_of(signed("Contract"), story=pay, caps=pay, years=2), start, {}))
-    assert {row.rsplit(",", 1)[1] for row in rows(result)} == {"news story"}
+    assert {row.split(",", 9)[9] for row in rows(result)} == {"news story,new deal"}
     assert any("8%" in one for one in result.report["to_check"])
 
 
@@ -799,7 +799,7 @@ def test_a_total_nobody_split_gives_our_estimate(start):
     result = fine(run(*day_of(signed("Contract"), story=said, caps=said, years=2), start, {}))
     pay = [int(row.split(",")[4]) for row in rows(result)]
     assert sum(pay) == 5_200_000 and abs(pay[1] - 3_336_010) <= 2
-    assert all(row.endswith("our estimate") for row in rows(result))
+    assert all(row.endswith("our estimate,new deal") for row in rows(result))
 
 
 def test_a_total_and_the_first_season_give_the_rest(start):
