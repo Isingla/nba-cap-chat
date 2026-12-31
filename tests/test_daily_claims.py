@@ -4,7 +4,7 @@ import json
 from datetime import date
 
 import pytest
-from test_daily_signings import NOW, day_of, edited, exception, fine, rows, says
+from test_daily_signings import NOW, day_of, edited, exception, fine, rights, rows, says
 from test_daily_signings import start as start  # the fixture
 
 from nba_cap.daily import run
@@ -156,6 +156,47 @@ def test_the_waiver_changes_who_may_not_trade_for_him(start, before, after):
     _, evidence = claimed("9064", by="HCM")
     result = fine(run("2026-12-31", evidence, edited(start, row, changed, "trade_facts.csv"), {}))
     assert rows(result, "9064", "trade_facts.csv")[0].split(",")[10] == after
+
+
+def drafted(start, cell, *lines):
+    """The same league where the Gulls signed him as a draftee, and what the log says since then."""
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9017,")]
+    cells = row.split(",")
+    begin = edited(start, row, ",".join([*cells[:10], cell, *cells[11:]]), "trade_facts.csv")
+    signed = moved("signing", "HCG", "2026-07-08", "9017", "Signing 1") | {"text": "Signed."}
+    return begin, [signed, *lines]
+
+
+TO_THE_FOXES = moved("trade", "LKF", "2026-08-01", "9017", "Trade 2") | {
+    "text": "Lakeport Foxes received Ignatius Birdsong from Harbor City Gulls."
+}
+RIGHTS_TWICE = rights(("RDG", "LKF", "2026-06-24"), player="9017")  # and the Foxes sent them on to the Gulls
+
+
+@pytest.mark.parametrize("next_deal", ["claim", "signing"])
+@pytest.mark.parametrize(
+    ("before", "more", "since", "waived_by", "after"),
+    [
+        ("RDG:2026-06-24:rights", {}, [], "HCG", "none"),  # the Goats sent his rights to the team that waived him
+        ("RDG:2026-06-24:rights LKF:2026-06-24:rights", RIGHTS_TWICE, [], "HCG", "RDG:2026-06-24:waived"),
+        # The Gulls signed him and traded him to the Foxes, who waived him. So the Gulls are free and the Goats aren't
+        ("RDG:2026-06-24:rights HCG:2026-08-01", {}, [TO_THE_FOXES], "LKF", "RDG:2026-06-24:waived"),
+        ("", {}, [], "HCG", ""),  # nobody has looked, and one waiver doesn't make it none
+    ],
+)
+def test_who_is_free_to_trade_for_a_draftee_after_a_waiver(start, before, more, since, waived_by, after, next_deal):
+    """By-law 4.05(b). A claim and a new deal after the same waiver say the same."""
+    if since:  # he plays for the Foxes by now
+        start = edited(start, "HCG,2026-27,9017,", "LKF,2026-27,9017,")
+        start["last_trades.csv"] += "9017,HCG,LKF,2026-08-01,,,made up\n"
+    begin, lines = drafted(start, before, *since, moved("waive", waived_by, "2026-12-28", "9017", "Waive 11"))
+    lines.append(moved(next_deal, "PNH", "2026-12-30", "9017", "Next 12"))
+    if next_deal == "signing":
+        lines[-1]["text"] = "Pinewood Herons signed Ignatius Birdsong to a Two-Way Contract."
+    today, evidence = day_of(*lines, today="2026-12-31")
+    result = fine(run(today, evidence | more, begin, {}))
+    assert rows(result, "9017")[-1].startswith("PNH,")
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after
 
 
 def test_the_old_contract_is_off_waivers_once_he_is_claimed(start):

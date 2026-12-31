@@ -313,14 +313,28 @@ def waived_after_trade(player: str, team: str, day: str, contract: Sequence[Sala
     }
 
 
-def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...]:
+def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...] | None:
     """Rule L13: the teams that traded him away since the last Finals game, from the log's own words and what the log
-    leaves out. let_go is the day he was waived, if only our own list has that."""
+    leaves out. None if we started without knowing, because the log can't tell us either. let_go is the day he was
+    waived, if only our own list has that."""
+    if any(not row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)):
+        return None
+    return _trades_and_waivers(now, line, let_go)[0]
+
+
+def sent_to_waiver(now: Now, line: Line) -> set[str]:
+    """Rule L13: the teams that sent him, or his draft rights, to the team that waived him last."""
+    return _trades_and_waivers(now, line)[1]
+
+
+def _trades_and_waivers(now: Now, line: Line, let_go: str = "") -> tuple[tuple[TradedAway, ...], set[str]]:
+    """What traded_away_by and sent_to_waiver say. They have to agree, so both come from here."""
     names = {team.full_name: team.id for team in now.league.teams.values()}
     since = figures(now.league.season)["last_finals_ended"]
     his = [one for one in now.seen.lines if one.player == line.player and since < one.day <= line.day]
     rights = [one for one in now.seen.rights_trades if one.player == line.player and since < one.day <= line.day]
     away, sent_to = _not_in_log(now, line, his, names, rights)
+    senders: set[str] = set()
     holder = ""  # who has him, for a waiver that only our list knows about
     for day in sorted({one.day for one in his} | ({let_go} if since < let_go <= line.day else set())):
         for team, to in _in_order([(names.get(_sent_by(one)), one.team) for one in his if _is(one, "trade", day)]):
@@ -329,10 +343,10 @@ def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, 
                 away, sent_to[team] = traded_away(away, team, date.fromisoformat(day)), to
         waived_by = [one.team for one in his if _is(one, "waive", day)] or [holder] * (day == let_go)
         for by in waived_by:
-            away = after_waiver(away, [team for team, to in sent_to.items() if to == by])
-            sent_to = {}
+            senders = {team for team, to in sent_to.items() if to == by}
+            away, sent_to = after_waiver(away, senders), {}
         holder = next((one.team for one in his if one.id != line.id and _is(one, "signing", day)), holder)
-    return away
+    return away, senders
 
 
 def _not_in_log(
