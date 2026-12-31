@@ -277,6 +277,20 @@ def test_an_exception_named_after_the_player_they_got_is_understood(start):
     assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"] == ("1000000", "2027-12-28", False)
 
 
+@pytest.mark.parametrize(("day", "was"), [("2027-01-09", []), ("2027-01-10", ["5477000"])])
+def test_what_an_exception_was_on_january_10_is_kept_when_a_trade_uses_it(start, day, was):
+    """It shrinks by what was unused that day (S12). The Gulls take a $2,837,738 Goat into their
+    $5,477,000 bi-annual exception, the only one left."""
+    lines = start["exceptions.csv"].splitlines(keepends=True)
+    start |= {"exceptions.csv": "".join(line for line in lines if not line.startswith("HCG,2026-27,trade"))}
+    result = run(*saved(got(CHEAP, "RDG", "HCG", day=day), day=day), start, {})
+    done(result)
+    left = rows(result, "exceptions.csv", team="HCG", exception="bi-annual")
+    assert [row["amount"] for row in left] == ["2639262"]
+    kept = rows(result, "january_10.csv", team="HCG", exception="bi-annual")
+    assert [row["amount"] for row in kept] == was
+
+
 def test_a_lock_that_a_site_shows_differently_is_for_a_person_to_check(start):
     """The log never shows cash, and sending any locks a team under the second apron."""
     result = run(*saved(*SWAP, caps={"RDG": ([], "second apron")}), start, {})
