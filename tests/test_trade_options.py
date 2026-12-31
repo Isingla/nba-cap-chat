@@ -257,7 +257,7 @@ def test_an_option_after_next_season_isnt_checked(words, pay, league):  # noqa: 
     """A rookie deal's fourth season can't be picked up until its second is over (Article VIII 1(a))."""
     pay("9053", 12 * M, 12 * M)
     with (league.folder / "salaries.csv").open("a") as file:
-        file.write("RDG,2028-29,9053,active,12000000,,,team option,no,,made up\n")
+        file.write("RDG,2028-29,9053,active,12000000,,,team option,no,,,made up\n")
     assert "has no option on 2027-28" in words("trade", *PICKED, "--data", league.folder, code=1)
 
 

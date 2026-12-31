@@ -45,6 +45,7 @@ class Salary:
     guaranteed: str
     checking: str = ""  # where the amount comes from while it isn't confirmed. Empty once it is
     source: str = ""
+    just_changed: str = ""  # NEW_DEAL or TRADE_BONUS while nobody has confirmed what he is paid since then
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,8 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 12
+FORMAT = 13
+NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -128,7 +130,7 @@ COLUMNS = {
     "players.csv": ["player_id", "name"],
     "salaries.csv": [
         *["team", "season", "player_id", "status", "cap_hit", "unlikely_bonus", "min_top_up"],
-        *["option", "guaranteed", "checking", "source"],
+        *["option", "guaranteed", "checking", "just_changed", "source"],
     ],
     "hard_caps.csv": ["team", "season", "hard_cap", "rule_id", "cause", "date", "source"],
     **assets.COLUMNS,
@@ -176,9 +178,12 @@ def _salary(row: Row, teams: Collection[str], players: Collection[str], statuses
         guaranteed=row.shaped("guaranteed", GUARANTEED),
         checking=row.one_of("checking", ("", *SOURCES)),
         source=row.cells["source"],
+        just_changed=row.one_of("just_changed", ("", NEW_DEAL, TRADE_BONUS)),
     )
     if salary.checking and not row.cells["cap_hit"]:
         row.bad("checking says where cap_hit comes from, and cap_hit is empty")
+    if salary.just_changed and not salary.checking:
+        row.bad("just_changed is only for pay that isn't confirmed, and checking is empty")
     return salary
 
 
@@ -261,6 +266,11 @@ def _hard_cap(row: Row, teams: Collection[str], as_of: date | None) -> HardCap:
     elif day and season not in (season_of(day), season_of(day.replace(year=day.year + 1, day=1))):
         row.bad(f"a move on {day} can't lock a team in {season}")
     return HardCap(team, season, line, rule, row.text("cause"), day)
+
+
+def why_far_off(s: Salary) -> str:
+    """What goes in just_changed with new pay for him. Where he had none yet, it's the first report of his deal."""
+    return s.just_changed or (NEW_DEAL if s.cap_hit is None and s.status == "active" else "")
 
 
 def load(folder: Path) -> League:

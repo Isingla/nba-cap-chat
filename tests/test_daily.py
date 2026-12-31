@@ -47,12 +47,17 @@ def saved(day, *log, story=None, caps=None, years=9, player=SALTMARSH, team="PNH
 
 
 def rows(files, player=SALTMARSH):
-    """The player's salary rows, without the source."""
-    return [text.rsplit(",", 1)[0] for text in files["salaries.csv"].splitlines() if text.split(",")[2] == player]
+    """The player's salary rows, without the source, and without just_changed when that's empty."""
+    return [
+        text.rsplit(",", 1)[0].removesuffix(",")
+        for text in files["salaries.csv"].splitlines()
+        if text.split(",")[2] == player
+    ]
 
 
 WAIVED = line("Waive 7", "2026-12-28")  # October 20 to December 28 is 70 days, and 2 on waivers
 OWED = 1_458_254  # 72 / 174 of $3,524,115
+ODD = 1_500_000  # a number that no rule gives
 
 
 def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
@@ -99,7 +104,17 @@ def test_pay_that_was_still_being_checked_stays_so_for_a_team_that_claims_him(st
     start = edited(start, was + ",", was + "Capsheets,")
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
     assert result.report["failed"] == []
-    assert f"PNH,2026-27,9073,active,2449421,0,0,,no,Capsheets,yes,0,{LOG}" in result.files["on_waivers.csv"]
+    assert f"PNH,2026-27,9073,active,2449421,0,0,,no,Capsheets,,yes,0,{LOG}" in result.files["on_waivers.csv"]
+
+
+@pytest.mark.parametrize(("story", "mark"), [(OWED, ""), (None, ",Capsheets,new deal")])
+def test_a_new_deal_nobody_confirmed_keeps_its_mark_when_he_is_waived(start, story, mark):
+    was = "PNH,2026-27,9073,active,2449421,0,0,,no,"
+    start = edited(start, was + ",,", was + "Capsheets,new deal,")
+    result = run(*saved("2026-12-29", WAIVED, story=story, caps=OWED if story else ODD), start, {})
+    (row,) = rows(result.files)
+    assert row.startswith("PNH,2026-27,9073,waived,") and row.endswith(mark or "yes,")
+    assert ",no,Capsheets,new deal,yes,0," in result.files["on_waivers.csv"]
 
 
 def test_a_waiver_right_after_a_trade_keeps_who_traded_him_away(start):
@@ -236,7 +251,7 @@ def test_what_his_bonuses_were_for_goes_too(start):
 
 def test_later_seasons_keep_only_what_is_guaranteed(start):
     later = "".join(
-        f"PNH,{season},9070,active,{pay},,,{option},{sure},,made up\n"
+        f"PNH,{season},9070,active,{pay},,,{option},{sure},,,made up\n"
         for season, pay, option, sure in (
             ("2027-28", 3_700_000, "", "yes"),
             ("2028-29", 3_800_000, "team option", "no"),
@@ -269,7 +284,7 @@ def test_a_two_way_player_leaves_no_dead_money(start):
 
 
 def test_a_two_way_deal_of_two_seasons_goes_as_a_whole(start):
-    start = edited(start, "HCG,2026-27,9017,", "HCG,2027-28,9017,two-way,,,,,,,made up\nHCG,2026-27,9017,")
+    start = edited(start, "HCG,2026-27,9017,", "HCG,2027-28,9017,two-way,,,,,,,,made up\nHCG,2026-27,9017,")
     waived = line("Waive 8", "2026-12-28", player=TWO_WAY, team="HCG")
     result = run(*saved("2026-12-29", waived, player=TWO_WAY, team="HCG"), start, {})
     assert (rows(result.files, TWO_WAY), result.report["failed"]) == ([], [])
@@ -283,6 +298,13 @@ def test_two_stories_on_one_site_are_not_two_sources(start):
     assert (fact["now"], fact["state"]) == (OWED, "confirmed")  # by the story and the rule
     guaranteed = run(day, evidence, edited(start, *GUARANTEED), {}).report["changed"][0]["pay"][0]
     assert guaranteed["state"] == "being checked"
+
+
+def test_money_owed_to_a_player_whose_deal_nobody_had_reported_is_a_first_report(start):
+    start = edited(start, "9073,active,2449421", "9073,active,")
+    result = run(*saved("2026-12-29", WAIVED, caps=ODD), start, {})
+    (row,) = rows(result.files)
+    assert row.endswith(",yes,Capsheets,new deal")
 
 
 def test_pay_nobody_knows_shows_the_minimum_for_the_days_so_far(start):
@@ -316,7 +338,7 @@ def test_a_signing_after_the_season_does_not_stop_the_run(start):
 
 def test_a_second_deal_with_the_same_team_goes_to_the_owner(start):
     start = edited(
-        start, "PNH,2026-27,9073,active", "PNH,2026-27,9073,waived,500000,0,0,,yes,,made up\nPNH,2026-27,9073,active"
+        start, "PNH,2026-27,9073,active", "PNH,2026-27,9073,waived,500000,0,0,,yes,,,made up\nPNH,2026-27,9073,active"
     )
     result = run(*saved("2026-12-29", WAIVED, caps=500_000), start, {})
     assert "already have dead money for him" in result.report["needs_owner"][0] and result.files == start
@@ -338,7 +360,7 @@ def test_a_record_made_before_he_clears_waivers_says_so(start):
 
 
 def test_a_bonus_in_a_later_season_comes_off_too(start):
-    start = edited(start, WINTER, "PNH,2027-28,9070,active,3700000,,,,yes,,made up\n" + WINTER)
+    start = edited(start, WINTER, "PNH,2027-28,9070,active,3700000,,,,yes,,,made up\n" + WINTER)
     row = "9070,2027-28,500000,yes,yes,round 1,yes,His team makes the playoffs,made up\n"
     start = edited(start, "9002,2026-27,1500000", row + "9002,2026-27,1500000", "bonuses.csv")
     result = run(*saved("2026-12-29", HIM, player=WINTERBOURNE), start, {})
@@ -533,7 +555,7 @@ def test_an_answer_says_whose_word_it_is_only_while_it_is_being_checked(start, s
 
 
 def test_an_option_nobody_had_used_is_marked_as_one(start):
-    later = "PNH,2027-28,9070,active,3700000,,,team option,no,,made up\n"
+    later = "PNH,2027-28,9070,active,3700000,,,team option,no,,,made up\n"
     result = run(*saved("2026-12-29", HIM, player=WINTERBOURNE), edited(start, WINTER, later + WINTER), {})
     assert 'PNH,9070,2026-12-30,,,"2027-28, an unused option",,' in result.files["let_go.csv"]
 

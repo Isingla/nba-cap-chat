@@ -214,7 +214,7 @@ def test_a_fourth_two_way_player_is_one_too_many(trade, league):
     def with_two_way(*ids):
         path = league.folder / "salaries.csv"
         kept = [row for row in path.open() if row.split(",")[2] not in ids]
-        path.write_text("".join(kept + [f"HCG,2026-27,{id_},two-way,,,,,,,made up\n" for id_ in ids]))
+        path.write_text("".join(kept + [f"HCG,2026-27,{id_},two-way,,,,,,,,made up\n" for id_ in ids]))
         return check(trade("Gulls", "Kettleburn", "Goats", "Copperfield, Lionel Vanterpool"), "HCG", "roster")
 
     assert (with_two_way("9073")["result"], with_two_way("9073")["two_way"]) == ("pass", 3)
@@ -225,7 +225,7 @@ def test_a_fourth_two_way_player_is_one_too_many(trade, league):
 def test_too_many_two_way_players_needs_a_waiver_even_when_it_is_short_of_regular_ones(trade, league):
     path = league.folder / "salaries.csv"
     kept = [row for row in path.open() if row.split(",")[2] not in ("9012", "9013", "9014", "9072", "9073")]
-    path.write_text("".join(kept + [f"HCG,2026-27,{id_},two-way,,,,,,,made up\n" for id_ in ("9072", "9073")]))
+    path.write_text("".join(kept + [f"HCG,2026-27,{id_},two-way,,,,,,,,made up\n" for id_ in ("9072", "9073")]))
     roster = check(trade("Gulls", "9010, 9011", "Goats", "9058, Lionel Vanterpool"), "HCG", "roster")
     assert roster["players"] < 12 and roster["two_way"] == 4
     assert (roster["result"], roster["too_many_two_way"]) == ("waive first", 1)
@@ -278,8 +278,8 @@ def test_a_team_already_over_the_limit_is_still_unclear_when_only_its_two_way_pl
     path = league.folder / "salaries.csv"
     ids = ("9072", "9073", "9074")
     kept = [row for row in path.open() if row.split(",")[2] not in ids]
-    new = [f"RDG,2026-27,{id_},two-way,,,,,,,made up\n" for id_ in ids[:2]]
-    path.write_text("".join([*kept, *new, "HCG,2026-27,9074,active,2449421,0,0,,yes,,made up\n"]))
+    new = [f"RDG,2026-27,{id_},two-way,,,,,,,,made up\n" for id_ in ids[:2]]
+    path.write_text("".join([*kept, *new, "HCG,2026-27,9074,active,2449421,0,0,,yes,,,made up\n"]))
     move = trade("Gulls", "Quillfeather", "Goats", "Abner Whitlock, Lionel Vanterpool, 9072, 9073")
     roster = check(move, "HCG", "roster")
     assert (roster["players"], roster["two_way"], roster["result"]) == (16, 4, "unclear")
@@ -301,7 +301,7 @@ def test_a_team_with_nobody_else_to_waive_cannot_make_room(trade, league, words)
     path = league.folder / "salaries.csv"
     ids = ("9072", "9073", "9074")
     kept = [row for row in path.open() if row.split(",")[2] not in ids]
-    path.write_text("".join(kept + [f"RDG,2026-27,{id_},two-way,,,,,,,made up\n" for id_ in ids]))
+    path.write_text("".join(kept + [f"RDG,2026-27,{id_},two-way,,,,,,,,made up\n" for id_ in ids]))
     sides = ("Gulls", "Ignatius Birdsong", "Goats", "Lionel Vanterpool, 9072, 9073, 9074")
     move = trade(*sides)
     roster = check(move, "HCG", "roster")
@@ -566,8 +566,8 @@ def test_not_knowing_if_a_team_has_cap_room_is_said(trade):
 def test_a_contract_that_is_too_long_stays_out_of_an_exception_of_unknown_size(trade):
     row = "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,"
     now = "RDG,2026-27,9053,active,13000000"
-    years = "".join(f"RDG,{season},9053,active,13000000,,,,yes,,made up\n" for season in ("2030-31", "2029-30"))
-    years += "".join(f"RDG,{season},9053,active,13000000,,,,yes,,made up\n" for season in ("2028-29", "2027-28"))
+    years = "".join(f"RDG,{season},9053,active,13000000,,,,yes,,,made up\n" for season in ("2030-31", "2029-30"))
+    years += "".join(f"RDG,{season},9053,active,13000000,,,,yes,,,made up\n" for season in ("2028-29", "2027-28"))
     edits = [
         ("exceptions.csv", row + ",made up", "PNH,2026-27,full mid-level,available,,2027-04-11,,,,made up"),
         OVER_THE_CAP,
@@ -627,7 +627,7 @@ def test_unlikely_bonuses_count_against_a_bi_annual_exception(trade, bonus, resu
 def test_a_bi_annual_exception_takes_only_deals_with_two_seasons_left(trade, last, result):
     seasons = [season for season in ("2028-29", "2027-28") if season <= last]
     now = "RDG,2026-27,9055,active,4000000"
-    more = "".join(f"RDG,{season},9055,active,4000000,,,,yes,,made up\n" for season in seasons)
+    more = "".join(f"RDG,{season},9055,active,4000000,,,,yes,,,made up\n" for season in seasons)
     move = trade("Gulls", "nothing", "Goats", "9055", edits=[("salaries.csv", now, more + now), *ONLY_BI_ANNUAL])
     assert check(move, "HCG")["result"] == result
 
@@ -823,7 +823,7 @@ def test_words_say_why_an_exception_does_not_take_him(words, league):
     for row in (TRADE_EXCEPTION, DISPUTED):
         folder = league("exceptions.csv", row + "\n", "")
     now = "RDG,2026-27,9055,active,4000000"
-    years = "".join(f"RDG,{season},9055,active,4000000,,,,yes,,made up\n" for season in ("2028-29", "2027-28"))
+    years = "".join(f"RDG,{season},9055,active,4000000,,,,yes,,,made up\n" for season in ("2028-29", "2027-28"))
     league("salaries.csv", now, years + now)
     said = words("trade", "Gulls", "nothing", "Goats", "9055", "--data", folder)
     assert "a player here has too many seasons left on his contract for it" in said

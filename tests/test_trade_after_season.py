@@ -29,7 +29,7 @@ def pay(league):
                 rows.append(",".join(cells))
                 if later is not None:
                     quoted = f'"{guaranteed}"' if "," in guaranteed else guaranteed
-                    rows.append(f"{cells[0]},2027-28,{player},active,{later},,,{kind},{quoted},,made up\n")
+                    rows.append(f"{cells[0]},2027-28,{player},active,{later},,,{kind},{quoted},,,made up\n")
         path.write_text("".join(rows))
 
     return change
