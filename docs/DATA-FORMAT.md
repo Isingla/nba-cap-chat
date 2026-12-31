@@ -287,7 +287,8 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   teams, a row is added twice, an old value doesn't match, or the files that come out don't follow this page.
 - It can't see a move that is only half written down, such as a trade that leaves out the new waiting dates.
 - A salary that is being checked needs `checking` in its row, so a cap sheet or a player's contract can say so. A trade or signing that rests on it
-  is then "likely legal" or "likely not legal". An exception says it in `unclear`, and the `amount` beside that has to be our best
+  is then "likely legal" or "likely not legal". How far off it can be depends on `checking` and the season
+  (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
 - In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal".
 
@@ -364,7 +365,8 @@ A site's total is its own rows added up, so `payrolls` is a warning and never co
 **Looking again:** a move in `again` is worked out from the day before it, with what the sources say now. It replaces the old
 version only if everything that was confirmed stays the same and no pay has a weaker source or loses a part. If a later move
 rests on the old number, nothing changes and a person is asked. Only records are looked at again. What was still being
-checked in the starting point stays as it is. A fact that a later move replaced isn't open any more.
+checked in the starting point stays as it is. If the confirmed pay is further from the old number than we allow for, the
+fact gets a note that says so, and so does `to_check`. A fact that a later move replaced isn't open any more.
 
 ## The practice copy
 `update` in `src/nba_cap/collect.py` reads today's sources, saves what each one said and runs the job. It only writes in the

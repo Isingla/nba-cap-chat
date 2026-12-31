@@ -67,34 +67,34 @@ Updated: 2026-12-31
 
 ## Next
 - Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #93, #107 and #109 are done.
-  Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick).
-  By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 14).
+  Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). Real teams
+  load once `NBA_CAP_DATA` is set (format 14). By 2027-04-12 build L1 and fill in `postseason.csv`.
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1). Since #93 (2026-12-31) the data says when 88 of the 90 two-way deals end (Hoops Rumors, compared with a second site). The other two are "can't tell". Next on this: #94.
   Cash is "can't tell" until #75. No trade from July 1 to 5, and one on July 6 has to be after noon ET (L17, #107, 2026-12-31). A protected pick can have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
-- How sure (#61, 2026-12-31): a move that rests on an unconfirmed amount is "likely" and names it. Any amount is tried, as nobody knows how far off it can be.
+- How sure (#61): a move that rests on an unconfirmed amount is "likely" and names it. Since #108 this season's pay from Capsheets or BALLDONTLIE is tried 10% or $500,000 off,
+  whichever is more, and anything else at any amount. #108 is half done: a new data column (format 13, after #109) has to mark new deals and trade bonuses.
   Eight "we say" calls (T5, two on T6, T19, S13 and S16 on claims, S3 and S12 on restricted free agents) are in `rules/rules.json`, scored in `rules/scorecard.json`. #30 has to use `certainty.py` and `limits.verdict`.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim
   could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Nor one it bought out or stretched, for a while (L9, #109). `let_go.csv` says who, and the daily update asks after each waiver. Not checked: league bans (#92), who has the worst record.
-- Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal or likely legal, 1 "can't tell".
+- Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal and 1 is "can't tell", with the ten old salaries confirmed in the private repo.
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). Since #57 (2026-12-31) `python3 daily_update.py` in
   the private repo does a whole run: read the sources, look again at what's open, check, save one commit and print the message. `saves_to` in `daily.json` says where, now `practice`.
   It does waivers, trades, signings, extensions and claims. This season's 4 trades and 42 other moves, done again, match our file within $2.
   Since #58 it compares all 30 rosters once a week, does announced moves the log missed (`announced.csv`) and guarantees pay on January 10. Claims and two-way conversions rest on
   made-up tests. Most new pay stays open until #54 (parked). #57 closes once a scheduled run and a skipped one have worked. Since #98 (2026-12-31) a 10-day deal ends by the team's schedule. BALLDONTLIE's and Basketball Reference's had the same 133 games for February 12 to March 7. Next: #54, then #106 (salaries unconfirmed from the start). The trial (#59) has to start by about 2027-01-27.
-- Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money separately. Publish no letter
-  grade until it passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check
-  ageing (keep players who left the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
+- Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money separately. Publish no letter grade until it
+  passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left
+  the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 
 ## Waiting on Ishaan
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
 - The audit's 26 plan changes, one at a time.
 
 ## Still unknown
-- Whether the sources' terms let us publish the contracts, picks and team status data.
-- The exact rule for contender, middle and rebuilding teams.
+- Whether the sources' terms let us publish the contracts, picks and team status data, and the exact rule for contender, middle and rebuilding teams.
 - A few open items in the private data, such as eight draft picks. Each one has a note there saying why, and so has whether a waived player's new pay lowers his old team's tax total.
