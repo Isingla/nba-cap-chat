@@ -136,7 +136,7 @@ def test_a_date_from_before_our_data_does_not_hold_up_the_others(start):  # noqa
 
 
 def test_a_later_season_goes_by_its_own_date_only(start):  # noqa: F811
-    old = "HCM,2027-28,9019,active,31500000,,,,"
+    old = "HCM,2027-28,9019,active,31500000,0,0,,"
     start = edited(start, old + "yes", old + '"no, until 2027-01-10"')
     result = run(*day("2027-01-10"), start, {})
     assert old + "yes" in result.files["salaries.csv"]

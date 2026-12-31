@@ -204,7 +204,7 @@ def test_the_doubt_doesnt_hide_something_we_dont_know(trade):
         ("2027-02-11", "legal"),
         ("2027-02-12", "not legal"),
         ("2027-04-11", "not legal"),
-        ("2027-04-12", "can't tell"),
+        ("2027-04-12", "can't tell"),  # nobody has said who is in the playoffs
         ("2027-04-13", "can't tell"),
     ],
 )
@@ -223,7 +223,7 @@ def test_no_trades_from_the_deadline_until_the_season_ends(trade, day, verdict):
         }
     assert move["closes_at"] == ("15:00" if day == "2027-02-11" else None)
     if verdict == "can't tell":  # test_trade_after_season.py has the rest
-        assert open_rules(move) | open_rules(move, "HCG") | open_rules(move, "RDG") == {"L1", "T21"}
+        assert open_rules(move) | open_rules(move, "HCG") | open_rules(move, "RDG") == {"T21"}
 
 
 @pytest.mark.parametrize(

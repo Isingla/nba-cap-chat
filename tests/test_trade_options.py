@@ -5,8 +5,8 @@ who hadn't seen the code or its answers worked out the same cases from those tex
 """
 
 import pytest
+from conftest import DAY_AFTER
 from test_trade import M, broken, check, open_rules, team
-from test_trade_after_season import DAY_AFTER, after, pay  # noqa: F401
 
 from nba_cap.data import load
 from nba_cap.engine import answer
@@ -17,7 +17,7 @@ DOWN = ("Gulls", "9006", "Goats", "Abner Whitlock with his option turned down")
 
 
 @pytest.fixture
-def option(after, pay, ask):  # noqa: F811
+def option(after, pay, ask):
     """Whitlock is paid $12,000,000 both seasons, and next season is an option nobody has picked up."""
 
     def run(*sides, kind="player option", later=12 * M, now=12 * M, sure="yes", **more):
@@ -177,7 +177,7 @@ def test_a_reported_share_is_used_as_it_is(option, sure, kind):
     assert check(option(kind=kind, sure=sure), "RDG")["sends"] == 0
 
 
-def test_a_trade_bonus_on_the_option_year_isnt_settled(option, league, words):
+def test_a_trade_bonus_on_the_option_year_isnt_settled_and_only_matters_near_a_line(option, league, words):
     """15% of $12,000,000, half of it this season, if it counts. Nothing if it doesn't (XXIV 2(a)(ii))."""
     text = (league.folder / "trade_facts.csv").read_text().splitlines()
     old = next(row for row in text if row.startswith("9053,"))
@@ -186,7 +186,7 @@ def test_a_trade_bonus_on_the_option_year_isnt_settled(option, league, words):
     league("trade_facts.csv", old, ",".join(cells))
     move = option()
     (counts,) = team(move, "HCG")["counts"]
-    assert counts["trade_bonus"]["adds"] == 900_000 and move["verdict"] == "can't tell"
+    assert counts["trade_bonus"]["adds"] == 900_000 and move["verdict"] == "likely legal"
     said = words(*option.args)
     assert "We don't know whether an option year picked up in the trade itself counts toward Abner Whitlock's" in said
 

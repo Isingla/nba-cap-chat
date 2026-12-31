@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Sequence
 from math import inf
 
-from . import after_season, dates, leans
+from . import after_season, dates, leans, next_season
 from .assets import CapException
 from .data import League
 from .facts import FIRST, SECOND, figures
@@ -48,6 +48,10 @@ def held_by_promise(league: League, sheet: dict) -> str | Doubt | None:
     """The line a team can't go over because it promised cash, by our own call. A Doubt while that call isn't used."""
     if not sheet["hard_cap"]["by_promise"]:
         return None
+    return _promise(league)
+
+
+def _promise(league: League) -> str | Doubt | None:
     our_call = leans.settled(league, PROMISED.question)
     return SECOND if our_call == leans.NOT_LEGAL else None if our_call else PROMISED
 
@@ -87,6 +91,35 @@ def lock_check(league: League, before: dict, apron: Amount, amounts: dict) -> di
     if apron.high > line:
         return check | {"result": "unclear", "unclear": doubts}
     return check | {"result": "pass"}
+
+
+def next_season_check(
+    league: League,
+    before: dict,
+    then: next_season.NextSeason,
+    line: str | None,
+    amounts: dict,
+    *,
+    because_of_cash: bool = False,
+) -> dict | None:
+    """A team that is locked for next season already, or sends or promises cash, can't end up over that line, however it
+    matches (rule L1). line is the one we're sure of."""
+    lock, promise = before["hard_cap"], None
+    if not line and (lock.get("promises_cash") or after_season.next_lock_by_promise(league, before["team"]["id"])):
+        promise = _promise(league)
+    if isinstance(promise, Doubt):
+        found = next_season.check(then, SECOND, amounts)
+        if found["result"] == "pass":
+            return None
+        return found | {
+            "result": "unclear",
+            "over_by": None,
+            "unclear": [promise, *(r.doubt for r in then.apron.ranges)],
+        }
+    if not (line or promise):
+        return None
+    how = {"because_of_cash": because_of_cash, "by_promise": promise is not None}
+    return next_season.check(then, line or SECOND, amounts) | how
 
 
 def roster_check(league: League, before: dict, after: dict, amounts: dict) -> dict:

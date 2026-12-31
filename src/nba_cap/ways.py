@@ -72,6 +72,7 @@ class Case:
     sent: tuple[float, ...]
     got: tuple[float, ...]
     apron: float  # its apron salary after the trade
+    next_apron: float = 0  # and next season's, once the regular season is over (rule L1)
     tools: tuple[Tool, ...] = ()
     rooms: tuple[Room, ...] = ()
     locked: str | None = None  # the line it can't go over already, so a lock there costs nothing more
@@ -95,7 +96,8 @@ class Case:
         """most is the place in LINES of the tightest lock it may bring."""
         if LINES.index(lock) > most:
             return False
-        return lock is None or (self.apron <= self.limits.line(lock) and not (lock == FIRST and self.no_big_rule))
+        fits = lock is None or max(self.apron, self.next_apron) <= self.limits.line(lock)
+        return fits and not (lock == FIRST and self.no_big_rule)
 
     def can_combine(self, sent: tuple[int, ...], back: int) -> bool:
         """May these outgoing players go as one group for this many players? (T13 and L3)"""

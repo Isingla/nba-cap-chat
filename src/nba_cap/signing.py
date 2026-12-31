@@ -17,7 +17,7 @@ from .any_years import DEPENDS, combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
-from .facts import FIRST, SECOND, figures, last_day
+from .facts import FIRST, MOST_UNLIKELY, SECOND, figures, last_day
 from .matching import Amount, Doubt, Range
 from .own import Standing
 from .room import empty_spots, left_after_shrinking, maximum
@@ -38,7 +38,6 @@ MID_LEVELS = {"full mid-level": "S4", "taxpayer mid-level": "S5", "room mid-leve
 SIZES = {"S4": "full_mid_level", "S5": "taxpayer_mid_level", "S6": "room_mid_level", "S7": "bi_annual"}
 LOCKED_BY = {"S4": FIRST, "S5": SECOND, "S7": FIRST}
 FIRST_CHOICES = ("S8", "S3", "S1", "S6", "S4", "S7", "S5", "L15")  # when two ways limit the team as much as each other
-MOST_UNLIKELY = 15  # rule S11: percent of his salary
 MATCHES_BY_TEXT_ONLY = "S7"  # rule S14: only the CBA's own text says a team can match with it
 TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out its first-apron tools", missing=True)
 FULL_AMOUNT = Doubt(

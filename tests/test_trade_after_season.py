@@ -5,58 +5,11 @@ The amounts and answers come from the CBA, Article VII 2(e) and 6(j)(4) and (6),
 """
 
 import pytest
-from test_trade import FIRST, NOT_LOCKED, SECOND, M, broken, check, facts, open_rules, team
+from conftest import DAY_AFTER, SWAP
+from test_trade import FIRST, SECOND, M, broken, check, facts, open_rules, team
 
-LAST_DAY, DAY_AFTER = "2027-04-11", "2027-04-12"
+LAST_DAY = "2027-04-11"
 MAY = "2027-05-05"
-TRADE = ("Gulls", "9006", "Goats", "9053")  # Fairweather for Whitlock
-NOBODY_IN = "".join(f"{id_},2026-27,missed,,,,made up\n" for id_ in ("HCG", "HCM", "LKF", "RDG", "PNH"))
-
-
-@pytest.fixture
-def pay(league):
-    """Set what a player is paid this season and next, and how much of next season is guaranteed."""
-
-    def change(player, now, later, guaranteed="yes", option=""):
-        path, rows = league.folder / "salaries.csv", []
-        kind = f'"{option}"' if "," in option else option
-        for row in path.open():
-            cells = row.split(",")
-            if cells[2] != player:
-                rows.append(row)
-            elif cells[1] == "2026-27":
-                cells[4] = str(now)
-                rows.append(",".join(cells))
-                if later is not None:
-                    quoted = f'"{guaranteed}"' if "," in guaranteed else guaranteed
-                    rows.append(f"{cells[0]},2027-28,{player},active,{later},,,{kind},{quoted},,,made up\n")
-        path.write_text("".join(rows))
-
-    return change
-
-
-@pytest.fixture
-def after(ask, league, pay):
-    """Check a trade once the season is over. Nobody is in the playoffs, unless a test says so.
-
-    Fairweather and Whitlock are both paid $12,000,000, this season and next. The data is from the day of the trade.
-    """
-    pay("9006", 12 * M, 12 * M)
-    pay("9053", 12 * M, 12 * M)
-
-    def run(*sides, on=DAY_AFTER, as_of=None, playoffs=NOBODY_IN, edits=()):
-        league("league.json", '"2026-12-26"', f'"{as_of or on}"')
-        league.folder.joinpath("postseason.csv").write_text(
-            "team,season,status,out_on,checked_on,roster,source\n" + playoffs
-        )
-        for edit in edits:
-            league(*edit)
-        args = ("trade", *(sides or TRADE), "--on", on, "--data", league.folder)
-        (move,) = ask(*args)["moves"]
-        run.args = args
-        return move
-
-    return run
 
 
 def playoffs(**teams):
@@ -110,7 +63,7 @@ def test_bonuses_he_is_expected_to_earn_stay_in_the_lower_number(after, pay, lea
 
 def test_before_the_season_ends_he_counts_at_this_seasons_pay_on_both_sides(trade, pay):
     pay("9053", 20 * M, 25 * M, "partly, $5,000,000")
-    move = trade(*TRADE)
+    move = trade(*SWAP)
     assert check(move, "RDG")["sends"] == check(move, "HCG")["takes_back"] == 20 * M
     assert team(move, "RDG")["after_season"] is None and "T20" not in move["rules"]
 
@@ -158,53 +111,7 @@ def test_a_missing_salary_this_season_is_still_missing(after, pay):
     assert (check(move, "RDG")["sends"], move["verdict"]) == (None, "can't tell")
 
 
-# Next season's aprons (L1)
-
-
-def l1(move, id_):
-    return [d["what"] for d in team(move, id_)["unclear"] if d["rule"] == "L1"]
-
-
-def test_the_bigger_matching_rule_brings_in_next_seasons_apron(after, pay):
-    """$13,000,000 for $12,000,000 needs it, and the Goats' plain match doesn't."""
-    pay("9053", 13 * M, 13 * M)
-    move = after()
-    assert (move["verdict"], check(move, "HCG")["way"], check(move, "RDG")["way"]) == ("can't tell", ["T1"], ["T2"])
-    assert "first apron" in l1(move, "HCG")[0] and not l1(move, "RDG")
-    assert team(move, "HCG")["locks"]["next_season"] and "L1" in move["rules"]
-
-
-def test_combining_salaries_brings_in_next_seasons_second_apron(after, pay):
-    pay("9054", 9 * M, 9 * M)
-    pay("9004", 20 * M, 20 * M)
-    pay("9050", 25 * M, None)  # so that the Goats are under both aprons
-    move = after("Goats", "9053, 9054", "Gulls", "9004")
-    assert (check(move, "RDG")["way"], check(move, "RDG")["locks_under"]) == (["T4"], SECOND)
-    assert "second apron" in l1(move, "RDG")[0]
-
-
-@pytest.mark.parametrize(
-    ("expires", "lock"),
-    [("2027-07-06", FIRST), ("2028-04-11", FIRST), ("2028-04-12", None)],
-)
-def test_a_trade_exception_from_before_the_season_ended_locks_a_team_under_the_first_apron(after, pay, expires, lock):
-    """Table row F. One made after the season belongs to the next one, so it brings no lock yet."""
-    pay("9053", 7 * M, 7 * M)
-    old = "HCG,2026-27,trade,available,1200000,2027-07-06,none,Made by trading Ansel Rookwood,"
-    old += '"Two reports differ by $200,000. This is the lower one"'
-    new = f"HCG,2026-27,trade,available,7000000,{expires},none,Made by trading Ansel Rookwood,"
-    move = after("Gulls", "2029 second", "Goats", "9053", edits=[("exceptions.csv", old, new), NOT_LOCKED])
-    side = check(move, "HCG")
-    assert (side["way"], side["locks_under"]) == (["T3"], lock)
-    assert bool(l1(move, "HCG")) is bool(lock)
-
-
-def test_a_team_locked_for_next_season_already_has_to_fit_whatever_the_trade_is(after):
-    row = "RDG,2026-27,none,,,,made up\n"
-    lock = "RDG,2027-28,second apron,T4,Combined two players in one trade,2027-04-12,made up\n"
-    move = after(edits=[("hard_caps.csv", row, row + lock)])
-    assert check(move, "RDG")["way"] == ["T2"]
-    assert move["verdict"] == "can't tell" and "already locked" in l1(move, "RDG")[0] and not l1(move, "HCG")
+# Which way it uses, when some of them bring next season's aprons in (L1). test_next_season.py has the aprons
 
 
 def goats_combine(after, pay, *more, edits=()):
@@ -219,23 +126,21 @@ def test_the_tighter_of_two_locks_is_the_one_it_has_to_fit_under(after, pay):
     row = "RDG,2026-27,none,,,,made up\n"
     lock = "RDG,2027-28,first apron,T1,Took back more in one trade,2027-04-12,made up\n"
     move = goats_combine(after, pay, edits=[("hard_caps.csv", row, row + lock)])
-    (doubt,) = l1(move, "RDG")
-    assert "still fits under next season's first apron" in doubt
+    assert check(move, "RDG", "next season")["line"] == team(move, "RDG")["next_season"]["line"] == FIRST
     assert check(move, "RDG")["way"] == ["T4"] and team(move, "RDG")["locks"]["new"] is False
 
 
 def test_sending_cash_already_brings_the_lock_that_combining_does(after, pay):
     side = team(goats_combine(after, pay, "$1,000,000"), "RDG")
     assert side["checks"][0]["way"] == ["T4"] and side["locks"]["new"] is False and side["cash_lock"]["next_season"]
-    assert len([d for d in side["unclear"] if d["rule"] == "L1"]) == 1
+    assert side["next_season"]["line"] == SECOND
 
 
-def test_a_lock_it_may_need_names_l1_too(after, pay):
+def test_not_knowing_how_much_is_guaranteed_leaves_the_way_open(after, pay):
     """If $11,000,000 of Fairweather's pay is guaranteed, getting $12,000,000 back needs the bigger rule."""
     pay("9006", 12 * M, 12 * M, "not reported")
     move = after()
-    assert move["verdict"] == "can't tell" and open_rules(move, "HCG") >= {"T20", "L1"}
-    assert "depending on how the salaries match" in l1(move, "HCG")[0]
+    assert move["verdict"] == "can't tell" and open_rules(move, "HCG") == {"T20"}
 
 
 def test_a_way_without_a_lock_is_picked_even_for_a_team_locked_this_season(after, pay):
@@ -243,7 +148,7 @@ def test_a_way_without_a_lock_is_picked_even_for_a_team_locked_this_season(after
     pay("9010", 7 * M, 7 * M)  # with the bigger rule he covers it alone, and leaves a bigger trade exception
     move = after("Gulls", "9006, 9010", "Goats", "9053")
     assert (check(move, "HCG")["way"], check(move, "HCG")["locks_under"]) == (["T2"], None)
-    assert not l1(move, "HCG")
+    assert team(move, "HCG")["next_season"]["line"] is None
 
 
 @pytest.mark.parametrize(("later", "open_"), [(3 * M, True), (9 * M, False)])
@@ -480,7 +385,9 @@ def test_a_lock_that_reaches_into_next_season_in_words(after, pay, words):
     assert (
         "locks the team under the first apron for the rest of this season and all of the next (rules M4 and L1)" in said
     )
-    assert "Not checked yet: whether it fits under next season's first apron too" in said
+    assert (
+        "Next season (2027-28) its apron salary would be $126,200,000, and the first apron it can't go over is" in said
+    )
 
 
 # The file

@@ -112,6 +112,21 @@ def test_a_two_team_trade(start):
     assert move["log"] == ["Trade 5"] and {fact["state"] for fact in move["facts"]} == {"confirmed"}
 
 
+def test_after_the_regular_season_the_lock_is_there_for_next_season_too(start):
+    """Rule L1. The Gulls need the bigger matching rule, as above."""
+    start = edited(start, "league.json", "2026-12-26", "2027-05-03")
+    for row in ("HCG,2026-27,9006,active,12000000", "RDG,2026-27,9053,active,13000000"):
+        later = row.replace("2026-27", "2027-28") + ",0,0,,yes,,,made up\n"
+        start = edited(start, "salaries.csv", row, later + row)
+    start["postseason.csv"] += "".join(f"{team},2026-27,missed,,,,made up\n" for team in ("HCG", "RDG"))
+    day = "2027-05-04"
+    log = got(WHITLOCK, "RDG", "HCG", day=day), got(FAIRWEATHER, "HCG", "RDG", day=day)
+    result = run(*saved(*log, caps=LEFT, day="2027-05-05"), start, {})
+    done(result)
+    locks = [(r["season"], r["hard_cap"], r["date"]) for r in rows(result, "hard_caps.csv", team="HCG", rule_id="T1")]
+    assert locks == [("2026-27", "first apron", day), ("2027-28", "first apron", day)]
+
+
 def test_the_last_trade_is_the_one_that_brought_him_here(start):
     start["last_trades.csv"] += f"{FAIRWEATHER},PNH,HCG,2026-02-01,,,made up\n{FAIRWEATHER},LKF,RDG,2026-01-20,"
     start["last_trades.csv"] += "2026-01-25,2026-27,made up\n"
@@ -477,7 +492,8 @@ def test_when_they_can_be_combined_with_others(start, day, until):
 
 
 @pytest.mark.parametrize(
-    ("day", "text"), [("2027-02-20", "it couldn't be done that day (T10)"), ("2027-06-20", "a hard cap can cover next")]
+    ("day", "text"),
+    [("2027-02-20", "it couldn't be done that day (T10)"), ("2027-06-20", "also needs a row for next season")],
 )
 def test_a_trade_on_an_odd_day_goes_in_with_a_warning(start, day, text):
     result = run(*saved(*[one | {"day": day} for one in SWAP], day="2027-06-25"), start, {})
@@ -494,6 +510,25 @@ def test_a_trade_dated_in_the_july_freeze_goes_in_with_a_warning(start):
     result = run(*saved(*[one | {"day": "2026-07-03"} for one in SWAP], day="2026-07-04"), files, {})
     done(result)
     assert any("it couldn't be done that day (L17)" in one for one in result.report["to_check"])
+
+
+def test_next_seasons_bonuses_stay_what_they_were_before_the_new_team_judged_them(start):
+    """Nobody has reported them, so they go by this season's $2,000,000 (rule L1), and $1,500,000 of that moves (M9)."""
+    files = edited(start, "salaries.csv", "2027-28,9002,active,37800000,0,", "2027-28,9002,active,37800000,,")
+    result = run(*saved(got("9002", "HCG", "HCM")), files, {})
+    assert result.report["failed"] == result.report["needs_owner"] == []
+    now, later = rows(result, "salaries.csv", player_id="9002")[:2]
+    assert (now["unlikely_bonus"], later["unlikely_bonus"], later["cap_hit"]) == ("500000", "2000000", "37800000")
+
+
+def test_a_lock_that_isnt_sure_is_asked_about_when_only_this_season_has_one(unlocked):
+    """The same trade in June. The Gulls have been locked since July, but not for next season (rule L1)."""
+    locked = "HCG,2026-27,first apron,S4,Used the full mid-level,2026-07-08,made up\n"
+    files = edited(unlocked, "hard_caps.csv", "HCG,2026-27,none,,,,made up\n", locked)
+    files = edited(files, "salaries.csv", "9053,active,13000000,0,0,,yes,,", "9053,active,13000000,0,0,,yes,Capsheets,")
+    result = run(*saved(*[one | {"day": "2027-06-20"} for one in SWAP], day="2027-06-25"), files, {})
+    done(result)
+    assert any("The Gulls are probably locked under the first apron" in one for one in result.report["to_check"])
 
 
 def test_the_new_teams_season_decides_his_bonuses(start):

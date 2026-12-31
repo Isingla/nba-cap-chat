@@ -116,6 +116,11 @@ Decided by Ishaan. Add a date when something changes.
 - A trade can pick up a player's option or turn it down ("Whitlock with his option picked up"). After the season, picking one up is
   "likely legal", with both sides shown. He has to agree, and the trade has to follow within 48 hours. Only next season's option
   can be used (#96, 2026-12-31).
+- Built in #95 (2026-12-31): from the day after the regular season to June 30, a move that locks a team also has to fit under next season's apron (L1). The
+  answer shows next season's total, the line, and that both go by this season's cap until July 1. It names each open option, because the CBA
+  counts them all as picked up. If another way to match doesn't need next season's line, we use that one. Built this way, not decided by Ishaan:
+  unlikely bonuses nobody has reported for next season are taken to be this season's, and can be up to 15% of his pay (S11). If that could
+  change the verdict, it's "likely" and names the player.
 - If the only thing wrong with a trade is too many players, the answer is legal if the team first waives enough players it
   isn't trading. We don't pick who (2026-12-30, agreed by merging it).
 - "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,

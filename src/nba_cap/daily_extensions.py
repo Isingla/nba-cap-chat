@@ -60,7 +60,7 @@ class _Extension(Deal):
             find = {column: value for column, value in old.items() if column != "source"}
             self.facts.append({"file": "salaries.csv", "remove": find} | fact)
         self.facts.append({"file": "salaries.csv", "add": about | row} | fact)
-        was = int(option[0]["cap_hit"]) if option and option[0]["cap_hit"] else None
+        was = int(option[0]["cap_hit"]) if option and option[0]["cap_hit"].isdecimal() else None
         self.pay.append(pay_report(season, was, judged))
 
     def _trade_facts(self, last_pay: int | None, seasons: list[str], judged: list[Judged]) -> None:

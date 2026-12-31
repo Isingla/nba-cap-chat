@@ -6,8 +6,8 @@ sender under the second apron ($221,686,000) is our own reading of the CBA, so a
 """
 
 import pytest
+from conftest import NOBODY_IN
 from test_trade import check, open_rules, team
-from test_trade_after_season import NOBODY_IN
 from test_trade_cash import SENT as GULLS_SENT
 from test_trade_cash import SOURCE, cash
 from test_trade_cash import trade as paying  # noqa: F401  (the same trade, after some payments)
@@ -321,18 +321,31 @@ def test_the_lock_holds_every_later_move_by_our_reading(plan, later, edits):
     assert (goats["hard_cap"]["status"], goats["hard_cap"]["by_promise"]) == ("not locked", True)
 
 
-@pytest.mark.parametrize("pick", ["", "2029 second top-40 protected, then "])
-def test_after_the_season_the_lock_is_a_question_for_the_next_trade(ask, league, pick):  # noqa: F811
-    """A new lock also covers next season then, and nobody knows that season's aprons yet (rule L1)."""
+@pytest.mark.parametrize(
+    ("pick", "verdict"), [("", "not legal"), ("2029 second top-40 protected, then ", "we say not legal")]
+)
+@pytest.mark.parametrize("over", [0, 1])
+def test_after_the_season_the_lock_holds_next_season_too(ask, words, league, pick, verdict, over):  # noqa: F811
+    """The next trade is plain matching, and leaves the Gulls that much over next season's second apron (rule L1)."""
     league("league.json", '"2026-12-26"', '"2027-04-12"')
     with (league.folder / "postseason.csv").open("a") as file:
         file.write(NOBODY_IN)
-    first = ["trade", "Gulls", f"{pick}$200,000", "Herons", "2030 second"]
+    for team_, player, pay_next in (("HCG", "9014", 2_000_000), ("RDG", "9058", 2_449_421)):
+        row = f"{team_},2026-27,{player},active,2449421,0,0,,yes,,,made up\n"
+        league("salaries.csv", row, row + row.replace("2026-27", "2027-28").replace("2449421", str(pay_next)))
+    # Next season the Gulls pay $62,800,000 besides Applewhite, and get $2,449,421 in the second trade
+    row = "HCG,2027-28,9001,active,"
+    league("salaries.csv", row + "50400000", row + str(221_686_000 + over - 62_800_000 - 2_449_421))
+    first = ["trade", "Gulls", f"{pick}$200,000", "Herons", "2028 second"]
     later = ["then", "trade", "Gulls", "9014", "Goats", "9058"]
-    answer = ask("scenario", *first, *later, "--on", "2027-04-12", "--data", league.folder)
-    (doubt,) = [d["what"] for d in team(answer["moves"][1], GULLS)["unclear"] if d["rule"] == "L1"]
-    assert "whether it still fits under next season's second apron" in doubt
-    assert ("By our reading" in doubt) == bool(pick)
+    typed = ["scenario", *first, *later, "--on", "2027-04-12", "--data", league.folder]
+    second = ask(*typed)["moves"][1]
+    assert second["verdict"] == (verdict if over else "legal")
+    if over:
+        (check_,) = [c for c in team(second, GULLS)["checks"] if c["about"] == "next season"]
+        assert (check_["over_by"], check_["by_promise"]) == (1, bool(pick))
+        why = "it promised cash, so it has to be" if pick else "it is already locked"
+        assert f"NOT LEGAL: {why} under the second apron next season too, and would be $1 over it" in words(*typed)
 
 
 def test_a_player_told_to_give_up_a_bonus_only_by_our_reading(trade, words, league):  # noqa: F811
@@ -344,6 +357,42 @@ def test_a_player_told_to_give_up_a_bonus_only_by_our_reading(trade, words, leag
     assert [(c["rule"], c["by_promise"]) for c in move["conditions"]] == [("T9", True)]
     said = words("trade", "Goats", PROMISE, "Gulls", "9006", "--data", league.folder)
     assert "needed only by our reading that promised cash locks a team (rule M4)" in said
+
+
+def after_the_season(league, applewhite, checking=""):  # noqa: F811
+    """April 12, with 9006 and 9053 on $12,000,000 both seasons. Applewhite makes this much next season."""
+    league("league.json", '"2026-12-26"', '"2027-04-12"')
+    with (league.folder / "postseason.csv").open("a") as file:
+        file.write(NOBODY_IN)
+    for team_, player, now in (("HCG", "9006", 12_000_000), ("RDG", "9053", 13_000_000)):
+        row = f"{team_},2026-27,{player},active,{now},0,0,,yes,,,made up\n"
+        both = [row.replace(str(now), "12000000").replace("2026-27", s) for s in ("2026-27", "2027-28")]
+        league("salaries.csv", row, "".join(both))
+    row = "HCG,2027-28,9001,active,"
+    league("salaries.csv", f"{row}50400000,0,0,,yes,,", f"{row}{applewhite},0,0,,yes,{checking},")
+
+
+SWAP_WITH_PROMISE = ("trade", "Gulls", "9006, 2029 second top-40 protected, then $1,000,000", "Goats", "9053")
+# The Gulls pay $62,800,000 besides Applewhite next season, and get $12,000,000
+ON_THE_LINE = 221_686_000 - 62_800_000 - 12_000_000
+
+
+@pytest.mark.parametrize(("checking", "verdict"), [("", "legal"), ("BALLDONTLIE", "likely legal")])
+def test_unconfirmed_pay_that_could_break_next_seasons_line_is_named(ask, league, checking, verdict):  # noqa: F811
+    """The promise brings the line in only by our reading, and their total passes. Pay that's further off wouldn't."""
+    after_the_season(league, ON_THE_LINE - 20_000_000, checking)
+    (move,) = ask(*SWAP_WITH_PROMISE, "--on", "2027-04-12", "--data", league.folder)["moves"]
+    named = [fact["what"] for fact in team(move, GULLS)["rests_on"]]
+    assert (move["verdict"], len(named)) == (verdict, bool(checking))
+
+
+def test_a_bonus_given_up_for_next_seasons_line_is_by_our_reading_too(ask, words, league):  # noqa: F811
+    after_the_season(league, ON_THE_LINE)
+    league("trade_facts.csv", "9053,no,0,0,", "9053,no,0,10,")
+    typed = [*SWAP_WITH_PROMISE, "--on", "2027-04-12", "--data", league.folder]
+    (move,) = ask(*typed)["moves"]
+    assert [(c["rule"], c["by_promise"]) for c in move["conditions"]] == [("T9", True)]
+    assert "needed only by our reading that promised cash locks a team (rule M4)" in words(*typed)
 
 
 def placed_terms(ask, league, typed):  # noqa: F811

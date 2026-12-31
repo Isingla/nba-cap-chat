@@ -11,7 +11,7 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 17', '"format": 8', "league.json: format"),
+        ("league.json", '"format": 18', '"format": 8', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),

@@ -2911,10 +2911,9 @@
       "id": "L1",
       "name": "Next season’s aprons count too",
       "kind": "apron",
-      "status": "later",
+      "status": "now",
       "season": "2026-27",
-      "summary": "For most apron moves made after the regular season, the team must also fit under next season’s line and stay there all next year.",
-      "why": "Nobody can trade between February 11 and April 11",
+      "summary": "From the day after the regular season to June 30, most moves that lock a team under an apron also need it to fit under next season’s line, and to stay there all next season.",
       "quotes": [
         {
           "text": "would exceed the Applicable Apron Level (for such Subsequent Salary Cap Year)",
@@ -2924,11 +2923,26 @@
           "text": "A Team may not engage in any transaction set forth in rows E through J of the Transaction Restrictions Table",
           "about": "which moves",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "all Team or Player Options in respect of such Subsequent Salary Cap Year are exercised",
+          "about": "options",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "is equal to the amount of the Salary Cap, First Apron Level, and Second Apron Level, respectively, for the then-current Salary Cap Year",
+          "about": "next season’s lines",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "achieves the highest Salary that he is eligible to earn based on any Generally Recognized League Honors for the just-completed Regular Season for which winners have not yet been announced",
+          "about": "awards that raise a maximum",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
         {
-          "name": "CBA Article VII 2(e)(2)(ii)",
+          "name": "CBA Article VII 2(e)(2)(ii) and 2(e)(3)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -2937,10 +2951,22 @@
         "date": "2026-12-31"
       },
       "details": [
-        "**Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. Plain matching (T2), minimum deals (T7) and cap room (T6) don't.",
-        "**Once a team has made one:** no later move may take it over next season's line either.",
-        "**Until this is built:** a trade that needs one of those is \"can't tell\"."
-      ]
+        "**Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. A waiver claim with such a trade exception counts too. Plain matching (T2), minimum deals (T7) and cap room (T6) don’t.",
+        "**Once a team has made one:** no later move may take it over next season’s line either, whatever way that move works.",
+        "**What counts next season:** everyone’s pay and dead money for next season, with unlikely bonuses and minimum top-ups (M3). Every team and player option counts as picked up. An early termination option counts as not used. Free-agent holds, empty roster spots and two-way players don’t count.",
+        "**A deal set as a share of next season’s cap:** it goes by this season’s cap, because the CBA takes the two to be the same until July 1. If an award could still raise his share, the higher one counts until the winners are out. Applying the share this way is our reading.",
+        "**Exactly on the line** is fine.",
+        "**Not counted:** qualifying offers and offers to draft picks that a team makes in late June. They count from the moment they’re made."
+      ],
+      "figures": "Until July 1, next season’s lines are this season’s: $209,015,000 and $221,686,000",
+      "second_sources": [
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/thresholds/apron/"
+        }
+      ],
+      "example": "on June 20 a team uses a trade exception from during the season. After it, the team is $1,500,000 under the first apron this season and $3,500,000 under it next season. That is allowed, and it is then locked under the first apron for both. This follows the CBA’s own example, 2(e)(5)",
+      "must_block": "the same trade by a team that would be $1 over next season’s line"
     },
     {
       "id": "L2",
