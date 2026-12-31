@@ -57,6 +57,11 @@ ASK_CASH = (
     "Trade 8, 2026-12-31: If any cash moved, and how much. The log never shows it, and each payment needs a row in "
     "cash.csv (rule L11), with the team that sent it locked under the second apron in hard_caps.csv (rule M4)"
 )
+ASK_RIGHTS = (
+    "Trade 8, 2026-12-31: If the draft rights to anyone moved. The log never shows those either. His row in "
+    "draft_rights.csv needs the new team, the day in since, and the team that sent them at the end of traded_away_by "
+    "(rules P5 and L13). A first-round pick's hold in holds.csv moves too (rule M6)"
+)
 # The Goats traded Whitlock's $13,000,000 for Fairweather's $12,000,000. Their payroll was $221,686,001 less the
 # $2,837,738 player they traded in the records, so $218,848,263, and it drops by $1,000,000. They get an exception of
 # that size. The Gulls took back more than they sent, so rule T1 locks them. The pick has no sure owner until someone
@@ -218,8 +223,8 @@ def made_up_trade() -> list[str]:
     if done.report["failed"] or done.report["needs_owner"] or done.files is None:
         return done.report["failed"] + done.report["needs_owner"]
     found = _missing(TRADED, done.files)
-    if done.report["to_check"] != [TO_CHECK, ASK_CASH]:
-        found.append(f"to_check: expected {[TO_CHECK, ASK_CASH]}, got {done.report['to_check']}")
+    if done.report["to_check"] != [TO_CHECK, ASK_CASH, ASK_RIGHTS]:
+        found.append(f"to_check: expected {[TO_CHECK, ASK_CASH, ASK_RIGHTS]}, got {done.report['to_check']}")
     if (salary := _sheet("Goats", done.files)["team_salary"]) != GOATS:
         found.append(f"Goats team_salary: expected {GOATS}, got {salary}")
     second = daily.run(TRADE_DAY, evidence, start, done.records)

@@ -60,8 +60,8 @@ Nothing blocks every trick, so the plan is that a trick gets nobody anything.
 
 ## Before everyone gets it
 1. The 200-question test passes.
-2. About 20 people use it for two weeks with a private link. They're told that Ishaan reads their questions. Every misread one is fixed and
-   joins the test. Real costs from this set the final limits.
+2. About 20 people use it for two weeks with a private link, on Vercel's free address (Ishaan, 2026-12-31). The site's own address is bought later.
+   They're told that Ishaan reads their questions. Every misread one is fixed and joins the test. Real costs from this set the final limits.
 
 The site shows everything we planned with real data: salaries, picks, hard caps, exceptions and the player ranking. If a source objects, we deal with it then
 (Ishaan, 2026-12-31). The raw data stays in the private repo.

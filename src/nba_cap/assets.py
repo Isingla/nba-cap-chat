@@ -113,6 +113,9 @@ COLUMNS = {
     "holds.csv": [
         *["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "rights", "source"]
     ],
+    "draft_rights.csv": [
+        *["player_id", "team", "year", "pick", "since", "hold_off", "going_by", "traded_away_by", "source"],
+    ],
     "picks.csv": ["team", "year", "round", "owner", "could_go_to", "terms", "frozen", "unclear", "source"],
     "linked_firsts.csv": ["picks", "ways", "unclear_ways"],
     "tax_history.csv": ["team", "season", "over_tax", "source"],
@@ -876,3 +879,76 @@ def cash(rows: list[Row], teams: Collection[str], as_of: date | None, problems: 
         if limit and total > limit:
             problems.append(f"cash.csv: {team} {did} ${total:,} in {season}, over the limit of ${limit:,} (rule L11)")
     return tuple(found)
+
+
+FIRSTS = 30  # picks in the first round
+MOST_PICKS = 60
+
+
+@dataclass(frozen=True)
+class DraftRights:
+    """Who holds the rights to a player who was picked and has never signed.
+
+    since is the day the team got them. hold_off is whether the hold of a first-round pick doesn't count right now, such
+    as while he plays abroad (rule M6), and None if we don't know. going_by is whose word it is that the team holds
+    them, while that isn't confirmed. traded_away_by has the teams that sent them since the last Finals game (rule L13).
+    """
+
+    player: str
+    team: str
+    year: int
+    pick: int  # 1 to 60, counted over both rounds
+    since: date
+    hold_off: bool | None = None
+    going_by: str = ""
+    traded_away_by: tuple[TradedAway, ...] = ()
+    source: str = ""
+
+    @property
+    def is_first(self) -> bool:
+        return self.pick <= FIRSTS
+
+
+def draft_rights(
+    rows: list[Row],
+    teams: Collection[str],
+    players: Collection[str],
+    signed: Collection[str],
+    held: Sequence[Hold],
+    as_of: date | None,
+) -> dict[str, DraftRights]:
+    """One row for each player, so his rights can't be with two teams. signed is everyone with a contract this season,
+    and held is that season's holds."""
+    unique(rows, "player_id")
+    holds_ = {hold.player: hold for hold in held if hold.kind == "first-round pick"}
+    found = {}
+    for row in rows:
+        player, team = row.known("player_id", players, "players.csv"), row.known("team", teams, "teams.csv")
+        year, pick = (row.number(column, "Use a whole number") or 0 for column in ("year", "pick"))
+        since, source = row.day("since"), row.text("source")
+        hold_off = YES_NO.get(row.one_of("hold_off", (*YES_NO, "")))
+        away = _traded_away(row, teams)
+        if player in signed:
+            row.bad(f"player {player} has a contract, so nobody holds his draft rights")
+        if not 1 <= pick <= MOST_PICKS:
+            row.bad(f"pick has to be from 1 to {MOST_PICKS}, counted over both rounds")
+        if since and since.year < year:
+            row.bad("since is before the draft")
+        if since and as_of and since > as_of:
+            row.bad("since is after the data's own date in league.json")
+        if any(one.but != RIGHTS or not one.day for one in away):
+            row.bad(f"traded_away_by has to say when and :{RIGHTS} for each team, such as LAL:2026-07-10:{RIGHTS}")
+        if away and since and away[-1].day and away[-1].day != since:
+            row.bad("since has to be the day of the last trade in traded_away_by")
+        if away and away[-1].team == team:
+            row.bad("the last team in traded_away_by is the one that holds the rights now")
+        if pick > FIRSTS:
+            row.empty(["hold_off"], "for a second-round pick, who has no hold")
+        elif hold_off is False and player not in holds_:
+            row.bad("hold_off is no, so holds.csv needs a first-round pick hold for him")
+        elif hold_off and player in holds_:
+            row.bad("hold_off is yes, but holds.csv has a hold for him")
+        if player in holds_ and holds_[player].team != team:
+            row.bad(f"holds.csv has him with {holds_[player].team}")
+        found[player] = DraftRights(player, team, year, pick, since, hold_off, row.cells["going_by"], away, source)
+    return found

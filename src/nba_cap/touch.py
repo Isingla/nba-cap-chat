@@ -6,10 +6,12 @@ player, a pick that is sure to go, draft rights to a player picked not too long 
 have sent or gotten something: any pick, a swap, or less cash, added up over all the teams.
 """
 
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
 from .data import League
+from .draft_rights import why_not_sure
 from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
@@ -42,11 +44,8 @@ def notes(deal: Deal) -> list[dict]:
 def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
     """Two checks for each team. In a trade between two, one for a team that doesn't send enough."""
     if not deal.is_multi_team:
-        return {team: _sends_something(deal, team, amounts["send_or_get_cash"]) for team in deal.teams}
-    return {
-        team: [_check(league, deal, team, amounts["touch_cash"]), _both_ways(league, deal, team, amounts)]
-        for team in deal.teams
-    }
+        return {team: _sends_something(league, deal, team, amounts) for team in deal.teams}
+    return {team: [_check(league, deal, team, amounts), _both_ways(league, deal, team, amounts)] for team in deal.teams}
 
 
 def _total(cash: list[Cash]) -> int:
@@ -65,12 +64,19 @@ def _may_be_enough(cash: list[Cash], least: int, known: bool = False) -> bool:
     return _total(cash) >= least or not known and Cash(None) in cash
 
 
-def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
+def _rights(league: League, assets: Sequence[Asset], amounts: dict) -> str | None:
+    """Why the draft rights here may not count. Empty if some of them do, and None if there are none."""
+    why = [why_not_sure(league, asset, amounts) for asset in assets if isinstance(asset, Rights)]
+    return min(why, key=bool) if why else None
+
+
+def _counts(league: League, parcel: Parcel, amounts: dict) -> tuple[str, str]:
     """Does a parcel count as dealing with the other team? "sure", "promised", "maybe", "might go", "swap" or
     "no", and why it isn't sure."""
+    least_cash, rights = amounts["touch_cash"], _rights(league, parcel.assets, amounts)
     cash = [asset.amount for asset in parcel.assets if isinstance(asset, Cash)]
     picks = [asset for asset in parcel.assets if isinstance(asset, PickSent)]
-    if parcel.players or sum(amount or 0 for amount in cash) >= least_cash:
+    if parcel.players or rights == "" or sum(amount or 0 for amount in cash) >= least_cash:
         return "sure", ""
     if any(sure_to_go(league, parcel.giver, pick) for pick in picks):
         return "sure", ""
@@ -79,8 +85,8 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
             "promised",
             "a pick that might not go, or enough cash if it stays. No source we found says if that counts",
         )
-    if any(isinstance(asset, Rights) for asset in parcel.assets):
-        return "maybe", "draft rights, which only count if the player was picked not too long ago"
+    if rights:
+        return "maybe", rights
     if None in cash:
         return "maybe", f"cash, which has to be at least ${least_cash:,} to count"
     if whole := [pick for pick in picks if not pick.swap]:
@@ -94,10 +100,10 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
     return "no", f"${sum(cash):,} in cash is too little to count, because it takes ${least_cash:,}"
 
 
-def _check(league: League, deal: Deal, team: str, least_cash: int) -> dict:
+def _check(league: League, deal: Deal, team: str, amounts: dict) -> dict:
     kinds: dict[str, dict[str, str]] = {kind: {} for kind in ("sure", *OURS, "maybe", "swap", "no")}
     for parcel in (*deal.out_of(team), *deal.into(team)):
-        kind, why = _counts(league, parcel, least_cash)
+        kind, why = _counts(league, parcel, amounts)
         if kind in OURS and (our_call := settled(league, OURS[kind])):
             kind, why = "sure" if our_call == LEGAL else "no", "all that moves between them is a pick that might not go"
         kinds[kind].setdefault(parcel.taker if parcel.giver == team else parcel.giver, why)
@@ -129,22 +135,25 @@ SMALL_EXTRA = (
 )
 
 
-def _sends_something(deal: Deal, team: str, least_cash: int) -> list[dict]:
+def _sends_something(league: League, deal: Deal, team: str, amounts: dict) -> list[dict]:
     """Rule X12. What one of two teams sends is all the other one gets, so this covers getting something too."""
-    parcels = deal.out_of(team)
-    if any(isinstance(asset, Rights) for parcel in parcels for asset in parcel.assets):
-        return []  # rule P5 already asks who owns them
+    parcels, least_cash = deal.out_of(team), amounts["send_or_get_cash"]
+    rights = [asset for parcel in parcels for asset in parcel.assets if isinstance(asset, Rights)]
+    if any(not one.player for one in rights):
+        return []  # rule P5 already asks who holds them
     result = {"rule": "X12", "about": "send and get", "result": "unclear", "what": None, "note": None, "unclear": []}
-    came_to = _something(parcels, least_cash)
+    came_to = _something(league, parcels, amounts)
     if came_to == "yes":
         every = [cash for parcel in parcels for cash in (*parcel.cash(), *parcel.promised())]
         small, unknown = 0 < _total(every) < least_cash, Cash(None) in every
         return (
-            [result | {"result": "pass", "note": SMALL_EXTRA.format(least=least_cash)}] if small and not unknown else []
+            [result | {"result": "pass", "note": SMALL_EXTRA.format(least=least_cash)}]
+            if small and not unknown
+            else [result | {"result": "pass"}] * bool(rights)  # it may rest on him being a prospect
         )
     if came_to == "no":
         what = f"it {_too_little('sends', parcels, least_cash)}. In a trade between two teams, each one has to send "
-        what += f"a player, a pick or at least ${least_cash:,} in cash"
+        what += f"a player, a pick, draft rights or at least ${least_cash:,} in cash"
         return [result | {"result": "broken", "what": what}]
     doubt = Doubt("X12", f"whether it sends enough: all it sends is {came_to}", missing=True)
     return [result | {"unclear": [doubt]}]
@@ -154,7 +163,7 @@ def _both_ways(league: League, deal: Deal, team: str, amounts: dict) -> dict:
     """Does the team send something and get something? Every guide but one says it has to do both."""
     result = {"rule": "T19", "about": "send and get", "result": "pass", "what": None, "note": None, "unclear": []}
     ways, least_cash = {"sends": deal.out_of(team), "gets": deal.into(team)}, amounts["send_or_get_cash"]
-    came_to = {verb: _something(parcels, least_cash) for verb, parcels in ways.items()}
+    came_to = {verb: _something(league, parcels, amounts) for verb, parcels in ways.items()}
     if missing := [verb for verb in ways if came_to[verb] == "no"]:
         fine = [f"{verb} something" for verb in ways if came_to[verb] == "yes"]
         what = "it " + and_([*fine, *(_too_little(verb, ways[verb], least_cash) for verb in missing)])
@@ -170,15 +179,16 @@ def _both_ways(league: League, deal: Deal, team: str, amounts: dict) -> dict:
     return result | {"result": "unclear" if doubts else "pass", "unclear": doubts}
 
 
-def _something(parcels: tuple[Parcel, ...], least_cash: int) -> str:
+def _something(league: League, parcels: tuple[Parcel, ...], amounts: dict) -> str:
     """Do these add up to something? "yes", "no", or the thing that leaves it open."""
-    assets = [asset for parcel in parcels for asset in parcel.assets]
+    assets, least_cash = [asset for parcel in parcels for asset in parcel.assets], amounts["send_or_get_cash"]
+    rights = _rights(league, assets, amounts)
     if any(parcel.players for parcel in parcels) or any(isinstance(asset, PickSent) for asset in assets):
         return "yes"
-    if _cash(parcels) >= least_cash:
+    if rights == "" or _cash(parcels) >= least_cash:
         return "yes"
-    if any(isinstance(asset, Rights) for asset in assets):
-        return "draft rights, which only count if the player was picked not too long ago"
+    if rights:
+        return rights
     return f"cash, which has to be at least ${least_cash:,} in total" if Cash(None) in assets else "no"
 
 
@@ -210,4 +220,4 @@ def _rests_on_one_that_may_vanish(league: League, parcels: tuple[Parcel, ...], a
         )
 
     rest = tuple(replace(p, assets=tuple(a for a in p.assets if not may_vanish(p.giver, a))) for p in parcels)
-    return rest != parcels and _something(rest, amounts["send_or_get_cash"]) != "yes"
+    return rest != parcels and _something(league, rest, amounts) != "yes"

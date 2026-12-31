@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with twenty-one files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with twenty-two files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -182,6 +182,25 @@ Only the current season's rows count. A team without one shows as "we don't know
 | `rights` | For `minimum` and `two-way` only: which Bird rights the team has to him, `full bird`, `early bird` or `non-bird` (rule S2). Empty if we don't know, and then `cap sign` only counts on non-Bird ones. For the other kinds it stays empty, because `hold` already says it |
 | `source` | Never empty |
 
+## draft_rights.csv
+One row for each player who was drafted and has never signed an NBA deal, with the team that holds the rights to him (rule P5). Someone who
+isn't here is "can't tell" in a trade. Leave out a name that only one old list has. He can't have a contract this season.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | The player. He is in `players.csv` too, and here only once, so his rights are always with one team |
+| `team` | Who holds his rights |
+| `year`, `pick` | When he was drafted, and where, from 1 to 60 over both rounds. Rights as the only thing a team sends are "likely legal" when he was picked before the last five drafts (rules X12 and T19) |
+| `since` | The day the team got them: the draft, or the last trade |
+| `hold_off` | For a first-round pick: `yes` if he doesn't count against cap room right now, such as while he is under contract abroad, or `no` if he does, and then `holds.csv` has his hold (rule M6). Empty if we don't know, and then the cap sheet says it isn't counted. Always empty for a second-round pick, who has no hold |
+| `going_by` | Whose word it is that this team holds them, while that isn't confirmed. The answer is then "likely". Empty when it is |
+| `traded_away_by` | The teams that sent his rights since the day after the last Finals game, or `none`, written as in `trade_facts.csv`, each with `:rights` (rule L13) |
+| `source` | Never empty |
+
+Take him out when he signs, or when his team gives him up. The daily update does that for a signing. The league's log never shows a trade of draft
+rights, so after a trade a person changes his `team`, `since` and `traded_away_by`, in that trade's own move, and the daily update asks for it.
+A first-round pick's hold in `holds.csv` moves with him.
+
 ## picks.csv
 Every team's own pick for each draft, first and second round. From the next draft to the last one listed, no
 team's pick can be missing. With no rows at all, the sheet says we don't know.
@@ -323,7 +342,7 @@ Cash that only goes if a pick stays counts in full too, so it gets a row. The lo
 | `source` | Never empty |
 
 ## Records of moves
-The twenty files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+The twenty-two files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -340,7 +359,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the twenty csv files it's in |
+| `file` | Which of the csv files it's in |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
@@ -362,7 +381,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   `yes unless he was claimed`, and `checking` has the source of the amount. $0 is then tried, and nothing higher. If the amount
   itself isn't sure either, it's `yes unless he was claimed. The amount isn't sure either`, and the usual range up is tried too.
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
+- In `let_go.csv`, `draft_rights.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
@@ -376,7 +395,7 @@ online. `made-up-days/` has examples, and the real ones are in the private repo,
 | `pages` | A list. Each has a `source` (`Capsheets` or `BALLDONTLIE`), a `link` and its `rows` |
 | `again` | The league's names for recorded moves that aren't settled, and whose salary pages were all read today. The job works these out again. Without it, none |
 | `announced` | Can be left out. Moves the log missed, as lines like the log's, each with the `link` of the announcement. One the log has too is ignored |
-| `rights_trades` | Can be left out. Trades of draft rights that the log and the league's roster pages leave out, each with `player_id`, `team` (who sent them), `traded_to` and `day`, in the order they happened. When he signs, every team that sent them goes in `traded_away_by` (rule L13). For a player the starting point has a row for, they only say who got him |
+| `rights_trades` | Can be left out. Trades of draft rights that the log and the league's roster pages leave out, each with `player_id`, `team` (who sent them), `traded_to` and `day`, in the order they happened. When he signs, every team that sent them goes in `traded_away_by` (rule L13). For a player the starting point has a row for, they only say who got him. A trade that is in his row in `draft_rights.csv` too counts once |
 | `rosters` | Can be left out. Where a site has every player: `source`, `link`, `rows` (`player_id`, or empty if his name fits nobody, `name` and `team`), `before` (who was already different the last time, by id or name) and `stories` (the newest one about each of them). The live job adds `different`, who is now |
 | `schedules` | Can be left out. One for each team with a 10-day deal: `source`, `link`, `team` and `games`, the days it plays, by the date in the United States. A game that was put off and has no new day isn't in it |
 | `team_news` | Can be left out. What teams announced: `stories` from their own pages (`team`, `title`, `link`, `published`, `changed`, `said`, the sentences used, and `moves`), `elsewhere`, Hoops Rumors' stories that say a team announced a move, and `before`, the moves that already weren't in the log on an earlier day. The live job adds `missing`, which ones aren't today |

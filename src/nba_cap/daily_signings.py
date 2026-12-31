@@ -82,7 +82,12 @@ def signing(line: Line, now: Now) -> Done:
     """A signing, or a two-way deal turned into a regular one."""
     name, deal = _read_text(line)
     if deal not in DEALS or (line.kind == "conversion") != (deal == STANDARD):
-        raise AskOwner("The job doesn't handle this kind of deal yet")
+        todo = (
+            ". Add his row in two_way_seasons.csv too (rule L19)"
+            if (line.kind, deal) == ("conversion", TWO_WAY)
+            else ""
+        )
+        raise AskOwner(f"The job doesn't handle this kind of deal yet{todo}")
     contract = now.contract(line.player)
     ends_first, who = [], (line.player, line.team, line.day, line.id)
     if contract and contract[0].team == line.team and contract[0].status == "active" and on_10_days(now, line):
@@ -227,6 +232,14 @@ class _Signing(Deal):
         if not self.now.contract(self.line.player):  # the deal he was traded on ran out
             for row in self.now.rows("last_trades.csv", player_id=self.line.player, waived=""):
                 self._fact("last_trades.csv", "remove", {k: row[k] for k in ("player_id", "team", "traded_to")}, "L13")
+        if his := self.league.draft_rights.get(self.line.player):
+            if his.team != self.line.team:
+                self.to_check.append(
+                    f"How the {self.team} could sign {self.name}. We had his draft rights with the "
+                    f"{self.league.teams[his.team].name}. If they traded them, that trade is missing, and the "
+                    f"{self.league.teams[his.team].name} belong in traded_away_by with :rights (rules P5 and L13)"
+                )
+            self._fact("draft_rights.csv", "remove", {"player_id": self.line.player}, "P5")
         for row in off_waivers(self.line.player, self.now):
             self._fact("on_waivers.csv", "remove", row, "M2")
         self.facts += end_holds(self.line.player, self.now, self.checked)

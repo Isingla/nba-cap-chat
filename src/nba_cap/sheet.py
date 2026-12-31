@@ -1,5 +1,6 @@
 """Work out one team's cap sheet."""
 
+from . import draft_rights
 from .data import League, Salary, Team
 from .facts import figures, last_day
 from .judge import MINIMUM
@@ -187,6 +188,7 @@ def cap_sheet(league: League, team: Team) -> dict:
         "exceptions": exceptions(league, team.id, over, room, amounts),
         "tax_bill": tax_bill(league, team.id, amounts, totals["tax_salary"]),
         "picks": picks(league, team.id),
+        "draft_rights": (rights := draft_rights.listed(league, team.id)),
         "hard_cap": hard_cap,
         "later_seasons": [
             {
@@ -196,7 +198,9 @@ def cap_sheet(league: League, team: Team) -> dict:
             }
             for later in sorted({s.season for s in ours if s.season > season and s.status != "two-way"})
         ],
-        "not_counted_yet": [HOLDS_UNKNOWN] * (held["status"] == "unknown") + NOT_COUNTED_YET,
+        "not_counted_yet": [HOLDS_UNKNOWN] * (held["status"] == "unknown")
+        + draft_rights.not_counted(league, [one["player"] for one in rights])
+        + NOT_COUNTED_YET,
         "warnings": _warnings(season, lines, hard_cap),
     }
 
@@ -206,7 +210,8 @@ def rules_used(sheet: dict) -> set[str]:
     rules |= {rule for line in sheet["lines"] for rule in line["rules"]}
     rules |= {sheet["cap_room"]["rule"]} | {e["rule"] for e in sheet["exceptions"]["list"]}
     listed = [pick for part in PARTS for pick in sheet["picks"][part]]
-    rules |= ({"P5"} if listed else set()) | ({"P3"} if any(pick["frozen"] for pick in listed) else set())
+    rules |= {"P5"} if listed or sheet["draft_rights"] else set()
+    rules |= {"P3"} if any(pick["frozen"] for pick in listed) else set()
     rules |= {"S12"} if sheet["exceptions"]["shrunk"] else set()
     rules |= {"S9"} if any(hold["kind"] in HOLD_PERCENTS for hold in sheet["holds"]["list"]) else set()  # his maximum
     rules |= {hold["rule"] for hold in sheet["holds"]["list"]} | ({"M6"} if sheet["empty_spots"]["count"] else set())

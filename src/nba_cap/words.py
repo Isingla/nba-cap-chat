@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from .draft_rights import place
 from .facts import SECOND, day_in_words
 from .judge import MINIMUM, OURS, STORY
 from .limits import LEGAL_VERDICTS
@@ -285,6 +286,7 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
     said += [_cap_room(sheet["cap_room"]), *_tax_bill(sheet["tax_bill"])]
     said += [*_hard_cap(sheet["hard_cap"], rules), ""]
     said += _exceptions(sheet["exceptions"]) + _picks(sheet["picks"], sheet["team"]["id"])
+    said += _draft_rights(sheet["draft_rights"])
     for later in sheet["later_seasons"]:
         said += [f"Contracts for {later['season']}"]
         said += [_row(p["name"], _pay(p), _notes(_checking(p), _terms(p))) for p in later["players"]]
@@ -297,17 +299,31 @@ def _sheet(sheet: dict, rules: dict) -> list[str]:
     return [*said, ""]
 
 
+def _drafted(rights: dict) -> str:
+    drafted, only = rights["drafted"], f", only from {rights['going_by']}" if rights["going_by"] else ""
+    return f"picked {place(drafted['pick'])} in {drafted['year']}{only}"
+
+
+def _draft_rights(listed: list[dict]) -> list[str]:
+    return ["Draft rights it holds", *(f"  {one['name']}, {_drafted(one)}" for one in listed), ""] if listed else []
+
+
 def _player(player: dict) -> list[str]:
     said = [player["player"]["name"], ""]
     for c in player["contracts"]:
         status = {"waived": "waived, dead money", "two-way": "two-way, doesn't count"}.get(c["status"], "")
         amount = "" if c["status"] == "two-way" else _pay(c)
         said.append(_row(f"{c['season']}  {c['team']['name']}", amount, _notes(status, _checking(c), _terms(c))))
-    return said + ([] if player["contracts"] else ["No contract in the data."]) + [""]
+    if rights := player["draft_rights"]:
+        said.append(f"He hasn't signed. The {rights['team']['name']} hold his draft rights: {_drafted(rights)}.")
+    elif not player["contracts"]:
+        said.append("No contract in the data.")
+    return [*said, ""]
 
 
 def _question(question: dict) -> list[str]:
     asked, about, options = question["asked"], question["about"], question["options"]
+    about = "player with draft rights" if about == "draft rights" else about
     if question["problem"] == "fits several":
         said = [f'"{asked}" fits more than one {about}. Which one?']
     elif about == "reported move":
@@ -327,6 +343,8 @@ def _question(question: dict) -> list[str]:
         said.append(f"  and {len(options) - MOST_CHOICES} more. Type more of the name.")
     elif options:
         said.append("Type the full name, or the id in brackets.")
+    if question["about"] == "draft rights" and options and question["problem"] == "not found":
+        said.append("If you mean someone else, he isn't on our list, so we can't tell who holds his draft rights.")
     return said
 
 
@@ -691,7 +709,7 @@ def _picks_and_cash(team: dict) -> list[str]:
         said += [f"The {pick} isn't part of that, so it goes either way." for pick in always]
         said.append("This doesn't cover a team choosing to put a pick off to a later year.")
     for check in sorted(team["checks"], key=lambda check: check["result"] != "broken"):
-        if check["about"] == "draft pick" and "broken" in check["result"]:
+        if check["about"] in ("draft pick", "draft rights") and "broken" in check["result"]:
             why = "".join(f" {doubt['what']}." for doubt in check["rests_on"])
             said.append(f"{_not_legal(check)}: {check['what']} (rule {check['rule']}).{why}")
     said += [line for check in team["checks"] if check["about"] == "cash" for line in _cash_limit(check)]

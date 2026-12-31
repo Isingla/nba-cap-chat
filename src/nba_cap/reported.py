@@ -8,14 +8,14 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from . import two_way
+from . import draft_rights, two_way
 from .data import League
 from .names import find, slug
 from .own import LONGER
 from .parcels import Deal
 from .rows import Row, read_rows, unique
 from .signing import MINIMUM
-from .typed import DRAFT_OVER, NOT_ON, PICK, SEVERAL, known_names, pieces, read_trade
+from .typed import DRAFT_OVER, HAS_SIGNED, NOT_ON, PICK, RIGHTS, SEVERAL, known_names, pieces, read_trade
 
 FILE = "reported.csv"
 COLUMNS = ["trade", "reported_on", "team", "sends", "reporter", "link"]
@@ -156,7 +156,8 @@ def _read_one(league: League, id_: str, rows: list[Row]) -> Reported:
 def _named(league: League, sends: tuple) -> frozenset[str]:
     """The players in it. A pick starts with its year, which must not be taken for a player's id."""
     typed = [piece for _, sent in sends for piece in sent if not PICK.search(piece)]
-    return frozenset(id_ for piece in typed if (id_ := piece.split()[0]) in league.players)
+    rights = [word for _, sent in sends for piece in sent if RIGHTS.search(piece) for word in piece.split()]
+    return frozenset(id_ for id_ in [*(piece.split()[0] for piece in typed), *rights] if id_ in league.players)
 
 
 def _deal(league: League, id_: str, sends: tuple, first: Row) -> tuple[Deal | None, str]:
@@ -175,13 +176,21 @@ def _deal(league: League, id_: str, sends: tuple, first: Row) -> tuple[Deal | No
     for question in questions:
         if question not in past:
             first.bad(f"trade {id_}: {question['asked']} {question['problem']}")
-    return deal, "; ".join(f"{_name(league, q['asked'])} is {q['problem'].removeprefix('is ')}" for q in past)
+    why = [f"{_name(league, q['asked'])} is {q['problem'].removeprefix('is ')}" for q in past]
+    for giver, _, asset in draft_rights.sent(deal) if deal else ():
+        if not asset.player:
+            continue
+        if not any(asset.player in piece.split() for _, sent in sends for piece in sent):
+            first.bad(f"trade {id_}: write the draft rights to {asset.name} with his id")
+        if (team := league.draft_rights[asset.player].team) != giver:
+            why.append(f"{asset.name}'s draft rights are with the {league.teams[team].name} now")
+    return deal, "; ".join(why)
 
 
 def _is_past(problem: str, moved: bool) -> bool:
     """Whether the world moved on, and not the person who keeps the list made a mistake. moved is whether a player in
     the trade has changed teams: then its picks may have too, and "2028 second" can come to fit several."""
-    return problem.startswith(NOT_ON) or DRAFT_OVER in problem or moved and SEVERAL in problem
+    return problem.startswith(NOT_ON) or DRAFT_OVER in problem or HAS_SIGNED in problem or moved and SEVERAL in problem
 
 
 def _name(league: League, asked: str) -> str:
