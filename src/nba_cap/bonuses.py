@@ -13,7 +13,7 @@ from .dates import trade_facts_of
 from .dead_money import UNTIL
 from .facts import seasons_before
 from .matching import Doubt, Range
-from .unconfirmed import bonus_is_open, salary_is_open
+from .unconfirmed import bonus_is_open, salary_is_open, salary_ranges, taken_as_right
 
 MOST_RAISE = Fraction(105, 100)  # Article II 7(f): the maximum is never below 105% of last season's pay
 
@@ -85,6 +85,36 @@ def _days_left(day: date, amounts: dict) -> Fraction:
 
 
 def _trade_bonus(league: League, now: Salary, rows: Sequence[Salary], amounts: dict) -> TradeBonus:
+    """His trade bonus, with how far it could be off when his pay this season is only known to within so much.
+
+    More pay means a bigger bonus, or a smaller one if his maximum is what limits it. So the bonus is worked out for the
+    least and the most he could be paid, and its range can go the other way from the one on his pay.
+    """
+    limits = salary_ranges(league, now)
+    if not limits or limits[0].up == inf or any(salary_is_open(league, row) for row in rows if row != now):
+        return _bonus_for(league, now, rows, amounts)
+    league = taken_as_right(league, now)
+
+    def paid(amount: int) -> TradeBonus:
+        him = replace(now, cap_hit=amount)
+        return _bonus_for(league, him, [him if row == now else row for row in rows], amounts)
+
+    def reach(bonus: TradeBonus, way: str) -> float:
+        most = sum(getattr(r, way) for r in bonus.ranges)
+        return 0 if most == inf else most
+
+    usual, least, most = paid(now.cap_hit), paid(now.cap_hit - limits[0].down), paid(now.cap_hit + limits[0].up)
+    adds, less, more = (bonus.seasons.get(now.season, 0) for bonus in (usual, least, most))
+    down = adds - less + reach(least, "down") - reach(usual, "down")
+    up = more - adds + reach(most, "up") - reach(usual, "up")
+    if not down and not up:
+        return usual
+    name = league.players[now.player].name
+    his_pay = Doubt("T9", f"what {name} is paid, which his trade bonus depends on", missing=True)
+    return replace(usual, ranges=(*usual.ranges, Range(his_pay, down, up)))
+
+
+def _bonus_for(league: League, now: Salary, rows: Sequence[Salary], amounts: dict) -> TradeBonus:
     """Article XXIV 2(a): a percent of the base pay still to be earned, without option years nobody has picked up.
 
     VII 3(b)(2) spreads it over those seasons by how much of each one's pay is guaranteed.

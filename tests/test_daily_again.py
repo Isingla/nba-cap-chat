@@ -4,9 +4,14 @@ Montague Saltmarsh is owed $1,458,254, worked out by hand in test_daily.py. $1,5
 """
 
 import json
+from dataclasses import replace
 
 import pytest
 from test_daily import OWED, WAIVED, line, rows, run, saved, start  # noqa: F401
+
+from nba_cap.daily_again import keep_misses, too_far_off
+from nba_cap.data import Salary
+from nba_cap.records import league_of
 
 ODD = 1_500_000
 PAID = "PNH,2026-27,9073,waived,{},0,0,,yes,{}"
@@ -32,6 +37,17 @@ def test_an_amount_that_two_sources_give_later_becomes_confirmed(start, unsure):
     assert [(pay["now"], pay["state"]) for pay in looked["pay"]] == [(OWED, "confirmed")]
     assert result.report["changed"] == result.report["open"] == []
     assert len(json.loads(result.records["2026-12-28"])["moves"]) == 1
+
+
+@pytest.mark.parametrize(("first", "written"), [(OWED + 500_000, False), (OWED + 500_001, True)])
+def test_a_confirmed_amount_further_off_than_we_allow_for_is_written_down(start, first, written):  # noqa: F811
+    result = later(run(*saved("2026-12-29", WAIVED, caps=first), start, {}), start, story=OWED, caps=OWED)
+    said = f"Capsheets had ${first:,}, and the confirmed amount is $1,458,254. That is further off than the $500,000 "
+    assert any(said in one for one in result.report["to_check"]) == written
+    facts = json.loads(result.records["2026-12-28"])["moves"][0]["facts"]
+    assert any(said in fact.get("note", "") for fact in facts) == written
+    again = later(result, start, "2026-12-31", story=OWED, caps=OWED)
+    assert again.records == result.records and again.report["to_check"] == []
 
 
 def test_what_is_still_open_is_listed_every_day(start, unsure):  # noqa: F811
@@ -83,6 +99,31 @@ def test_a_move_that_later_ones_rest_on_goes_to_a_person(start, unsure):  # noqa
     assert result.records == unsure.records and result.report["failed"] == []
     (said,) = result.report["to_check"]
     assert "The Herons waived Montague Saltmarsh" in said and "a later move rests on what we had" in said
+
+
+def test_what_is_written_down_stays_when_the_move_is_worked_out_again():
+    miss = "Capsheets had $3,000,000, and the confirmed amount is $1,000,000. "
+    miss += "That is further off than the $500,000 we allow for"
+    pay = {"file": "salaries.csv", "change": {"player_id": "9073", "season": "2026-27"}, "to": {"cap_hit": 1_000_000}}
+    new = {"facts": [pay | {"note": "Two sites agree"}, pay | {"change": {"player_id": "9001", "season": "2026-27"}}]}
+    keep_misses({"facts": [pay | {"note": f"A note. {miss}"}]}, new)
+    keep_misses({"facts": [pay | {"note": miss}]}, new)
+    assert [fact.get("note") for fact in new["facts"]] == [f"Two sites agree. {miss}", None]
+
+
+def test_two_short_deals_with_one_team_are_not_compared(start):  # noqa: F811
+    """Nothing says which confirmed amount goes with which old one."""
+    deals = [
+        Salary("PNH", "2026-27", "9073", "waived", pay, 0, 0, "", "yes", "Capsheets") for pay in (1_000_000, 9_000_000)
+    ]
+    before = replace(league_of(start), salaries=tuple(deals))
+    after = replace(before, salaries=tuple(replace(s, checking="") for s in reversed(deals)))
+    assert too_far_off(before, after) == {}
+    assert list(too_far_off(replace(before, salaries=(deals[1],)), after)) == []
+    one = replace(deals[0], cap_hit=1_600_000, checking="")
+    assert list(too_far_off(replace(before, salaries=(deals[0],)), replace(after, salaries=(one,)))) == [
+        ("9073", "2026-27")
+    ]
 
 
 def test_a_move_that_was_undone_stays_out(start, unsure):  # noqa: F811

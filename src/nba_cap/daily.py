@@ -261,7 +261,11 @@ def _look_again(
     if not better:
         return files, records
     records, done = better
-    files = build(start, records)
+    before, files = league_of(files), build(start, records)
+    if misses := daily_again.too_far_off(before, league_of(files)):
+        records = daily_again.with_notes(records, one, misses)
+        names = {player: before.players[player].name for player, _ in misses}
+        report["to_check"] += [f"{names[player]}'s {season} pay: {why}" for (player, season), why in misses.items()]
     settled = not any((o.day, o.number) == (one.day, one.number) for o in daily_again.still_open(files, records))
     report["looked_again"].append(done.about | {"settled": settled})
     report["to_check"] += [f"{one.log[-1]}, {one.day}: {what}" for what in done.to_check]
