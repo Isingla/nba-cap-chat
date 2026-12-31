@@ -169,6 +169,14 @@ def verdict(results: Iterable[str]) -> str:
     return next((said for result, said in VERDICTS.items() if result in found), LEGAL)
 
 
+def not_worked_out(league: League, team: str, player: str, doubts: Sequence[Doubt]) -> dict:
+    """The parts of the answer when we don't know enough about him to check the money. A league ban (L18) stops the
+    team all the same."""
+    bans = [ban for ban in [dates.league_ban(league, team, player)] if ban]
+    results = [*(ban["result"] for ban in bans), *[UNCLEAR] * bool(doubts)]
+    return {"checks": bans, "unclear": plain(doubts), "verdict": verdict(results)}
+
+
 def plain(doubts: Sequence[Doubt]) -> list[dict]:
     kept = dict.fromkeys(doubts)
     return [

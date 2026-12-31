@@ -37,10 +37,10 @@ class RulesTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         self.copies = self.root / "copies"
         self.copies.mkdir()
-        statuses = ["now"] * 55 + ["later"] * 14 + ["skip"] * 13
+        statuses = ["now"] * 56 + ["later"] * 14 + ["skip"] * 13
         self.good = [rule(n, status) for n, status in enumerate(statuses, 1)]
         # The copy has straight quotes and a word split over two lines, like the league's PDFs.
-        self.source = " ".join(f"a player's wait is {n} da-\nys" for n in range(1, 83))
+        self.source = " ".join(f"a player's wait is {n} da-\nys" for n in range(1, 84))
         self.save_copy(self.source)
         self.save(self.good)
         rules.record(self.root, self.copies)
@@ -84,7 +84,7 @@ class RulesTest(unittest.TestCase):
             (lambda r: r[0]["quotes"][0].update(url="https://example.com/other"), "sources"),
             (lambda r: r[0]["quotes"][0].update(text=" "), "quote"),
             (lambda r: r[1].update(id="T1"), "used twice"),
-            (lambda r: r[0].update(status="later"), "54 now"),
+            (lambda r: r[0].update(status="later"), "55 now"),
             (lambda r: r.pop(), "12 skip"),
             (lambda r: r[60].pop("why"), "why"),
             (lambda r: r[0].update(summary="See T99."), "T99"),

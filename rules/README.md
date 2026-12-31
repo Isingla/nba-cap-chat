@@ -2,7 +2,7 @@
 
 # The rules we use
 
-82 NBA rules on trades, signings and free agency: 55 now, 14 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+83 NBA rules on trades, signings and free agency: 56 now, 14 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -38,6 +38,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **S17. What a waived player still counts:** The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found. Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed. Whether a player option counts. It depends on the contract's own words.
 - **L9. Waive and stretch:** Whether a buyout alone stops a trade. The CBA names signings and claims for a buyout, and "sign or acquire" for a stretch, so we say it does not. That is our reading, and the answer says so. The first day he can come back after a buyout. We use the same day a year later. A stretch when the deal had an option nobody had picked up. The CBA counts "any Option Year", so we count it and say "likely not legal". We found no outside source that applies it to an unused option. A buyout when the deal had such an option. The CBA doesn't say if that year counts, so once a year has passed we say "can't tell".
 - **L16. Bigger extension after a trade:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source. Check this before building it.
+- **L18. League bans on getting a player:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement.
 - **L13. Getting a player back:** Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to. Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say "likely legal". That it covers two-way players. The by-law makes no exception for them, and we found no other source. The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **L14. Two-way and 10-day contracts:** Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters. Whether the end moves when a game is moved after he signed. The CBA says "games played by such Team", and we found no real case. We move it, and the daily update says so.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
@@ -843,6 +844,26 @@ Teams can agree to a trade from July 1 but can't complete it until after noon ET
 - **Quote (the dates):** "from 12:01 a.m. eastern time on July 1 of such Salary Cap Year through 12:00 p.m. eastern time on the following July 6" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
 - **Source:** [League by-laws 4.01(a)(ii) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [CBA Article I (mm), dates and times](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf)
 - **Second source:** [NBA.com](https://www.nba.com/news/free-agency-explained); [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-july-moratorium-3.html)
+- **Blind second answer:** agrees. 2026-12-31
+
+### L18. League bans on getting a player
+
+The league can bar a team from getting a player, as a penalty for breaking the salary cap rules. That team can't sign him, trade for him or claim him. Other teams aren't affected.
+
+- **Kind:** league. **Season:** 2026-27
+- **Numbers for 2026-27:** One ban so far, in `rules/bans.json`: the Bucks can't get Gary Trent Jr. back. The league announced it on December 19, 2026 and gave no end date
+- **How it works:** each ban is on the list with the league's words and a link. It counts from the day it was announced. One with a last day stops the day after it.
+- **What it doesn't depend on:** his salary, the exception used, how many teams are in a trade, or which team he comes from.
+- **Claims too:** the release says "re-acquire" and doesn't name claims. The league's by-laws say that a team that wins a claim gets to "acquire" the player, and a blind second answer read it the same way.
+- **Not the same as:** a matched offer sheet (T14), a buyout or a stretch (L9), or a team that traded him away (L13). Those have an end that the CBA or the by-laws set.
+- **Not legal:** The Bucks sign Gary Trent Jr. for the minimum, or trade for him from any team
+- **Quote (the ban):** "The Bucks may not trade the one-year contract or later re-sign or re-acquire Mr. Trent." ([source](https://www.nba.com/news/nba-announces-penalties-milwaukee-bucks))
+- **Quote (other teams):** "Mr. Trent is otherwise eligible upon becoming a free agent to sign with other NBA teams" ([source](https://www.nba.com/news/nba-announces-penalties-milwaukee-bucks))
+- **Quote (what the CBA lets the Commissioner do):** "prohibit any future Player Contract, or any Renegotiation, Extension, or amendment of a Player Contract, between such player and such Team" ([source](https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html))
+- **Quote (a claim is a way to acquire him):** "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [NBA release, December 19, 2026](https://www.nba.com/news/nba-announces-penalties-milwaukee-bucks); [CBA Article XIII 3(b)(iii)(C)](https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html); [League by-laws 5.05 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
+- **Second source:** [Hoops Rumors, citing ESPN](https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html)
+- **Not confirmed:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement.
 - **Blind second answer:** agrees. 2026-12-31
 
 ### L13. Getting a player back
