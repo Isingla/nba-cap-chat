@@ -139,18 +139,15 @@ LAST_DAY = 6, 29  # Article XII 4: an option has to be used by 5 p.m. ET that da
 
 
 def open_option(league: League, player: str) -> Salary | None:
-    """The first later season that is an option nobody has picked up."""
-    rows = [s for s in league.salaries if s.player == player and s.season > league.season and s.status != "waived"]
-    return next((s for s in sorted(rows, key=lambda s: s.season) if s.option and "picked up" not in s.option), None)
+    """Next season's option, if nobody has picked it up. A later one often can't be used yet (Article VIII 1)."""
+    rows = (s for s in league.salaries if s.player == player and s.status != "waived")
+    row = next((s for s in rows if s.season == season_after(league.season)), None)
+    return row if row and row.option and "picked up" not in row.option else None
 
 
 def kind(row: Salary) -> str:
     """Such as "player option"."""
     return " ".join(row.option.split(",")[0].split()[:2])
-
-
-def option_is_next(league: League, row: Salary) -> bool:
-    return row.season == season_after(league.season)
 
 
 def option_day(league: League, month_and_day: tuple[int, int]) -> date:
@@ -159,8 +156,7 @@ def option_day(league: League, month_and_day: tuple[int, int]) -> date:
 
 def ran_out(league: League, player: str) -> bool:
     """Is it too late to use the option on next season?"""
-    row = open_option(league, player)
-    return bool(row) and option_is_next(league, row) and league.day > option_day(league, LAST_DAY)
+    return bool(open_option(league, player)) and league.day > option_day(league, LAST_DAY)
 
 
 def can_use_option(league: League, player: str) -> bool:

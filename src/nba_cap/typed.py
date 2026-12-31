@@ -7,10 +7,9 @@ from decimal import Decimal
 from fractions import Fraction
 
 from .data import League
-from .dates import open_option
 from .facts import draft_year
 from .names import find
-from .options import has_option
+from .options import problem_with
 from .parcels import PICKED_UP, TURNED_DOWN, Asset, Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import ROUNDS, find_pick
 from .signing import MINIMUM, Offer
@@ -327,14 +326,6 @@ def _option(typed: str) -> tuple[str, str | None]:
     return typed, None
 
 
-def _option_problem(league: League, player: str, how: str) -> str | None:
-    if open_option(league, player):
-        return None
-    if not has_option(league, player):
-        return "has no option in our data"
-    return "already had his option picked up, so it can't be turned down" if how == TURNED_DOWN else None
-
-
 def _together(names: Sequence[str]) -> list[str]:
     """What was typed, with what belongs to a pick back on it, such as "then 2030 first". A comma had split them."""
     whole: list[str] = []
@@ -437,7 +428,7 @@ def read_trade(
             if found := pick(name, "player", ours if fits else player_names):
                 if fits:
                     players.setdefault((team, other), []).extend(found)
-                    if how and (problem := _option_problem(league, found[0], how)):
+                    if how and (problem := problem_with(league, found[0], how)):
                         asked_name = player_names[found[0]][0]
                         questions.append({"asked": asked_name, "about": "option", "problem": problem, "options": []})
                     elif how and decided.setdefault(found[0], how) != how:

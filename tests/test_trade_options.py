@@ -14,16 +14,16 @@ DOWN = ("Gulls", "9006", "Goats", "Abner Whitlock with his option turned down")
 
 
 @pytest.fixture
-def option(after, pay):  # noqa: F811
+def option(after, pay, ask):  # noqa: F811
     """Whitlock is paid $12,000,000 both seasons, and next season is an option nobody has picked up."""
 
     def run(*sides, kind="player option", later=12 * M, now=12 * M, sure="yes", **more):
         pay("9053", now, later, sure, kind)
-        run.args = after.args if hasattr(after, "args") else ()
         move = after(*(sides or PICKED), **more)
         run.args = after.args
         return move
 
+    run.again = lambda: ask(*run.args)["moves"][0]
     return run
 
 
@@ -137,7 +137,20 @@ def test_a_minimum_deal_can_have_another_share_so_we_cant_tell(option, pay):  # 
     assert move["verdict"] == "can't tell" and "T20" in open_rules(move, "RDG")
 
 
-@pytest.mark.parametrize(("sure", "kind"), [("no", "player option"), ("no, until 2027-07-15", "team option"), ("no, even if picked up", "team option")])
+def test_pay_that_was_only_guaranteed_from_a_day_doesnt_settle_the_option_year(option, league):
+    option(kind="team option", sure="no")
+    path = league.folder / "salaries.csv"
+    rows = [
+        r.replace(",yes,", ',"no, until 2027-01-10",') if r.startswith("RDG,2026-27,9053") else r for r in path.open()
+    ]
+    path.write_text("".join(rows))
+    assert option.again()["verdict"] == "can't tell"
+
+
+@pytest.mark.parametrize(
+    ("sure", "kind"),
+    [("no", "player option"), ("no, until 2027-07-15", "team option"), ("no, even if picked up", "team option")],
+)
 def test_a_reported_share_is_used_as_it_is(option, sure, kind):
     assert check(option(kind=kind, sure=sure), "RDG")["sends"] == 0
 
@@ -216,6 +229,14 @@ def test_what_cant_be_done_is_asked_about(words, league, typed, says):
 def test_an_option_already_picked_up_cant_be_turned_down(words, pay, league):  # noqa: F811
     pay("9053", 12 * M, 12 * M, "yes", "player option, picked up")
     assert "already had his option picked up" in words("trade", *DOWN, "--data", league.folder, code=1)
+
+
+def test_an_option_after_next_season_isnt_checked(words, pay, league):  # noqa: F811
+    """A rookie deal's fourth season can't be picked up until its second is over (Article VIII 1(a))."""
+    pay("9053", 12 * M, 12 * M)
+    with (league.folder / "salaries.csv").open("a") as file:
+        file.write("RDG,2028-29,9053,active,12000000,,,team option,no,,made up\n")
+    assert "has no option on 2027-28" in words("trade", *PICKED, "--data", league.folder, code=1)
 
 
 def test_in_a_three_team_trade(option):

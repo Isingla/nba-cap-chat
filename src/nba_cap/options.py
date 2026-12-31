@@ -6,9 +6,9 @@
 from collections.abc import Sequence
 from dataclasses import replace
 
-from .bonuses import protected
 from .data import League, Salary
-from .dates import IN_TRADE, LAST_DAY, after_season, deadline, kind, open_option, option_day, option_is_next, ran_out
+from .dates import IN_TRADE, LAST_DAY, after_season, deadline, kind, open_option, option_day, ran_out
+from .facts import season_after
 from .parcels import PICKED_UP, TURNED_DOWN, Deal
 from .unconfirmed import Fact, links_in
 
@@ -16,13 +16,16 @@ QUESTION = "T10-option-in-trade"
 RESTRICTED_BY = 6, 25  # Article XII 4: before this day if turning it down would make him a restricted free agent
 
 
-def has_option(league: League, player: str) -> bool:
-    return any(s.option for s in league.salaries if s.player == player and s.season > league.season)
-
-
-def _is_next(league: League, player: str) -> bool:
-    row = open_option(league, player)
-    return bool(row) and option_is_next(league, row)
+def problem_with(league: League, player: str, how: str) -> str | None:
+    """Why a trade can't pick up or turn down this player's option, or None. Doing again what's done is no problem."""
+    if open_option(league, player):
+        return None
+    later = [s for s in league.salaries if s.player == player and s.season > league.season and s.status != "waived"]
+    if any(s.season == season_after(league.season) and s.option for s in later):
+        return "already had his option picked up, so it can't be turned down" if how == TURNED_DOWN else None
+    if any(s.option for s in later):
+        return f"has no option on {season_after(league.season)}. We only check a trade that uses next season's option"
+    return "has no option in our data"
 
 
 def _guess_key(player: str) -> tuple[str, ...]:
@@ -43,12 +46,13 @@ def _can_guess(league: League, row: Salary, amounts: dict) -> bool:
     """Article XII 1(v) and 2(a)(v): as much of an option year is guaranteed as of the season before it.
 
     A deal from the second-round pick exception doesn't have to follow that. Those pay the minimum by then (VII 6(k)).
+    A salary that was only guaranteed from some day doesn't count, because that condition could carry over too.
     """
     before = [s for s in league.salaries if s.player == row.player and s.season < row.season and s.status != "waived"]
     last = max(before, key=lambda s: s.season)
     if last.cap_hit is None or last.cap_hit <= amounts["highest_minimum"]:
         return False
-    return protected(last, league.day) == 1
+    return last.guaranteed.startswith("yes")
 
 
 def apply(league: League, deal: Deal, amounts: dict) -> League:
@@ -93,11 +97,6 @@ def _in_trade(league: League, player: str) -> Salary | None:
     return next((s for s in league.salaries if s.player == player and s.option.endswith(IN_TRADE)), None)
 
 
-def _is_unclear(league: League, row: Salary, amounts: dict) -> bool:
-    """Article VII 8(e)(2)(i) only has something against it once the season that could be his last is over."""
-    return option_is_next(league, row) and after_season(league.day, amounts)
-
-
 def facts(league: League, deal: Deal, amounts: dict) -> list[Fact]:
     """What a trade with an option picked up in it rests on."""
     found = []
@@ -105,7 +104,7 @@ def facts(league: League, deal: Deal, amounts: dict) -> list[Fact]:
         row, name = open_option(league, player), league.players[player].name
         if how != PICKED_UP or not row or ran_out(league, player):
             continue
-        if _is_unclear(league, row, amounts):
+        if after_season(league.day, amounts):
             what = f"that {name}'s option can be picked up as part of the trade at this time of year"
             found.append(Fact(("option in trade", player), "T10", what, None, "", (), QUESTION))
         if not _reported(row) and _can_guess(league, row, amounts):
@@ -123,7 +122,7 @@ def checks(league: League, sent: Sequence[Salary], amounts: dict) -> list[dict]:
     found = []
     for salary in sent:
         row = _in_trade(league, salary.player)
-        if row and _is_unclear(league, row, amounts):
+        if row and after_season(league.day, amounts):
             allowed = ("option in trade", salary.player) in league.trusted
             check = {"rule": "T10", "about": "option", "result": "pass" if allowed else "broken"}
             found.append(check | {"player": salary.player, "name": league.players[salary.player].name})
@@ -133,10 +132,10 @@ def checks(league: League, sent: Sequence[Salary], amounts: dict) -> list[dict]:
 def conditions(league: League, deal: Deal, sent: Sequence[Salary], amounts: dict) -> list[dict]:
     """He has to agree, even to a team option. league is the one from before the trade.
 
-    Turning down next season's option after the deadline isn't one, because then he can't be traded at all.
+    Turning it down after the deadline isn't one, because then he can't be traded at all.
     """
     late = league.day > deadline(amounts)
-    decided = {p: how for p, how in deal.options if how == PICKED_UP or not late or not _is_next(league, p)}
+    decided = {p: how for p, how in deal.options if how == PICKED_UP or not late}
     return [
         {"rule": "T10", "player": s.player, "name": league.players[s.player].name, "option": kind(row)}
         | {"season": row.season, "what": decided[s.player], "within_hours": 48}
@@ -156,7 +155,6 @@ def notes(league: League, deal: Deal) -> list[dict]:
         for player, how in deal.options
         if how == PICKED_UP
         and (row := open_option(league, player))
-        and option_is_next(league, row)
         and kind(row) == "player option"
         and option_day(league, RESTRICTED_BY) <= league.day <= option_day(league, LAST_DAY)
     ]
