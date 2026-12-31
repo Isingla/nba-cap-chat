@@ -187,7 +187,7 @@ def _rooms(
     """
     has, status = before["team_salary"], before["cap_room"]["status"]
     room = amounts["cap"] - after["team_salary"]["at_least"] + sum(s.cap_hit or 0 for s in got)
-    most, sure = room + _together(unconfirmed, "down"), room - _together(unconfirmed, "up")
+    most, sure = room + _together(unconfirmed, "room"), room - _together(unconfirmed, "up")
     ours = [e for _, e in current_exceptions(league, before["team"]["id"]) if e.status == "available"]
     gives_up = 0 if status == "room" else sum(e.amount or 0 for e in ours if EXCEPTION_KINDS[e.kind].uses_room)
     held = before["holds"]["list"]
@@ -204,7 +204,7 @@ def _rooms(
         doubt = None if our_call else ROOM_IT_OPENS
     starts = ranges_on(league, before["team"]["id"])  # with the players it sends, who decide if it starts under the cap
     if not doubt and starts:
-        lowest, highest = has["amount"] - _together(starts, "down"), has["amount"] + _together(starts, "up")
+        lowest, highest = has["amount"] - _together(starts, "room"), has["amount"] + _together(starts, "up")
         doubt = starts[0].doubt if lowest < amounts["cap"] <= highest else None
     rooms = []
     if not doubt and unconfirmed:

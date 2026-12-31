@@ -1,7 +1,7 @@
 # NBA cap chat (working name)
 
 A public website where people ask about NBA teams, trades and signings in plain English. Our own rules and
-value code works out the answers and an AI explains them. Personal project owned by Ishaan. This repo is public.
+value code works out and words the answers. An AI only reads the question. Personal project owned by Ishaan. This repo is public.
 
 Where we are right now, loaded into every session:
 
@@ -22,7 +22,7 @@ Where we are right now, loaded into every session:
   remove a check to get a pass.
 
 ## Rules
-- Code works out every rule and dollar amount. The AI only explains the result. The command line and the
+- Code works out every rule and dollar amount. The AI only reads the question, and writes no words visitors see (docs/CHAT-AI.md). The command line and the
   chatbot call the same code.
 - One value formula. CBA rules and valuation stay in separate modules.
 - Look up cap figures by season. Don't hard-code a season anywhere else.

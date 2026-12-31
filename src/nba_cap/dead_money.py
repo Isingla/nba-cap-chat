@@ -9,6 +9,7 @@ from .data import Salary
 from .facts import DAYS_ON_WAIVERS, figures
 from .judge import Limits
 
+NOT_CLEARED = "We're waiting for him to clear waivers. If a team claims him, his old team owes $0"
 PART = re.compile(r"partly, \$([\d,]+)")
 UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 

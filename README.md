@@ -1,7 +1,7 @@
 # NBA cap chat
 
 Ask about an NBA team's salary cap, a trade, a signing or a waiver, and get an answer with the rule behind it. The code works
-out every rule and dollar. This will be a public website with an AI that explains the answers. Today it's a command line, `cap`.
+out every rule and dollar. This will be a public website where an AI reads your question and the code writes the answer. Today it's a command line, `cap`.
 
 **What works now:** cap sheets, contracts, trades between any number of teams, signings, waivers, claims, and several of those
 in a row. **Not yet:** extensions, sign-and-trades, who gets more out of a trade, the chatbot and the website.

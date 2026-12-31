@@ -81,10 +81,10 @@ def contract(id_, first, last, pay):
     return {"player_id": id_, "season": 2026, "cap_hit": pay} | about
 
 
-def news(day, link="https://www.hoopsrumors.com/2026/12/saltmarsh.html"):
+def news(day, link="https://www.hoopsrumors.com/2026/12/saltmarsh.html", text="He is owed $1,458,254."):
     about = json.dumps({"url": link, "headline": "Waived", "datePublished": f"{day}T10:00:00-06:00"})
     script = f'<script class="lazy-schema-payload">{about}</script>'
-    return f'<article>{script}<div class="entry-content"><p>He is owed $1,458,254.</p></div></article>'
+    return f'<article>{script}<div class="entry-content"><p>{text}</p></div></article>'
 
 
 def where(*gone, **moved):
@@ -104,6 +104,10 @@ def listed(*rows, after=None):
     return json.dumps({"data": rows, "meta": {"next_cursor": after} if after else {}})
 
 
+# What the message adds while another team can still claim him (rule S16)
+WAITS = ". We're waiting for him to clear waivers. If a team claims him, his old team owes $0"
+CLEARED = '<h1 class="entry-title">Montague Saltmarsh</h1>'
+CLEARED += news("2026-12-31", text="Montague Saltmarsh cleared waivers on Wednesday.")
 SITES = {
     EVERYONE: listed(*where("9073")),  # he was just waived
     LOG: log(WAIVED),
@@ -185,10 +189,10 @@ def pay(job, player="9073"):
 def test_a_waived_player_comes_through_from_the_pages(job):
     report = job()
     assert [one["what"] for one in report["changed"]] == ["The Herons waived Montague Saltmarsh"]
-    assert report["changed"][0]["pay"][0]["state"] == "confirmed"
+    assert report["changed"][0]["pay"][0]["state"] == "being checked"  # he can still be claimed
     assert pay(job) == [["waived", str(OWED)]]
     assert ["L9" in one for one in report["to_check"]] == [True]  # was he bought out or stretched?
-    assert not any(report[part] for part in report if part not in ("day", "changed", "news", "to_check"))
+    assert not any(report[part] for part in report if part not in ("day", "changed", "news", "to_check", "open"))
     assert job.asked == [LOG, SHEET, LIST, NEWS, EVERYONE]  # and no page about anyone else
     assert load(job.practice).day.isoformat() == "2026-12-28"  # the practice copy works like the real data
 
@@ -213,10 +217,10 @@ def test_a_second_run_that_day_changes_nothing_and_keeps_the_first(job):
     job()
     before = {path.name: path.read_text() for path in job.practice.iterdir() if path.is_file()}
     report = job(NOW.replace(hour=22))
-    assert not any(report[part] for part in report if part != "day")
+    assert not any(report[part] for part in report if part not in ("day", "open"))
     assert {path.name: path.read_text() for path in job.practice.iterdir() if path.is_file()} == before
     assert len(list(job.practice.glob("saved-days/2026-12-29/*/evidence.json"))) == 2
-    assert job.asked[5:] == [LOG]  # nothing new, so there is nothing else to read
+    assert job.asked[5:] == [LOG, SHEET, LIST, NEWS]  # only what can say more about the move that is open
 
 
 def test_the_real_records_only_fill_a_new_practice_copy(job):
@@ -421,16 +425,18 @@ def test_an_open_amount_is_read_again_and_settled(job):
     first = job(sheet=owed(ODD))
     assert pay(job) == [["waived", str(ODD)]]
     assert said(first)["What changed"] == [
-        "The Herons waived Montague Saltmarsh. 2026-27 pay $1,500,000, still being checked, from Capsheets"
+        "The Herons waived Montague Saltmarsh. 2026-27 pay $1,500,000, still being checked, from Capsheets" + WAITS
     ]
     job.asked.clear()
-    report = job(NOW.replace(day=30))  # Capsheets has the amount the rules give by now
+    report = job(NOW.replace(day=30))  # Capsheets has the amount the rules give by now, but he can still be claimed
     assert job.asked == [LOG, SHEET, LIST, NEWS] and pay(job) == [["waived", str(OWED)]]
+    assert said(report)["What changed"][0].endswith("$1,458,254, still being checked, from Capsheets" + WAITS)
+    report = job(NOW.replace(day=31), news=CLEARED)
     assert said(report) == {
         "What changed": ["Now confirmed: The Herons waived Montague Saltmarsh. 2026-27 pay $1,458,254, confirmed"]
     }
     job.asked.clear()
-    assert job(NOW.replace(day=31))["news"] == [] and job.asked == [LOG]
+    assert job(NOW.replace(day=31, hour=20))["news"] == [] and job.asked == [LOG]
 
 
 def test_a_page_that_is_down_never_makes_an_open_amount_worse(job):
@@ -643,7 +649,7 @@ def test_the_log_can_catch_up_with_an_announced_move(job):
     before = pay(job)
     late = log(WAIVED | {"TRANSACTION_DATE": "2026-12-29T00:00:00"})
     report = job(NOW.replace(day=30), announced=ANNOUNCED, log=late)
-    assert not any(report[part] for part in report if part != "day") and pay(job) == before
+    assert not any(report[part] for part in report if part not in ("day", "open")) and pay(job) == before
     (move,) = json.loads((job.practice / "moves" / "2026-12-28.json").read_text())["moves"]
     assert move["log"] == ["Announced waive 2026-12-28 PNH 9073", "Waive 7"]
 

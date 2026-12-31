@@ -43,7 +43,7 @@ All of it was tried on a mockup with made-up teams, players and win numbers, in 
 - **Advice, such as who to trade for:** show what the team can do now, and say in one line that we don't suggest players yet.
 - **A reported trade:** a line says it isn't counted, and "Count it" runs the answer again with it. It starts from `reported.csv`.
 - **Old data:** the answer still shows, and the date says how old it is.
-- **The AI is down:** say so in one line and link the team pages.
+- **The AI is down:** a backup AI takes over. If that's down too, say so in one line, show the simple builder and link the team pages.
 
 ## Trades
 - **Order:** the verdict and one short reason, who gets what, wins, payroll, then Details. Each player shows his pay and when his contract ends.
@@ -80,16 +80,18 @@ We haven't decided if the site launches with this. The page works with or withou
 - **Is he worth it:** his pay beside what he's playing like, then his wins and his rank. PRODUCT.md has the wording.
 - **A cap rule:** one line, a picture of the rule, what a team can and can't do, and a link.
 - **The whole league:** one line and a sorted bar for each team, 8 first and then all 30. Player rankings and the map of all contracts work the same way.
+  Every player is ranked (2026-12-31). Our suggestion: whole-number wins, no EPM column, and the credit and date beside it.
 - **How we work it out:** pictures with real numbers, such as dragging a player's pay to see when he becomes overpaid.
 
 ## The AI
-- It only fills in a fixed form that says what was asked. Our code checks the form, works out the answer and draws it. The AI writes no
-  words that visitors see. Our code writes them all (2026-12-31). See "The same picture every time".
+- It only fills in a fixed form that says what was asked. Our code checks the form, works out the answer, draws it and writes every word (2026-12-31). See "The
+  same picture every time".
 - Any company's model is fine, and so is a local one. Accuracy decides. We test about 200 questions, three times each, cheapest first, and take the first that passes. One wrong verdict or number fails it.
+- How it reads questions, and what we do about misuse, cost and mistakes, is in [CHAT-AI.md](CHAT-AI.md).
 
 ## Limits, privacy and hosting
-- 20 questions a visitor a day to start. The final number comes after we measure real costs. When someone runs out, one line says so. Saved chats and
-  team pages still work.
+- 20 questions a visitor a day to start. The final number comes after we measure real costs. Only messages the AI reads count. When someone runs out, one line says
+  so and the simple builder shows. Saved chats and team pages still work.
 - We keep questions and answers for 90 days, without a name or address, and the page says so in one line. The code that counts a visitor's
   questions is deleted every day and never attached to them.
 - "This looks wrong" sits in Details. One tap, with a note if they want, sends the question, the answer and the data's date to a private list for Ishaan.
@@ -159,8 +161,6 @@ The page also rounds limits down, never up.
 ## Not settled
 - The site's name. It should be short, catchy and easy to find on Google.
 - Whether we launch with who gets more. We look again after step 4.
-- Whether we may rank every player. Our wins are built from EPM, and its terms don't allow a league-wide table of EPM. Check before
-  building the rankings and the contract map.
 - Names Ishaan has seen but not picked: Trade credit, Yearly signing money, Every-other-year money, Own player rule, Can say no, Why he waits.
 
 ## Later

@@ -45,6 +45,18 @@ _Avoid_: Reference, footnote
 The part of an answer that stays closed until someone taps it. It holds the rule, the sources and the exact figures.
 _Avoid_: More info, fine print
 
+**What we checked**:
+The line on top of an answer that says how we read the question. A tap on any part changes it.
+_Avoid_: Interpretation, summary
+
+**Form**:
+What the AI fills in from a typed question: the kind of answer and the teams, players, picks, pay and day in it.
+_Avoid_: Prompt, query
+
+**Builder**:
+The page where someone picks teams, players and picks by tapping instead of typing. It needs no AI.
+_Avoid_: Trade machine
+
 **Pay words**:
 Superstar, star, high-end starter, starter, rotation player and bench player. The same words for what a player is paid and how he plays.
 _Avoid_: Tier, grade
