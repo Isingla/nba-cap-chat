@@ -188,7 +188,10 @@
       "saved": "2026-12-29",
       "copy_sha256": "46ed0800453f68e6115b7a4396267744c9b756913a476816630505c928070f93",
       "quotes": [
-        "bb0337c293907e08"
+        "9eafafcef6d2e62b",
+        "a2acb045a7c50c5b",
+        "bb0337c293907e08",
+        "cd449aa0c2aaeb9b"
       ]
     },
     {
@@ -204,6 +207,15 @@
       ]
     },
     {
+      "url": "https://cbaguide.com/transactions/waivers/",
+      "saved": "2026-12-30",
+      "copy_sha256": "4974f35ff2ce69a505c937ff010350edbd0cb8bde474305574d0797f3334cfa2",
+      "quotes": [
+        "089d0650c2ac305e",
+        "9a91f2b67497fbcf"
+      ]
+    },
+    {
       "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf",
       "saved": "2026-12-29",
       "copy_sha256": "49353dcd20c104d6b072711041043900740b958b16b481d6091a9c25b55778b6",
@@ -213,6 +225,7 @@
         "60584d45a282e8e7",
         "63f18ac1fd8a8c8d",
         "640db289545f613f",
+        "645a52a5f71f00a4",
         "880c71a8e6159ef7",
         "8955e81ddca25962",
         "b30219ca2139898c",

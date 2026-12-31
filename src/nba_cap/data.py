@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import assets
 from .facts import LOCKS, draft_year, season_of
+from .judge import SOURCES
 from .rows import Row, read_rows, unique
 
 
@@ -42,6 +43,7 @@ class Salary:
     min_top_up: int | None
     option: str
     guaranteed: str
+    checking: str = ""  # where the amount comes from while it isn't confirmed. Empty once it is
 
 
 @dataclass(frozen=True)
@@ -94,7 +96,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 5
+FORMAT = 6
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -103,7 +105,7 @@ COLUMNS = {
     "players.csv": ["player_id", "name"],
     "salaries.csv": [
         *["team", "season", "player_id", "status", "cap_hit", "unlikely_bonus", "min_top_up"],
-        *["option", "guaranteed", "source"],
+        *["option", "guaranteed", "checking", "source"],
     ],
     "hard_caps.csv": ["team", "season", "hard_cap", "rule_id", "cause", "date", "source"],
     **assets.COLUMNS,
@@ -216,7 +218,10 @@ def load(folder: Path) -> League:
             min_top_up=row.dollars("min_top_up"),
             option=row.shaped("option", OPTION),
             guaranteed=row.shaped("guaranteed", GUARANTEED),
+            checking=row.one_of("checking", ("", *SOURCES)),
         )
+        if salary.checking and not row.cells["cap_hit"]:
+            row.bad("checking says where cap_hit comes from, and cap_hit is empty")
         salaries.append((row, salary))
     if as_of:
         _check_salaries(salaries, teams, season_of(as_of), problems)

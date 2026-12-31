@@ -7,12 +7,13 @@ record gives back the league without it.
 import csv
 import io
 import json
-import re
 import tempfile
 from datetime import date
 from pathlib import Path
 
-from .data import COLUMNS, BadData, load
+from .data import COLUMNS, BadData, League, load
+from .facts import is_rule
+from .judge import site
 
 STATES = ("confirmed", "being checked")
 # What a row's source is about. A new value here replaces the row's links. Any other change adds its links to them.
@@ -63,14 +64,19 @@ def _blame(start: dict[str, str], records: dict[str, str], days: list[str]) -> l
     return []
 
 
-def _load_problems(files: dict[str, str]) -> list[str]:
+def league_of(files: dict[str, str]) -> League:
+    """The league that these files hold. Raises BadData."""
     with tempfile.TemporaryDirectory() as folder:
         for name, text in files.items():
             (Path(folder) / name).write_text(text, encoding="utf-8", newline="")
-        try:
-            load(Path(folder))
-        except BadData as error:
-            return error.problems
+        return load(Path(folder))
+
+
+def _load_problems(files: dict[str, str]) -> list[str]:
+    try:
+        league_of(files)
+    except BadData as error:
+        return error.problems
     return []
 
 
@@ -78,6 +84,7 @@ def _apply(start: dict[str, str], records: dict[str, str]) -> tuple[dict[str, st
     tables = {name: list(csv.DictReader(io.StringIO(start[name], newline=""))) for name in COLUMNS}
     about = json.loads(start["league.json"])
     changed, problems = set(), []
+    in_log: dict[str, str] = {}
     for day, text in records.items():
         try:
             moves = _moves(day, text, about["as_of"])
@@ -89,6 +96,9 @@ def _apply(start: dict[str, str], records: dict[str, str]) -> tuple[dict[str, st
             before = len(problems)
             try:
                 _check_move(move)
+                for line in move.get("log", []):
+                    if in_log.setdefault(line, place) != place:
+                        raise _Wrong(f"{line} is already in {in_log[line]}")
             except _Wrong as wrong:
                 problems.append(f"{place}: {wrong}")
                 continue
@@ -136,10 +146,13 @@ def _no_doubles(pairs: list[tuple[str, object]]) -> dict:
 
 
 def _check_move(move: object) -> None:
-    _only(move, {"what", "official", "facts"}, {"note"})
+    _only(move, {"what", "official", "facts"}, {"log", "note"})
     if not isinstance(move["what"], str) or not move["what"].strip():
         raise _Wrong("what is empty. Say what happened")
     _links(move, "official")
+    log = move.get("log", [])
+    if not isinstance(log, list) or not all(isinstance(line, str) and line for line in log):
+        raise _Wrong("log has to be a list of the NBA's own names for its lines, such as Waive 9")
     if not isinstance(move["facts"], list):
         raise _Wrong("facts has to be a list")
 
@@ -162,14 +175,8 @@ def _is_day(value: object) -> bool:
 
 def _links(thing: dict, name: str) -> None:
     links = thing[name]
-    if not isinstance(links, list) or not links or not all(isinstance(link, str) and _site(link) for link in links):
+    if not isinstance(links, list) or not links or not all(isinstance(link, str) and site(link) for link in links):
         raise _Wrong(f"{name} has to be a list of links that start with https://")
-
-
-def _site(link: str) -> str:
-    """The site a link goes to, so that two parts of one site count once. Empty if it isn't one link."""
-    found = re.fullmatch(r"https?://([A-Za-z0-9.-]+)(/\S*)?", link)
-    return ".".join(found[1].lower().split(".")[-2:]) if found else ""
 
 
 def _apply_fact(tables: Tables, fact: object, day: str) -> str:
@@ -196,19 +203,29 @@ def _apply_fact(tables: Tables, fact: object, day: str) -> str:
         _change(name, row, _cells(tables, fact, "from"), _cells(tables, fact, "to"), links)
     if fact["state"] == "being checked" and row.get("unclear") == "":
         raise _Wrong("is being checked, so unclear has to say why")
+    says_pay = "cap_hit" in fact.get("to", asked)
+    if fact["state"] == "being checked" and says_pay and row.get("cap_hit") and row["checking"] == "":
+        raise _Wrong("is being checked, so checking has to say where the amount comes from")
+    if fact["state"] == "confirmed" and says_pay and row.get("checking"):
+        raise _Wrong("is confirmed, so checking has to be empty")
     return name
 
 
 def _check_fact(fact: object, day: str) -> str:
     """Check everything but the rows, and return what to do."""
-    _only(fact, {"file", "state", "sources", "checked"}, {*ACTIONS, "from", "to", "note"})
+    _only(fact, {"file", "state", "sources", "checked"}, {*ACTIONS, "from", "to", "rule", "note"})
     if fact["file"] not in list(COLUMNS):
         raise _Wrong(f"file is {fact['file']!r}. It has to be one of: {', '.join(COLUMNS)}")
     if fact["state"] not in STATES:
         raise _Wrong(f"state is {fact['state']!r}. It has to be one of: {', '.join(STATES)}")
     _links(fact, "sources")
-    if fact["state"] == "confirmed" and len({_site(link) for link in fact["sources"]}) < 2:
-        raise _Wrong("confirmed needs links to two different sites. With one, it's being checked")
+    if "rule" in fact and not is_rule(fact["rule"]):
+        raise _Wrong(f"rule {fact['rule']} isn't on the list in rules/rules.json")
+    if fact["state"] == "confirmed" and "rule" not in fact and len({site(link) for link in fact["sources"]}) < 2:
+        raise _Wrong(
+            "confirmed needs links to two different sites. With one, it's being checked, unless a rule "
+            "allows nothing else"
+        )
     if not _is_day(fact["checked"]):
         raise _Wrong(f"checked is {fact['checked']!r}. Write days like 2026-12-26")
     if fact["checked"] < day:

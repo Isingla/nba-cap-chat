@@ -2034,6 +2034,94 @@
       }
     },
     {
+      "id": "S17",
+      "name": "What a waived player still counts",
+      "kind": "waiver",
+      "status": "now",
+      "season": "2026-27",
+      "summary": "If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers. If he is still under contract on January 10, his whole pay for the season counts.",
+      "figures": "174 days, October 20 to April 11. The last day to waive a player before his pay is guaranteed is January 7",
+      "details": [
+        "**One-year minimum deals:** The days are counted on the player's own minimum, not on the smaller amount his team is charged. The result can't be more than that smaller amount.",
+        "**Buyout:** He can give up guaranteed pay to be let go, but not pay for days already gone. So a guaranteed deal has a range, and only a report settles it.",
+        "**Bonuses:** Ones he hasn't earned come off.",
+        "**Later seasons:** Only the guaranteed part counts. A team option nobody picked up counts nothing.",
+        "**Goes with:** S16 (if a team claims him, it takes the whole contract), L9 (spreading it over more years)."
+      ],
+      "example": "A 10-year veteran signs for the rest of the season on November 11, not guaranteed, and is waived on December 7. That is 27 days plus 2 on waivers, so 29 of 174 days of $3,876,529, which is $646,088",
+      "quotes": [
+        {
+          "text": "will represent the same proportionate amount of the annual sum set forth in Exhibit 1, Exhibit 1A, or Exhibit 1B hereto, as applicable, as the number of days of such Regular Season then past bears to the total number of days of such Regular Season",
+          "about": "days",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "during the period from the January 10 of any Season through the end of such Season, the Player shall be entitled to receive his full Base Compensation for said Season",
+          "about": "January 10",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "A Player remains the financial responsibility of the Member placing him on waivers until the waiver period set by the Commissioner or the Commissioner’s designee has expired",
+          "about": "days on waivers",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "the aggregate reduction in the player’s protected Compensation, if any, shall be allocated pro rata over the then-current and each remaining Salary Cap Year",
+          "about": "buyout",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "text": "If his Earned Compensation is greater than his Protected Compensation for the Current Season, then the Earned Compensation is the Team’s Dead Salary",
+          "about": "whichever is bigger",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "text": "if he is waived you use the full amount of his Minimum Salary",
+          "about": "one-year minimum deals",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        }
+      ],
+      "sources": [
+        {
+          "name": "CBA Article VII 4(a)(1) and 7(d)(5), and the player contract, paragraph 16 (PDF)",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "name": "League by-laws 5.03 and 5.04 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        }
+      ],
+      "second_sources": [
+        {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "name": "Hoops Rumors, 12 days plus 2 on waivers",
+          "url": "https://www.hoopsrumors.com/2026/12/bulls-waiving-drew-peterson.html"
+        },
+        {
+          "name": "Hoops Rumors, a guaranteed one-year minimum deal",
+          "url": "https://www.hoopsrumors.com/2025/10/hornets-to-waive-spencer-dinwiddie.html"
+        },
+        {
+          "name": "Hoops Rumors, 2026-27 minimums",
+          "url": "https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html"
+        }
+      ],
+      "not_confirmed": [
+        "That a one-year minimum deal never counts more than the team was charged. Two real cases show it, both from Hoops Rumors, and cbaguide doesn't mention a limit.",
+        "A player waived late in the evening can count one more day: Hoops Rumors once counted three days on waivers. The NBA's log has no time of day.",
+        "When a bonus he was expected to earn comes off. It could be the day he is waived or the end of the season.",
+        "Whether a player option counts. It depends on the contract's own words."
+      ],
+      "second_check": {
+        "result": "agrees",
+        "date": "2026-12-30",
+        "note": "It added the limit on one-year minimum deals, which ours had missed"
+      }
+    },
+    {
       "id": "L1",
       "name": "Next season’s aprons count too",
       "kind": "apron",

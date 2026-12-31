@@ -26,6 +26,7 @@ def test_every_salary_is_listed_with_dead_money_and_two_way_players_apart(ask):
         "min_top_up": 0,
         "option": None,
         "guaranteed": "yes",
+        "being_checked": None,
     }
     assert [(p["name"], p["cap_hit"]) for p in sheet["dead_money"]] == [("Basil Pennyfeather", 4_000_000)]
     assert sheet["dead_money_total"]["amount"] == 4_000_000
@@ -149,7 +150,9 @@ def test_the_answer_carries_its_date_and_the_rules_it_rests_on(ask):
 
 
 def test_what_a_waived_player_adds_to_the_apron_total_is_shown(ask, words, league):
-    folder = league("salaries.csv", "9016,waived,4000000,0,0,", "9016,waived,4000000,500000,1091658,")
+    folder = league(
+        "salaries.csv", "HCG,2026-27,9016,waived,4000000,0,0,", "HCG,2026-27,9016,waived,4000000,500000,1091658,"
+    )
     sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
     assert sheet["apron_salary"]["amount"] == 202_683_316  # $201,091,658 + $500,000 + $1,091,658
     (dead,) = sheet["dead_money"]
@@ -166,3 +169,34 @@ def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask, lea
     assert parts("Goats") == parts("Gulls")
     league("holds.csv", "RDG,2026-27,,none,,,,,made up\n", "")  # nobody has said if they hold any players
     assert parts("Goats") == [("M5", ["team_salary", "apron_salary"]), *parts("Gulls")]
+
+
+def test_an_amount_being_checked_says_so_and_names_its_source(ask, words, league):
+    folder = league("salaries.csv", "9016,waived,4000000,0,0,,,,", "9016,waived,4000000,0,0,,,Capsheets,")
+    league("salaries.csv", "9010,active,3300000,0,0,,yes,,", "9010,active,3300000,0,0,,yes,our estimate,")
+    league("salaries.csv", "HCG,2027-28,9016,waived,4000000,,,,,,", "HCG,2027-28,9016,waived,4000000,,,,,news story,")
+    sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
+    assert sheet["dead_money"][0]["being_checked"] == {"source": "Capsheets", "at_least": False}
+    assert sheet["players"][0]["being_checked"] is None
+    assert [(p["name"], p["source"]) for p in sheet["being_checked"]] == [
+        ("Lionel Zéphyrine", "our estimate"),
+        ("Basil Pennyfeather", "Capsheets"),
+    ]
+    assert sheet["later_seasons"][0]["dead_money"][0]["being_checked"]["source"] == "news story"
+    said = words("sheet", "Gulls", "--data", folder)
+    assert "$4,000,000  still being checked, from Capsheets" in said
+    assert "$3,300,000  still being checked, our own estimate" in said
+    assert "dead money, still being checked, from a news story" in said
+    assert "Still being checked: Lionel Zéphyrine's and Basil Pennyfeather's pay. The totals use the numbers" in said
+    assert "being checked, from Capsheets" in words("player", "Basil Pennyfeather", "--data", folder)
+    assert "being checked" not in words("sheet", "Gulls")
+
+
+def test_a_minimum_nobody_reported_shows_as_at_least(ask, words, league):
+    folder = league("salaries.csv", "9016,waived,4000000,0,0,,,,", "9016,waived,900000,0,0,,,minimum,")
+    checked = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]["being_checked"]
+    assert checked == [{"player": "9016", "name": "Basil Pennyfeather", "source": "minimum", "at_least": True}]
+    said = words("sheet", "Gulls", "--data", folder)
+    assert "at least $900,000  still being checked, nobody has reported it" in said
+    assert "so the real totals can be higher" in said
+    assert "at least $900,000" in words("player", "Basil Pennyfeather", "--data", folder)

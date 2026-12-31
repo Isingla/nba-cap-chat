@@ -31,6 +31,10 @@ def figures(season: str) -> dict | None:
     return _figures().get(season)
 
 
+def is_rule(rule_id: object) -> bool:
+    return isinstance(rule_id, str) and rule_id in _rules()
+
+
 def cite(rule_id: str) -> dict:
     rule = _rules()[rule_id]
     return {"id": rule_id, "name": rule["name"], "kind": rule["kind"], "link": rule["sources"][0]["url"]} | {

@@ -34,7 +34,13 @@ Decided by Ishaan. Add a date when something changes.
 - If a player in the trade has no forecast, or a key player is hurt, we give no win result. We name the player and say it's
   too hard to tell who comes out ahead. Legality, the cap impact, picks and pay still show (2026-12-29). In our tests a key
   player was one worth 2 or more wins who had barely played in the last 30 days.
-- Letter grades were in the first plan and are now an open question. They would have to pass on real past trades first.
+- No letter grades for now, but getting there is a goal. They have to pass on real past trades first (2026-12-30).
+- Later, with the website: a fan vote on who won a trade, beside our answer and never mixed into it, and a trade finder
+  (2026-12-30).
+- A bad player's value stops at $0. A line beside it says how many fewer wins he gave than an average player would have in
+  the same minutes. Good enough for now, and built in step 4 (2026-12-30).
+- Each team's page says if it's a contender, in the middle or rebuilding, and why. The rule for it gets researched before
+  step 4 (2026-12-30).
 - What a trade is worth depends on the team. Wins now count more for a contender, future value and money for a
   rebuilding team. The exact rule isn't set.
 - The first version checks hard caps, the Stepien rule, frozen picks, trade dates and no-trade clauses, for trades with
@@ -145,7 +151,9 @@ Decided by Ishaan. Add a date when something changes.
   Rumors and talks never go on it (2026-12-30).
 - An amount is confirmed when a news story and Capsheets both print it, or when one of them does and the pay scale or contract
   rules give exactly the same amount. A story that quotes Capsheets or its owner is the same source as Capsheets.
-  Capsheets plus BALLDONTLIE isn't enough (2026-12-30).
+  Capsheets plus BALLDONTLIE isn't enough (2026-12-30). Built the same day with two details of our own: a story that credits
+  Spotrac or another salary site can't confirm Capsheets either, and a waived player's later season with nothing guaranteed
+  counts $0 by the contract and the rule alone, because nobody prints a zero.
 - When the sources disagree or don't have an amount, we still show one number and say we're still checking sources. We
   don't show two side by side. It goes to Ishaan only if it's still open after three days (2026-12-30).
 - The number we show is the first of these we have: the exact amount in a news story, Capsheets, BALLDONTLIE, then our own

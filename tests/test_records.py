@@ -125,8 +125,8 @@ def test_a_new_amount_replaces_its_links_and_any_other_change_adds_to_them(start
     old, new = {"status": "active", "cap_hit": 2_449_421}, {"status": "waived", "cap_hit": 1_200_000}
     waived = fact("salaries.csv", change={"player_id": "9072"}, **{"from": old}, to=new)
     files = build(start, {"2026-12-28": day(waived, TO_HERONS)})
-    assert f"PNH,2026-27,9072,waived,1200000,0,0,,yes,{' '.join(LINKS)}\n" in files["salaries.csv"]
-    assert f"PNH,2026-27,9057,active,2837738,0,0,,yes,{' '.join(LINKS)} made up\n" in files["salaries.csv"]
+    assert f"PNH,2026-27,9072,waived,1200000,0,0,,yes,,{' '.join(LINKS)}\n" in files["salaries.csv"]
+    assert f"PNH,2026-27,9057,active,2837738,0,0,,yes,,{' '.join(LINKS)} made up\n" in files["salaries.csv"]
 
 
 def test_an_unknown_player_or_team_stops_the_build(start):
@@ -142,7 +142,10 @@ def test_an_unknown_player_or_team_stops_the_build(start):
 
 def test_a_player_left_on_two_teams_stops_the_build(start):
     row = {"team": "PNH", "season": "2026-27", "player_id": "9057", "status": "active", "cap_hit": 2_837_738}
-    again = fact("salaries.csv", add=row | {"unlikely_bonus": 0, "min_top_up": 0, "option": "", "guaranteed": "yes"})
+    again = fact(
+        "salaries.csv",
+        add=row | {"unlikely_bonus": 0, "min_top_up": 0, "option": "", "guaranteed": "yes", "checking": ""},
+    )
     said = problems(start, {"2026-12-28": day(again)})
     assert said == "2026-12-28.json move 1: leaves Cormac Quillfeather on two teams in 2026-27, PNH and RDG"
 
@@ -204,7 +207,7 @@ def test_a_move_that_rests_on_a_day_taken_out_stops_the_build(start):
 
 def test_the_same_move_twice_stops_the_build(start):
     records = read(RECORDS)
-    records["2026-12-30"] = records["2026-12-29"].replace('"2026-12-29"', '"2026-12-30"')
+    records["2026-12-30"] = records["2026-12-29"].replace('"2026-12-29"', '"2026-12-30"').replace("Trade 3", "Trade 4")
     said = problems(start, records)
     assert "2026-12-30.json move 1 fact 1: from doesn't match" in said
     exception = next(f for f in json.loads(records["2026-12-29"])["moves"][0]["facts"] if "add" in f)
@@ -217,6 +220,33 @@ def test_an_exception_being_checked_has_to_say_why(start):
     used = fact("exceptions.csv", change=row, **{"from": {"amount": 5_477_000}}, to={"amount": 2_000_000})
     said = problems(start, {"2026-12-28": day(used | {"state": "being checked", "sources": LINKS[:1]})})
     assert "is being checked, so unclear has to say why" in said
+
+
+PAY = fact("salaries.csv", change={"player_id": "9054"}, **{"from": {"cap_hit": 9_000_000}}, to={"cap_hit": 9_500_000})
+
+
+def test_pay_being_checked_has_to_say_where_it_comes_from(start, sheet):
+    checked = PAY | {"state": "being checked", "sources": LINKS[:1]}
+    assert "is being checked, so checking has to say where" in problems(start, {"2026-12-28": day(checked)})
+    checked |= {"from": PAY["from"] | {"checking": ""}, "to": PAY["to"] | {"checking": "Capsheets"}}
+    files = build(start, {"2026-12-28": day(checked)})
+    assert [p["source"] for p in sheet(files, "Goats")["being_checked"]] == ["Capsheets"]
+    settled = {"from": {"cap_hit": 9_500_000}, "to": {"cap_hit": 9_600_000}}
+    records = {"2026-12-28": day(checked), "2026-12-29": day(PAY | settled)}
+    assert "is confirmed, so checking has to be empty" in problems(start, records)
+
+
+def test_one_site_and_a_rule_confirm_a_fact(start):
+    one = PAY | {"sources": LINKS[:1]}
+    assert ",9500000," in build(start, {"2026-12-28": day(one | {"rule": "S17"})})["salaries.csv"]
+    assert "rule Z9 isn't on the list" in problems(start, {"2026-12-28": day(one | {"rule": "Z9"})})
+    assert "rule ['S17'] isn't on the list" in problems(start, {"2026-12-28": day(one | {"rule": ["S17"]})})
+
+
+def test_a_line_of_the_log_is_only_in_the_records_once(start):
+    records = {"2026-12-28": day(PAY, log=["Waive 9"]), "2026-12-29": day(log=["Waive 9"])}
+    assert "2026-12-29.json move 1: Waive 9 is already in 2026-12-28.json move 1" in problems(start, records)
+    assert "log has to be a list" in problems(start, {"2026-12-28": day(log="Waive 9")})
 
 
 def test_a_new_row_needs_every_column(start):
@@ -256,3 +286,10 @@ def test_reading_a_folder_takes_every_file_or_stops(tmp_path):
     (tmp_path / "2026-12-29.jsn").write_text('{"moves": []}')
     with pytest.raises(BadData, match="2026-12-29.jsn"):
         read(tmp_path)
+
+
+def test_something_else_about_his_contract_can_be_checked_while_his_pay_is_confirmed(start):
+    terms = {"change": {"player_id": "9073"}, "from": {"guaranteed": "yes"}, "to": {"guaranteed": "no"}}
+    fact = {"file": "salaries.csv", "state": "being checked", "sources": LINKS[:1], "checked": "2026-12-30"} | terms
+    files = build(start, {"2026-12-28": day(fact)})
+    assert ",9073,active,2449421,0,0,,no,," in files["salaries.csv"]
