@@ -13,11 +13,13 @@ from itertools import product
 from math import inf
 
 from . import dates, leans, limits, own, two_way
+from .after_season import MOST_THE_CAP_RISES
 from .any_years import DEPENDS, combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
-from .facts import FIRST, MOST_UNLIKELY, SECOND, figures, last_day
+from .dead_money import part_of
+from .facts import FIRST, MOST_UNLIKELY, SECOND, figures, last_day, season_after
 from .matching import Amount, Doubt, Range
 from .own import Standing
 from .room import empty_spots, left_after_shrinking, maximum
@@ -60,6 +62,7 @@ class Offer:
     unlikely: int = 0
     raise_percent: float = 0
     option: bool = False  # whether the last of the seasons is an option
+    guaranteed: tuple[tuple[str, str], ...] = ()  # (season, "yes", "no" or "partly, $1,000,000") for what was typed
 
     @property
     def sure_seasons(self) -> int:
@@ -140,17 +143,54 @@ def minimum_deal(years: int, seasons: int, league: League, amounts: dict) -> tup
     return pays, counts, max(0, two_years - counts) if years < 2 else 0
 
 
+def _is_minimum_deal(offer: Offer, minimum: int) -> bool:
+    raises = offer.raise_percent and offer.seasons > 1
+    return offer.salary in (MINIMUM, minimum) and not offer.unlikely and not raises
+
+
 def _read(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> _Deal:
     minimum, counts, top_up = minimum_deal(free.years, offer.seasons, league, amounts)
     pays = minimum if offer.salary == MINIMUM else offer.salary
-    raises = offer.raise_percent and offer.seasons > 1
-    at_minimum = pays == minimum and not offer.unlikely and not raises
+    at_minimum = _is_minimum_deal(offer, minimum)
     if not at_minimum:
         counts, top_up = pays, max(0, _minimum(2, league, amounts) - pays) if free.years < 2 else 0
     length = offer.seasons, offer.sure_seasons
     maybe = top_up if free.signed_as_free_agent is None else 0
     top_up = top_up if free.signed_as_free_agent else 0
     return _Deal(pays, counts, offer.unlikely, top_up, at_minimum, *length, offer.raise_percent, maybe)
+
+
+def seasons_in(league: League, offer: Offer) -> list[str]:
+    seasons = [league.season]
+    while len(seasons) < offer.seasons:
+        seasons.append(season_after(seasons[-1]))
+    return seasons
+
+
+def _paid_in(pays: int, raise_percent: float, i: int) -> int:
+    """Rule S10: his pay i seasons after this one, if it isn't a minimum deal."""
+    return round(pays * (1 + raise_percent / 100 * i))
+
+
+def pay_each_season(league: League, offer: Offer) -> list[tuple[int, bool]]:
+    """What the deal pays him in each season, bonuses left out, and whether that is exact or only the most it can be.
+
+    Later minimums aren't out yet, so for those it's the most they can rise to. The same goes for his own minimum if we
+    don't know his years in the league.
+    """
+    if not (amounts := figures(league.season)):
+        return []
+    scale, hold = amounts["full_minimum_by_years"], own.hold_on(league, offer.player)
+    free = two_way.ready(league, offer.team, offer.player).free_agents.get(offer.player)
+    years = free.years if free else None
+    years = hold.years if years is None and hold else years
+    known, years = years is not None, len(scale) - 1 if years is None else years
+    minimum = _minimum(years, league, amounts)
+    if not _is_minimum_deal(offer, minimum):
+        pays, exact = (minimum, known) if offer.salary == MINIMUM else (offer.salary, True)
+        return [(_paid_in(pays, offer.raise_percent, i), exact) for i in range(offer.seasons)]
+    later = [scale[min(years + i, len(scale) - 1)] * MOST_THE_CAP_RISES**i // 100**i for i in range(1, offer.seasons)]
+    return [(minimum, known), *((most, False) for most in later)]
 
 
 def _how_much_left(e: CapException) -> Doubt:
@@ -655,6 +695,26 @@ def _minimum_fix(league: League, sheet: dict, offer: Offer, free: FreeAgent, dea
     }
 
 
+def _as_typed(league: League, offer: Offer, amounts: dict) -> dict | None:
+    """What was typed about how much is guaranteed, or None. not_said has the seasons we count as fully guaranteed.
+
+    all_counts_from is the first day a waiver leaves all of this season's pay anyway (rule S17), if less was typed.
+    """
+    if not offer.guaranteed:
+        return None
+    typed = dict(offer.guaranteed)
+    said, not_said = [], []
+    for season in seasons_in(league, offer):
+        if season not in typed:
+            not_said.append(season)
+            continue
+        amount = part_of(typed[season])
+        how = typed[season] if amount is None else "partly"
+        said.append({"season": season, "guaranteed": how, "amount": amount})
+    day = amounts["full_pay_counts_from"] if typed.get(league.season, "yes") != "yes" else None
+    return {"typed": said, "not_said": not_said, "all_counts_from": day}
+
+
 def _three_months(day: date) -> date:
     year, month = day.year + (day.month + 2) // 12, (day.month + 2) % 12 + 1
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
@@ -662,16 +722,19 @@ def _three_months(day: date) -> date:
 
 def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict) -> League:
     """The league once he has signed that way, so the cap sheet and the next move start from it."""
-    start, rows = int(league.season[:4]), []
-    for i in range(offer.seasons):
-        later = None if deal.at_minimum else round(deal.pays * (1 + offer.raise_percent / 100 * i))
-        season = f"{start + i}-{(start + i + 1) % 100:02d}"
+    start, rows, typed = int(league.season[:4]), [], dict(offer.guaranteed)
+    seasons = seasons_in(league, offer)
+    for i, season in enumerate(seasons):
+        later = None if deal.at_minimum else _paid_in(deal.pays, offer.raise_percent, i)
+        sure = typed.get(season, "yes")
         extra = (deal.unlikely, None if deal.maybe_top_up else deal.top_up) if not i else (0, 0)
         rows.append(
-            Salary(offer.team, season, offer.player, "active", deal.counts if not i else later, *extra, "", "yes")
+            Salary(offer.team, season, offer.player, "active", deal.counts if not i else later, *extra, "", sure)
         )
     if offer.option:  # his or the team's, and nobody said which
-        rows[-1] = replace(rows[-1], option="option")
+        sure = "no, even if picked up" if rows[-1].guaranteed == "no" else rows[-1].guaranteed
+        rows[-1] = replace(rows[-1], option="option", guaranteed=sure)
+    not_said = {(offer.player, season) for season in seasons if season not in typed}
     team = offer.team
     caps = list(league.hard_caps)
     if way.tool.rule == "S4":  # going back to the full mid-level
@@ -716,6 +779,7 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         free_agents={p: f for p, f in league.free_agents.items() if p != offer.player},
         bonuses=tuple(b for b in league.bonuses if b.player != offer.player),  # those were in his old contract
         on_waivers={p: w for p, w in league.on_waivers.items() if p != offer.player},
+        taken_as_guaranteed=frozenset(one for one in league.taken_as_guaranteed if one[0] != offer.player) | not_said,
     )
 
 
@@ -1028,6 +1092,7 @@ def _work_out(
             "seasons": offer.seasons,
             "raise_percent": float(offer.raise_percent),
             "option": offer.option,
+            "guaranteed": _as_typed(league, offer, amounts),
         },
         "unclear": limits.plain(unclear),
         "checks": checks,
@@ -1266,6 +1331,7 @@ def rules_in(move: dict) -> set[str]:
     if deal := move["deal"]:
         rules |= {"S10"} | ({"S11"} if deal["unlikely_bonuses"] else set())
         rules |= {"S8"} if deal["at_minimum"] else set()
+        rules |= {"S17"} if deal["guaranteed"] else set()
         rules |= {"M3"} if deal["top_up"] or deal["maybe_top_up"] else set()
     rules |= {rule for check in move["checks"] for rule in check.get("rules", ())}
     if move["lock"]:

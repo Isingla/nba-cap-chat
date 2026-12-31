@@ -67,6 +67,7 @@ If a name fits more than one team or player, `cap` lists them instead of guessin
 | `--raise 5` | `sign` | His pay goes up 5% a year. Without it, it stays the same |
 | `--option` | `sign` | The last season is an option |
 | `--unlikely-bonuses 500,000` | `sign` | This season's bonuses that he isn't likely to earn |
+| `--guaranteed 2027-28 no` | `sign` | How much of that season is guaranteed: `yes`, `no` or an amount. Repeat it for each season. One you leave out counts as fully guaranteed. It only matters if he is waived or traded later |
 
 ## Examples
 The part after `#` is the verdict you get.
@@ -141,6 +142,7 @@ they aren't moves. You don't need `sheet` to see the result: every scenario ends
 | Open a roster spot, then see the most they can offer | `waive Gulls 9014 then sign Gulls Dovetail` | LEGAL, LEGAL |
 | Waive someone, then trade | `waive Gulls 9014 then trade Gulls 9012 Goats 9055` | LEGAL, LEGAL |
 | Trade, then fill the roster | `trade Gulls 9006 Herons 9067 then sign Herons Dovetail` | LEGAL, LEGAL |
+| Sign someone, then waive him with next season not guaranteed | `sign Herons Dovetail 3,000,000 2 --guaranteed 2027-28 no then waive Herons Dovetail` | LEGAL, LEGAL |
 | Two trades in a row | `trade Gulls 9006 Goats 9053 then trade Goats 9054 Herons 9068` | LEGAL, LEGAL |
 | One team waives him, another claims him | `waive Gulls 9014 then claim Herons 9014` | LEGAL, LEGAL |
 | He clears waivers, then signs somewhere else | `waive Goats 9054 then sign Herons 9054 minimum 1 --on 2027-01-15` | LEGAL, LEGAL |

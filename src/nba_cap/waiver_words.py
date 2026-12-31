@@ -57,6 +57,9 @@ def _amount(part: dict) -> str:
 
 NOTES = {
     "pay gets guaranteed": "After {day} his whole pay for the season counts, so waiving him later frees nothing",
+    "taken as guaranteed": "Nobody said how much of his pay for {seasons} is guaranteed, so this takes all of it as "
+    "guaranteed. If less is, less may stay. You can say how much when you type a signing with a salary, like "
+    "--guaranteed {last} no",
     "has to refill": "The team is short of players then: {what}",
     "may lock": "He was let go from a deal above the full mid-level. Signing him would lock the team under the first "
     "apron. The CBA's words lean toward no lock for a claim, but no source says it outright",
@@ -66,7 +69,9 @@ NOTES = {
 def _notes(move: dict) -> list[str]:
     said = []
     for note in move["notes"]:
-        about = NOTES[note["note"]].format(day=_day(note["day"]) if note.get("day") else "", what=note.get("what"))
+        seasons = note.get("seasons") or [""]
+        parts = {"day": _day(note["day"]) if note.get("day") else "", "what": note.get("what")}
+        about = NOTES[note["note"]].format(**parts, seasons=_list(seasons), last=seasons[-1])
         said.append(f"{about} (rule {note['rule']}).")
     return said
 

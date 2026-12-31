@@ -121,6 +121,8 @@ class League:
     leaning: frozenset[str] = frozenset()
     # Only set between made-up moves: teams one of them leaves with too many players, until they waive someone (T15)
     owes_waivers: frozenset[str] = frozenset()
+    # And each (player, season) of a made-up deal we count as guaranteed only because nobody said how much of it is
+    taken_as_guaranteed: frozenset[tuple[str, str]] = frozenset()
 
     @property
     def season(self) -> str:

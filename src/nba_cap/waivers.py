@@ -134,12 +134,16 @@ def waive(league: League, team: str, player: str) -> tuple[dict, League]:
     if not amounts:
         return move, later
     if not two_way:
+        first = date.fromisoformat(amounts["full_pay_counts_from"])  # from then on, whatever his deal says
+        guesses = [row.season for row in contract if (player, row.season) in league.taken_as_guaranteed]
+        guesses = [season for season in guesses if season != now.season or league.day < first]
+        if guesses:
+            move["notes"].append({"rule": "S17", "note": "taken as guaranteed", "seasons": guesses})
         move["not_counted_yet"] = [
             {"rule": "L9", "what": "spreading what he is owed over more years", "changes": []},
             DISPUTED_PAY,
         ]
-        if move["frees"] and league.day < date.fromisoformat(amounts["full_pay_counts_from"]):
-            first = date.fromisoformat(amounts["full_pay_counts_from"])
+        if move["frees"] and league.day < first:
             if until := UNTIL.search(now.guaranteed):  # his own deal can say an earlier day
                 first = min(first, date.fromisoformat(until[1]))
             last = first - timedelta(days=1)
@@ -517,6 +521,7 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
         "two_way": two_way,
         "contract": [
             {"season": s.season, "salary": s.cap_hit, "option": s.option or None, "guaranteed": s.guaranteed or None}
+            | {"guarantee_is_a_guess": (player, s.season) in league.taken_as_guaranteed}
             for s in rows
         ],
         "counts": None if two_way else {"salary": rows[0].cap_hit, "unlikely_bonuses": rows[0].unlikely_bonus},

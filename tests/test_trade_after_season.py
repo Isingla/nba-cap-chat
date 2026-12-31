@@ -99,6 +99,11 @@ def test_not_knowing_next_seasons_pay_gives_cant_tell(after, pay, later, guarant
     assert doubt["missing_fact"] and says in doubt["what"]
 
 
+def test_a_part_that_became_all_of_his_pay_is_not_the_old_part(after, pay):
+    pay("9053", 12 * M, "", "partly, $500,000, until 2027-04-12")
+    assert after()["verdict"] == "can't tell"
+
+
 def test_not_knowing_next_seasons_pay_does_not_matter_if_none_of_it_is_guaranteed(after, pay):
     pay("9053", 12 * M, "", "no")
     move = after()

@@ -13,7 +13,7 @@ from .names import find
 from .options import problem_with
 from .parcels import PICKED_UP, TURNED_DOWN, Asset, Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import ROUNDS, find_pick
-from .signing import MINIMUM, Offer
+from .signing import MINIMUM, Offer, pay_each_season, seasons_in
 
 # Problems that reported.py looks for, to tell a trade that has gone through from one that was typed wrong
 NOT_ON, DRAFT_OVER, SEVERAL = "not on the", "is from a draft that is over", "fits several"
@@ -27,6 +27,7 @@ ONLY_ASSET = re.compile(
     r"((a|the|an|\d{4}|picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights|cash)\b\s*)+", re.I
 )
 DOLLARS = re.compile(r"\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(million|mil|m|thousand|k)?", re.IGNORECASE)
+SEASON = re.compile(r"(20\d\d)\s*[-–/]\s*(?:20)?(\d\d)")
 TIMES = {"million": 10**6, "mil": 10**6, "m": 10**6, "thousand": 1_000, "k": 1_000}
 PROTECTED = (
     re.compile(r"\btop[ -]?(?P<high>\d+)(?:[ -]protect(?:ed|ion))?\b"),
@@ -162,9 +163,11 @@ def read_offer(
         "" if move.get(part) is None else str(move[part]).strip() for part in ("salary", "seasons")
     )
     asks_most = typed_salary.lower() in ("", "most", "the most", "max", "maximum")
-    if asks_most and (move.get("unlikely_bonuses") or move.get("raise") or move.get("option")):
+    if asks_most and any(move.get(part) for part in ("unlikely_bonuses", "raise", "option", "guaranteed")):
         ask(
-            "bonuses, a raise or an option", "salary", "needs a salary with it. Leave it out to see the most he can get"
+            "bonuses, a raise, an option or a guarantee",
+            "salary",
+            "needs a salary with it. Leave it out to see the most he can get",
         )
     salary = MINIMUM
     if not asks_most and typed_salary.lower() not in ("minimum", "min", "the minimum"):
@@ -185,7 +188,44 @@ def read_offer(
         return None
     if asks_most:
         return AskedMost(teams[0], players[0], int(seasons) if seasons else None)
-    return Offer(teams[0], players[0], salary, int(seasons), unlikely, Fraction(raises), bool(move.get("option")))
+    offer = Offer(teams[0], players[0], salary, int(seasons), unlikely, Fraction(raises), bool(move.get("option")))
+    offer = replace(offer, guaranteed=_guarantees(league, offer, move.get("guaranteed") or (), ask))
+    return None if len(questions) > had else offer
+
+
+def _guarantees(
+    league: League, offer: Offer, typed: Sequence[tuple[str, str]], ask: Callable[[object, str, str], None]
+) -> tuple[tuple[str, str], ...]:
+    """How much of each season is guaranteed, the way salaries.csv says it. Anything that can't be right is asked."""
+    seasons, found = seasons_in(league, offer), {}
+    pay = dict(zip(seasons, pay_each_season(league, offer), strict=False))
+    for when, how in typed:
+        year = SEASON.fullmatch(str(when).strip())
+        season = f"{year[1]}-{year[2]}" if year else ""
+        if season not in seasons:
+            ask(when, "guarantee", f"isn't a season of this deal. Write it like {seasons[0]}. {_runs(seasons)}")
+            continue
+        if season in found:
+            ask(when, "guarantee", "has more than one guarantee. Give each season one")
+            continue
+        words = str(how).strip().lower()
+        amount = _dollars(words)
+        if words not in ("yes", "no") and (amount is None or amount != int(amount)):
+            ask(how, "guarantee", 'isn\'t a guarantee we can read. Write yes, no or whole dollars, like "$1,000,000"')
+            continue
+        most, exact = pay.get(season, (None, False))
+        if amount is not None and most is not None and amount > most:
+            can_be = "is paid" if exact else "can be paid"
+            ask(how, "guarantee", f"is more than he {can_be} in {season}, which is ${most:,}")
+            continue
+        if amount is not None:
+            words = "no" if not amount else "yes" if exact and amount == most else f"partly, ${int(amount):,}"
+        found[season] = words
+    return tuple(found.items())
+
+
+def _runs(seasons: Sequence[str]) -> str:
+    return f"It runs from {seasons[0]} to {seasons[-1]}" if len(seasons) > 1 else f"It only has {seasons[0]}"
 
 
 def _protection(text: str, round_: int) -> tuple[tuple[int, int] | None, str]:
