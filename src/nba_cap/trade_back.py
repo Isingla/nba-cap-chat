@@ -50,7 +50,8 @@ def free_again(league: League, team: str, player: str, amounts: dict) -> Fact | 
     if player in league.draft_rights:
         what = f"that the {old} can trade for the draft rights to {name} again, which they traded away on "
         what += day_in_words(found[0].day)
-        source, links = "Hoops Rumors. The by-law doesn't say it", (HOOPS_RUMORS,)
+        source = "Hoops Rumors. The by-law's own words can be read the other way, and we found no real case"
+        links = (HOOPS_RUMORS,)
     elif found[0].but == RIGHTS:
         what = f"that the {old} can trade for {name}, because they only traded his draft rights, before he signed"
         source, links = "Hoops Rumors. The by-law doesn't say it", (HOOPS_RUMORS,)

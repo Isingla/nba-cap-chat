@@ -363,7 +363,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv` and `draft_rights.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
+- In `let_go.csv` and `draft_rights.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the

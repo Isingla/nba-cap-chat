@@ -227,7 +227,13 @@ class _Signing(Deal):
         if not self.now.contract(self.line.player):  # the deal he was traded on ran out
             for row in self.now.rows("last_trades.csv", player_id=self.line.player, waived=""):
                 self._fact("last_trades.csv", "remove", {k: row[k] for k in ("player_id", "team", "traded_to")}, "L13")
-        if self.line.player in self.league.draft_rights:
+        if his := self.league.draft_rights.get(self.line.player):
+            if his.team != self.line.team:
+                self.to_check.append(
+                    f"How the {self.team} could sign {self.name}. We had his draft rights with the "
+                    f"{self.league.teams[his.team].name}. If they traded them, that trade is missing, and the "
+                    f"{self.league.teams[his.team].name} belong in traded_away_by with :rights (rules P5 and L13)"
+                )
             self._fact("draft_rights.csv", "remove", {"player_id": self.line.player}, "P5")
         for row in off_waivers(self.line.player, self.now):
             self._fact("on_waivers.csv", "remove", row, "M2")

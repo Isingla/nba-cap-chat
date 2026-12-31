@@ -13,16 +13,18 @@ from .data import League
 from .facts import draft_year
 from .matching import Doubt
 from .parcels import Deal, Rights
-from .trade_back import free_again, traded_away
+from .trade_back import CBAGUIDE, free_again, traded_away
 from .unconfirmed import Fact, links_in
 
 SURE_DRAFTS = 5
-CBAGUIDE = "https://cbaguide.com/transactions/trades/traderules/"
 NOT_LISTED = (
     "He isn't on our list of draft rights. He may have signed or been given up. Or only one old list has him, and we "
     "leave those out"
 )
-HOLD_UNKNOWN = "a hold of 120% of his rookie scale pay for {name}, because we don't know if it counts now. It doesn't while he is under contract abroad"
+HOLD_UNKNOWN = (
+    "a hold of 120% of his rookie scale pay for {name}, because we don't know if it counts now. It doesn't while he is "
+    "under contract abroad"
+)
 
 
 def sent(deal: Deal) -> list[tuple[str, str, Rights]]:
@@ -165,16 +167,21 @@ def without(league: League, players: Collection[str]) -> dict[str, DraftRights]:
     return {player: his for player, his in league.draft_rights.items() if player not in players}
 
 
-def not_counted(league: League, players: Collection[str]) -> list[dict]:
-    """First-round picks who may count against the cap, when we don't know if they do (rule M6)."""
+def _unknown_holds(league: League, players: Collection[str]) -> list[str]:
+    """The names of first-round picks who may count against the cap, when we don't know if they do (rule M6)."""
     firsts = [his for player in players if (his := league.draft_rights[player]).is_first and his.hold_off is None]
     held = {hold.player for hold in league.holds if hold.season == league.season}
-    return [
-        {
-            "rule": "M6",
-            "what": HOLD_UNKNOWN.format(name=league.players[one.player].name),
-            "changes": ["team_salary"],
-        }
-        for one in firsts
-        if one.player not in held
-    ]
+    return [league.players[one.player].name for one in firsts if one.player not in held]
+
+
+def not_counted(league: League, players: Collection[str]) -> list[dict]:
+    """What a team's salary leaves out, because we don't know if these players count."""
+    names = _unknown_holds(league, players)
+    return [{"rule": "M6", "what": HOLD_UNKNOWN.format(name=name), "changes": ["team_salary"]} for name in names]
+
+
+def unknown_hold(league: League, team: str) -> Doubt | None:
+    """Why a team may have less cap room than we count."""
+    names = _unknown_holds(league, [one.player for one in league.draft_rights.values() if one.team == team])
+    what = f"whether the hold of 120% of his rookie scale pay for {' and '.join(names)} uses up its cap room"
+    return Doubt("M6", what, missing=True) if names else None

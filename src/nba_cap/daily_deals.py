@@ -351,12 +351,21 @@ def _trades_and_waivers(now: Now, line: Line, let_go: str = "") -> tuple[tuple[T
 
 
 def _rights_trades(now: Now, player: str) -> list[RightsTrade]:
-    """The trades of his draft rights that a person wrote down: in the list for that, or in his row of draft_rights.csv
-    while he had one. The row has the teams that sent them, in order, and each sent them to the next."""
+    """The trades of his draft rights that a person wrote down: in the list for that, or in his row of draft_rights.csv.
+    That row is gone once he signs, and then the teams are in his trade_facts.csv row. Both have the teams that sent
+    his rights, in order, and each sent them to the next. The last one sent them to the team he first signed with."""
     written = [one for one in now.seen.rights_trades if one.player == player]
-    his = now.league.draft_rights.get(player)
-    away = his.traded_away_by if his else ()
-    got = [*(one.team for one in away[1:]), his.team] if away else []
+    if his := now.league.draft_rights.get(player):
+        away, holder = his.traded_away_by, his.team
+    else:
+        away = dates.trade_facts_of(now.league, player).traded_away_by or ()
+        away = tuple(one for one in away if one.but == RIGHTS and one.day)
+        signed = [one for one in now.seen.lines if one.player == player and away and one.day >= str(away[-1].day)]
+        first = min(signed, key=lambda one: one.day, default=None)
+        holder = first.team if first and first.kind == "signing" else ""
+    if not away or not holder:
+        return written
+    got = [*(one.team for one in away[1:]), holder]
     row = [RightsTrade(player, one.team, to, one.day.isoformat()) for one, to in zip(away, got, strict=True)]
     return written + [one for one in row if (one.team, one.day) not in {(old.team, old.day) for old in written}]
 

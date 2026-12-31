@@ -438,8 +438,8 @@ def _rights(league: League, name: str) -> Rights:
     if fits:
         raise unread(SEVERAL, fits)
     others = find(name, everyone)[0]
-    if signed := [his for id_ in others if (his := league.contract(id_))]:
-        his, club = league.players[signed[0].player].name, league.teams[signed[0].team].name
+    if len(others) == 1 and (signed := league.contract(others[0])):
+        his, club = league.players[signed.player].name, league.teams[signed.team].name
         raise unread(f"{his} has signed with the {club}, {HAS_SIGNED}")
     if close:
         raise unread("not found", close)
@@ -513,6 +513,13 @@ def _twice(assets: Sequence[Asset]) -> bool:
     return len(keys) != len(set(keys))
 
 
+def _same_name(league: League, player: str, typed: str, team: str) -> list[str]:
+    """Anyone with exactly this player's name whose draft rights the team holds. Typing an id is clear."""
+    name = league.players[player].name
+    held = [one.player for one in league.draft_rights.values() if one.team == team]
+    return [] if typed == player else [other for other in held if league.players[other].name == name]
+
+
 def read_trade(
     league: League,
     typed: Sequence[tuple[str, Sequence[str]]],
@@ -560,6 +567,11 @@ def read_trade(
             other = taker or others[0]
             words_only = ONLY_ASSET.fullmatch(name) and not name.isdigit()
             fits = () if words_only else find(name, ours)[0]
+            if len(fits) == 1 and (same := _same_name(league, fits[0], name, team)):
+                options = [{"id": fits[0], "name": player_names[fits[0]][0], "team": league.teams[team].full_name}]
+                options += [draft_rights.option(league, player) for player in same]
+                questions.append({"asked": name, "about": "player", "problem": SEVERAL, "options": options})
+                continue
             known = () if words_only or fits else find(name, player_names)[0]
             unsigned = bool(known) and all(id_ in league.draft_rights for id_ in known)
             if not fits and (unsigned or not known):

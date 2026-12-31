@@ -250,6 +250,8 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
         doubts.append(Doubt("M5", "whether it holds unsigned players, who use up cap room", missing=True))
     if sheet["exceptions"]["status"] == "unknown":
         doubts.append(Doubt("M7", NO_EXCEPTIONS_KNOWN.what, missing=True))
+    if hold := draft_rights.unknown_hold(league, offer.team):
+        doubts.append(hold)
     maybe = tuple(dict.fromkeys(r.doubt for r in unconfirmed))
     gives_up = () if room["status"] == "room" else tuple(i for i, _ in fills)
     others = [h for h in held if h["player"] != offer.player and h["rule"] == "M5"]
@@ -964,9 +966,10 @@ def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, L
     if not amounts:
         lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": limits.plain([lines])}, league
-    if not free:
+    his = league.draft_rights.get(offer.player)
+    if not free or his and his.team != offer.team:
         what = f"how long {name} has been in the league. He isn't on our list of players who can be signed"
-        if his := league.draft_rights.get(offer.player):
+        if his:
             what = f"what {name} can sign for. The {league.teams[his.team].name} hold his draft rights, and we don't "
             what += "check a draft pick's first deal yet"
         return move | limits.not_worked_out(league, offer.team, offer.player, [Doubt("S8", what, missing=True)]), league

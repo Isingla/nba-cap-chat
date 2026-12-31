@@ -1,7 +1,7 @@
 """Type every real player whose draft rights a team holds, through the real command line.
 
-One trade for each team that holds any: it sends them all, by name. Each has to be read as the right player and pass rule
-P5, one that rests on someone's word has to say whose, and afterwards the other team has to hold them and nobody else.
+One trade for each team that holds any: it sends them all, by name. Each has to be read as the right player and pass
+rule P5, one that rests on someone's word has to say whose, and then only the other team can hold them.
 Then a few are sent by a team that doesn't hold them, which has to be "not legal" and name the team that does.
 """
 

@@ -210,6 +210,8 @@ def _rooms(
         doubt = Doubt("M2", "all the salaries and holds it has", missing=True)
     elif before["holds"]["status"] == "unknown":
         doubt = Doubt("M5", "whether it holds unsigned players, who use up cap room", missing=True)
+    elif hold := draft_rights.unknown_hold(league, before["team"]["id"]):
+        doubt = hold
     elif has["amount"] >= amounts["cap"]:
         our_call = leans.settled(league, ROOM_IT_OPENS.question)
         if our_call == leans.NOT_LEGAL:

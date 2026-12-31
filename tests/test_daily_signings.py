@@ -1065,3 +1065,24 @@ def test_every_team_in_his_row_is_named_in_order(start):
     today, evidence = day_of(signed("Two-Way Contract", player="9301", name="Caspian Thornquist"))
     result = fine(run(today, evidence, edited(start, HIS_ROW, chain, "draft_rights.csv"), {}))
     assert rows(result, "9301", "trade_facts.csv")[0].split(",")[10] == "HCG:2026-06-20:rights RDG:2026-06-24:rights"
+
+
+def test_who_sent_his_rights_is_kept_when_his_two_way_deal_becomes_a_regular_one(start):
+    """His row in draft_rights.csv went when he signed."""
+    today, evidence = day_of(signed("Two-Way Contract", player="9301", name="Caspian Thornquist"))
+    first = fine(run(today, evidence, start, {}))
+    text = "Pinewood Herons converted the contract of forward Caspian Thornquist to an NBA Contract."
+    change = {"id": "ContractConverted 5", "day": "2026-12-29", "kind": "conversion", "team": "PNH"}
+    both = [
+        signed("Two-Way Contract", player="9301", name="Caspian Thornquist"),
+        change | {"player_id": "9301", "text": text},
+    ]
+    claim = says(player="9301", amount=819_340)
+    result = fine(run(*day_of(*both, caps=[claim], years=0, today="2026-12-30"), start, first.records))
+    assert rows(result, "9301", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:rights"
+
+
+def test_a_team_that_did_not_have_his_rights_signing_him_is_asked_about(start):
+    line = signed("Two-Way Contract", player="9301", name="Caspian Thornquist", team="HCG")
+    asked = run(*day_of(line), start, {}).report["to_check"]
+    assert any("We had his draft rights with the Pinewood Herons" in ask or "with the Herons" in ask for ask in asked)

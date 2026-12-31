@@ -258,3 +258,35 @@ def test_a_hold_has_to_be_with_the_team_that_has_his_rights(words, league):
     league("holds.csv", "PNH,2026-27,,none,,,,,,", "PNH,2026-27,9304,first-round pick,3000000,,,,,")
     said = words("sheet", "Gulls", "--data", league.folder, code=1)
     assert "hold_off is yes, but holds.csv has a hold for him" in said and "holds.csv has him with PNH" in said
+
+
+THORNQUIST_IS_FREE = ("free_agents.csv", "9101,", "9301,0,0,none,,,made up\n9101,")
+
+
+def test_no_other_team_can_sign_him(sign):
+    move = sign("Goats", "Thornquist", "minimum", "1", edits=[THORNQUIST_IS_FREE])
+    assert move["verdict"] == "can't tell" and "The Herons hold his draft rights" in move["unclear"][0]["what"]
+
+
+NO_WORD_ON_HIS_HOLD = ("draft_rights.csv", "9301,PNH,2024,40,", "9301,PNH,2024,5,")
+
+
+def test_cap_room_he_might_use_up_is_not_counted_on(sign, trade):
+    """The Herons sign Dovetail with their $4,000,000 of room, unless the hold of the 5th pick of 2024 is in the way."""
+    assert sign("Herons", "Dovetail", "3900000", "1")["verdict"] == "legal"
+    move = sign("Herons", "Dovetail", "3900000", "1", edits=[NO_WORD_ON_HIS_HOLD])
+    assert move["verdict"] == "can't tell"
+    assert any("Caspian Thornquist uses up its cap room" in str(way) for way in [move["way"], *move["tried"]])
+
+
+def test_a_part_of_a_name_that_fits_several_signed_players_is_nobody(ask, league):
+    folder = league("players.csv", "9006,Jasper Fairweather", "9006,Jasper Whitlock")
+    sides = ("trade", "Gulls", "draft rights to Whitlock", "Goats", SECOND, "--data", folder)
+    assert ask(*sides)["moves"][0]["verdict"] == "can't tell"
+
+
+def test_a_player_and_draft_rights_with_the_same_name_are_asked_about(ask, league):
+    folder = league("players.csv", "9305,Percival Lindqvist", "9305,Jasper Fairweather")
+    (question,) = ask("trade", "Gulls", "Jasper Fairweather", "Goats", "9053", "--data", folder, code=1)["questions"]
+    assert [option["id"] for option in question["options"]] == ["9006", "9305"]
+    assert ask("trade", "Gulls", "9006", "Goats", "9053", "--data", folder)["moves"][0]["verdict"] == "legal"
