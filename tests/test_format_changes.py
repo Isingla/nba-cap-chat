@@ -6,6 +6,7 @@ There are real facts to try it with: here the format is what it was before these
 import csv
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,8 @@ import pytest
 from conftest import LEAGUE
 
 from nba_cap import assets, changes, daily, data, records, standings
+from nba_cap.cli import main
+from nba_cap.limits import CANT_TELL
 from nba_cap.words import NOT_IN_DATA
 
 ROOT = LEAGUE.parent
@@ -23,12 +26,22 @@ WAIVE_AND_SIGN = "scenario waive Goats 9054 then sign Herons 9054 minimum 1 --on
 GAMES = {
     "adds": "The season's finished games",
     "files": {"games.csv": standings.COLUMNS},
-    "without_it": {"ask": ["claim", "Herons", "Quimby"], "says": "We don't have this season's results"},
+    "without_it": {
+        "ask": ["claim", "Herons", "Quimby"],
+        "says": "We don't have this season's results",
+        "no_verdict": "It only says which team comes first",
+    },
 }
 YEARS = {
     "adds": "A player's years in the league",
     "columns": {"trade_facts.csv": {"years": ""}},
     "without_it": {"ask": WAIVE_AND_SIGN, "says": "how long Horace Inkwell has been in the league"},
+}
+CASH_TRADE = ["trade", "Foxes", "$1,500,000", "Goats", "2028 second"]
+CASH = {
+    "adds": "Cash paid in trades",
+    "files": {"cash.csv": assets.COLUMNS["cash.csv"]},
+    "without_it": {"ask": CASH_TRADE, "says": "We don't know what cash they paid"},
 }
 NEW_MEANING = {"adds": "Pay without the likely bonuses", "both_halves": "cap_hit had the bonuses in it before"}
 TWO_WAY = {"what": "x", "official": ["https://log.example/a"]}
@@ -65,6 +78,12 @@ def define(monkeypatch, tmp_path):
         changes._texts.cache_clear()
 
     return run
+
+
+@pytest.fixture
+def careless(monkeypatch):
+    """What a ticket could do by mistake: read a file that isn't there as one without rows."""
+    monkeypatch.setattr(data.Tables, "__missing__", lambda self, file: [])
 
 
 def mark(folder: Path, *names: str) -> None:
@@ -133,7 +152,7 @@ def test_every_change_says_so_in_an_answer_when_the_data_does_not_have_it(words,
     assert silent(words, LEAGUE, tmp_path) == []
 
 
-def test_a_change_that_no_answer_says_anything_about_is_found(words, define, league, tmp_path):
+def test_a_change_that_no_answer_says_anything_about_is_found(words, careless, define, league, tmp_path):
     quiet = {
         "adds": "Two-way seasons",
         "files": {"two_way_seasons.csv": assets.COLUMNS["two_way_seasons.csv"]},
@@ -142,6 +161,73 @@ def test_a_change_that_no_answer_says_anything_about_is_found(words, define, lea
     define(games=GAMES, years=YEARS, quiet=quiet)
     mark(league.folder, "games", "years", "quiet")
     assert "quiet" in silent(words, league.folder, tmp_path / "spare")
+
+
+# A verdict that would be wrong because the data is behind
+
+
+def verdicts(capsys, command: list[str], folder: Path) -> list[str]:
+    code = main([*command, "--json", "--data", str(folder)])
+    said = capsys.readouterr().out
+    return [move["verdict"] for move in json.loads(said)["moves"]] if code == 0 else [f"refused: {said}"]
+
+
+def in_readme() -> list[list[str]]:
+    lines = [line for line in (ROOT / "README.md").read_text().splitlines() if line.startswith("    uv run cap ")]
+    asked = [shlex.split(line, comments=True)[3:] for line in lines if "lakers" not in line]
+    return [[word for word in command if word != "--json"] for command in asked]
+
+
+def too_sure(capsys, full: Path, spare: Path) -> list[str]:
+    """The changes without which a verdict is still sure and shouldn't be. Less sure is fine, and so is the same one."""
+    found, every = [], {path.stem: json.loads(path.read_text()) for path in changes.FOLDER.glob("*.json")}
+    behind = {name: change["without_it"] for name, change in every.items() if "without_it" in change}
+    commands = in_readme() + [CASH_TRADE, WAIVE_AND_SIGN] + [without["ask"] for without in behind.values()]
+    having = [verdicts(capsys, command, full) for command in commands] if behind else []
+    for name, without in behind.items():
+        shutil.copytree(full, spare / name)
+        drop(spare / name, every[name], name)
+        for command, sure in zip(commands, having, strict=True):
+            pairs = list(zip(sure, verdicts(capsys, command, spare / name), strict=False))
+            less_sure = [now == CANT_TELL != was or now == f"likely {was}" for was, now in pairs]
+            wrong = any(was != now and not less for (was, now), less in zip(pairs, less_sure, strict=True))
+            tried = command != without["ask"] or "no_verdict" in without or any(less_sure)
+            if wrong or not tried:
+                found.append(f"{name}: {' '.join(command)}: {pairs}, with it and without it")
+    return found
+
+
+def test_no_verdict_is_too_sure_when_the_data_does_not_have_a_change(capsys, tmp_path):
+    assert too_sure(capsys, LEAGUE, tmp_path) == []
+
+
+def test_a_verdict_that_takes_a_missing_file_for_an_empty_one_is_found(capsys, careless, define, league, tmp_path):
+    define(cash=CASH, games=GAMES, years=YEARS)
+    mark(league.folder, "cash", "games", "years")
+    found = too_sure(capsys, league.folder, tmp_path / "spare")
+    assert f"cash: {' '.join(CASH_TRADE)}: [('not legal', 'legal')], with it and without it" in found
+    assert not [one for one in found if one.startswith(("games:", "years:"))]
+
+
+def test_a_change_that_wrongly_says_no_verdict_depends_on_it_is_found(capsys, careless, define, league, tmp_path):
+    says_none = CASH["without_it"] | {"ask": ["sheet", "Gulls"], "no_verdict": "It's only money"}
+    define(cash=CASH | {"without_it": says_none})
+    mark(league.folder, "cash")
+    assert too_sure(capsys, league.folder, tmp_path / "spare")
+
+
+def test_a_change_whose_verdict_is_never_tried_is_found(capsys, define, league, tmp_path):
+    lazy = YEARS | {"without_it": YEARS["without_it"] | {"ask": ["trade", "Gulls", "9006", "Goats", "9053"]}}
+    define(lazy=lazy)
+    mark(league.folder, "lazy")
+    assert any(one.startswith("lazy:") for one in too_sure(capsys, league.folder, tmp_path / "spare"))
+
+
+def test_a_file_the_data_does_not_have_is_never_read_as_an_empty_one(ask, define, league):
+    define(cash=CASH)
+    drop(league.folder, CASH)
+    with pytest.raises(LookupError, match=r"doesn't have cash\.csv yet"):
+        ask("sheet", "Gulls", "--data", league.folder)
 
 
 def test_a_change_can_add_to_the_file_of_another_one(words, define, league, tmp_path):
@@ -156,13 +242,11 @@ def test_a_change_can_add_to_the_file_of_another_one(words, define, league, tmp_
 # Data that is one change behind
 
 
-def test_every_answer_says_what_the_data_does_not_have_yet(ask, words, define, league):
-    """So one that takes an empty file for "none" never does it without a word."""
+def test_every_answer_says_what_the_data_does_not_have_yet(ask, words, careless, define, league):
     assert "not_yet" not in ask("sheet", "Gulls")["data"] and NOT_IN_DATA not in words("sheet", "Gulls")
-    cash = YEARS | {"adds": "Cash paid in trades", "files": {"cash.csv": assets.COLUMNS["cash.csv"]}, "columns": {}}
-    define(cash=cash)
-    drop(league.folder, cash)
-    trade = ("trade", "Foxes", "$1,500,000", "Goats", "2028 second", "--data", league.folder)
+    define(cash=CASH)
+    drop(league.folder, CASH)
+    trade = (*CASH_TRADE, "--data", league.folder)
     assert ask(*trade)["data"]["not_yet"]["cash"] == "Cash paid in trades"
     assert f"{NOT_IN_DATA}Cash paid in trades." in words(*trade)
 
@@ -333,7 +417,7 @@ def test_records_are_added_to_data_that_is_one_change_behind(define, league):
     assert "years comes with the change years, which this data doesn't have yet" in str(error.value)
 
 
-def test_the_daily_job_runs_on_data_that_is_one_change_behind(define, league):
+def test_the_daily_job_runs_on_data_that_is_one_change_behind(careless, define, league):
     """It saves a move without what the data has no place for, and asks a person to add it later."""
     two_way = {
         "adds": "Two-way seasons",

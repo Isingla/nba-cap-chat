@@ -93,6 +93,10 @@ def _change(file: str, text: str) -> Change:
         ask, says = (without.get("ask"), without.get("says")) if isinstance(without, dict) else (None, None)
         if not (isinstance(ask, list) and ask and all(isinstance(word, str) for word in ask) and says):
             raise ValueError("without_it needs ask, a command as a list of words, and says, what its answer then says")
+        if odd := sorted(without.keys() - {"ask", "says", "no_verdict"}):
+            raise ValueError(f"without_it doesn't know {', '.join(odd)}")
+        if not isinstance(why := without.get("no_verdict", "why"), str) or not why:
+            raise ValueError("no_verdict has to say why no verdict depends on what the change adds")
     files, columns = about.get("files", {}), about.get("columns", {})
     if not _is_names(files) or not all(
         isinstance(has, list) and has and all(isinstance(column, str) for column in has) for has in files.values()

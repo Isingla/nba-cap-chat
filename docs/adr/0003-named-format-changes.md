@@ -15,6 +15,8 @@ name and its own small files. Data that doesn't have a change yet still loads, a
 ## Consequences
 
 - Each change has to say which cell means "not known" for each new column. An empty cell means "confirmed" in some columns, so the code never picks one.
+- A wrong "legal" while the data is behind is the worst that could happen. So a file the data lacks stops the code that reads it without asking, and each
+  change has to show a verdict that gets less sure without it, or say why none depends on it. That isn't proof for every case, so a ticket still tests its own.
 - A change that gives an old column a new meaning can't work this way. It says that both halves need it, and those two are merged right after each other.
 - The names pile up. Once the data has them all, they can be folded into a new starting point: add their columns to `COLUMNS`, raise the number once, and
   delete the files, in both repos together. Nothing needs that soon.

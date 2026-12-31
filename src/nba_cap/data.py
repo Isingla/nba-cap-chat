@@ -195,9 +195,22 @@ def _marks_needed(file: str, there: Collection[str], has: changes.Layout) -> str
     return f"If it does have it, {' and '.join(changes.mark(name) for name in sorted(names))} has to say so"
 
 
-def _tables(folder: Path, has: changes.Layout, problems: list[str]) -> dict[str, list[Row]]:
-    """Each file's rows. A file or column that comes with a change this data doesn't have yet can't be there."""
-    tables: dict[str, list[Row]] = {}
+class Tables(dict[str, list[Row]]):
+    """Each file's rows. One that the data doesn't have yet isn't there, and never looks like a file without rows.
+
+    So code that reads it without asking stops, instead of taking "not known" for "none".
+    """
+
+    def __missing__(self, file: str) -> list[Row]:
+        raise LookupError(
+            f"This data doesn't have {file} yet. Read it with tables.get(), keep None without it, and have every "
+            'answer that needs it say it isn\'t known (docs/DATA-FORMAT.md, "Changing the format")'
+        )
+
+
+def _tables(folder: Path, has: changes.Layout, problems: list[str]) -> Tables:
+    """A file or column that comes with a change this data doesn't have yet can't be there."""
+    tables = Tables()
     for file, columns in has.columns.items():
         before, late = len(problems), has.not_known.get(file, {})
         tables[file] = read_rows(folder, file, columns, problems, late)
@@ -207,7 +220,6 @@ def _tables(folder: Path, has: changes.Layout, problems: list[str]) -> dict[str,
             if why := has.why_not(file, there):
                 problems[-1] += f". {why}. {_marks_needed(file, there, has)}"
     for file, name in has.later_files.items():
-        tables[file] = []
         if (folder / file).is_file():
             problems.append(f"{file} comes with the change {name}, and {changes.mark(name)} isn't there")
     return tables
@@ -415,7 +427,7 @@ def load(folder: Path) -> League:
     counted |= {(player, True): facts.likely_bonus for player, facts in trade_facts.items()}
     bonuses = assets.bonuses(tables["bonuses.csv"], players, now, counted)
     team_results = assets.team_results(tables["team_results.csv"], teams)
-    results = standings.read(tables[standings.FILE], teams)
+    results = standings.read(tables.get(standings.FILE, []), teams)  # without rows, the results aren't known
     playing = {player for player, season in signed if season == now}
     free_agents = assets.free_agents(tables["free_agents.csv"], players, playing)
     on_waivers = _on_waivers(tables["on_waivers.csv"], teams, players, free_agents, now)

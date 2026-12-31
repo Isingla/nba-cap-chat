@@ -29,7 +29,7 @@ teams keep loading in between (#174, `docs/adr/0003`). A change is one file in `
 | `adds` | What it adds, in words |
 | `files` | Each new file, with its columns |
 | `columns` | Each file that gets new columns, and for each column the cell that says "not known". The code reads that cell where the data doesn't have the column yet |
-| `without_it` | `ask`, a command on the made-up league as a list of words, and `says`, words its answer has only when the data lacks the change. A test tries it |
+| `without_it` | `ask`, a command on the made-up league as a list of words, and `says`, words its answer has only when the data lacks the change. A test tries it, and its verdict has to get less sure without the change, such as from "legal" to "can't tell". If no verdict depends on the change, `no_verdict` says why |
 | `both_halves` | In place of `without_it`: why data without the change would be read wrong. Its columns have `null` for a cell |
 
 A made-up example:
@@ -37,7 +37,8 @@ A made-up example:
     {
       "adds": "The day a trade exception was made",
       "columns": {"exceptions.csv": {"made_on": ""}},
-      "without_it": {"ask": ["sheet", "Gulls"], "says": "We don't know when it was made"}
+      "without_it": {"ask": ["sheet", "Gulls"], "says": "We don't know when it was made",
+                     "no_verdict": "Only the day it ends decides if it can be used"}
     }
 
 A league folder says that it has a change with a file of its own, `format-game-results.txt`. Only the name of that file counts. What's in it is
@@ -55,9 +56,10 @@ for people, such as `The season's finished games (#111)`.
 1. Write its file in `format-changes/`. Leave `COLUMNS` in `src/nba_cap/data.py` and `assets.py` alone: they are format 21.
 2. Think about what an empty cell means before you write one. In `checking`, `unclear` and `going_by` it means "confirmed", so for a column like those the
    cell has to say something else, or both halves need the change. A new file without rows can mean "none" instead of "not known" (`cash.csv`), and
-   then an answer can say "legal" too easily. So in every place that reads the file, ask if the change's name is in `league.not_yet`, and
-   test that the verdict itself changes: the shared test only looks for the words in one answer. As a backstop, every
-   answer on data that is behind ends with what the data doesn't have.
+   then an answer would say "legal" too easily. So a new file is never read as an empty one: `tables["camps.csv"]` stops with an error where the data lacks
+   it. Read it with `tables.get("camps.csv")`, keep `None` in the league, and say it isn't known in each answer that needs it. A place that forgets then
+   stops too. Two tests watch the verdicts: the one in `without_it` has to get less sure, and no command in the README may give another sure verdict
+   than it does with the change. Those can't try every case, so be strict about `no_verdict`. Test your own rule's other cases as well. Every answer on data that is behind also ends with what the data doesn't have.
 3. Give an existing column a new meaning, rename it or take it out only with `both_halves`. So is a new value in it, if older code would read that wrong
    without a word. If older code refuses the value anyway, that needs no change here.
 4. Add it to `made-up-league/`, with its `format-NAME.txt`, and a new column to each row that `made-up-records/` adds to that file. That league always has
