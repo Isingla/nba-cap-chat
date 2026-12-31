@@ -81,6 +81,9 @@ def make_league(folder: Path) -> Path:
             for copy in range(len(COPIES))
             for row in rows
         ]
+        copies = [
+            row for i, row in enumerate(copies) if i < len(rows) or row != rows[i % len(rows)]
+        ]  # not about a team
         for row in copies if path.name == "salaries.csv" else ():
             if int(row["player_id"]) >= 10000 and int(row["player_id"]) % 3 == 0 and row["cap_hit"].isdigit():
                 row["checking"] = "news story"
