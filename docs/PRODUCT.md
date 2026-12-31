@@ -175,7 +175,8 @@ Decided by Ishaan. Add a date when something changes.
   exception is confirmed when Capsheets prints exactly what our rules give for a legal way to match. A trade bonus needs a
   story and Capsheets, because a player can give some of it up. If the log says a team sent "draft consideration" and no
   story names the pick, every pick it could have sent is unclear until someone checks, and the Stepien rule can say "can't
-  tell" for its firsts. If a story names a pick, only that one is. The log never shows cash, so the report says so when a
+  tell" for its firsts. If a story names a pick, only that one is. A swap can
+  also touch the other team's picks, and the report says to look, because nothing in the log shows it. The log never shows cash, so the report says so when a
   team sent nothing in it. The data can't mark a hard cap as unsure. So one we aren't sure of goes to a person to check,
   and a team that had none shows as "we don't know" until then, not as free to spend.
 - When the sources disagree or don't have an amount, we still show one number and say we're still checking sources. We

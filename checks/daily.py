@@ -41,7 +41,7 @@ REPORT = {
 TRADE_DAY = "2026-12-31"
 TO_CHECK = (
     "Trade 8, 2026-12-31: The Gulls sent the Goats the Gulls' 2028 second-round pick. Check the terms, and if anything "
-    "else moved"
+    "else moved. If it was a swap, a pick of the Goats' can change too, and it isn't marked"
 )
 # The Goats traded Whitlock's $13,000,000 for Fairweather's $12,000,000. Their payroll was $221,686,001 less the
 # $2,837,738 player they traded in the records, so $218,848,263, and it drops by $1,000,000. They get an exception of

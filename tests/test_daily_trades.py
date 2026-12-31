@@ -163,7 +163,7 @@ def test_a_trade_with_a_pick_the_log_does_not_name(start):
     assert "Gulls" in second["unclear"] and "Goats" in second["unclear"]
     assert not [row for row in rows(result, "picks.csv") if row["owner"] and row["could_go_to"]]
     assert rows(result, "picks.csv", team="HCG", year="2027", round="1")[0]["owner"] == "RDG"  # not theirs to send
-    assert any("draft consideration" in one for one in result.report["to_check"])
+    assert any("draft consideration" in one and "swap" in one for one in result.report["to_check"])
     assert any(part["state"] == "being checked" for part in changed["parts"])
 
 

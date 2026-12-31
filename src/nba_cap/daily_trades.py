@@ -607,7 +607,10 @@ def _picks(move: _Move, giver: str, taker: str) -> None:
         )
     for pick in moved:
         _open(move, pick, taker, why, keys.get((pick.team, pick.year, pick.round)))
-    move.to_check.append(said)
+    # A swap can send one of the other team's picks back, and the log shows it the same way.
+    move.to_check.append(
+        f"{said}. If it was a swap, a pick of the {move.team(taker)}' can change too, and it isn't marked"
+    )
     move.part(said, None, False)
 
 
