@@ -2,12 +2,15 @@
 
 import pytest
 
+TWO_WAY = "9062,no,0,0,no,none,,none,no,none,none,,,"  # up to two_way_ends, which is empty
+REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
+
 
 @pytest.mark.parametrize(
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 12', '"format": 8', "league.json: format"),
+        ("league.json", '"format": 14', '"format": 8', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),
@@ -129,6 +132,20 @@ import pytest
             "9001,no,0,0,no,none,,none,no,none,none,40,",
             "max_percent",
         ),
+        ("trade_facts.csv", f"{TWO_WAY},", f"{TWO_WAY}2027,", "trade_facts.csv line 61: two_way_ends is '2027'"),
+        (
+            "trade_facts.csv",
+            f"{TWO_WAY},",
+            f"{TWO_WAY}2025-26,",
+            "line 61: two_way_ends has to be this season or the next",
+        ),
+        (
+            "trade_facts.csv",
+            f"{TWO_WAY},",
+            f"{TWO_WAY}2028-29,",
+            "line 61: two_way_ends has to be this season or the next",
+        ),
+        ("trade_facts.csv", f"{REGULAR},", f"{REGULAR}2026-27,", "line 2: two_way_ends has to be empty"),
         (
             "bonuses.csv",
             "9002,2026-27,1500000",

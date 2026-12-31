@@ -337,10 +337,12 @@ No trades from the deadline until the regular season ends. After that, players o
 - **Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).
 - **Covers picks too:** the by-laws close trades of players, draft rights and picks.
 - **Options:** a player and his team can also pick up an option as part of the trade itself, within 48 hours of it. Our answers don't offer that yet: they say he can't be traded until the option is picked up.
+- **Two-way players:** the same rule holds for them, and a two-way deal can't have an option. It covers two seasons at most (CBA II 11(d)). If nobody has said yet when his deal ends, the answer is "can't tell".
 - **Quote:** "A Team cannot trade any player after the NBA trade deadline occurring in the last Season of the player’s Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Quote (when trades are closed):** "Transactions are permitted after 3 p.m. (eastern time) on the second Thursday prior to that Season’s All-Star Game and until the day following the last Regular Season Game" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Quote (picking up an option as part of a trade):** "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 8(c)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 4.01(a) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [NBA key dates](https://www.nba.com/news/key-dates)
+- **Quote (two-way deals):** "The term of a Two-Way Contract may not exceed two (2) Seasons in length and may not include any Option Year or Early Termination Option." ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Source:** [CBA Article VII 8(c)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [CBA Article II 11(d) (two-way deals)](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html); [League by-laws 4.01(a) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [NBA key dates](https://www.nba.com/news/key-dates)
 - **Blind second answer:** agrees. 2026-12-31
 
 ### T11. Waiting time after signing
@@ -449,7 +451,7 @@ Trades open again the day after the regular season (T10). But a team in the play
 - **Numbers for 2026-27:** From April 12, 2027 until each team is out
 - **Goes with:** T10 (expiring deals) and T20 (what he counts for).
 - **Play-in:** the by-laws define "Postseason" as the play-in games and the playoffs.
-- **Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10), and our data doesn't say when a two-way deal ends, so the answer is "can't tell" for now.
+- **Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10).
 - **Not legal:** On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match
 - **Quote:** "no Member whose team is participating in the Postseason may assign the contract of a Player on its Postseason Roster until the team is eliminated from the Postseason" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Quote (two-way players):** "a Two-Way Player is not eligible to be designated on a Member’s Postseason Roster" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))

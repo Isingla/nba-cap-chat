@@ -140,7 +140,10 @@ def could_end(league: League, player: str) -> bool | None:
     later = min((s for s in rows if s.season > league.season), key=lambda s: s.season, default=None)
     if later:
         return "option" in later.option and "picked up" not in later.option
-    return None if any(s.status == "two-way" for s in rows) else True  # the data only has a two-way deal's first season
+    if any(s.status == "two-way" for s in rows):  # salaries.csv never has a row for its second season
+        ends = trade_facts_of(league, player).two_way_ends
+        return None if ends is None else ends == league.season
+    return True
 
 
 def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict) -> list[dict]:
@@ -227,7 +230,7 @@ def _july_after(season: str) -> date:
 
 def deal_ends(contract: Sequence[Salary]) -> str | None:
     """The last season of a deal, for rules L9 and L13. None if it has an option nobody has picked up, or is a two-way
-    deal, because the data only has the first season of those."""
+    deal: those rules don't use two_way_ends yet."""
     option = contract[-1].option
     unsettled = "option" in option and "picked up" not in option
     return None if unsettled or contract[0].status == "two-way" else contract[-1].season

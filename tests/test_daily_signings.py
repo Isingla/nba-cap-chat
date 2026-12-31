@@ -16,6 +16,7 @@ from nba_cap.daily import names_of, run
 LOG, NEWS, CAPS, BDL = (f"https://{site}.example/x" for site in ("log", "news", "caps", "bdl"))
 FREE, NEW = "9074", "9100"  # Dexter Coalbrook has no team. The other isn't in our data yet
 GULL_TWO_WAY = "9017"
+ENDS_IN_2028 = "9017,no,0,0,no,none,,none,no,none,none,,,2027-28,"
 NOW = "2026-27"
 REST = 1_478_099  # 105 / 174 of $2,449,421
 
@@ -81,7 +82,7 @@ def test_a_two_way_deal_changes_the_roster_and_no_team_salary(start):
     result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
     assert rows(result) == [f"PNH,{NOW},9074,two-way,,0,0,,,"]
     # 30 days after he signs (rule T11)
-    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,"]
+    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,,"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Herons signed Dexter Coalbrook to a two-way deal"
     assert changed["pay"] == [] and all(fact["state"] == "confirmed" for fact in facts(result))
@@ -154,12 +155,14 @@ def converted(day="2026-12-28"):
 
 @pytest.mark.parametrize("line", [converted(), signed("Rest-of-Season Contract", player="9017", team="HCG")])
 def test_a_two_way_player_moved_to_a_regular_deal(start, line):
-    """By the team's option, or by signing a new deal. Both wait like a new signing (rule T17)."""
+    """By the team's option, or by signing a new deal. Both wait like a new signing (rule T17), and his two-way deal is
+    over, so its last season goes too."""
+    start = edited(start, "9017,no,0,0,no,none,,none,no,none,none,,,,", ENDS_IN_2028, "trade_facts.csv")
     claim = says(player="9017", team="HCG", amount=819_340)
     result = fine(run(*day_of(line, caps=[claim], years=0), start, {}))
     # $1,478,099 for two years in the league less his $819,340 also counts for the tax
     assert rows(result, "9017") == [f"HCG,{NOW},9017,active,819340,0,658759,,not reported,"]
-    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,"]
+    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,,"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls moved Ignatius Birdsong from a two-way deal to a regular one"
     assert changed["pay"][0]["was"] is None
