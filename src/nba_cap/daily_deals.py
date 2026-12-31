@@ -11,7 +11,7 @@ from fractions import Fraction
 
 from . import dates
 from .assets import CapException
-from .data import HardCap, League, Player, Salary
+from .data import NEW_DEAL, HardCap, League, Player, Salary
 from .day import AskOwner, Done, Line, Now
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
@@ -129,6 +129,7 @@ class Deal:
             "option": "" if not option or option.says == "none" else option.says,
             "guaranteed": guaranteed.says if guaranteed and guaranteed.confirmed else "not reported",
             "checking": "" if judged.confirmed else judged.source,
+            "just_changed": NEW_DEAL if judged.source and not judged.confirmed else "",
         }
 
     def _pay_fact(self, season: str, judged: Judged, rule: str) -> dict:

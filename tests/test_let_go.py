@@ -20,8 +20,8 @@ def let_go(*rows):
 
 
 def owed(player="9104", team="HCG"):
-    was = "RDG,2026-27,9061,waived,1500000,0,0,,,,made up\n"
-    return ("salaries.csv", was, was + f"{team},2026-27,{player},waived,1000000,0,0,,,,made up\n")
+    was = "RDG,2026-27,9061,waived,1500000,0,0,,,,,made up\n"
+    return ("salaries.csv", was, was + f"{team},2026-27,{player},waived,1000000,0,0,,,,,made up\n")
 
 
 @pytest.fixture

@@ -629,7 +629,7 @@ def test_giving_up_a_held_player_opens_an_empty_spot_before_the_season(sign):
     edits = [
         ("league.json", "2026-12-26", "2026-10-01"),
         ("hard_caps.csv", "2026-12-15", "2026-07-08"),
-        ("salaries.csv", "PNH,2026-27,9073,active,2449421,0,0,,yes,,made up\n", ""),
+        ("salaries.csv", "PNH,2026-27,9073,active,2449421,0,0,,yes,,,made up\n", ""),
         ("holds.csv", NO_HOLDS.format("PNH"), "PNH,2026-27,9104,minimum,4000000,5,0,,,made up"),
     ]
     move = sign("Herons", "Dovetail", 5_091_658, 4, edits=edits)

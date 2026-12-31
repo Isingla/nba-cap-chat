@@ -29,7 +29,7 @@ from . import (
 from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts
 from .daily_again import as_record
 from .daily_deals import off_waivers, waived_after_trade
-from .data import BadData, League, Salary
+from .data import BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
 from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Rosters, Said, Term, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
@@ -565,7 +565,7 @@ def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, ju
     amount = "" if judged.amount is None else judged.amount
     checking = "" if judged.confirmed else judged.source
     if row is None:
-        blank = {"unlikely_bonus": "", "min_top_up": "", "option": "", "guaranteed": "yes"}
+        blank = {"unlikely_bonus": "", "min_top_up": "", "option": "", "guaranteed": "yes", "just_changed": ""}
         return fact | {"add": about | {"status": "waived", "cap_hit": amount} | blank | {"checking": checking}}
     if judged.amount == 0 and judged.confirmed and judged.by_rule and not judged.links:
         return fact | {"remove": about | {"status": "active"}}
@@ -577,6 +577,7 @@ def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, ju
         "option": row.option,
         "guaranteed": row.guaranteed,
         "checking": row.checking,
+        "just_changed": row.just_changed,
     }
     new = {
         "status": "waived",
@@ -586,6 +587,7 @@ def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, ju
         "option": "",
         "guaranteed": "yes",
         "checking": checking,
+        "just_changed": why_far_off(row) if checking else "",
     }
     changed = [column for column in new if new[column] != old[column]]
     return fact | {
