@@ -799,11 +799,15 @@ def _let_go(check: dict) -> str:
     return f"the {check['by']} {did}, and that deal ended when he cleared waivers on {ended}."
 
 
-def _league_ban(check: dict) -> str:
+def _barred(check: dict, team: str, player: str) -> str:
     """The league's own ban, such as "the league barred the Gulls from getting Ann ..."."""
-    said = f"the league barred the {check['by']} from getting {check['name']}, in penalties it announced on "
+    said = f"the league barred {team} from getting {player}, in penalties it announced on {_day(check['announced'])}"
     ends = f"The ban's last day is {_day(check['last_day'])}" if check["last_day"] else "The ban has no end date"
-    return f"NOT LEGAL: {said}{_day(check['announced'])}. {ends} (rule {check['rule']}). {check['link']}"
+    return f"{said}. {ends} (rule {check['rule']})."
+
+
+def _league_ban(check: dict) -> str:
+    return f"NOT LEGAL: {_barred(check, 'the ' + check['by'], check['name'])} {check['link']}"
 
 
 def _trade_date(check: dict) -> str:

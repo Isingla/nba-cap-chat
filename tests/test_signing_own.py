@@ -411,15 +411,17 @@ def test_a_maximum_offer_after_a_rookie_deal_would_need_three_seasons(sign):
     assert sign("Herons", "Dovetail", 4_000_000, 3)["verdict"] == "legal"
 
 
+IN_THE_FREEZE = [
+    ("league.json", "2026-12-26", "2026-07-02"),
+    *NO_CASH_YET,
+    *[("hard_caps.csv", day, "2026-07-02") for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08")],
+    RESTRICTED,
+]
+
+
 def test_an_offer_sheet_can_be_signed_in_the_july_freeze(sign):
     """From July 1 at 12:01 p.m. (II 15). The old team then has until the end of July 7 (XI 5(i))."""
-    edits = [
-        ("league.json", "2026-12-26", "2026-07-02"),
-        *NO_CASH_YET,
-        *[("hard_caps.csv", day, "2026-07-02") for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08")],
-        RESTRICTED,
-    ]
-    move = sign("Herons", "Dovetail", 4_000_000, 2, edits=edits)
+    move = sign("Herons", "Dovetail", 4_000_000, 2, edits=IN_THE_FREEZE)
     assert ("S15", "moratorium") not in broken(move)
     assert move["match"]["until"] == {"in the freeze": "2026-07-07"}
 
