@@ -644,6 +644,12 @@ def _hour(text: str) -> str:
     return f"{hour % 12 or 12}{f':{minutes:02d}' * bool(minutes)} {'p.m.' if hour >= 12 else 'a.m.'} ET"
 
 
+NO_TRADES = {
+    "T10": "the trade deadline has passed, and trades open again on {day}",
+    "L17": "teams can't complete a trade until noon ET on {day}",
+}
+
+
 def _when(move: dict) -> list[str]:
     """The day it was checked on, and the first day it could happen."""
     said = []
@@ -652,8 +658,8 @@ def _when(move: dict) -> list[str]:
     if move["closes_at"]:
         said.append(f"Trades close at {_hour(move['closes_at'])} that day (rule T10).")
     for check in move["checks"]:
-        day = _day(check["first_day"])
-        said.append(f"NOT LEGAL: the trade deadline has passed, and trades open again on {day} (rule {check['rule']}).")
+        why = NO_TRADES[check["rule"]].format(day=_day(check["first_day"]))
+        said.append(f"NOT LEGAL: {why} (rule {check['rule']}).")
     if not _is_legal(move["verdict"]):
         if agree := _agrees(move["conditions"]):
             names = _list([condition["name"] for condition in agree])

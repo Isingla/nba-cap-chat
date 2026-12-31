@@ -199,6 +199,19 @@ PICKS = [
 ]
 
 
+# The July freeze (rule L17), by hand from the CBA, Article I (mm), and by-laws 4.01(a)(ii). The made-up league is from
+# December, so its rosters and hard caps are moved to July 1.
+SUMMER = [("league.json", "2026-12-26", "2026-07-01")] + [
+    ("hard_caps.csv", day, "2026-07-01") for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08")
+]
+FREEZE = [
+    ("2026-07-01", ("Gulls", "Fairweather", "Goats", "Abner Whitlock"), "not legal"),
+    ("2026-07-05", ("Gulls", "2028 second", "Goats", "2028 second"), "not legal"),
+    ("2026-07-06", ("Gulls", "Fairweather", "Goats", "Abner Whitlock"), "legal"),
+    ("2026-07-07", ("Gulls", "Fairweather", "Goats", "Abner Whitlock"), "legal"),
+]
+
+
 # Three or more teams, worked out by hand from the CBA, Article VII 6(j), and cbaguide's list of what counts as a touch:
 # the verdict, and the rules each team breaks or likely breaks.
 SPOKES = ("Gulls", "9006 to Goats", "Goats", "9053 to Gulls, 9055 to Herons", "Herons", "9070 to Goats")
@@ -431,6 +444,13 @@ def wrong_trades(league: Path) -> list[str]:
         )
         if (got := [move["verdict"], rules, agree, first]) != expected:
             found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
+    for day, sides, verdict in FREEZE:
+        with tempfile.TemporaryDirectory() as folder:
+            move = run_move((*sides, "--on", day), changed(league, SUMMER, folder))
+        broken = [(check["rule"], check["first_day"]) for check in move["checks"]]
+        expected = verdict, [("L17", "2026-07-06")] if verdict == "not legal" else []
+        if (got := (move["verdict"], broken)) != expected:
+            found.append(f"{day}, {' / '.join(sides)}: expected {expected}, got {got}")
     for sides, *expected in PICKS:
         move = run_move(sides, league)
         checks = [check for team in move["teams"] for check in team["checks"]]

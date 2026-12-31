@@ -2,7 +2,7 @@
 
 # The rules we use
 
-82 NBA rules on trades, signings and free agency: 53 now, 16 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+82 NBA rules on trades, signings and free agency: 54 now, 15 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -828,6 +828,22 @@ If nobody claims a waived player, his team keeps counting what it still owes him
 - **Not confirmed:** Whether a player option counts. It depends on the contract's own words.
 - **Blind second answer:** agrees. 2026-12-30. It added the limit on one-year minimum deals, which ours had missed. A second blind pass the same day agreed on the limit, the extra day for late waivers and that unearned bonuses come off
 
+### L17. July freeze on trades
+
+Teams can agree to a trade from July 1 but can't complete it until after noon ET on July 6.
+
+- **Kind:** trade date. **Season:** 2026-27
+- **Numbers for 2026-27:** Next one is July 1 to July 6, 2027
+- **Covers:** players, draft rights and picks, with any number of teams. We found no kind of trade that is exempt. Only the by-laws name picks and draft rights. The other sources just say trades.
+- **Not the same as:** the CBA's own freeze section (II 15) covers signings, not trades.
+- **Not legal:** Trade completed July 3
+- **Quote:** "no Assignment Transactions may take place during the Moratorium Period" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (what an Assignment Transaction is):** "assign to other Members the contracts of Players, draft rights to particular Players, or draft choices" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (the dates):** "from 12:01 a.m. eastern time on July 1 of such Salary Cap Year through 12:00 p.m. eastern time on the following July 6" ([source](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf))
+- **Source:** [League by-laws 4.01(a)(ii) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [CBA Article I (mm), dates and times](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf)
+- **Second source:** [NBA.com](https://www.nba.com/news/free-agency-explained); [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-july-moratorium-3.html)
+- **Blind second answer:** agrees. 2026-12-31
+
 ## Build later
 
 ### L1. Next season’s aprons count too
@@ -954,20 +970,6 @@ For six months after trading for a player, the new team can't renegotiate his de
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2026/02/top-extension-candidates-among-recently-traded-players.html)
 - **Not confirmed:** Rookie extensions look exempt, because the text names only veteran ones (7(a)). That is our reading, with no second source.
 - **Not confirmed:** Check this before building it.
-- **Blind second answer:** agrees. 2026-12-28
-
-### L17. July freeze on trades
-
-Teams can agree to a trade from July 1 but can't complete it until after noon ET on July 6.
-
-- **Kind:** trade date. **Season:** 2026-27
-- **Why later:** The next freeze is July 1, 2027
-- **Numbers for 2026-27:** Next one is July 1 to July 6, 2027
-- **Not the same as:** the CBA's own freeze section (II 15) covers signings, not trades.
-- **Not legal:** Trade completed July 3
-- **Quote:** "no Assignment Transactions may take place during the Moratorium Period" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
-- **Source:** [League by-laws 4.01(a)(ii) (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [CBA Article I (mm), dates and times](https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf)
-- **Second source:** [NBA.com](https://www.nba.com/news/free-agency-explained); [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-july-moratorium-3.html)
 - **Blind second answer:** agrees. 2026-12-28
 
 ### L11. Yearly cash limit

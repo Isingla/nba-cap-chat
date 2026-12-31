@@ -76,6 +76,13 @@
       "commands": [["python3", "checks/real_fallbacks.py"]]
     },
     {
+      "id": "real-july-trades",
+      "step": 3,
+      "what": "Through the real command line: four real trades from July 6, 2026 aren't held up by the July freeze",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_july_trades.py"]]
+    },
+    {
       "id": "daily-updates",
       "step": 3,
       "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",

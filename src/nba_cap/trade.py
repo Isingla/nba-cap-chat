@@ -325,12 +325,6 @@ def _waive_first(league: League, team: str, roster: dict) -> list[dict]:
     return [what | {"players": roster["too_many"], "two_way": roster["too_many_two_way"]}]
 
 
-def _date_doubts(day: date) -> list[Doubt]:
-    if day.month == 7 and day.day <= 6:
-        return [Doubt("L17", "teams can't complete trades until noon ET on July 6")]
-    return []
-
-
 def _short(league: League, team: str) -> dict:
     return {"id": team, "name": league.teams[team].full_name}
 
@@ -721,7 +715,7 @@ def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Trie
     parts = [_team(league, deal, id_, amounts, all_ways, pick_checks[id_] + touches[id_]) for id_ in deal.teams]
     teams = [team for team, _ in parts]
     after = move_players(picked, {player: arrival for _, arrivals in parts for player, arrival in arrivals.items()})
-    unclear = _date_doubts(league.day)
+    unclear = dates.freeze_doubts(league.day, amounts)
     if not deal.is_multi_team and not all(map(deal.out_of, deal.teams)):
         unclear.append(SEND_SOMETHING)
     results = [check["result"] for team in teams for check in team["checks"]]
@@ -797,7 +791,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     came_to = _say_how_sure(weighed, teams)
     _with_safe_locks(weighed, teams)
     move |= {"teams": teams, "unclear": plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
-    move["notes"] = touch.notes(deal)
+    move["notes"] = [*dates.freeze_notes(league.day, amounts), *touch.notes(deal)]
     if any(t["checks"][0]["result"] == UNCLEAR for t in teams):
         move["not_counted_yet"] = [DISPUTED_PAY, NEW_EXCEPTIONS]
     bought_out = [
@@ -863,5 +857,5 @@ def rules_in(move: dict) -> set[str]:
             rules |= {rule for way in check["other_ways"] for rule in way["way"]}
             rules |= {*check["lock_may_be_avoided_by"], *check["smaller_change_by"]}
     rules |= {"L9"} if BUYOUT_AND_TRADES in move["not_counted_yet"] else set()
-    rules |= {"T18"} if move["notes"] else set()  # only a trade with three or more teams has them
+    rules |= {"T18"} if len(move["teams"]) > 2 else set()
     return rules - {None}

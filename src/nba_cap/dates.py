@@ -1,4 +1,4 @@
-"""Who can be traded on a day, and the first day a trade could happen. Rules L9, T10 to T14, T16 and T17.
+"""Who can be traded on a day, and the first day a trade could happen. Rules L9, T10 to T14, T16, T17 and L17.
 
 The data holds each player's own days (docs/DATA-FORMAT.md). The league's days come from the figures for the season.
 """
@@ -30,6 +30,12 @@ def deadline(amounts: dict) -> date:
 def reopens(amounts: dict) -> date:
     """By-laws 4.01(a): the day after the last regular-season game."""
     return date.fromisoformat(amounts["regular_season_ends"]) + timedelta(days=1)
+
+
+def freeze_ends(amounts: dict) -> date | None:
+    """By-laws 4.01(a)(ii): the July day when trades can be completed again, from noon ET. None if we don't have it."""
+    ends = amounts.get("moratorium_ends")
+    return date.fromisoformat(ends) if ends else None
 
 
 def _closed(day: date, amounts: dict) -> bool:
@@ -106,11 +112,26 @@ def claim_wait(day: date, amounts: dict) -> date:
 
 
 def league_checks(day: date, amounts: dict) -> list[dict]:
-    """Rule T10 for the trade as a whole. It covers picks and cash too."""
-    if not _closed(day, amounts):
+    """The weeks with no trades at all, rules T10 and L17. They stop a trade of only picks or draft rights too."""
+    found = []
+    if _closed(day, amounts):
+        found.append({"rule": "T10", "about": "trade deadline", "first_day": reopens(amounts).isoformat()})
+    if (ends := freeze_ends(amounts)) and day < ends:
+        found.append({"rule": "L17", "about": "July freeze", "first_day": ends.isoformat()})
+    return [check | {"result": "broken"} for check in found]
+
+
+def freeze_doubts(day: date, amounts: dict) -> list[Doubt]:
+    """Rule L17 in a season whose figures don't have the day. The freeze is always over before the games start."""
+    if freeze_ends(amounts) or day >= date.fromisoformat(amounts["regular_season_starts"]):
         return []
-    first = reopens(amounts).isoformat()
-    return [{"rule": "T10", "about": "trade deadline", "result": "broken", "first_day": first}]
+    return [Doubt("L17", "the day the July freeze on trades ends this season", missing=True)]
+
+
+def freeze_notes(day: date, amounts: dict) -> list[dict]:
+    if day != freeze_ends(amounts):
+        return []
+    return [{"rule": "L17", "what": "the July freeze on trades ends this day, so the trade has to be after noon ET"}]
 
 
 def could_end(league: League, player: str) -> bool | None:
