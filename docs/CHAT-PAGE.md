@@ -80,6 +80,7 @@ We haven't decided if the site launches with this. The page works with or withou
 - **Is he worth it:** his pay beside what he's playing like, then his wins and his rank. PRODUCT.md has the wording.
 - **A cap rule:** one line, a picture of the rule, what a team can and can't do, and a link.
 - **The whole league:** one line and a sorted bar for each team, 8 first and then all 30. Player rankings and the map of all contracts work the same way.
+  Every player is ranked (2026-12-31). Our suggestion: whole-number wins, no EPM column, and the credit and date beside it.
 - **How we work it out:** pictures with real numbers, such as dragging a player's pay to see when he becomes overpaid.
 
 ## The AI
@@ -160,8 +161,6 @@ The page also rounds limits down, never up.
 ## Not settled
 - The site's name. It should be short, catchy and easy to find on Google.
 - Whether we launch with who gets more. We look again after step 4.
-- Whether we may rank every player. Our wins are built from EPM, and its terms don't allow a league-wide table of EPM. Check before
-  building the rankings and the contract map.
 - Names Ishaan has seen but not picked: Trade credit, Yearly signing money, Every-other-year money, Own player rule, Can say no, Why he waits.
 
 ## Later

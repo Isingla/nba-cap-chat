@@ -24,7 +24,7 @@ Updated: 2026-12-31
   84 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
-  dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
+  dates and no-trade clauses. As of 2026-12-28. Decided 2026-12-31: the site shows all of it, and the player ranking, and we deal with it if a source objects. The raw data stays in the private repo `nba-cap-data`.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
 - Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
   nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
@@ -96,5 +96,5 @@ Updated: 2026-12-31
 - The audit's 26 plan changes, one at a time.
 
 ## Still unknown
-- Whether the sources' terms let us publish the contracts, picks and team status data (Ishaan asked 2026-12-31 to have it checked now), and the exact rule for contender, middle and rebuilding teams.
+- The exact rule for contender, middle and rebuilding teams.
 - A few open items in the private data, such as eight draft picks. Each one has a note there saying why, and so has whether a waived player's new pay lowers his old team's tax total.

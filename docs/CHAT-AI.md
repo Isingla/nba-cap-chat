@@ -59,8 +59,9 @@ Nothing blocks every trick, so the plan is that a trick gets nobody anything.
 - **Saved chats** open as they were, with their date and a "check again" button, even after the site changes.
 
 ## Before everyone gets it
-1. Our sources' terms are checked one by one for what we may show in public: salaries, picks, hard caps and exceptions. It starts now, not just before launch. If
-   the terms are unclear, Ishaan decides with the findings, and launching anyway is still possible.
-2. The 200-question test passes.
-3. About 20 people use it for two weeks with a private link. They're told that Ishaan reads their questions. Every misread one is fixed and
+1. The 200-question test passes.
+2. About 20 people use it for two weeks with a private link. They're told that Ishaan reads their questions. Every misread one is fixed and
    joins the test. Real costs from this set the final limits.
+
+The site shows everything we planned with real data: salaries, picks, hard caps, exceptions and the player ranking. If a source objects, we deal with it then
+(Ishaan, 2026-12-31). The raw data stays in the private repo.
