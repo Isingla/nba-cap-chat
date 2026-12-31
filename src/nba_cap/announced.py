@@ -1,4 +1,4 @@
-"""Moves the NBA's log missed. A person adds one once the team or the league has announced it, and it then goes through
+"""Moves the NBA's log missed. A person adds one once the team has announced it, and it then goes through
 the job like a line of the log. docs/DATA-FORMAT.md, "announced.csv", says what is in the file.
 """
 
@@ -8,6 +8,7 @@ import json
 import re
 from collections.abc import Collection, Iterable
 from datetime import date
+from urllib.parse import urlsplit
 
 from .data import BadData
 from .judge import site
@@ -17,8 +18,17 @@ FILE = "announced.csv"
 COLUMNS = ("day", "kind", "team", "player_id", "name", "text", "link")
 KINDS = ("waive", "claim", "signing", "conversion")
 OFFICIAL = "nba.com"  # the league's site has every team's announcements too
+# In a link or a title: the league's site also writes about deals that are only reported.
+REPORTED = re.compile(
+    r"\b(?:report(?:s|ed|edly)?|agree[sd]?|agreement|plans?|expected|intends?|sources?|rumou?rs?)\b", re.I
+)
 SAME_MOVE = 3  # days between the announcement and the log's day for one move
 ID = re.compile(rf"Announced ({'|'.join(KINDS)}) (\S+) (\S+) (\d+)(.*)")
+
+
+def is_reported(words: str) -> bool:
+    """Does a title or a link say that it's a report or a plan? An injury report isn't one."""
+    return bool(REPORTED.search(re.sub(r"(?i)\b(?:injury|status)[ -]reports?\b", "", words)))
 
 
 def _deal(text: str) -> str:
@@ -46,7 +56,11 @@ def lines(text: str, teams: Collection[str], today: str) -> list[dict[str, str]]
             if row["team"] not in teams:
                 raise ValueError(f"team {row['team']} isn't in teams.csv")
             if not row["link"].startswith("https://") or site(row["link"]) != OFFICIAL:
-                raise ValueError(f"link has to be the team's or the league's own announcement on {OFFICIAL}")
+                raise ValueError(f"link has to be the team's own announcement on {OFFICIAL}")
+            if _is_only_reported(row["link"]):
+                raise ValueError(
+                    "link goes to the league's news, which has reported deals too. Use the team's own page"
+                )
         except ValueError as why:
             problems.append(f"{FILE} line {number}: {why}")
             continue
@@ -55,6 +69,12 @@ def lines(text: str, teams: Collection[str], today: str) -> list[dict[str, str]]
     if problems:
         raise BadData(problems)
     return found
+
+
+def _is_only_reported(link: str) -> bool:
+    """The league's own news pages, and any story whose link says that it's a report or a plan."""
+    path = urlsplit(link).path.lower()
+    return path.startswith("/news") or is_reported(path)
 
 
 def _same(id_: str, line: dict[str, str], log: list[dict[str, str]]) -> bool:

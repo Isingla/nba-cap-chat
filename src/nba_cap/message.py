@@ -9,7 +9,7 @@ from .judge import MINIMUM, OURS, STORY
 DAYS = 3  # how long a fact can be checked before it goes to the owner
 CHANGED, NEEDS_YOU, WRONG = "What changed", "Needs you", "What went wrong"
 # Each of these is in every report until someone settles it.
-ONCE = ("needs_owner", "to_check", "ahead_of_the_log", "rosters", "unmatched")
+ONCE = ("needs_owner", "to_check", "ahead_of_the_log", "rosters", "announcements", "unmatched")
 SITES_DIFFER = ("payrolls", "locks")  # a site is often a day behind, so these get the same days to settle
 SAID_BY = {STORY: "a news story", OURS: "our own estimate", MINIMUM: "the minimum for his experience"}
 

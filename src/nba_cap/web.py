@@ -1,4 +1,4 @@
-"""Read a page from one of the four sites the daily job uses. Nothing else in the job goes online.
+"""Read a page from one of the five sites the daily job uses. Nothing else in the job goes online.
 
 It reads each site's robots.txt first, waits between pages, and refuses every other site, even after a redirect.
 """
@@ -14,7 +14,8 @@ from urllib.robotparser import RobotFileParser
 
 LOG_HOST, NEWS_HOST = "stats.nba.com", "www.hoopsrumors.com"
 CAPSHEETS_HOST, BALLDONTLIE_HOST = "www.capsheets.com", "api.balldontlie.io"
-HOSTS = (LOG_HOST, NEWS_HOST, CAPSHEETS_HOST, BALLDONTLIE_HOST)
+TEAMS_HOST = "www.nba.com"  # every team's own news page
+HOSTS = (LOG_HOST, NEWS_HOST, CAPSHEETS_HOST, BALLDONTLIE_HOST, TEAMS_HOST)
 NAME = "daily-data-reader"  # who we say we are
 PACE = 3  # seconds between two pages of a site. Capsheets sent waiting pages at 2
 PAUSE = 10  # seconds before the one second try
@@ -32,7 +33,7 @@ class OnlyRobots(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         here, there = urlsplit(req.full_url), urlsplit(newurl)
         # The log's site keeps its robots.txt on the league's main site.
-        same = there.hostname == here.hostname or (here.hostname, there.hostname) == (LOG_HOST, "www.nba.com")
+        same = there.hostname == here.hostname or (here.hostname, there.hostname) == (LOG_HOST, TEAMS_HOST)
         robots = here.path == "/robots.txt" and there.path.endswith("/robots.txt")
         if there.scheme != "https" or not same or not robots:
             raise NotRead(f"it sent us to {newurl}")
