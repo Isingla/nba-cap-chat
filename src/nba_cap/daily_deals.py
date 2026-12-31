@@ -10,9 +10,9 @@ from datetime import date
 from fractions import Fraction
 
 from . import dates
-from .assets import WAIVED, CapException, TradedAway
+from .assets import RIGHTS, WAIVED, CapException, TradedAway, from_a_cell
 from .data import HardCap, League, Player, Salary
-from .day import AskOwner, Done, Line, Now
+from .day import AskOwner, Done, Line, Now, rows
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
 from .pages import SALARY, TOTAL
@@ -323,13 +323,12 @@ def after_waiver(away: Sequence[TradedAway], senders: Collection[str]) -> tuple[
 
 
 def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...]:
-    """Rule L13: the teams that traded him away since the last Finals game, from the log's own words. let_go is the day
-    he was waived, if only our own list has that."""
+    """Rule L13: the teams that traded him away since the last Finals game, from the log's own words and what the log
+    leaves out. let_go is the day he was waived, if only our own list has that."""
     names = {team.full_name: team.id for team in now.league.teams.values()}
     since = figures(now.league.season)["last_finals_ended"]
     his = [one for one in now.seen.lines if one.player == line.player and since < one.day <= line.day]
-    away: tuple[TradedAway, ...] = ()
-    sent_to: dict[str, str] = {}
+    away, sent_to = _not_in_log(now, line, his, names)
     holder = ""  # who has him, for a waiver that only our list knows about
     for day in sorted({one.day for one in his} | ({let_go} if since < let_go <= line.day else set())):
         for team, to in _in_order([(names.get(_sent_by(one)), one.team) for one in his if _is(one, "trade", day)]):
@@ -342,6 +341,21 @@ def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, 
             sent_to = {}
         holder = next((one.team for one in his if one.id != line.id and _is(one, "signing", day)), holder)
     return away
+
+
+def _not_in_log(
+    now: Now, line: Line, his: Sequence[Line], names: dict[str, str]
+) -> tuple[tuple[TradedAway, ...], dict[str, str]]:
+    """The trades we started with that the log hasn't got, and who got him in each. The job reads the log from July 1,
+    and the league leaves trades of draft rights out of it."""
+    logged = {(names.get(_sent_by(one)), day) for one in his if one.kind == "trade" for day in (one.day, "")}
+    cells = [row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)]
+    away = tuple(one for cell in cells for one in from_a_cell(cell) if (one.team, str(one.day or "")) not in logged)
+    got = {row["team"]: row["traded_to"] for row in rows(now.start, "last_trades.csv", player_id=line.player)}
+    # Whoever got his draft rights is the first team the log has him with.
+    first = min(his, key=lambda one: one.day, default=line)
+    had = names.get(_sent_by(first), "") if first.kind == "trade" else first.team
+    return away, {one.team: had if one.but == RIGHTS else got.get(one.team, "") for one in away}
 
 
 def _is(line: Line, kind: str, day: str) -> bool:

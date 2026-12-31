@@ -380,10 +380,10 @@ def first_day(league: League, checks: Sequence[dict], sent: Iterable[Salary], am
         return nothing | {"because": ends, "rule": "T10"}
     if day and day > last_day(league.season):
         return nothing
+    if open_finals:  # no team can still be playing after it
+        return nothing | {"rule": "L13"}
     if playing:
         return nothing | {"because": [{"team": id_, "name": name} for id_, name in playing.items()], "rule": "T21"}
-    if open_finals:
-        return nothing | {"rule": "L13"}
     if moved := _closed(day, amounts):
         day = reopens(amounts)
     return nothing | {"day": day.isoformat(), "rule": "T10" if moved else None}

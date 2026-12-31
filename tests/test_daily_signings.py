@@ -893,3 +893,28 @@ def test_draft_rights_the_log_leaves_out_stay_when_a_two_way_deal_becomes_a_regu
     day = day_of(trade | {"player_id": "9017"}, converted())
     result = fine(run(*day, edited(start, row, changed, "trade_facts.csv"), {}))
     assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:rights LKF:2026-08-01"
+
+
+@pytest.mark.parametrize(
+    ("cell", "waived_by", "after"),
+    [
+        ("PNH:2026-06-24", "LKF", "PNH:2026-06-24:waived"),  # the job reads the log from July 1, so it can't see June
+        ("PNH:2026-06-24:rights", "LKF", "PNH:2026-06-24:waived"),
+        ("PNH:2026-06-24:rights", "HCG", "none"),  # they sent his rights to the team that waived him
+        ("PNH:2026-06-24", "", "PNH:2026-06-24"),
+    ],
+)
+def test_trades_the_log_leaves_out_still_count_when_he_signs_again(start, cell, waived_by, after):
+    """The Gulls had him first. If the Foxes waived him, the Gulls traded him there, so they are free."""
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9017,")]
+    cells = row.split(",")
+    begin = edited(start, row, ",".join([*cells[:10], cell, *cells[11:]]), "trade_facts.csv")
+    begin["last_trades.csv"] += "9017,PNH,HCG,2026-06-24,,,made up\n"
+    signs = moved("signing", "HCG", "2026-07-08", "Signed.")
+    traded = moved("trade", "LKF", "2026-08-01", "Lakeport Foxes received Ignatius Birdsong from Harbor City Gulls.")
+    lines = [signs, *([traded] if waived_by == "LKF" else [])]
+    if waived_by:
+        lines += [moved("waive", waived_by, "2026-12-20")]
+    lines = [line | {"player_id": "9017"} for line in lines]
+    result = fine(run(*day_of(*lines, converted()), begin, {}))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after

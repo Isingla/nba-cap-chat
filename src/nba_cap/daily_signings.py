@@ -375,16 +375,11 @@ class _Signing(Deal):
         if self.line.player in self.league.trade_facts:  # from the deal before this one
             if self.deal == STANDARD:
                 self._fact("trade_facts.csv", "remove", {"player_id": self.line.player}, rule)
-        away, last = (), self.free.pay_last_season
-        known = self.league.trade_facts.get(self.line.player)
-        if self.deal == STANDARD and known and "traded_away_by" not in known.unknown:
-            away = known.traded_away_by
+        last, known = self.free.pay_last_season, self.league.trade_facts.get(self.line.player)
         if last is None and known:
             last = known.pay_last_season
         let_go = self.free.waived.isoformat() if self.free.waived else ""
-        from_log = traded_away_by(self.now, self.line, let_go)
-        in_log = {one.team for one in from_log}  # the log leaves out trades of draft rights
-        away = (*(one for one in away if one.team not in in_log), *from_log)
+        away = traded_away_by(self.now, self.line, let_go)
         row = {"player_id": self.line.player, "minimum_deal": minimum, "likely_bonus": likely}
         row |= {"trade_bonus": likely, "rookie_extension": "no"}
         row |= {"tradeable_from": free.isoformat() if free else "", "wait_rule": rule if free else ""}

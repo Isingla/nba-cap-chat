@@ -5,7 +5,7 @@ The amounts and answers come from the CBA, Article VII 2(e) and 6(j)(4) and (6),
 """
 
 import pytest
-from test_trade import FIRST, NOT_LOCKED, SECOND, M, broken, check, open_rules, team
+from test_trade import FIRST, NOT_LOCKED, SECOND, M, broken, check, facts, open_rules, team
 
 LAST_DAY, DAY_AFTER = "2027-04-11", "2027-04-12"
 MAY = "2027-05-05"
@@ -285,6 +285,14 @@ def test_a_team_still_playing_cant_trade_its_playoff_roster(after, words):
     said = words(*after.args)
     assert "NOT LEGAL: Abner Whitlock can't be traded while the Goats are still in the playoffs (rule T21)." in said
     assert "It has to wait until the Goats are knocked out, and nobody can say when that is (rule T21)." in said
+
+
+def test_the_last_finals_game_is_a_longer_wait_than_a_playoff_roster(after):
+    """The Gulls traded Whitlock away in July, so the Goats going out doesn't free him for them (rule L13)."""
+    away = facts("9053", traded_away_by="HCG:2026-07-10")
+    move = after(on=MAY, playoffs=playoffs(RDG="still in,,9053"), edits=[away])
+    assert {"T21", "L13"} <= {c.get("rule") for one in move["teams"] for c in one["checks"] if c["result"] == "broken"}
+    assert (move["first_day"]["day"], move["first_day"]["rule"]) == (None, "L13")
 
 
 def test_an_expiring_deal_is_the_reason_that_no_day_will_do(after, pay):

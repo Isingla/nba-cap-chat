@@ -84,7 +84,7 @@ class RulesTest(unittest.TestCase):
             (lambda r: r[0]["quotes"][0].update(url="https://example.com/other"), "sources"),
             (lambda r: r[0]["quotes"][0].update(text=" "), "quote"),
             (lambda r: r[1].update(id="T1"), "used twice"),
-            (lambda r: r[0].update(status="later"), "53 now"),
+            (lambda r: r[0].update(status="later"), "54 now"),
             (lambda r: r.pop(), "12 skip"),
             (lambda r: r[60].pop("why"), "why"),
             (lambda r: r[0].update(summary="See T99."), "T99"),
