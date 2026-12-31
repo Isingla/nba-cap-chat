@@ -273,7 +273,8 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
             if judged.amount != before.cap_hit or judged.confirmed or not before.checking:
                 new["checking"] = "" if judged.confirmed else judged.source
             move.pay.append(
-                {"player": player, "team": parcel.taker} | pay_report(before.season, before.cap_hit, judged)
+                {"player": player, "name": move.name(player), "team": parcel.taker}
+                | pay_report(before.season, before.cap_hit, judged)
             )
             _change(move, "salaries.csv", row | {"team": parcel.taker}, old, new, judged, "T9")
         elif after.unlikely_bonus != before.unlikely_bonus:  # his pay isn't known, but his bonuses still have to add up

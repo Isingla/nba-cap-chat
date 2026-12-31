@@ -7,13 +7,14 @@ waiver claims in daily_claims.py and extensions in daily_extensions.py. A line i
 
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 
-from . import daily_claims, daily_extensions, daily_signings, daily_trades
+from . import daily_again, daily_claims, daily_extensions, daily_signings, daily_trades
 from .assets import LOCKED_UNDER, TradeFacts
 from .daily_deals import traded_away_by
 from .data import BadData, League, Salary
@@ -24,7 +25,11 @@ from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
 
-PARTS = ("changed", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "unmatched", "not_read", "failed")
+PARTS = (
+    *("changed", "looked_again", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "unmatched", "not_read"),
+    *("failed", "open"),
+)
+ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
 
@@ -50,8 +55,15 @@ def read_day(path: Path) -> dict:
     return evidence if isinstance(evidence, dict) else {}
 
 
-def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]) -> Outcome:
-    """start is the starting point's files and records is every day's record so far, both as text by name."""
+def run(
+    day: str,
+    evidence: dict,
+    start: dict[str, str],
+    records: dict[str, str],
+    undone: Mapping[str, str] = MappingProxyType({}),
+) -> Outcome:
+    """start is the starting point's files and records is every day's record so far, both as text by name. undone has
+    the moves a person took out, by the league's name, with the day of that. They stay out."""
     report = {"day": day} | {part: [] for part in PARTS}
     for part in PASSED_ON:
         if isinstance(evidence.get(part), list):
@@ -65,12 +77,21 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
     except _Unusable as error:
         return Outcome(records, files, report | {"failed": [f"{error}, so nothing was changed"]})
 
+    again = evidence.get("again", [])
+    for one in daily_again.still_open(files, records):
+        if set(one.log) & set(again):
+            files, records = _look_again(one, start, files, records, seen, day, report)
+
     is_new = new_since(start, records, day)
     new = {line.id: line for line in reversed(seen.lines) if is_new(line.id, line.day)}
     begins = json.loads(start["league.json"])["as_of"]
     over = [line for line in daily_signings.last_days(seen.lines) if begins <= line.day <= day]
     for line in sorted([*over, *new.values()], key=_in_order):
         try:
+            if line.kind == daily_signings.ENDED and (line.id in undone or ENDS.format(line.id) in undone):
+                continue
+            if line.id in undone:
+                raise AskOwner(f"It was undone on {undone[line.id]}, so the job leaves it out")
             done = _move(
                 line, Now(files, league_of(files), seen, day, partial(_without, start, records), _known(records))
             )
@@ -87,7 +108,53 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
     report["ahead_of_the_log"] = _ahead(league_of(files), seen)
     report["payrolls"] = _payrolls(league_of(files), seen)
     report["to_check"] += _locks(league_of(files), seen)
+    league = league_of(files)
+    for one in daily_again.still_open(files, records):
+        facts, picks = daily_again.in_words(one, files, league)
+        about = {"log": one.log, "day": one.day, "what": one.move["what"], "facts": facts, "picks": picks}
+        report["open"].append(about)
     return Outcome(records, files, report)
+
+
+def _look_again(
+    one: daily_again.Open,
+    start: dict[str, str],
+    files: dict[str, str],
+    records: dict[str, str],
+    seen: Evidence,
+    day: str,
+    report: dict,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The files and records after looking again at a move that isn't settled. A source that has nothing better to say
+    changes nothing."""
+
+    def redo(before: dict[str, str]) -> Done | None:
+        then = build(start, before)
+        now = Now(then, league_of(then), seen, day, partial(_without, start, before), _known(before))
+        for id_ in reversed(one.log):  # a claim's record has the waiver too, and the claim does both
+            line = next((line for line in seen.lines if line.id == id_), None)
+            if line and (done := _move(line, now)):
+                return done
+        return None
+
+    try:
+        better = daily_again.look_again(one, start, records, redo)
+    except AskOwner:  # it went in before, so what's missing is only missing today
+        return files, records
+    except BadData as error:
+        report["to_check"].append(
+            f"{one.move['what']}, {one.day}: the sources say more now, and a later move rests on what we had. "
+            + " ".join(error.problems)
+        )
+        return files, records
+    if not better:
+        return files, records
+    records, done = better
+    files = build(start, records)
+    settled = not any((o.day, o.number) == (one.day, one.number) for o in daily_again.still_open(files, records))
+    report["looked_again"].append(done.about | {"settled": settled})
+    report["to_check"] += [f"{one.log[-1]}, {one.day}: {what}" for what in done.to_check]
+    return files, records
 
 
 def _in_order(line: Line) -> tuple[str, bool, str, int, str]:
@@ -97,11 +164,21 @@ def _in_order(line: Line) -> tuple[str, bool, str, int, str]:
     return line.day, line.kind != daily_signings.ENDED, line.kind, int(number[0]) if number else 0, line.id
 
 
-def new_since(start: dict[str, str], records: dict[str, str], today: str) -> Callable[[str, str], bool]:
-    """Tells if a move is new: after the start and in no record. It takes the league's name for it and its day."""
-    known = _known(records)
+def new_since(
+    start: dict[str, str], records: dict[str, str], today: str, undone: Collection[str] = ()
+) -> Callable[[str, str], bool]:
+    """Tells if a move is new: after the start, in no record and not undone. It takes the league's name for it and its
+    day."""
+    known = _known(records) | set(undone)
     begins = json.loads(start["league.json"])["as_of"]
     return lambda id_, day: begins <= day <= today and id_ not in known
+
+
+def names_of(move: dict) -> list[str]:
+    """What the job knows a recorded move by: the league's names for it. The end of a 10-day deal has one of our own,
+    from the link to that deal."""
+    ends = [link.partition("#")[2].replace("-", " ") for link in move["official"] if "#" in link]
+    return move.get("log") or [ENDS.format(id_) for id_ in ends]
 
 
 def _known(records: dict[str, str]) -> set[str]:
@@ -394,6 +471,9 @@ def _read(evidence: dict) -> Evidence:
             if page["locked"] not in LOCKS or not isinstance(page.get("team"), str):
                 raise _Unusable(f"a {source} page's locked has to be one of {', '.join(LOCKS)}, with its team")
             locks.append((source, page["team"], page["locked"]))
+    again = evidence.get("again", [])
+    if not isinstance(again, list) or not all(isinstance(one, str) for one in again):
+        raise _Unusable("again has to be a list of the league's names for moves")
     years = evidence.get("experience", {})
     if not isinstance(years, dict) or not all(_whole(count) for count in years.values()):
         raise _Unusable("experience has to be whole years for each player")

@@ -1,0 +1,108 @@
+"""Later runs look again at amounts that weren't confirmed, and leave out a day that was undone.
+
+Montague Saltmarsh is owed $1,458,254, worked out by hand in test_daily.py. $1,500,000 is a number that doesn't fit.
+"""
+
+import json
+
+import pytest
+from test_daily import OWED, WAIVED, line, rows, run, saved, start  # noqa: F401
+
+ODD = 1_500_000
+PAID = "PNH,2026-27,9073,waived,{},0,0,,yes,{}"
+
+
+def later(first, start, day="2026-12-30", *log, again=("Waive 7",), **said):  # noqa: F811
+    """The next run, with what the sources say by then."""
+    day, evidence = saved(day, WAIVED, *log, **said)
+    return run(day, evidence | {"again": list(again)}, start, first.records)
+
+
+@pytest.fixture
+def unsure(start):  # noqa: F811
+    return run(*saved("2026-12-29", WAIVED, caps=ODD), start, {})
+
+
+def test_an_amount_that_two_sources_give_later_becomes_confirmed(start, unsure):  # noqa: F811
+    assert rows(unsure.files) == [PAID.format(ODD, "Capsheets")]
+    result = later(unsure, start, story=OWED, caps=OWED)
+    assert rows(result.files) == [PAID.format(OWED, "")]
+    (looked,) = result.report["looked_again"]
+    assert (looked["what"], looked["settled"]) == ("The Herons waived Montague Saltmarsh", True)
+    assert [(pay["now"], pay["state"]) for pay in looked["pay"]] == [(OWED, "confirmed")]
+    assert result.report["changed"] == result.report["open"] == []
+    assert len(json.loads(result.records["2026-12-28"])["moves"]) == 1
+
+
+def test_what_is_still_open_is_listed_every_day(start, unsure):  # noqa: F811
+    result = later(unsure, start, caps=ODD)
+    assert (result.records, result.files) == (unsure.records, unsure.files)  # not even the day it was checked
+    assert result.report["looked_again"] == []
+    (one,) = result.report["open"]
+    assert (one["log"], one["day"]) == (["Waive 7"], "2026-12-28")
+    assert one["facts"] == [
+        "Montague Saltmarsh's 2026-27 pay from the Herons, $1,500,000 from Capsheets. The pay rules allow $1,458,254 "
+        "to $1,458,254"
+    ]
+
+
+def test_a_better_source_replaces_a_weaker_one_and_never_the_other_way(start, unsure):  # noqa: F811
+    result = later(unsure, start, story=1_600_000, caps=ODD)
+    assert rows(result.files) == [PAID.format(1_600_000, "news story")]
+    assert result.report["looked_again"][0]["settled"] is False
+    back = later(result, start, "2026-12-31", caps=ODD)  # the story isn't on his page any more
+    assert rows(back.files) == rows(result.files) and back.report["looked_again"] == []
+
+
+def test_a_move_whose_pages_were_not_all_read_is_left_alone(start, unsure):  # noqa: F811
+    result = later(unsure, start, again=(), story=OWED, caps=OWED)
+    assert result.files == unsure.files and len(result.report["open"]) == 1
+
+
+def test_a_confirmed_amount_is_not_looked_at_again(start):  # noqa: F811
+    sure = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    result = later(sure, start, story=ODD)
+    assert result.files == sure.files and result.report["open"] == []
+
+
+def test_an_amount_a_later_move_replaced_is_not_open_any_more(start, unsure):  # noqa: F811
+    claimed = line("AwardOnWaivers 9", "2026-12-29", "claim", team="HCG", text="Gulls claimed him.")
+    result = later(unsure, start, "2026-12-30", claimed)
+    assert rows(result.files) == ["HCG,2026-27,9073,active,2449421,0,0,,no,"]
+    assert result.report["failed"] == result.report["open"] == []
+
+
+def test_a_move_that_later_ones_rest_on_goes_to_a_person(start, unsure):  # noqa: F811
+    find = {"team": "PNH", "season": "2026-27", "player_id": "9073", "cap_hit": ODD}
+    fact = {"file": "salaries.csv", "change": find, "from": {"guaranteed": "yes"}, "to": {"guaranteed": "no"}}
+    fact |= {"state": "being checked", "sources": ["https://a.example/b"], "checked": "2026-12-30"}
+    unsure.records["2026-12-30"] = json.dumps(
+        {"moves": [{"what": "A fix", "official": ["https://a.example/b"], "facts": [fact]}]}
+    )
+    result = later(unsure, start, "2026-12-31", story=OWED, caps=OWED)
+    assert result.records == unsure.records and result.report["failed"] == []
+    (said,) = result.report["to_check"]
+    assert "The Herons waived Montague Saltmarsh" in said and "a later move rests on what we had" in said
+
+
+def test_a_move_that_was_undone_stays_out(start, unsure):  # noqa: F811
+    day, evidence = saved("2026-12-30", WAIVED, caps=ODD)
+    result = run(day, evidence, start, {}, {"Waive 7": "2026-12-29"})
+    assert (result.files, result.records) == (start, {})
+    (said,) = result.report["needs_owner"]
+    assert said.startswith("Waive 7, 2026-12-28: Pinewood Herons waived him. It was undone on 2026-12-29")
+
+
+def test_a_record_by_hand_that_names_a_row_by_a_few_columns_is_listed(start):  # noqa: F811
+    find, checked = {"team": "RDG", "amount": "6064000"}, {"sources": ["https://a.example/b"], "checked": "2026-12-28"}
+    fact = {"file": "exceptions.csv", "change": find, "from": {"unclear": ""}, "to": {"unclear": "Two sites differ"}}
+    note = {
+        "what": "A move",
+        "official": ["https://a.example/b"],
+        "facts": [fact | {"state": "being checked"} | checked],
+    }
+    result = run(
+        *saved("2026-12-29", line("Waive 1", "2026-12-20")), start, {"2026-12-28": json.dumps({"moves": [note]})}
+    )
+    (one,) = result.report["open"]
+    assert one["facts"] == ["The taxpayer mid-level exception of the Goats"]

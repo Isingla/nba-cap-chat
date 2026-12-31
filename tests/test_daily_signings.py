@@ -10,7 +10,7 @@ import json
 import pytest
 from conftest import LEAGUE
 
-from nba_cap.daily import run
+from nba_cap.daily import names_of, run
 
 LOG, NEWS, CAPS, BDL = (f"https://{site}.example/x" for site in ("log", "news", "caps", "bdl"))
 FREE, NEW = "9074", "9100"  # Dexter Coalbrook has no team. The other isn't in our data yet
@@ -589,3 +589,12 @@ def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
     result = fine(run(*day_of(line, story=said[:1], caps=said[:1], years=9, today="2026-10-03"), start, {}))
     assert rows(result, name="trade_facts.csv")[0].split(",")[5:7] == ["", ""]
     assert any("20%" in one for one in result.report["to_check"])
+
+
+def test_the_end_of_a_10_day_deal_that_was_undone_stays_out(start):
+    day = day_of(signed("10-Day Contract"), caps=[says(amount=140_771)], years=4, today="2027-01-08")
+    ended = run(*day, start, {})
+    (move,) = json.loads(ended.records["2027-01-07"])["moves"]
+    left = {day: text for day, text in ended.records.items() if day != "2027-01-07"}
+    again = run(*day, start, left, dict.fromkeys(names_of(move), "2027-01-08"))
+    assert again.records == left and again.report["failed"] == again.report["needs_owner"] == []

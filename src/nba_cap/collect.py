@@ -6,7 +6,7 @@ Only the practice copy's folder is ever written to. docs/DATA-FORMAT.md, "The pr
 import json
 import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -14,7 +14,7 @@ from typing import NamedTuple
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from . import daily, pages, records
+from . import daily, daily_again, message, pages, records
 from .data import BadData, League
 from .facts import last_day, season_start
 from .judge import BALLDONTLIE, CAPSHEETS
@@ -27,6 +27,7 @@ LOG_FILE = f"https://{LOG_HOST}/js/data/playermovement/NBA_Player_Movement.json"
 LOG_PAGE = "https://www.nba.com/players/transactions"  # the same moves, for a person to open
 NEW_YORK = ZoneInfo("America/New_York")
 SHORT = re.compile(r"(Two-Way|10-Day) Contract\.$")  # these have nothing more to look up
+TOLD, UNDONE = "told.json", "undone.json"
 STORY_DAYS = 30  # how long before a move a story can be and still be about it
 # A source this much smaller than last time wasn't read properly. The log only grows. A team can lose a few players.
 SMALLEST = {"log": 0.999, "page": 0.5}
@@ -90,10 +91,12 @@ def collect(
     sizes: dict[str, int],
     experience: dict[str, int],
     teams: dict[str, tuple[str, str]] = TEAMS,
+    again: Collection[str] = (),
 ) -> Day:
-    """Read the log, and then only the pages about the teams and players in moves that are new."""
+    """Read the log, and then only the pages about the teams and players in moves that are new, or in again: the
+    league's names for moves with something that is still being checked."""
     reader = _Reader(read, sizes, league.season)
-    evidence = {"log": None, "stories": [], "pages": [], "experience": {}}
+    evidence = {"log": None, "stories": [], "pages": [], "experience": {}, "again": []}
     since = season_start(league.season).isoformat()
     codes = {ids.league: code for code, ids in teams.items()}
     log = reader.page(
@@ -102,16 +105,27 @@ def collect(
     if log:
         reader.raw["nba-log.json"] = _this_season(reader.raw["nba-log.json"], since)
         evidence["log"] = {"link": LOG_PAGE, "lines": log.lines}
-        new = [line for line in log.lines if is_new(line["id"], line["day"])]
+        new = [line for line in log.lines if is_new(line["id"], line["day"]) or line["id"] in again]
+        missed: set[str] = set()  # moves with a salary page that wasn't read
         for line in log.lines:
             links.names.setdefault(line["player_id"], line["slug"])  # someone who isn't in our data yet
             links.teams.setdefault(line["player_id"], set()).update({line["team"], line.get("from", line["team"])})
         theirs: dict[str, str] = {}  # BALLDONTLIE's id for each player on these teams
-        for team in dict.fromkeys(team for line in new for team in (line["team"], line.get("from", line["team"]))):
+        for team in dict.fromkeys(team for line in new for team in _teams(line)):
+            before = len(reader.not_read)
             evidence["pages"] += _team_pages(reader, league, team, links, teams[team].balldontlie, theirs)
+            if len(reader.not_read) > before:
+                missed |= {line["id"] for line in new if team in _teams(line)}
         for line in new:
             if line["kind"] in ("signing", "conversion") and not SHORT.search(line["text"]):
+                before = len(reader.not_read)
                 evidence["pages"] += _deal_pages(reader, league, line, theirs.get(line["player_id"]))
+                if len(reader.not_read) > before:
+                    missed.add(line["id"])
+        # A page that is down can't make what we have worse.
+        evidence["again"] = [
+            one for one in dict.fromkeys(line["id"] for line in new) if one in again and one not in missed
+        ]
         movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
         for line in movers.values():
             evidence["stories"] += _stories(reader, line, links.names[line["player_id"]])
@@ -120,6 +134,10 @@ def collect(
         evidence["experience"] = {who: experience[who] for who in dict.fromkeys([*movers, *short]) if who in experience}
     evidence |= {"unmatched": links.unmatched, "not_read": reader.not_read, "sizes": reader.sizes}
     return Day(evidence, reader.raw)
+
+
+def _teams(line: dict) -> tuple[str, str]:
+    return line["team"], line.get("from", line["team"])
 
 
 def _this_season(text: str, since: str) -> str:
@@ -243,30 +261,36 @@ def update(
     read: Callable[[str], str],
     teams: dict[str, tuple[str, str]] = TEAMS,
 ) -> dict:
-    """Save today's evidence, run the job on it and give back the report. start is the starting point's files.
+    """Save today's evidence, run the job on it and give back the report, with what to tell the owner in news.
 
-    real is every record in the real data. They only fill a practice copy that is new. links is its
-    player_links.csv, and the links made by hand there count in every run.
+    start is the starting point's files, and real is every record in the real data. Those only fill a practice copy that
+    is new. links is the real player_links.csv, and the links made by hand there count in every run.
     """
     day = today(now)
     known = records.read(practice / "moves") if (practice / "moves").is_dir() else dict(real)
     try:
-        league = records.league_of(records.build(start, known))
+        files = records.build(start, known)
+        league, undone = records.league_of(files), _kept(practice / UNDONE)
         kept = practice / LINKS
         linked = Links(kept.read_text(encoding="utf-8") if kept.is_file() else links, *_who(league))
         linked.settle(links)
+        told = _kept(practice / TOLD)
     except BadData as error:  # the data was broken before today, so there is nothing to read for
-        return {"day": day} | {part: [] for part in daily.PARTS} | {"failed": error.problems}
+        report = {"day": day} | {part: [] for part in daily.PARTS} | {"failed": error.problems}
+        return report | {"news": [[message.WRONG, error.problems]]}
 
-    is_new = daily.new_since(start, known, day)
-    found = collect(day, league, is_new, linked, read, sizes=_last_sizes(practice), experience=experience, teams=teams)
+    is_new = daily.new_since(start, known, day, undone)
+    again = {id_ for one in daily_again.still_open(files, known) for id_ in one.log}
+    about = {"sizes": _last_sizes(practice), "experience": experience, "teams": teams, "again": again}
+    found = collect(day, league, is_new, linked, read, **about)
     folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")
     folder.mkdir(parents=True)  # a run never writes over another one
     for name, text in found.raw.items():
         _write(folder / name, text)
     _write(folder / "evidence.json", _json({"read_at": now.isoformat(timespec="seconds")} | found.evidence))
 
-    result = daily.run(day, found.evidence, start, known)
+    result = daily.run(day, found.evidence, start, known, undone)
+    say, told = message.news(result.report, told)
     _write(folder / "report.json", _json(result.report))
     # A new copy's records appear all at once. With half of them there, the next run would do the others again.
     moves = practice / "moves"
@@ -280,7 +304,37 @@ def update(
     for name, text in (result.files or {}).items():
         _write(practice / name, text)
     _write(practice / LINKS, linked.text())
-    return result.report
+    _write(practice / TOLD, _json(told))
+    return result.report | {"news": say}
+
+
+def undo(practice: Path, day: str, today: str, start: dict[str, str]) -> list[str]:
+    """Take out everything that is recorded for one day, and keep the job from doing it again. The days around it stay.
+    Gives back what was taken out. Raises BadData, and changes nothing, if a later day rests on it."""
+    known = records.read(practice / "moves")
+    if day not in known:
+        raise BadData([f"there is no record for {day}"])
+    moves = json.loads(known.pop(day))["moves"]
+    files = records.build(start, known)
+    undone = _kept(practice / UNDONE) | {id_: today for move in moves for id_ in daily.names_of(move)}
+    (practice / "moves" / f"{day}.json").unlink()
+    for name, text in files.items():
+        _write(practice / name, text)
+    _write(practice / UNDONE, _json(undone))
+    return [move["what"] for move in moves]
+
+
+def _kept(path: Path) -> dict:
+    """A file the job keeps for itself. It isn't there until it's needed."""
+    if not path.is_file():
+        return {}
+    try:
+        kept = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise BadData([f"{path.name} can't be read. {error}"]) from None
+    if not isinstance(kept, dict):
+        raise BadData([f"{path.name} has to be names and values in {{ }}"])
+    return kept
 
 
 def _json(data: dict) -> str:
