@@ -2,6 +2,7 @@
 isn't laid out the way it was. Nothing here goes online, and nothing is worked out or matched to a player.
 """
 
+import html
 import json
 import math
 import re
@@ -105,6 +106,14 @@ class Roster:
 
     rows: list[tuple[str, str, str]]  # the site's id for him, his name and our code for his team
     next: str
+
+
+@dataclass(frozen=True)
+class NewsPage:
+    """A team's news page. size counts its videos and photos too, because some pages have only one or two stories."""
+
+    stories: list[dict[str, str]]
+    size: int
 
 
 def _json(text: str) -> object:
@@ -413,6 +422,59 @@ def _terms(note: str) -> list[tuple[str, str]]:
         says = ("no" if part[1] else f"partly, {part[2]}") + day
         found += [("guaranteed", says)] if is_term("guaranteed", says) else []
     return found
+
+
+def _page_data(text: str) -> dict:
+    """nba.com keeps what a page shows in one script."""
+    found = re.search(r'(?s)<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', text)
+    try:
+        return _json(found[1])["props"]["pageProps"]
+    except (KeyError, TypeError):
+        raise Changed("it doesn't have the data it used to have") from None
+
+
+def _posts(data: object) -> list[dict]:
+    """Everything that was posted, wherever the page shows it."""
+    if isinstance(data, list):
+        return [one for part in data for one in _posts(part)]
+    if not isinstance(data, dict):
+        return []
+    if data.get("type") in ("article", "video", "gallery") and "permalink" in data:
+        return [data]
+    return _posts(list(data.values()))
+
+
+def team_news(text: str) -> NewsPage:
+    """The stories on a team's news page on nba.com: title, link and when each came out and was last changed."""
+    posts = {str(one["permalink"]): one for one in _posts(_page_data(text))}
+    found = []
+    for link, one in posts.items():
+        if one["type"] != "article":
+            continue
+        try:
+            story = {"title": " ".join(html.unescape(one["title"]).split()), "link": link}
+            story |= {"published": one["date"], "changed": one.get("modified") or one["date"]}
+            certain = datetime.fromisoformat(one["date"]).tzinfo is not None
+        except (KeyError, TypeError, ValueError):
+            raise Changed("a story has no title or day") from None
+        if not certain or not link.startswith("https://www.nba.com/"):
+            raise Changed("a story's day or link isn't written the way it was")
+        found.append(story)
+    if not found:
+        raise Changed("it has no stories")
+    return NewsPage(sorted(found, key=lambda one: one["published"], reverse=True), len(posts))
+
+
+def announcement(text: str) -> list[str]:
+    """The paragraphs of one story on nba.com."""
+    try:
+        parts = _page_data(text)["pageObject"]["contentStructured"]
+        found = [" ".join(html.unescape(one["text"]).split()) for one in parts if one.get("text")]
+    except (KeyError, TypeError, AttributeError):
+        raise Changed("it has no text") from None
+    if not any(found):
+        raise Changed("it has no text")
+    return [one for one in found if one]
 
 
 @dataclass

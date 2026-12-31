@@ -91,6 +91,7 @@ class Evidence:
     picks: tuple[PickSaid, ...] = ()
     locks: tuple[tuple[str, str, str], ...] = ()  # a site, a team, and the apron the site says it is locked under
     rosters: Rosters | None = None
+    news: dict = field(default_factory=dict)  # what teams announced, as it was saved
     schedules: dict[str, tuple[str, ...]] = field(default_factory=dict)  # the days each team plays, if it was read
     schedule_links: dict[str, str] = field(default_factory=dict)
     lengths: dict[str, Length] = field(default_factory=dict)  # of each 10-day deal, by the league's name for it
