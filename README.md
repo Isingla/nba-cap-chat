@@ -5,7 +5,7 @@ out every rule and dollar. This will be a public website where an AI reads your 
 
 **What works now:** cap sheets, contracts, trades between any number of teams, signings, waivers, claims, and several of those
 in a row. **Not yet:** extensions, sign-and-trades, who gets more out of a trade, the chatbot and the website.
-[STATUS.md](STATUS.md) has where we are and what's next.
+[STATUS.md](STATUS.md) has where we are and what's next. Newer news is in [.claude/rules/status/](.claude/rules/status/).
 
 **The league in this repo is made up.** The real contracts, picks and exceptions are in a private repo until the sources' terms
 let us publish them ([why](docs/adr/0001-data-in-a-private-repo.md)). Every example below runs on the made-up league.
@@ -180,7 +180,7 @@ wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data. The
 | `tests/` | The tests. They never go online |
 | `checks/` | The end-to-end checks, listed in `checks.json` |
 | `docs/` | [The data format](docs/DATA-FORMAT.md), [product decisions](docs/PRODUCT.md), [how work gets done](docs/WORKFLOW.md) and decisions about the code |
-| [STATUS.md](STATUS.md) | Where the project is: done, next and still unknown |
+| [STATUS.md](STATUS.md) | Where the project is: done, next and still unknown. Newer news is in [.claude/rules/status/](.claude/rules/status/) |
 | [DESIGN.md](DESIGN.md) | How the website will look |
 | [CONTEXT.md](CONTEXT.md) | What each cap term means here |
 
