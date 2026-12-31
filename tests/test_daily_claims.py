@@ -42,6 +42,22 @@ def test_the_new_team_takes_over_the_contract(start):
     assert "How long Montague Saltmarsh has been in the league" in check
 
 
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ('"none, maybe 2027-02-15",', '"2027-01-29, maybe 2027-02-15",T16'),
+        ('"2026-12-15, maybe 2027-02-15",T11', '"2027-01-29, maybe 2027-02-15",T16'),
+        ('"2027-02-01, maybe 2027-02-15",T11', '"2027-02-01, maybe 2027-02-15",T11'),
+        ('"none, maybe 2027-01-15",', "2027-01-29,T16"),  # the wait after the claim is longer anyway
+    ],
+)
+def test_a_trade_day_that_isnt_confirmed_stays_after_a_claim(start, before, after):
+    """Rule T11: he came in a sign-and-trade with a big raise, and the claim is of that same contract."""
+    start = edited(start, "9073,yes,0,0,no,none,,", f"9073,yes,0,0,no,{before},", "trade_facts.csv")
+    (row,) = rows(fine(run(*claimed(), start, {})), MINIMUM_PLAYER, "trade_facts.csv")
+    assert row.startswith(f"9073,yes,0,0,no,{after},")
+
+
 def test_a_claim_ends_the_ban_on_trading_for_him(start):
     """By-law 4.05(b): every team had a chance to claim him."""
     (old,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith(f"{MINIMUM_PLAYER},")]
