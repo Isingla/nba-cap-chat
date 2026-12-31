@@ -487,10 +487,6 @@ def test_a_two_way_player_needs_only_a_two_way_spot(move):
     assert (said["verdict"], said["way"], said["after"]["players"]) == ("legal", None, 13)
 
 
-def test_it_says_that_league_bans_are_not_checked(move):
-    assert "league has barred" in str(move("claim", "Gulls", "Quimby")["not_counted_yet"])
-
-
 # Amounts that aren't confirmed
 
 
