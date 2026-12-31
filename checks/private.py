@@ -33,6 +33,11 @@ def stop_without(folder: Path, what: str, *needs: str) -> None:
         sys.exit(0)
 
 
+def verdict(move: dict) -> str:
+    """What a move comes to from the data there is. On data without a newer format change no answer says it's sure."""
+    return (move.get("data_behind") or move)["verdict"]
+
+
 def copy_league(folder: Path, to: Path) -> None:
     """The files the engine reads, without the rest of the private repo."""
     for path in [*folder.glob("*.csv"), folder / "league.json", *folder.glob("format-*.txt")]:

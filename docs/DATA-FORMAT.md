@@ -29,7 +29,7 @@ teams keep loading in between (#174, `docs/adr/0003`). A change is one file in `
 | `adds` | What it adds, in words |
 | `files` | Each new file, with its columns |
 | `columns` | Each file that gets new columns, and for each column the cell that says "not known". The code reads that cell where the data doesn't have the column yet |
-| `without_it` | `ask`, a command on the made-up league as a list of words, and `says`, words its answer has only when the data lacks the change. A test tries it, and its verdict has to get less sure without the change, such as from "legal" to "can't tell". If no verdict depends on the change, `no_verdict` says why |
+| `without_it` | `ask`, a command on the made-up league as a list of words, and `says`, words its answer has only when the data lacks the change. A test tries it. Without the change no verdict is sure, on any move. Only if no verdict can depend on it, add `no_verdict`, which says why, and verdicts stay as they are |
 | `both_halves` | In place of `without_it`: why data without the change would be read wrong. Its columns have `null` for a cell |
 
 A made-up example:
@@ -47,7 +47,7 @@ for people, such as `The season's finished games (#111)`.
 | The data | What happens |
 |---|---|
 | Has the change | Its files and columns have to be there, like any other |
-| Doesn't have it yet | It loads. What the change adds isn't known, and an answer that needs it says so. `checks/data.py` lists the change |
+| Doesn't have it yet | It loads. What the change adds isn't known, and an answer that needs it says so. No verdict is more than "likely", unless the change has `no_verdict`. `checks/data.py` lists the change |
 | Doesn't have it, and both halves need it | It isn't loaded, and the message says why |
 | Has one the code doesn't know | It isn't loaded, and the message names it. Get the newest code |
 | Has only part of one: a mark without the column, or the other way around | An error, with the file and line |
@@ -55,11 +55,15 @@ for people, such as `The season's finished games (#111)`.
 **To make a change:**
 1. Write its file in `format-changes/`. Leave `COLUMNS` in `src/nba_cap/data.py` and `assets.py` alone: they are format 21.
 2. Think about what an empty cell means before you write one. In `checking`, `unclear` and `going_by` it means "confirmed", so for a column like those the
-   cell has to say something else, or both halves need the change. A new file without rows can mean "none" instead of "not known" (`cash.csv`), and
-   then an answer would say "legal" too easily. So a new file is never read as an empty one: `tables["camps.csv"]` stops with an error where the data lacks
-   it. Read it with `tables.get("camps.csv")`, keep `None` in the league, and say it isn't known in each answer that needs it. A place that forgets then
-   stops too. Two tests watch the verdicts: the one in `without_it` has to get less sure, and no command in the README may give another sure verdict
-   than it does with the change. Those can't try every case, so be strict about `no_verdict`. Test your own rule's other cases as well. Every answer on data that is behind also ends with what the data doesn't have.
+   cell has to say something else, or both halves need the change.
+   - **A new file** is never read as one without rows, because that can mean "none" (`cash.csv`). `tables["camps.csv"]` stops with an error where the data
+     lacks it. Read it with `tables.get("camps.csv")`, keep `None` in the league, and ask `is None` where it's used. `or ()` or `if league.camps:` would take
+     it for "none" again.
+   - **Each command that uses the fact** (trade, sign, claim, waive) has to say it isn't known, and each needs a test without the change. So does an amount
+     that rests on it, because an amount has no "likely".
+   - **If one forgets**, a wrong answer still never sounds sure: without the change, every "legal" is "likely legal" and every "not legal" is "likely not
+     legal", with the reason. `no_verdict` switches that off, so only use it when no verdict can depend on the change. A test then compares the verdicts
+     of the README's commands with and without it, but those can't try every case.
 3. Give an existing column a new meaning, rename it or take it out only with `both_halves`. So is a new value in it, if older code would read that wrong
    without a word. If older code refuses the value anyway, that needs no change here.
 4. Add it to `made-up-league/`, with its `format-NAME.txt`, and a new column to each row that `made-up-records/` adds to that file. That league always has

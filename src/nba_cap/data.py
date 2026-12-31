@@ -125,8 +125,7 @@ class League:
     cash: tuple[assets.CashPaid, ...]
     bans: tuple[league_bans.LeagueBan, ...]
     draft_rights: dict[str, assets.DraftRights]
-    # The format changes this data doesn't have yet, by name, and what each one adds, which isn't known
-    not_yet: dict[str, str] = field(default_factory=dict)
+    not_yet: dict[str, changes.Change] = field(default_factory=dict)  # what the data lacks, so it isn't known
     results: standings.Results = standings.Results()  # this season's games, for who comes first on a claim (S16)
     reported: tuple["Reported", ...] = ()  # trades in the news that aren't official yet
     reported_signings: tuple["ReportedSigning", ...] = ()  # and signings
@@ -465,7 +464,7 @@ def load(folder: Path) -> League:
         bans=bans,
         draft_rights=rights,
         results=results,
-        not_yet={change.name: change.adds for change in has.not_yet},
+        not_yet={change.name: change for change in has.not_yet},
     )
     from . import reported  # it reads trades as a person types them, and that needs a league
 

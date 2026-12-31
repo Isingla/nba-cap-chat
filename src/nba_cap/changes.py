@@ -25,7 +25,8 @@ def mark(name: str) -> str:
 class Change:
     """One change. columns has the cell that says "not known" for each new column, for data that doesn't have it yet.
 
-    both_halves is why data without the change would be read wrong. Such a change has no cells like that.
+    both_halves is why data without the change would be read wrong. Such a change has no cells like that. no_verdict is
+    why no verdict depends on it. Without that, no verdict is sure on data that doesn't have the change yet.
     """
 
     name: str
@@ -33,6 +34,7 @@ class Change:
     files: Columns
     columns: dict[str, dict[str, str | None]]
     both_halves: str = ""
+    no_verdict: str = ""
 
 
 @dataclass(frozen=True)
@@ -112,7 +114,7 @@ def _change(file: str, text: str) -> Change:
                 raise ValueError(
                     f"{column} needs the cell that says it isn't known. If there is none, both halves need the change"
                 )
-    return Change(name, about["adds"], files, columns, both)
+    return Change(name, about["adds"], files, columns, both, (without or {}).get("no_verdict", ""))
 
 
 def _known(base: Columns, problems: list[str]) -> list[Change]:

@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from private import copy_league, folder_or_stop
+from private import copy_league, folder_or_stop, verdict
 from real_bans import read, write
 from real_moves import run_move
 
@@ -54,8 +54,8 @@ def problems_with(data: Path, player: str, now: str, spent: str, day: str) -> li
             }
             for kind, move in moves.items():
                 wanted = "broken" if team == spent else None
-                if result(move) != wanted or (wanted and move["verdict"] != "not legal"):
-                    found.append(f"{player}, {kind} by {team}: got {move['verdict']}, {move['checks']}")
+                if result(move) != wanted or (wanted and verdict(move) != "not legal"):
+                    found.append(f"{player}, {kind} by {team}: got {verdict(move)}, {move['checks']}")
     return found
 
 

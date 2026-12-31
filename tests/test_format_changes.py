@@ -18,8 +18,8 @@ from conftest import LEAGUE
 
 from nba_cap import assets, changes, daily, data, records, standings
 from nba_cap.cli import main
-from nba_cap.limits import CANT_TELL
-from nba_cap.words import NOT_IN_DATA
+from nba_cap.engine import SURE
+from nba_cap.words import LESS_SURE_WITHOUT, NOT_IN_DATA
 
 ROOT = LEAGUE.parent
 WAIVE_AND_SIGN = "scenario waive Goats 9054 then sign Herons 9054 minimum 1 --on 2027-01-15".split()
@@ -142,7 +142,9 @@ def silent(words, full: Path, spare: Path) -> list[str]:
         shutil.copytree(full, folder)
         drop(folder, change, path.stem)
         without, having = (words(*try_it["ask"], "--data", data) for data in (folder, full))
-        own_words = without.split(NOT_IN_DATA)[0]  # the line that every answer ends with isn't enough
+        # the lines that every answer has on such data aren't enough
+        every = (NOT_IN_DATA, LESS_SURE_WITHOUT)
+        own_words = "\n".join(line for line in without.splitlines() if not line.startswith(every))
         if try_it["says"] not in own_words or try_it["says"] in having:
             found.append(path.stem)
     return found
@@ -169,7 +171,7 @@ def test_a_change_that_no_answer_says_anything_about_is_found(words, careless, d
 def verdicts(capsys, command: list[str], folder: Path) -> list[str]:
     code = main([*command, "--json", "--data", str(folder)])
     said = capsys.readouterr().out
-    return [move["verdict"] for move in json.loads(said)["moves"]] if code == 0 else [f"refused: {said}"]
+    return [move["verdict"] for move in json.loads(said)["moves"]] if code == 0 else []
 
 
 def in_readme() -> list[list[str]]:
@@ -179,20 +181,18 @@ def in_readme() -> list[list[str]]:
 
 
 def too_sure(capsys, full: Path, spare: Path) -> list[str]:
-    """The changes without which a verdict is still sure and shouldn't be. Less sure is fine, and so is the same one."""
+    """The changes without which some verdict is sure and another one than with them. Only no_verdict allows a sure one,
+    so this is what finds one that isn't true."""
     found, every = [], {path.stem: json.loads(path.read_text()) for path in changes.FOLDER.glob("*.json")}
     behind = {name: change["without_it"] for name, change in every.items() if "without_it" in change}
     commands = in_readme() + [CASH_TRADE, WAIVE_AND_SIGN] + [without["ask"] for without in behind.values()]
     having = [verdicts(capsys, command, full) for command in commands] if behind else []
-    for name, without in behind.items():
+    for name in behind:
         shutil.copytree(full, spare / name)
         drop(spare / name, every[name], name)
         for command, sure in zip(commands, having, strict=True):
             pairs = list(zip(sure, verdicts(capsys, command, spare / name), strict=False))
-            less_sure = [now == CANT_TELL != was or now == f"likely {was}" for was, now in pairs]
-            wrong = any(was != now and not less for (was, now), less in zip(pairs, less_sure, strict=True))
-            tried = command != without["ask"] or "no_verdict" in without or any(less_sure)
-            if wrong or not tried:
+            if any(now in SURE and now != was for was, now in pairs):
                 found.append(f"{name}: {' '.join(command)}: {pairs}, with it and without it")
     return found
 
@@ -201,12 +201,22 @@ def test_no_verdict_is_too_sure_when_the_data_does_not_have_a_change(capsys, tmp
     assert too_sure(capsys, LEAGUE, tmp_path) == []
 
 
-def test_a_verdict_that_takes_a_missing_file_for_an_empty_one_is_found(capsys, careless, define, league, tmp_path):
-    define(cash=CASH, games=GAMES, years=YEARS)
-    mark(league.folder, "cash", "games", "years")
-    found = too_sure(capsys, league.folder, tmp_path / "spare")
-    assert f"cash: {' '.join(CASH_TRADE)}: [('not legal', 'legal')], with it and without it" in found
-    assert not [one for one in found if one.startswith(("games:", "years:"))]
+@pytest.mark.parametrize(
+    "command", [CASH_TRADE, WAIVE_AND_SIGN, ["sign", "Foxes", "Dovetail"], ["waive", "Gulls", "9006"]]
+)
+def test_no_verdict_is_sure_even_where_the_code_forgets_to_ask(ask, words, careless, define, league, command):
+    """Here it takes the missing cash for none, so by itself it would say the trade is legal."""
+    before = [move["verdict"] for move in ask(*command)["moves"]]
+    define(cash=CASH)
+    drop(league.folder, CASH)
+    moves = ask(*command, "--data", league.folder)["moves"]
+    assert moves and not [move for move in moves if move["verdict"] in SURE]
+    assert '"verdict": "legal"' not in json.dumps([move | {"data_behind": None} for move in moves])
+    assert all(move["data_behind"]["lacks"] == [CASH["adds"]] for move in moves)
+    if command != CASH_TRADE:
+        assert [move["data_behind"]["verdict"] for move in moves] == before
+    said = words(*command, "--data", league.folder)
+    assert "LIKELY " in said and f"{LESS_SURE_WITHOUT}{CASH['adds']}." in said
 
 
 def test_a_change_that_wrongly_says_no_verdict_depends_on_it_is_found(capsys, careless, define, league, tmp_path):
@@ -214,13 +224,6 @@ def test_a_change_that_wrongly_says_no_verdict_depends_on_it_is_found(capsys, ca
     define(cash=CASH | {"without_it": says_none})
     mark(league.folder, "cash")
     assert too_sure(capsys, league.folder, tmp_path / "spare")
-
-
-def test_a_change_whose_verdict_is_never_tried_is_found(capsys, define, league, tmp_path):
-    lazy = YEARS | {"without_it": YEARS["without_it"] | {"ask": ["trade", "Gulls", "9006", "Goats", "9053"]}}
-    define(lazy=lazy)
-    mark(league.folder, "lazy")
-    assert any(one.startswith("lazy:") for one in too_sure(capsys, league.folder, tmp_path / "spare"))
 
 
 def test_a_file_the_data_does_not_have_is_never_read_as_an_empty_one(ask, define, league):
@@ -258,7 +261,7 @@ def test_a_column_the_data_does_not_have_yet_is_not_known(ask, define, league):
     move = ask(*WAIVE_AND_SIGN, "--data", league.folder)["moves"][1]
     assert move["verdict"] == "can't tell"
     assert "how long Horace Inkwell has been in the league" in str(move["unclear"])
-    assert data.load(league.folder).not_yet["years"] == YEARS["adds"]
+    assert data.load(league.folder).not_yet["years"].adds == YEARS["adds"]
 
 
 def test_a_file_the_data_does_not_have_yet_is_not_known(ask, words, define, league):
@@ -268,7 +271,7 @@ def test_a_file_the_data_does_not_have_yet_is_not_known(ask, words, define, leag
     without = ask("claim", "Herons", "Quimby", "--data", league.folder)["moves"][0]
     assert without["who_first"]["record"] is None
     assert GAMES["without_it"]["says"] in words("claim", "Herons", "Quimby", "--data", league.folder)
-    assert data.load(league.folder).not_yet["games"] == GAMES["adds"]
+    assert data.load(league.folder).not_yet["games"].adds == GAMES["adds"]
 
 
 def test_answers_that_do_not_need_the_change_stay_the_same(ask, define, league):
@@ -278,6 +281,8 @@ def test_answers_that_do_not_need_the_change_stay_the_same(ask, define, league):
     drop(league.folder, GAMES)
     drop(league.folder, YEARS)
     after = [ask(*one, "--data", league.folder) for one in asked]
+    (move,) = after[1]["moves"]  # all but how sure it is, because the code can't tell that it doesn't need them
+    move["verdict"] = move.pop("data_behind")["verdict"]
     for answer in after:
         assert set(answer["data"].pop("not_yet")) >= {"games", "years"}
     assert after == before
