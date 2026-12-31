@@ -116,7 +116,7 @@ def one_side(ask, league):
         lines = [row for row in facts.open() if not "9048" <= row[:4] <= "9074"]
         later = {id_: "2027-02-20" for id_ in no_combining}
         lines += [
-            f"{id_},no,0,0,no,none,,{later.get(id_, 'none')},no,none,none,,,,made up\n" for id_ in range(9048, 9075)
+            f"{id_},no,0,0,no,none,,{later.get(id_, 'none')},no,none,none,,,,,made up\n" for id_ in range(9048, 9075)
         ]
         facts.write_text("".join(lines))
         spent = league.folder / "exceptions.csv"

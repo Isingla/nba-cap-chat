@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import date
 
 from .assets import FreeAgent, from_a_cell, in_a_cell
-from .daily_deals import PAID_BY, Deal, off_waivers, traded_away_by, waived_after_trade
+from .daily_deals import PAID_BY, Deal, off_waivers, sent_to_waiver, traded_away_by, waived_after_trade
 from .data import HardCap, League
 from .dates import claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
@@ -133,9 +133,16 @@ class _Claim(Deal):
         if used and "S1" in used:
             combine = "none" if used["S1"] else ""
         known = row["traded_away_by"]
-        senders = {trade["team"] for trade in self._his("last_trades.csv", traded_to=self.waived.team)}
-        away = after_waiver(from_a_cell(known), senders) if known else traded_away_by(self.now, self.line)
+        if known:
+            # A trade the log missed is only in our own list
+            senders = {trade["team"] for trade in self._his("last_trades.csv", traded_to=self.waived.team)}
+            away = after_waiver(from_a_cell(known), senders | sent_to_waiver(self.now, self.line))
+        else:
+            away = traded_away_by(self.now, self.line)
         row |= {"combine_from": combine, "traded_away_by": in_a_cell(away)}
+        row["years"] = row["years"] or self.now.years(self.line.player)
+        if not row["years"]:
+            self.to_check.append(self.now.ask_years(self.name))
         self._fact("trade_facts.csv", "add", row, "T16", confirmed=False)
 
     def _free(self) -> League:

@@ -97,6 +97,13 @@
       "commands": [["python3", "checks/real_most.py"]]
     },
     {
+      "id": "real-years",
+      "step": 3,
+      "what": "Through the real command line: for a player each of the 30 real teams lets go, the next team gets an answer about the minimum for his years in the league, never can't tell",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_years.py"]]
+    },
+    {
       "id": "daily-updates",
       "step": 3,
       "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",

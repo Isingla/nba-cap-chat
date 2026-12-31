@@ -4,7 +4,7 @@ import json
 from datetime import date
 
 import pytest
-from test_daily_signings import NOW, day_of, edited, exception, fine, rows, says
+from test_daily_signings import NOW, day_of, edited, exception, fine, rights, rows, says
 from test_daily_signings import start as start  # the fixture
 
 from nba_cap.daily import run
@@ -31,14 +31,15 @@ def test_the_new_team_takes_over_the_contract(start):
     assert rows(result, MINIMUM_PLAYER) == [f"HCG,{NOW},9073,active,2449421,0,0,,yes,"]
     # Day 30 is January 28, so he can be traded the day after (T16), and combined from two months on (T13)
     assert rows(result, MINIMUM_PLAYER, "trade_facts.csv") == [
-        "9073,yes,0,0,no,2027-01-29,T16,2027-03-01,no,none,none,,,"
+        "9073,yes,0,0,no,2027-01-29,T16,2027-03-01,no,none,none,,,,"
     ]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls claimed Montague Saltmarsh off waivers from the Herons"
     # a minimum deal of one or two seasons fits the minimum exception
     for name in ("exceptions.csv", "hard_caps.csv", "free_agents.csv"):
         assert result.files[name] == start[name]
-    assert not result.report["to_check"]
+    (check,) = result.report["to_check"]  # nobody in the made-up league knows it
+    assert "How long Montague Saltmarsh has been in the league" in check
 
 
 def test_a_claim_ends_the_ban_on_trading_for_him(start):
@@ -72,11 +73,11 @@ def test_every_season_moves_with_him(start):
 
 
 def test_a_two_way_player_can_be_claimed(start):
-    """It is still the same deal, so it ends when it did."""
+    """It is still the same deal, so it ends when it did, and his years in the league go with him."""
     was = "9017,no,0,0,no,none,,none,no,none,none,,,"
-    start = edited(start, f"{was},", f"{was}2027-28,", "trade_facts.csv")
+    start = edited(start, f"{was},", f"{was}2027-28,4", "trade_facts.csv")
     result = fine(run(*claimed("9017", by="PNH", of="HCG"), start, {}))
-    assert rows(result, "9017", "trade_facts.csv")[0].endswith(",2027-28")
+    assert rows(result, "9017", "trade_facts.csv")[0].endswith(",2027-28,4")
     assert rows(result, "9017") == [f"PNH,{NOW},9017,two-way,,,,,,"]
     assert result.files["exceptions.csv"] == start["exceptions.csv"]
 
@@ -87,7 +88,8 @@ def test_what_paid_for_a_claim_is_being_checked_until_somebody_says(start):
     big, small = [line for line in result.files["exceptions.csv"].splitlines() if line.startswith(f"HCG,{NOW},trade")]
     assert ",6500000," in big and "still being checked" in big
     assert small in start["exceptions.csv"]  # too small for him
-    assert not result.report["to_check"]  # whatever it was, the Gulls are locked under the first apron already
+    # Whatever it was, the Gulls are locked under the first apron already
+    assert ["How long" in one for one in result.report["to_check"]] == [True]
 
 
 def test_two_sources_say_a_trade_exception_took_him(start):
@@ -156,6 +158,76 @@ def test_the_waiver_changes_who_may_not_trade_for_him(start, before, after):
     _, evidence = claimed("9064", by="HCM")
     result = fine(run("2026-12-31", evidence, edited(start, row, changed, "trade_facts.csv"), {}))
     assert rows(result, "9064", "trade_facts.csv")[0].split(",")[10] == after
+
+
+def drafted(start, cell, *lines):
+    """The same league where the Gulls signed him as a draftee, and what the log says since then."""
+    (row,) = [line for line in start["trade_facts.csv"].splitlines() if line.startswith("9017,")]
+    cells = row.split(",")
+    begin = edited(start, row, ",".join([*cells[:10], cell, *cells[11:]]), "trade_facts.csv")
+    signed = moved("signing", "HCG", "2026-07-08", "9017", "Signing 1") | {"text": "Signed."}
+    return begin, [signed, *lines]
+
+
+TO_THE_FOXES = moved("trade", "LKF", "2026-08-01", "9017", "Trade 2") | {
+    "text": "Lakeport Foxes received Ignatius Birdsong from Harbor City Gulls."
+}
+THERE_AND_BACK = [
+    moved("trade", to, f"2026-{month}-01", "9017", f"Trade {month}") | {"text": "Traded.", "from": giver}
+    for giver, to, month in (("RDG", "HCG", "08"), ("HCG", "LKF", "09"), ("LKF", "HCG", "10"))
+]
+RIGHTS_TWICE = rights(("RDG", "LKF", "2026-06-24"), player="9017")  # and the Foxes sent them on to the Gulls
+
+
+@pytest.mark.parametrize("next_deal", ["claim", "signing"])
+@pytest.mark.parametrize(
+    ("before", "more", "since", "waived_by", "after"),
+    [
+        ("RDG:2026-06-24:rights", {}, [], "HCG", "none"),  # the Goats sent his rights to the team that waived him
+        ("RDG:2026-06-24:rights LKF:2026-06-24:rights", RIGHTS_TWICE, [], "HCG", "RDG:2026-06-24:waived"),
+        # The Gulls signed him and traded him to the Foxes, who waived him. So the Gulls are free and the Goats aren't
+        ("RDG:2026-06-24:rights HCG:2026-08-01", {}, [TO_THE_FOXES], "LKF", "RDG:2026-06-24:waived"),
+        # The Goats sent him to the Gulls, who traded him, got him back and waived him. It's the by-law's "assignee"
+        # that has to waive him, so the Goats are free. The Foxes sent him to the Gulls as well
+        ("RDG:2026-08-01 HCG:2026-09-01 LKF:2026-10-01", {}, THERE_AND_BACK, "HCG", "HCG:2026-09-01:waived"),
+        ("", {}, [], "HCG", ""),  # nobody has looked, and one waiver doesn't make it none
+    ],
+)
+def test_who_is_free_to_trade_for_a_draftee_after_a_waiver(start, before, more, since, waived_by, after, next_deal):
+    """By-law 4.05(b). A claim and a new deal after the same waiver say the same."""
+    if waived_by == "LKF":  # he plays for the Foxes by now
+        start = edited(start, "HCG,2026-27,9017,", "LKF,2026-27,9017,")
+        start["last_trades.csv"] += "9017,HCG,LKF,2026-08-01,,,made up\n"
+    begin, lines = drafted(start, before, *since, moved("waive", waived_by, "2026-12-28", "9017", "Waive 11"))
+    lines.append(moved(next_deal, "PNH", "2026-12-30", "9017", "Next 12"))
+    if next_deal == "signing":
+        lines[-1]["text"] = "Pinewood Herons signed Ignatius Birdsong to a Two-Way Contract."
+    today, evidence = day_of(*lines, today="2026-12-31")
+    result = fine(run(today, evidence | more, begin, {}))
+    assert rows(result, "9017")[-1].startswith("PNH,")
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after
+
+
+def test_a_team_the_log_calls_something_else_is_free_too(start):
+    """The league writes "LA Clippers" for the Los Angeles Clippers. The log's own code for the team settles it."""
+    traded = TO_THE_FOXES | {"day": "2026-12-28", "from": "HCG"}
+    traded["text"] = "Lakeport Foxes received Ignatius Birdsong from HC Gulls."
+    waived = moved("waive", "LKF", "2026-12-28", "9017", "Waive 11")
+    begin, lines = drafted(start, "RDG:2026-06-24:rights", traded, waived)
+    lines.append(moved("claim", "PNH", "2026-12-30", "9017", "AwardedOnWaivers 12"))
+    result = fine(run(*day_of(*lines, today="2026-12-31"), begin, {}))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:waived"
+
+
+def test_a_trade_only_a_person_wrote_down_counts_for_a_claim(start):
+    """The log missed it, so it's only in the records."""
+    begin, lines = drafted(start, "none")
+    traded = TO_THE_FOXES | {"day": "2026-12-28", "from": "HCG"}
+    records = run(*day_of(*lines, traded, today="2026-12-28"), begin, {}).records
+    lines.append(moved("waive", "LKF", "2026-12-29", "9017", "Waive 11"))
+    lines.append(moved("claim", "PNH", "2026-12-31", "9017", "AwardedOnWaivers 12"))
+    result = fine(run(*day_of(*lines, today="2026-12-31"), begin, records))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "none"
 
 
 def test_the_old_contract_is_off_waivers_once_he_is_claimed(start):
@@ -232,3 +304,9 @@ def test_new_years_day_can_be_a_holiday_in_december():
     """January 1, 2028 is a Saturday, so December 31 is the holiday. Day 30 then moves on to Monday, January 3."""
     amounts = {"regular_season_starts": "2027-10-19"}
     assert claim_wait(date(2027, 12, 1), amounts) == date(2028, 1, 4)
+
+
+def test_a_claimed_player_keeps_the_years_only_the_day_knew(start):
+    result = fine(run(*claimed(years=5), start, {}))
+    assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[-1] == "5"
+    assert not result.report["to_check"]

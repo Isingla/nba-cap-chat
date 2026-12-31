@@ -44,10 +44,7 @@ def most_offer(league: League, asked: AskedMost, all_ways: bool = False) -> tupl
 
     @cache
     def check(salary: int | str, seasons: int) -> dict:
-        offer = Offer(asked.team, asked.player, salary, seasons)
-        move, _ = sign(league, offer)
-        if not move["deal"] and salary != MINIMUM and _never_legal(league, offer):
-            move |= {"verdict": "not legal", "unclear": []}
+        move, _ = sign(league, Offer(asked.team, asked.player, salary, seasons))
         tried[salary, seasons] = move
         return move
 
@@ -76,11 +73,10 @@ def most_offer(league: League, asked: AskedMost, all_ways: bool = False) -> tupl
     found["up_to"] = _above(tried, check, 0)
     # An offer that wasn't worked out, because of his years, says no more than the minimum does
     unsure = [offer for offer, move in tried.items() if move["verdict"] == CANT_TELL and move["deal"]]
-    move = (
-        check(*max(unsure, key=lambda offer: (0 if offer[0] == MINIMUM else offer[0], offer[1])))
-        if unsure
-        else smallest
-    )
+    if unsure:
+        move = check(*max(unsure, key=lambda offer: (0 if offer[0] == MINIMUM else offer[0], offer[1])))
+    else:
+        move = next((one for one in (smallest, *tried.values()) if one["verdict"] == CANT_TELL), smallest)
     return move | {"fix": None, "counted_as": None, "most_offer": found}, league  # no offer to go on from
 
 
@@ -100,13 +96,6 @@ def _biggest(
                 best = salary, seasons
                 break
     return best
-
-
-def _never_legal(league: League, offer: Offer) -> bool:
-    """Whether an offer to a player whose years in the league we don't know is not legal for any number of them."""
-    free, levels = league.free_agents[offer.player], range(len(figures(league.season)["full_minimum_by_years"]))
-    known = (league.free_agents | {offer.player: replace(free, years=years)} for years in levels)
-    return all(sign(replace(league, free_agents=one), offer)[0]["verdict"] == "not legal" for one in known)
 
 
 def _broken(move: dict) -> list[dict]:

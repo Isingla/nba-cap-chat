@@ -104,7 +104,8 @@
             "traded_away_by": "none",
             "max_percent": "",
             "pay_last_season": "",
-            "two_way_ends": ""
+            "two_way_ends": "",
+            "years": ""
           },
           "state": "confirmed",
           "sources": [

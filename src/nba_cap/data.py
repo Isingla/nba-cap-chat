@@ -112,8 +112,6 @@ class League:
     leaning: frozenset[str] = frozenset()
     # Only set between made-up moves: teams one of them leaves with too many players, until they waive someone (T15)
     owes_waivers: frozenset[str] = frozenset()
-    # And the years in the league of the players one of them signed, for if he is waived again
-    years: tuple[tuple[str, int], ...] = ()
 
     @property
     def season(self) -> str:
@@ -135,7 +133,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 15
+FORMAT = 16
 NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
