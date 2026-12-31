@@ -14,7 +14,6 @@ from .facts import day_in_words
 from .matching import Doubt
 from .unconfirmed import Fact
 
-DRAFT_PICK_WAIT = 30  # days before a new draft pick can be traded (rule T11). A free agent waits longer
 THIS, NEXT = "this season", "next season"  # whose last Finals game the team has to wait for
 HOOPS_RUMORS = "https://www.hoopsrumors.com/2020/01/players-who-cant-be-traded-to-specific-teams-this-season.html"
 CBAGUIDE = "https://cbaguide.com/transactions/trades/traderules/"
@@ -99,7 +98,9 @@ def sent_his_rights(league: League, contract: Sequence[Salary], facts: TradeFact
     let_go = any(one.player == now.player for one in league.let_go)  # such as a 10-day deal that ran out
     # Rule M8: a draft pick his own team signs adds nothing for the tax. None is something we don't know.
     free_agent = now.status != "two-way" and now.min_top_up != 0
-    wait, longest = facts.tradeable_from, league.day + timedelta(days=DRAFT_PICK_WAIT)
-    long_wait = "tradeable_from" in facts.unknown or (facts.wait_rule == "T11" and wait > longest)
+    # Rule T11: a free agent can't be traded before December 15. A draft pick waits 30 days, so an earlier day is his.
+    december = date(int(league.season[:4]), 12, 15)
+    wait = facts.wait_rule == "T11" and facts.tradeable_from >= december
+    wait = wait or "tradeable_from" in facts.unknown
     claimed = facts.wait_rule == "T16"
-    return set() if let_go or free_agent or long_wait or claimed else {away[-1].team}
+    return set() if let_go or free_agent or wait or claimed else {away[-1].team}

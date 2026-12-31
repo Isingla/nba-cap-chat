@@ -63,8 +63,9 @@ def test_only_the_last_team_that_sent_his_rights_is_free(plan):
         # He adds something for the tax, and a draft pick his own team signs doesn't (rule M8)
         [rookie(), ("salaries.csv", f"{ROOKIE},active,3612737,0,0", f"{ROOKIE},active,3612737,0,500000")],
         [rookie(), ("salaries.csv", f"{ROOKIE},active,3612737,0,0", f"{ROOKIE},active,3612737,0,")],
-        # He has to wait longer than the 30 days of a new draft pick, so he signed as a free agent (rule T11)
+        # A free agent could have this wait (rule T11), whether it's over or not
         [rookie(tradeable_from="2027-01-27", wait_rule="T11")],
+        [rookie(tradeable_from="2026-12-15", wait_rule="T11")],
         # He was claimed (rule T16)
         [rookie(tradeable_from="2027-01-05", wait_rule="T16")],
         # He has been waived since
@@ -75,6 +76,7 @@ def test_only_the_last_team_that_sent_his_rights_is_free(plan):
         "tax top-up",
         "top-up not known",
         "free agent's wait",
+        "free agent's wait, over",
         "claimed",
         "waived before",
     ],
@@ -92,7 +94,7 @@ def test_it_stays_likely_if_we_do_not_know_how_long_he_has_to_wait(plan):
 
 
 def test_a_new_draft_picks_own_wait_changes_nothing(plan):
-    edits = [rookie(tradeable_from="2027-01-25", wait_rule="T11")]  # 30 days from December 26
+    edits = [rookie(tradeable_from="2026-10-10", wait_rule="T11")]  # a free agent's can't end before December 15
     assert l13(plan(ROOM, WAIVE, CLAIM, back(), edits=edits)["moves"][-1]) == []
 
 
