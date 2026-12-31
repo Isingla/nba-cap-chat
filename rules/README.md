@@ -2,7 +2,7 @@
 
 # The rules we use
 
-83 NBA rules on trades, signings and free agency: 56 now, 14 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+83 NBA rules on trades, signings and free agency: 58 now, 13 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -40,10 +40,11 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **L9. Waive and stretch:** Whether a buyout alone stops a trade. The CBA names signings and claims for a buyout, and "sign or acquire" for a stretch, so we say it does not. That is our reading, and the answer says so. The first day he can come back after a buyout. We use the same day a year later. A stretch when the deal had an option nobody had picked up. The CBA counts "any Option Year", so we count it and say "likely not legal". We found no outside source that applies it to an unused option. A buyout when the deal had such an option. The CBA doesn't say if that year counts, so once a year has passed we say "can't tell".
 - **L16. Bigger extension after a trade:** The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it.
 - **L18. League bans on getting a player:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement. Whether a ban stops a team from matching an offer sheet. No source says so. It's our reading, also that a team can match once a ban has ended. We found no real case.
+- **L11. Yearly cash limit:** That cash promised only if a pick doesn't arrive counts on the day of the trade. Only cbaguide says so.
 - **L13. Getting a player back:** Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to. Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say "likely legal". That it covers two-way players. The by-law makes no exception for them, and we found no other source. The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **L14. Two-way and 10-day contracts:** Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters. Whether the end moves when a game is moved after he signed. The CBA says "games played by such Team", and we found no real case. We move it, and the daily update says so.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
-- **X12. Each side must send and get something:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
+- **X12. Each side must send and get something:** That cash under $110,000 is fine as an extra between two teams. One real trade with seven teams shows it, and one line on Hoops Rumors goes against it.
 
 ## Build now
 
@@ -892,6 +893,25 @@ The league can bar a team from getting a player, as a penalty for breaking the s
 - **Not confirmed:** Whether a ban stops a team from matching an offer sheet. No source says so. It's our reading, also that a team can match once a ban has ended. We found no real case.
 - **Blind second answer:** agrees. 2026-12-31
 
+### L11. Yearly cash limit
+
+A team can send up to $8,495,000 in cash in trades each season, and get up to $8,495,000. The two are counted apart, so getting cash back never frees up room to send. The count restarts on July 1. Exactly at the limit is fine. Sending any cash also locks a team under the second apron (M4).
+
+- **Kind:** trade. **Season:** 2026-27
+- **An amount only one source has:** if a team's total includes one and the trade leaves it $500,000 or less from the limit, the answer is "likely legal". Over the limit by $500,000 or less is "likely not legal". The $500,000 is our choice, not a league rule.
+- **Cash without an amount:** "can't tell", with how much each team has left.
+- **Cash that only goes if a pick doesn't:** cbaguide says it counts in full on the day of the trade. It can't be typed yet.
+- **A signing bonus in a sign-and-trade:** the part the old team pays counts as cash (CBA VII 8(a)(i)). We don't check sign-and-trades yet, and the answer says so.
+- **The smallest amounts** are in X12 for two teams and T19 for three or more.
+- **Not legal:** A team that has sent $7,495,000 since July 1 sends $1,000,001 more
+- **Quote:** "up to an aggregate amount equal to 5.15% of the Salary Cap for such Salary Cap Year in cash across all such trades" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "shall not be netted against each other" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote:** "A Team can send and receive 5.15% of the Salary Cap as Cash-in-Trade each Salary Cap Year ($8,495,000 for 2026-27)." ([source](https://cbaguide.com/transactions/trades/traderules/))
+- **Source:** [CBA Article VII 8(a)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html); [Hoops Rumors, cash sent and received in 2026-27](https://www.hoopsrumors.com/2026/08/cash-sent-received-in-nba-trades-for-2026-27.html)
+- **Not confirmed:** That cash promised only if a pick doesn't arrive counts on the day of the trade. Only cbaguide says so.
+- **Blind second answer:** agrees. 2026-12-31. Worked out the same limit, separate counts, July 1 restart and the case at the limit
+
 ### L13. Getting a player back
 
 A team can't trade for a player it traded away until the season's last Finals game is over. If the team it sent him to waives him, it can trade for him again, but it can't sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.
@@ -918,6 +938,20 @@ A team can't trade for a player it traded away until the season's last Finals ga
 - **Not confirmed:** Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there.
 - **Not confirmed:** Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **Blind second answer:** agrees. 2026-12-31
+
+### X12. Each side must send and get something
+
+In a two-team trade each team has to send and receive at least one thing: a player, a pick, draft rights, swap rights or $110,000 in cash. Less cash than that is fine next to something else.
+
+- **Kind:** trade. **Season:** 2026-27
+- **Where the $110,000 comes from:** cbaguide, Spotrac and Hoops Rumors all give it, and exactly $110,000 was all one team got in 13 two-team trades since July 2022. We found none with less. No official text we found has it.
+- **Smaller cash as an extra:** the Rockets sent the Hawks [$85,300](https://www.hoopsrumors.com/2025/08/cash-sent-received-in-nba-trades-for-2025-26.html), all their cash in 2025-26, in a seven-team trade the league approved. Against it, Hoops Rumors wrote in [2024-25](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) that $110,000 is the least in any trade with cash. We go by the trade, and found no two-team one that shows it.
+- **Not legal:** A team sends a player for nothing, or for $109,999
+- **Quote:** "Must send and receive at least one of the following:" ([source](https://cbaguide.com/transactions/trades/traderules/))
+- **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
+- **Second source:** [Spotrac](https://www.spotrac.com/news/_/id/1700/nba-trade-rules-to-know-as-trade-season-opens); [Hoops Rumors, on the Jazz sending the least they could](https://www.hoopsrumors.com/2026/02/how-belated-details-added-new-context-to-two-minor-deadline-deals.html)
+- **Not confirmed:** That cash under $110,000 is fine as an extra between two teams. One real trade with seven teams shows it, and one line on Hoops Rumors goes against it.
+- **Blind second answer:** agrees. 2026-12-31. Fairly sure each team has to send something and that $110,000 is the least, from cap sites and real trades only. It couldn't tell if less is fine as an extra, because it didn't find the Rockets' $85,300
 
 ## Build later
 
@@ -1046,17 +1080,6 @@ For six months after trading for a player, the new team can't renegotiate his de
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2026/02/top-extension-candidates-among-recently-traded-players.html)
 - **Not confirmed:** The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it.
 - **Blind second answer:** agrees. 2026-12-28
-
-### L11. Yearly cash limit
-
-A team can send $8,495,000 and receive $8,495,000 a season. The hard cap from sending cash is in M4 now. The running total can wait.
-
-- **Kind:** trade. **Season:** 2026-27
-- **Why later:** Amounts are often not reported
-- **Quote:** "up to an aggregate amount equal to 5.15% of the Salary Cap for such Salary Cap Year in cash across all such trades" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 8(a)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
-- **Blind second answer:** agrees. 2026-12-26
 
 ### L12. Players just given an extension ("poison pill")
 
@@ -1223,17 +1246,6 @@ Teams can't court people under contract elsewhere, or make side deals to get aro
 - **Quote (tampering):** "the forfeiture of Draft picks held by the Member employing or otherwise affiliated with the offending person" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
 - **Source:** [CBA Article XIII](https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html); [League by-laws and constitution, Article 35A (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
 - **Blind second answer:** agrees. 2026-12-29
-
-### X12. Each side must send and get something
-
-In a two-team trade each team has to send and receive at least one thing: a player, a pick, draft rights, swap rights or $110,000 in cash.
-
-- **Kind:** trade. **Season:** 2026-27
-- **Why skip:** League office housekeeping
-- **Quote:** "Must send and receive at least one of the following:" ([source](https://cbaguide.com/transactions/trades/traderules/))
-- **Source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
-- **Not confirmed:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
-- **Blind second answer:** agrees. 2026-12-29. Found only the same single source
 
 ### X13. How the cap is set, and the split of league income
 

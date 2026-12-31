@@ -702,6 +702,11 @@ def _look_at(move: _Move, deal: Deal, considered: Sequence[tuple[str, str]], res
             name = move.team(id_)
             move.to_check.append(f"What the {name} sent. The log shows nothing, and it never shows cash (rule M4)")
 
+    move.to_check.append(
+        "If any cash moved, and how much. The log never shows it, and each payment needs a row in cash.csv (rule L11), "
+        "with the team that sent it locked under the second apron in hard_caps.csv (rule M4)"
+    )
+
     def broken(check: dict) -> bool:
         return _is_broken(check) and check["about"] in CHECKED_BY_US
 

@@ -640,11 +640,22 @@ def _picks_and_cash(team: dict) -> list[str]:
         if check["about"] == "draft pick" and "broken" in check["result"]:
             why = "".join(f" {doubt['what']}." for doubt in check["rests_on"])
             said.append(f"{_not_legal(check)}: {check['what']} (rule {check['rule']}).{why}")
+    said += [line for check in team["checks"] if check["about"] == "cash" for line in _cash_limit(check)]
     if lock := team["cash_lock"]:
         already = ". It is already locked under an apron" if lock["new"] is False else ""
         long, rules = _how_long(lock)
         said.append(f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} {long}{already} {rules}.")
     return said
+
+
+def _cash_limit(check: dict) -> list[str]:
+    """Rule L11. What isn't settled is said with the team's other doubts."""
+    if check["result"] == "unclear":
+        return []
+    if check["result"] != "pass":
+        return [f"{_not_legal(check)}: {check['what']} (rule {check['rule']})."]
+    left = _money(check["left_after"])
+    return [f"After this it can {check['way']} {left} more in cash this season (rule {check['rule']})."]
 
 
 def _after(after: dict, roster: dict) -> str:

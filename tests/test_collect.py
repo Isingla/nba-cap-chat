@@ -305,7 +305,7 @@ def test_a_news_page_about_someone_else_is_not_used(job):
 
 
 def test_broken_data_reads_nothing(job):
-    job.start["league.json"] = job.start["league.json"].replace('"format": 14', '"format": 1')
+    job.start["league.json"] = job.start["league.json"].replace('"format": 15', '"format": 1')
     assert job()["failed"] and job.asked == [] and not job.practice.exists()
 
 

@@ -1,5 +1,7 @@
 """Which draft picks a team owns, owes, or could end up with. The made-up league has 2027 and 2028 for five teams."""
 
+from conftest import NO_CASH_YET
+
 
 def picks(sheet, part):
     return [(p["year"], p["round"], p["from"]["id"]) for p in sheet["picks"][part]]
@@ -60,6 +62,8 @@ def test_a_draft_that_is_over_is_left_out(ask, league):
     text = (league.folder / "picks.csv").read_text()
     first = "".join(f"{t},2026,{r},{t},,,no,,made up\n" for t in ("HCG", "HCM", "LKF", "RDG", "PNH") for r in (1, 2))
     (league.folder / "picks.csv").write_text(text.rstrip("\n") + "\n" + first)
+    for edit in NO_CASH_YET:
+        league(*edit)
     folder = league("hard_caps.csv", "2026-12-15", "2026-07-15")
     years = {p["year"] for p in ask("sheet", "Goats", "--data", folder)["cap_sheets"][0]["picks"]["owns"]}
     assert years == {2027, 2028}

@@ -25,6 +25,7 @@ MAIN = {
     "picks.csv": "owner",
     "tax_history.csv": "over_tax",
     "postseason.csv": "status",
+    "cash.csv": "amount",
 }
 ACTIONS = ("add", "change", "remove")
 TWICE = "Is the move in twice, in the starting point too, or resting on a day that was taken out?"
@@ -204,8 +205,9 @@ def _apply_fact(tables: Tables, fact: object, day: str) -> str:
         _change(name, row, _cells(tables, fact, "from"), _cells(tables, fact, "to"), links)
     if fact["state"] == "being checked" and row.get("unclear") == "":
         raise _Wrong("is being checked, so unclear has to say why")
-    says_pay = "cap_hit" in fact.get("to", asked)
-    if fact["state"] == "being checked" and says_pay and row.get("cap_hit") and row["checking"] == "":
+    amount = "amount" if name == "cash.csv" else "cap_hit"
+    says_pay = amount in fact.get("to", asked)
+    if fact["state"] == "being checked" and says_pay and row.get(amount) and row.get("checking") == "":
         raise _Wrong("is being checked, so checking has to say where the amount comes from")
     if name == "let_go.csv" and (fact["state"] == "being checked") != bool(row["going_by"]):
         raise _Wrong(
@@ -278,6 +280,8 @@ def _cells(tables: Tables, fact: dict, part: str) -> dict[str, str]:
     for column, file, key in (
         ("player_id", "players.csv", "player_id"),
         ("team", "teams.csv", "team"),
+        ("from_team", "teams.csv", "team"),
+        ("to_team", "teams.csv", "team"),
         ("owner", "teams.csv", "team"),
     ):
         value = cells.get(column)

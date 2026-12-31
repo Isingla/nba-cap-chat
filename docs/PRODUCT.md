@@ -84,8 +84,11 @@ Decided by Ishaan. Add a date when something changes.
     numbers and says so beside it.
 - One clearly broken rule makes it not legal, even if something else is unclear (2026-12-29).
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
-  every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
-  checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
+  every way it can turn out. Sending cash locks a team under the second apron.
+- Built in #75 (2026-12-31): each team's cash since July 1 is added up, sent and gotten apart, and checked against the yearly limit. If one source
+  has an amount in that total, a trade that ends $500,000 or less from the limit is "likely", and names it. Of two teams, one that sends nothing, or
+  only cash under $110,000, makes it "not legal". Less is fine next to something else, and
+  the answer says that isn't confirmed. The $500,000 is our choice, from the ticket.
 - Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
   turn out counts. Each pick is judged by its own year: top-12 to top-15 protection is "not legal" on a 2027 to 2029 first, "likely not legal"
   if it is a fallback, because no source says that outright, and "can't tell" on a later one (#80). On a swap, or as a range such as 5-14, it's "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came
@@ -159,8 +162,9 @@ Decided by Ishaan. Add a date when something changes.
 - Listing the teams in another order gives the same answer, and after a move every player and pick is on exactly one team.
 
 ## Later
-- Sign-and-trades, needed before July 1. Until then the chatbot says these aren't checked. The yearly cash limit has its
-  own ticket now (#75).
+- Sign-and-trades, needed before July 1. Until then the chatbot says these aren't checked. The part of a signing
+  bonus that the old team pays then has to count as cash (rule L11).
+- Cash that only goes if a pick doesn't, typed as a fallback. Only cbaguide says how it counts: in full, on the day of the trade.
 - Picks owed "two years after" another pick is sent, instead of in a named year (2026-12-31). We found six trades that
   used it from 2019 to 2023 and none since, mostly on one site, so there may be a few more. Until then the answer says it
   isn't covered. The rest of protected picks is built (#77). This adds which earlier pick it waits on, the latest year it could

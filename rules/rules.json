@@ -972,8 +972,8 @@
           "text": "Any Option must be exercised by 5:00 p.m. eastern time on the June 29 immediately prior to the Season covered by the Option, except that an Option in favor of a player who would become a Restricted Free Agent if the Option were not exercised must be exercised prior to the June 25 immediately prior to the Season covered by such Option",
           "about": "the last day to pick up an option",
           "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
-          },
-          {
+        },
+        {
           "text": "The term of a Two-Way Contract may not exceed two (2) Seasons in length and may not include any Option Year or Early Termination Option.",
           "about": "two-way deals",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
@@ -3149,14 +3149,21 @@
       "id": "L11",
       "name": "Yearly cash limit",
       "kind": "trade",
-      "status": "later",
+      "status": "now",
       "season": "2026-27",
-      "summary": "A team can send $8,495,000 and receive $8,495,000 a season. The hard cap from sending cash is in M4 now. The running total can wait.",
-      "why": "Amounts are often not reported",
+      "summary": "A team can send up to $8,495,000 in cash in trades each season, and get up to $8,495,000. The two are counted apart, so getting cash back never frees up room to send. The count restarts on July 1. Exactly at the limit is fine. Sending any cash also locks a team under the second apron (M4).",
       "quotes": [
         {
           "text": "up to an aggregate amount equal to 5.15% of the Salary Cap for such Salary Cap Year in cash across all such trades",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "shall not be netted against each other",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "A Team can send and receive 5.15% of the Salary Cap as Cash-in-Trade each Salary Cap Year ($8,495,000 for 2026-27).",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
       "sources": [
@@ -3167,14 +3174,34 @@
       ],
       "second_sources": [
         {
+          "name": "cbaguide",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
+        },
+        {
           "name": "Hoops Rumors, 2026-27 figures",
           "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        },
+        {
+          "name": "Hoops Rumors, cash sent and received in 2026-27",
+          "url": "https://www.hoopsrumors.com/2026/08/cash-sent-received-in-nba-trades-for-2026-27.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31",
+        "note": "Worked out the same limit, separate counts, July 1 restart and the case at the limit"
+      },
+      "details": [
+        "**An amount only one source has:** if a team's total includes one and the trade leaves it $500,000 or less from the limit, the answer is \"likely legal\". Over the limit by $500,000 or less is \"likely not legal\". The $500,000 is our choice, not a league rule.",
+        "**Cash without an amount:** \"can't tell\", with how much each team has left.",
+        "**Cash that only goes if a pick doesn't:** cbaguide says it counts in full on the day of the trade. It can't be typed yet.",
+        "**A signing bonus in a sign-and-trade:** the part the old team pays counts as cash (CBA VII 8(a)(i)). We don't check sign-and-trades yet, and the answer says so.",
+        "**The smallest amounts** are in X12 for two teams and T19 for three or more."
+      ],
+      "must_block": "A team that has sent $7,495,000 since July 1 sends $1,000,001 more",
+      "not_confirmed": [
+        "That cash promised only if a pick doesn't arrive counts on the day of the trade. Only cbaguide says so."
+      ]
     },
     {
       "id": "L12",
@@ -3732,10 +3759,9 @@
       "id": "X12",
       "name": "Each side must send and get something",
       "kind": "trade",
-      "status": "skip",
+      "status": "now",
       "season": "2026-27",
-      "summary": "In a two-team trade each team has to send and receive at least one thing: a player, a pick, draft rights, swap rights or $110,000 in cash.",
-      "why": "League office housekeeping",
+      "summary": "In a two-team trade each team has to send and receive at least one thing: a player, a pick, draft rights, swap rights or $110,000 in cash. Less cash than that is fine next to something else.",
       "quotes": [
         {
           "text": "Must send and receive at least one of the following:",
@@ -3749,13 +3775,28 @@
         }
       ],
       "not_confirmed": [
-        "Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws."
+        "That cash under $110,000 is fine as an extra between two teams. One real trade with seven teams shows it, and one line on Hoops Rumors goes against it."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29",
-        "note": "Found only the same single source"
-      }
+        "date": "2026-12-31",
+        "note": "Fairly sure each team has to send something and that $110,000 is the least, from cap sites and real trades only. It couldn't tell if less is fine as an extra, because it didn't find the Rockets' $85,300"
+      },
+      "details": [
+        "**Where the $110,000 comes from:** cbaguide, Spotrac and Hoops Rumors all give it, and exactly $110,000 was all one team got in 13 two-team trades since July 2022. We found none with less. No official text we found has it.",
+        "**Smaller cash as an extra:** the Rockets sent the Hawks [$85,300](https://www.hoopsrumors.com/2025/08/cash-sent-received-in-nba-trades-for-2025-26.html), all their cash in 2025-26, in a seven-team trade the league approved. Against it, Hoops Rumors wrote in [2024-25](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) that $110,000 is the least in any trade with cash. We go by the trade, and found no two-team one that shows it."
+      ],
+      "must_block": "A team sends a player for nothing, or for $109,999",
+      "second_sources": [
+        {
+          "name": "Spotrac",
+          "url": "https://www.spotrac.com/news/_/id/1700/nba-trade-rules-to-know-as-trade-season-opens"
+        },
+        {
+          "name": "Hoops Rumors, on the Jazz sending the least they could",
+          "url": "https://www.hoopsrumors.com/2026/02/how-belated-details-added-new-context-to-two-minor-deadline-deals.html"
+        }
+      ]
     },
     {
       "id": "X13",

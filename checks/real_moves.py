@@ -62,7 +62,6 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "the yearly cash limit (#75)",
     "next season's aprons (L1)",
 ]
 
@@ -185,8 +184,17 @@ PICKS = [
     # The Goats are $1 over the second apron. Without cash it's fine
     (("Goats", "2028 second, $1,000,000", "Gulls", "2027 second"), "not legal", {"M4"}),
     (("Goats", "2028 second", "Gulls", "2027 second"), "legal", set()),
-    # The yearly cash limit isn't checked yet
-    (("Gulls", "2028 second", "Herons", "$1,000,000"), "can't tell", set()),
+    # $110,000 is the least a team can send on its own
+    (("Gulls", "2028 second", "Herons", "$1,000,000"), "legal", set()),
+    (("Gulls", "2028 second", "Herons", "$109,999"), "not legal", {"X12"}),
+    # The Foxes have sent $7,495,000 of $8,495,000 since July 1. The $2,000,000 they sent in June doesn't count
+    (("Foxes", "$1,000,000", "Gulls", "2028 second"), "legal", set()),
+    (("Foxes", "$1,000,001", "Gulls", "2028 second"), "not legal", {"L11"}),
+    # The Foxes got $3,000,000 by one source, so they can get $5,495,000 more
+    (("Gulls", "$4,994,999", "Foxes", "2028 second"), "legal", set()),
+    (("Gulls", "$4,995,000", "Foxes", "2028 second"), "likely legal", set()),
+    (("Gulls", "$5,995,000", "Foxes", "2028 second"), "likely not legal", set()),
+    (("Gulls", "$5,995,001", "Foxes", "2028 second"), "not legal", {"L11"}),
     # A pick that turns into another. The Goats have two firsts in 2027, and their own 2028 first is frozen
     (
         ("Goats", "9053, HCG 2027 first top-4 protected, then 2028 second", "Gulls", "9006"),
@@ -205,6 +213,7 @@ PICKS = [
 SUMMER = [("league.json", "2026-12-26", "2026-07-01")] + [
     ("hard_caps.csv", day, "2026-07-01") for day in ("2026-12-15", "2026-07-06", "2026-07-10", "2026-07-08")
 ]
+SUMMER += [("cash.csv", "2026-08-15", "2026-06-01"), ("cash.csv", "2026-09-10", "2026-06-02")]
 FREEZE = [
     ("2026-07-01", ("Gulls", "Fairweather", "Goats", "Abner Whitlock"), "not legal"),
     ("2026-07-05", ("Gulls", "2028 second", "Goats", "2028 second"), "not legal"),
@@ -244,7 +253,7 @@ THREE_TEAMS = [
     # The Herons get a player from each of the others. Cap guides say they have to send something too
     ((*GETS_ONLY, "nothing"), "likely not legal", {"PNH": {"T19"}}),
     ((*GETS_ONLY, "$54,999 to Gulls, $55,000 to Goats"), "likely not legal", {"PNH": {"T19"}}),
-    ((*GETS_ONLY, "$55,000 to Gulls, $55,000 to Goats"), "can't tell", {}),  # enough, but no cash limit is checked yet
+    ((*GETS_ONLY, "$55,000 to Gulls, $55,000 to Goats"), "legal", {}),
     ((*GETS_ONLY, "2027 second top-55 protected to Goats"), "legal", {}),
 ]
 

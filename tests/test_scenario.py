@@ -442,3 +442,15 @@ def test_the_days_of_the_start_and_the_end_are_said_when_they_differ(say):
     said = say(("waive", "Gulls", "9014"), ("waive", "Gulls", "9013", "--on", "2027-04-20"))
     assert "Start is December 26, 2026 and end is April 20, 2027" in said
     assert "Start is December" not in say(("waive", "Gulls", "9014"), ("waive", "Gulls", "9013"))
+
+
+@pytest.mark.parametrize(("second", "verdict"), [("$495,000", "legal"), ("$495,001", "not legal")])
+def test_a_second_trade_counts_the_cash_the_first_one_sent(plan, second, verdict):
+    # A team can send $8,495,000 in a season (rule L11), so $8,000,000 leaves $495,000
+    first = ("trade", "Gulls", "$8,000,000", "Goats", "2029 second")
+    answer = plan(first, ("trade", "Gulls", second, "Herons", "2028 second"))
+    (gulls,) = [t for t in answer["moves"][1]["teams"] if t["team"]["id"] == "HCG"]
+    (cash,) = [c for c in gulls["checks"] if c["about"] == "cash"]
+    assert (answer["moves"][1]["verdict"], cash["left"]) == (verdict, 495_000)
+    alone = plan(("trade", "Gulls", second, "Herons", "2028 second"), ("waive", "Goats", "9054"))
+    assert alone["moves"][0]["verdict"] == "legal"
