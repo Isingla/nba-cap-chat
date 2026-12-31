@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from . import assets
+from . import assets, league_bans
 from .facts import LOCKS, draft_year, season_of
 from .judge import SOURCES
 from .rows import Row, read_rows, unique
@@ -94,6 +94,7 @@ class League:
     last_trades: tuple[assets.LastTrade, ...]
     let_go: tuple[assets.LetGo, ...]
     postseason: dict[tuple[str, str], assets.Postseason]
+    bans: tuple[league_bans.LeagueBan, ...]
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
     trusted: frozenset[tuple[str, ...]] = frozenset()
     leaning: frozenset[str] = frozenset()
@@ -307,6 +308,7 @@ def load(folder: Path) -> League:
     let_go = assets.let_go(tables["let_go.csv"], teams, players)
     two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
     postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
+    bans = league_bans.read(teams, {id_: player.name for id_, player in players.items()}, problems)
     if problems:
         raise BadData(problems)
     return League(
@@ -324,4 +326,5 @@ def load(folder: Path) -> League:
         last_trades=last_trades,
         let_go=let_go,
         postseason=postseason,
+        bans=bans,
     )

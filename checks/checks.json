@@ -83,6 +83,13 @@
       "commands": [["python3", "checks/real_july_trades.py"]]
     },
     {
+      "id": "real-bans",
+      "step": 3,
+      "what": "Through the real command line: a team the league barred from getting a player can't trade for, claim or sign him, and another team isn't stopped",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_bans.py"]]
+    },
+    {
       "id": "daily-updates",
       "step": 3,
       "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",
