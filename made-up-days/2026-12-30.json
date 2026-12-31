@@ -1,0 +1,113 @@
+{
+  "log": {
+    "link": "https://log.example/moves",
+    "lines": [
+      {
+        "id": "Waive 1",
+        "day": "2026-12-27",
+        "kind": "waive",
+        "team": "PNH",
+        "player_id": "9072",
+        "text": "Pinewood Herons waived Jocelin Brambleton."
+      },
+      {
+        "id": "Trade 3",
+        "day": "2026-12-29",
+        "kind": "trade",
+        "team": "HCG",
+        "player_id": "9057",
+        "text": "Harbor City Gulls received Cormac Quillfeather from Ridgemont Goats."
+      },
+      {
+        "id": "Waive 4",
+        "day": "2026-12-30",
+        "kind": "waive",
+        "team": "LKF",
+        "player_id": "9042",
+        "text": "Lakeport Foxes waived Basil Birdsong."
+      },
+      {
+        "id": "Waive 5",
+        "day": "2026-12-30",
+        "kind": "waive",
+        "team": "LKF",
+        "player_id": "9046",
+        "text": "Lakeport Foxes waived Dov Underbough."
+      },
+      {
+        "id": "Signing 6",
+        "day": "2026-12-30",
+        "kind": "signing",
+        "team": "HCM",
+        "player_id": "9074",
+        "text": "Harbor City Miners signed a free agent."
+      }
+    ]
+  },
+  "stories": [
+    {
+      "link": "https://news.example/birdsong-buyout",
+      "claims": [
+        {
+          "player_id": "9042",
+          "team": "LKF",
+          "season": "2026-27",
+          "what": "dead money",
+          "amount": 2000000
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "source": "Capsheets",
+      "link": "https://caps.example/foxes",
+      "rows": [
+        {
+          "player_id": "9042",
+          "team": "LKF",
+          "season": "2026-27",
+          "what": "dead money",
+          "amount": 2000000
+        },
+        {
+          "player_id": "9046",
+          "team": "LKF",
+          "season": "2026-27",
+          "what": "salary",
+          "amount": 2449421
+        }
+      ]
+    },
+    {
+      "source": "Capsheets",
+      "link": "https://caps.example/miners",
+      "rows": [
+        {
+          "player_id": "9025",
+          "team": "HCM",
+          "season": "2026-27",
+          "what": "dead money",
+          "amount": 6000000
+        }
+      ]
+    },
+    {
+      "source": "BALLDONTLIE",
+      "link": "https://www.balldontlie.io",
+      "rows": [
+        {
+          "player_id": "9046",
+          "team": "LKF",
+          "season": "2026-27",
+          "what": "dead money",
+          "amount": 2449421
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "9042": 6,
+    "9046": 3
+  }
+}

@@ -10,7 +10,7 @@ import pytest
 from test_trade import COMBINE, SWAP, broken, check, facts, open_rules, team
 
 NEXT_SEASON = [  # without these rows, both players' deals end this season
-    ("salaries.csv", f"{row},2026-27,{player},", f"{row},2027-28,{player},active,1000000,,,,yes,made up\n" + now)
+    ("salaries.csv", f"{row},2026-27,{player},", f"{row},2027-28,{player},active,1000000,,,,yes,,made up\n" + now)
     for row, player in (("HCG", "9006"), ("RDG", "9053"))
     for now in [f"{row},2026-27,{player},"]
 ]

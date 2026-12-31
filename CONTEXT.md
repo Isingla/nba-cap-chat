@@ -39,6 +39,10 @@ _Avoid_: Transaction, action
 One day's official moves as we saved them: each fact they changed, with its sources, its state and the day it was checked.
 _Avoid_: Update, patch, change log
 
+**Saved day**:
+What each source said on one day, kept so the daily job can be run on it again.
+_Avoid_: Snapshot, scrape
+
 **Starting point**:
 The league we worked out by hand on one day. The league today is the starting point plus every record since.
 _Avoid_: Baseline, snapshot, base data
@@ -56,7 +60,7 @@ In the news as agreed, but not official yet.
 _Avoid_: Rumored, pending
 
 **Confirmed**:
-Two independent sources agree on a fact and our own checks fit it. It describes a fact, such as an amount, not a move.
+Two independent sources agree on a fact and our own checks fit it, or one source and a rule that allows nothing else. It describes a fact, such as an amount, not a move.
 _Avoid_: Verified, official
 
 **Being checked**:

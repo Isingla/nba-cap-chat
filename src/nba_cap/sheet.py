@@ -2,6 +2,7 @@
 
 from .data import League, Salary, Team
 from .facts import figures, last_day
+from .judge import MINIMUM
 from .picks import PARTS, picks
 from .room import HOLD_PERCENTS, cap_room, empty_spots, exceptions, holds
 from .tax import tax_bill
@@ -58,13 +59,18 @@ def _person(salary: Salary, league: League) -> dict:
     return {"player": salary.player, "name": league.players[salary.player].name}
 
 
+def being_checked(salary: Salary) -> dict | None:
+    """Where an amount comes from that isn't confirmed. at_least is for the minimum, when nobody has reported one."""
+    return {"source": salary.checking, "at_least": salary.checking == MINIMUM} if salary.checking else None
+
+
 def _contract(salary: Salary, league: League) -> dict:
     terms = {"option": salary.option or None, "guaranteed": salary.guaranteed or None}
-    return _person(salary, league) | {"cap_hit": salary.cap_hit} | terms
+    return _person(salary, league) | {"cap_hit": salary.cap_hit, "being_checked": being_checked(salary)} | terms
 
 
 def _dead(salary: Salary, league: League) -> dict:
-    return _person(salary, league) | {"cap_hit": salary.cap_hit}
+    return _person(salary, league) | {"cap_hit": salary.cap_hit, "being_checked": being_checked(salary)}
 
 
 def _extras(salary: Salary) -> dict:
@@ -166,6 +172,7 @@ def cap_sheet(league: League, team: Team) -> dict:
         "dead_money_total": _total(dead, ("cap_hit",), league),
         "two_way": [_person(s, league) for s in now if s.status == "two-way"],
         **totals,
+        "being_checked": [_person(s, league) | checked for s in players + dead if (checked := being_checked(s))],
         "holds": held,
         "empty_spots": spots,
         "lines": lines,

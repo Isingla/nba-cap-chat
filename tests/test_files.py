@@ -37,3 +37,9 @@ def test_no_season_or_cap_figure_is_written_in_the_code():
         code = path.read_text()
         assert not re.search(r"\b20\d\d-\d\d\b(?!-)", code), path
         assert not re.search(r"\b\d{1,3}(?:_?\d{3}){2,}\b", code), path
+
+
+def test_the_two_lists_of_minimums_agree():
+    for figures in FIGURES.values():
+        if full := figures.get("full_minimum_by_years"):
+            assert full[:3] == figures["minimum_by_years"] and full[-1] == figures["highest_minimum"]

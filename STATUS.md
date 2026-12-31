@@ -13,18 +13,15 @@ Updated: 2026-12-30
    [rules/](rules/README.md)**
 2. Data: contracts, draft picks, hard caps, signing dates. **Done for all 30 teams, in the private repo `nba-cap-data`**
 3. Rules engine and command line: cap sheets, then whether a trade or signing is legal and why
-4. Trade evaluation in the command line: wins, dollars and picks. Letter grades are still an open question
+4. Trade evaluation in the command line: wins, dollars and picks. No letter grades for now (2026-12-30)
 5. AI chatbot, using the same code as the command line
 6. Public website: chat first, team pages behind it
 
 ## Done
-- Audit of the old analyzer, all parts. Result: keep the ideas, the August wins formula and the 2026-27 cap
-  figures. Rebuild the data, the rules and the grade. A final review on 2026-12-29 found three missing rules, one wrong
-  number and one faulty test of trades with picks. All are fixed, and the test was redone the same day.
-- Project setup: this file, CLAUDE.md, hooks, the `verify` skill and the checks in `checks/`.
-- CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 and 2026-12-29: 52 to build now, 16 later, 13
+- Audit of the old analyzer: keep its ideas, wins formula and 2026-27 cap figures. Rebuild the data, rules and grade.
+- CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-30: 53 to build now, 16 later, 13
   skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
-  81 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
+  82 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. Contracts and hard caps were checked again 2026-12-29. It moved to the private repo
@@ -34,8 +31,8 @@ Updated: 2026-12-30
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's, trade exceptions match Hoops
   Rumors. M5, M7 and M8 are settled. Holds are in for all 30 teams, but which teams kept their rights rests on one source.
 - Decided 2026-12-30: a trade that leaves over 15 players is "legal, if the team first waives a player it isn't trading" (T15).
-- Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`). Claude does the git work, Ishaan merges.
-- Decided 2026-12-26: nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
+- Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
+  nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
 - Value math checked by an outside reviewer 2026-12-26. The wins formula holds. The dollar surplus and the trade grade
   aren't ready: ratings came from two model versions, a win is priced too high, and long contracts fade stars too fast.
 - Decided 2026-12-27: the trade forecast uses Actual EPM. It tied with Expected EPM at predicting the next season over
@@ -72,26 +69,29 @@ Updated: 2026-12-30
 - Decided 2026-12-30: points for awards and rings, one value total per side and playoff chances before and after a trade all
   failed our own tests, so none goes in a trade. Plain playoff chances are saved privately this season and scored in April
   2027 against the standings alone. If they do better we use them, if not we drop them.
+- Decided 2026-12-30: no letter grades for now, but we work towards them. In step 4 a bad player's dollars stop at $0, with a
+  line on how many fewer wins he gave than an average player. For the website: a fan vote on who won, a trade finder, and
+  contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
 - Building the rules engine (step 3). Interview answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. The spec is issue
   #15, split into tickets #16 to #33. #16 to #24 are done. Since #23 (2026-12-30) a trade counts trade bonuses, and judges
   other bonuses by each team's own last season: `uv run cap trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`,
-  or real teams once `NBA_CAP_DATA` is set (format 6). A waiver claim blocks trades through day 30 (T16). "Likely legal" covers
+  or real teams once `NBA_CAP_DATA` is set (format 7). A waiver claim blocks trades through day 30 (T16). "Likely legal" covers
   only a partly published bonus. Since #24 (2026-12-30) picks, swaps, draft rights and cash count (P1 to P6), but cash is "can't
   tell" until L11 is built. Next is #25: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, calls expiring deals "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Since #51 (2026-12-30) each official move is a dated record on top of the
-  2026-12-26 starting point (docs/DATA-FORMAT.md). Next is #52. The trial (#59) has to start by about 2027-01-27.
+  2026-12-26 starting point. Since #52 (2026-12-30) `src/nba_cap/daily.py` works out a waived player from a saved day: dead money
+  by rule S17, whether it's confirmed, and a report. #27 has to use the same `dead_money.py`. Next are #53, #55 and #56, in
+  any order. The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
   counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left the
   league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 
 ## Waiting on Ishaan
-- What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too. And letter
-  grades or none (our pick). Not settled as of 2026-12-29.
+- What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
 - The 26 plan changes the audit suggests: accept, change or refuse.
-- Can a bad player cost more than what is left on his contract? Our test says no (2026-12-28).
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.

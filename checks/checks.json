@@ -69,6 +69,13 @@
       "commands": [["python3", "checks/real_teams.py"]]
     },
     {
+      "id": "daily-updates",
+      "step": 3,
+      "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",
+      "starts_with": ["src/**/daily*"],
+      "commands": [["uv", "run", "python", "checks/daily.py"]]
+    },
+    {
       "id": "trade-value",
       "step": 4,
       "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a result, and past trades are called right at least as often as by naming whoever got the best player",
