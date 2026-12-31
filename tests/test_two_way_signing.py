@@ -1,0 +1,380 @@
+"""Signing a free agent to a two-way deal (rule L14), asked through the command line (#175).
+
+Expected answers are worked out by hand from the CBA, Articles II 11, X 4(d) and XI 5(b).
+
+Applegate has 1 year in the league, Dovetail 8 and Quimby 5. Quimby is on waivers from the Foxes until December 28. The
+Goats are over the second apron. Every team has one two-way player or none.
+"""
+
+import pytest
+
+ONE_YEAR = "9102,1,1357763,none,,,made up"
+THIS, NEXT = "2026-27", "2027-28"
+
+
+def free_agent(years="1", waived="none", free_from="", old=""):
+    return ("free_agents.csv", ONE_YEAR, f"9102,{years},,{waived},{free_from},{old},made up")
+
+
+def broken(move):
+    return [(c["rule"], c["why"], c["result"]) for c in move["checks"] if "broken" in c["result"] and "why" in c]
+
+
+def told(move, part="unclear"):
+    return [one["what"] for one in move[part]]
+
+
+def test_a_two_way_deal_takes_no_room_and_no_exception(ask, words):
+    answer = ask("sign", "Gulls", "Applegate", "two-way", 1)
+    (move,), (before,), (after,) = answer["moves"], answer["started_from"], answer["cap_sheets"]
+    assert (move["kind"], move["verdict"], move["deal"]["two_way"]) == ("sign", "legal", True)
+    assert (move["way"], move["lock"], move["conditions"]) == (None, None, [])
+    for total in ("team_salary", "tax_salary", "apron_salary", "exceptions", "hard_cap", "lines"):
+        assert before[total] == after[total]
+    assert len(after["two_way"]) == len(before["two_way"]) + 1
+    said = words("sign", "Gulls", "Applegate", "two-way", 1)
+    assert "It takes no cap room and no exception and brings no new lock" in said
+    assert "has an open two-way spot" in said and "He can be traded from January 25, 2027 (rule T11)" in said
+    assert "L14" in answer["rules"]
+
+
+def test_a_team_over_the_second_apron_can_do_it(sign):
+    move = sign("Goats", "Applegate", "two-way", 2)
+    assert (move["verdict"], move["lock"], move["deal"]["seasons"]) == ("legal", None, 2)
+    assert move["after"]["two_way"] == 2
+
+
+def test_it_pays_half_the_minimum_of_a_newcomer_for_the_days_left(sign):
+    """December 26 to April 11 is 107 of the season's 174 days: $1,357,763 / 2 x 107 / 174."""
+    assert sign("Gulls", "Applegate", "two-way", 1)["deal"]["pays"] == 417_473
+
+
+def test_a_fourth_two_way_player_needs_a_waiver_first(sign, words, league):
+    more = "".join(f"RDG,2026-27,{id_},two-way,,,,,,,,made up\n" for id_ in ("9105", "9106"))
+    was = "RDG,2026-27,9062,two-way,,,,,,,,made up\n"
+    path = league.folder / "free_agents.csv"
+    path.write_text("".join(row for row in path.open() if row[:4] not in ("9105", "9106")))
+    move = sign("Goats", "Applegate", "two-way", 1, edits=[("salaries.csv", was, was + more)])
+    assert move["verdict"] == "legal"
+    assert [(c["rule"], c["players"], c["two_way"]) for c in move["conditions"]] == [("T15", 0, 1)]
+    said = words("sign", "Goats", "Applegate", "two-way", 1, "--data", league.folder)
+    assert "LEGAL, if the Goats first waive a two-way player (rule T15)" in said and "open two-way spot" not in said
+
+
+def test_march_4_is_the_last_day(sign, words):
+    typed = "Gulls", "Applegate", "two-way", 1, "--on"
+    assert sign(*typed, "2027-03-04")["verdict"] == "legal"
+    move = sign(*typed, "2027-03-05")
+    assert (move["verdict"], broken(move)) == ("not legal", [("L14", "too late", "broken")])
+    assert move["first_day"] is None
+    assert "nobody can sign a two-way deal after March 4, 2027" in words("sign", *typed, "2027-03-05")
+
+
+# What the deal can be
+
+
+def test_it_covers_one_or_two_seasons_and_never_an_option(sign):
+    assert broken(sign("Gulls", "Applegate", "two-way", 3)) == [("L14", "too long", "broken")]
+    assert broken(sign("Gulls", "Applegate", "two-way", 2, "--option")) == [("L14", "option", "broken")]
+
+
+@pytest.mark.parametrize(
+    ("typed", "problem"),
+    [
+        (["two-way"], "Add 1 or 2"),
+        (["two-way", 1, "--raise", 5], "can't be part of a two-way deal"),
+        (["two-way", 1, "--unlikely-bonuses", "100,000"], "can't be part of a two-way deal"),
+        (["two-way", 1, "--guaranteed", THIS, "no"], "can't be part of a two-way deal"),
+    ],
+)
+def test_what_does_not_go_with_a_two_way_deal_is_asked(sign, typed, problem):
+    (question,) = sign("Gulls", "Applegate", *typed, code=1)
+    assert problem in question["problem"]
+
+
+def test_someone_with_a_contract_cannot_sign_one(sign):
+    (question,) = sign("Goats", "9062", "two-way", 1, code=1)
+    assert question["problem"] == "is on a two-way deal already, so he can't sign another one now"
+    (question,) = sign("Goats", "9053", "two-way", 1, code=1)
+    assert question["problem"] == "is under contract, so he can't be signed"
+
+
+# His years in the league
+
+
+@pytest.mark.parametrize(
+    ("years", "seasons", "verdict"),
+    [
+        ("0", 2, "legal"),
+        ("2", 2, "legal"),
+        ("3", 1, "legal"),
+        ("3", 2, "not legal"),
+        ("4", 1, "can't tell"),
+        ("4", 2, "not legal"),
+        ("5", 1, "not legal"),
+        ('"3, only RealGM"', 1, "likely legal"),
+        ('"3, only RealGM"', 2, "likely not legal"),
+        ("", 1, "can't tell"),
+        ("", 3, "not legal"),
+    ],
+)
+def test_he_needs_fewer_than_four_years_for_the_whole_deal(sign, words, league, years, seasons, verdict):
+    move = sign("Gulls", "Applegate", "two-way", seasons, edits=[free_agent(years)])
+    assert move["verdict"] == verdict
+    said = words("sign", "Gulls", "Applegate", "two-way", seasons, "--data", league.folder)
+    if years == "4" and seasons == 1:
+        assert "spent one of them on a team's roster for the whole regular season without playing" in said
+    if "RealGM" in years:
+        assert "only from RealGM" in said
+    if years == "" and seasons == 3:
+        assert move["unclear"] == [] and "no number of years changes this answer" in said
+
+
+# Seasons with one team (L19)
+
+
+def two_seasons(by=""):
+    was = "9017,HCG,2026-27,,made up\n"
+    more = f"9102,HCG,2023-24,,made up\n9102,HCG,2024-25,{by},made up\n"
+    return ("two_way_seasons.csv", was, was + more)
+
+
+def test_two_seasons_with_the_team_leave_room_for_one(sign, words, league):
+    edits = [two_seasons(), free_agent("2")]
+    move = sign("Gulls", "Applegate", "two-way", 2, edits=edits)
+    assert broken(move) == [("L19", "too many two-way seasons", "broken")]
+    said = words("sign", "Gulls", "Applegate", "two-way", 2, "--data", league.folder)
+    assert "2023-24, 2024-25, 2026-27 and 2027-28" in said
+    assert sign("Gulls", "Applegate", "two-way", 1)["verdict"] == "legal"
+    assert sign("Goats", "Applegate", "two-way", 2)["verdict"] == "legal"
+
+
+def test_a_season_from_one_source_makes_it_likely(sign):
+    move = sign("Gulls", "Applegate", "two-way", 2, edits=[two_seasons("Hoops Rumors"), free_agent("2")])
+    assert (move["verdict"], len(move["rests_on"])) == ("likely not legal", 1)
+
+
+# What the team did with him before
+
+
+def let_go(*rows):
+    was = "RDG,9061,2026-09-01,no,no,2026-27,,made up\n"
+    return ("let_go.csv", was, was + "".join(f"{row}\n" for row in rows))
+
+
+def owed(amount, team="HCG", checking=""):
+    was = "RDG,2026-27,9061,waived,1500000,0,0,,,,,made up\n"
+    return ("salaries.csv", was, was + f"{team},2026-27,9102,waived,{amount},0,0,,yes,{checking},,made up\n")
+
+
+def test_the_bans_on_getting_him_back_hold_for_a_two_way_deal(sign, words, league):
+    edits = [let_go("HCG,9102,2026-02-01,no,yes,2025-26,,made up")]
+    move = sign("Gulls", "Applegate", "two-way", 1, edits=edits)
+    assert (move["verdict"], [rule for rule, *_ in broken(move)]) == ("not legal", ["L9"])
+    assert (move["first_day"]["day"], move["first_day"]["verdict"]) == ("2027-02-01", "legal")
+    said = words("sign", "Gulls", "Applegate", "two-way", 1, "--data", league.folder)
+    assert "That this also stops a two-way deal is our reading of the CBA" in said
+    assert sign("Goats", "Applegate", "two-way", 1)["verdict"] == "legal"
+
+
+def test_a_team_that_traded_him_to_the_one_that_waived_him_has_to_wait(sign):
+    row = "9064,LKF,PNH,2026-02-03,,,made up\n"
+    traded = ("last_trades.csv", row, row + "9102,HCG,HCM,2026-12-01,2026-12-10,2026-27,made up\n")
+    move = sign("Gulls", "Applegate", "two-way", 1, edits=[traded, free_agent("1", "2026-12-10", "2026-12-12")])
+    assert "L13" in [rule for rule, *_ in broken(move)]
+
+
+def test_every_ban_says_the_same_as_for_a_regular_deal(sign, league):
+    row = "9064,LKF,PNH,2026-02-03,,,made up\n"
+    league("last_trades.csv", row, row + "9102,HCG,HCM,2026-12-01,2026-12-10,2026-27,made up\n")
+    regular, two_way = (sign("Gulls", "Applegate", pay, 1) for pay in ("minimum", "two-way"))
+    same = [[c for c in move["checks"] if c["rule"] in ("L9", "L13", "L18")] for move in (regular, two_way)]
+    assert same[0] == same[1] != []
+
+
+@pytest.mark.parametrize(
+    ("amount", "verdict"),
+    [
+        (90_957, "legal"),
+        (90_958, "can't tell"),
+        (91_000, "can't tell"),
+        (91_001, "can't tell"),
+        (900_000, "can't tell"),
+    ],
+)
+def test_a_team_that_waived_him_may_have_guaranteed_too_much(sign, amount, verdict):
+    edits = [
+        let_go("HCG,9102,2026-11-01,no,no,2026-27,,made up"),
+        owed(amount),
+        free_agent("1", "2026-10-30", "2026-11-01", "1357763"),
+    ]
+    move = sign("Gulls", "Applegate", "two-way", 1, edits=edits)
+    assert move["verdict"] == verdict
+    if verdict != "legal":
+        assert "how much of his pay Corwin Applegate's contract guaranteed" in told(move)[0]
+    assert ("between the two" in str(told(move))) == (90_957 < amount <= 91_000)
+    assert sign("Goats", "Applegate", "two-way", 1)["verdict"] == "legal"
+
+
+def test_a_small_debt_that_is_not_confirmed_makes_it_likely(sign):
+    edits = [let_go("HCG,9102,2026-11-01,no,no,2026-27,,made up"), owed(50_000, checking="Capsheets")]
+    move = sign(
+        "Gulls", "Applegate", "two-way", 1, edits=[*edits, free_agent("1", "2026-10-30", "2026-11-01", "1357763")]
+    )
+    assert (move["verdict"], len(move["rests_on"])) == ("likely legal", 1)
+
+
+def test_last_season_does_not_count(sign):
+    edits = [let_go("HCG,9102,2026-06-30,no,no,2026-27,,made up"), owed(900_000)]
+    assert sign("Gulls", "Applegate", "two-way", 1, edits=edits)["verdict"] == "legal"
+
+
+@pytest.mark.parametrize(
+    ("guaranteed", "verdict"),
+    [
+        ("yes", "not legal"),
+        ('"partly, $91,001, until 2027-01-10"', "not legal"),
+        ('"partly, $90,980, until 2027-01-10"', "can't tell"),
+        ('"partly, $90,957, until 2027-01-10"', "legal"),
+        ('"no, until 2027-01-10"', "legal"),
+        ("", "can't tell"),
+    ],
+)
+def test_what_his_contract_guaranteed_decides(plan, words, league, guaranteed, verdict):
+    """Vanterpool has 1 year in the league here, and $1,400,000 this season, when the Gulls waive him."""
+    path = league.folder / "salaries.csv"
+    rows = [r for r in path.open() if ",9012," not in r]
+    path.write_text("".join([*rows, f"HCG,2026-27,9012,active,1400000,0,0,,{guaranteed},,,made up\n"]))
+    facts = league.folder / "trade_facts.csv"
+    rows = [r for r in facts.open() if not r.startswith("9012,")]
+    facts.write_text("".join([*rows, "9012,no,0,0,no,none,,none,no,none,none,,,,1,,made up\n"]))
+    moves = ("waive", "Gulls", "9012"), ("sign", "Gulls", "9012", "two-way", "1", "--on", "2026-12-28")
+    answer = plan(*moves)
+    move = answer["moves"][1]
+    assert move["verdict"] == verdict
+    if verdict == "not legal":
+        assert ("L14", "too much guaranteed", "broken") in broken(move) and move["first_day"] is None
+        typed = [w for m in moves for w in ("then", *m)][1:]
+        said = words("scenario", *typed, "--data", league.folder)
+        assert "can't give him a two-way deal until July 1, 2027" in said
+    other = plan(moves[0], ("sign", "Goats", *moves[1][2:]))["moves"][1]
+    assert other["verdict"] == "legal"
+
+
+# Players let go from a big deal (S13)
+
+
+def big_deal(old="20000000"):
+    return free_agent("3", "2026-12-10", "2026-12-12", old)
+
+
+def test_a_team_over_the_first_apron_likely_cannot_sign_someone_let_go_from_a_big_deal(sign, words, league):
+    move = sign("Goats", "Applegate", "two-way", 1, edits=[big_deal()])
+    assert (move["verdict"], broken(move)) == ("likely not legal", [("S13", "big deal", "likely broken")])
+    assert "our own reading of the CBA" in words("sign", "Goats", "Applegate", "two-way", 1, "--data", league.folder)
+    move = sign("Herons", "Applegate", "two-way", 1)
+    assert (move["verdict"], move["lock"]["rule"], move["lock"]["line"]) == ("legal", "S13", "first_apron")
+
+
+def test_the_full_mid_level_itself_is_not_a_big_deal(sign):
+    assert sign("Goats", "Applegate", "two-way", 1, edits=[big_deal("15044000")])["verdict"] == "legal"
+
+
+# Someone a team has rights to
+
+
+def test_only_the_team_that_drafted_him_can_sign_him(sign, words):
+    move = sign("Herons", "9301", "two-way", 2)
+    assert (move["verdict"], broken(move)) == ("legal", [])
+    move = sign("Gulls", "9301", "two-way", 2)
+    assert (move["verdict"], broken(move)) == ("not legal", [("P5", "draft rights", "broken")])
+    assert "so only they can sign him (rule P5)" in words("sign", "Gulls", "9301", "two-way", 2)
+
+
+def test_a_holder_only_one_source_has_makes_it_likely(sign):
+    assert sign("Goats", "9303", "two-way", 1)["verdict"] == "likely legal"
+    assert sign("Gulls", "9303", "two-way", 1)["verdict"] == "likely not legal"
+
+
+def test_an_unsigned_first_round_pick_is_not_settled(sign):
+    move = sign("Foxes", "9304", "two-way", 1)
+    assert move["verdict"] == "can't tell" and "first-round pick" in told(move)[0]
+    assert sign("Gulls", "9304", "two-way", 1)["verdict"] == "not legal"
+
+
+@pytest.mark.parametrize(("team", "verdict"), [("Gulls", "not legal"), ("Miners", "legal")])
+def test_an_offer_sheet_cannot_be_a_two_way_deal(sign, team, verdict):
+    held = "HCM,2026-27,9102,minimum,1357763,1,2185116,,non-bird,made up"
+    move = sign(team, "Applegate", "two-way", 1, edits=[("holds.csv", "HCM,2026-27,,none,,,,,,made up", held)])
+    assert move["verdict"] == verdict
+    assert broken(move) == ([("S14", "offer sheet", "broken")] if team == "Gulls" else [])
+
+
+def test_a_newcomer_who_was_waived_may_be_a_second_round_pick(sign, words, league):
+    """The Foxes waived him. If he had signed the offer they had to make him, only they could (X 4(d))."""
+    edits = [
+        let_go("LKF,9102,2026-11-01,no,no,2026-27,,made up"),
+        free_agent("0", "2026-10-30", "2026-11-01", "1357763"),
+    ]
+    move = sign("Gulls", "Applegate", "two-way", 1, edits=edits)
+    assert move["verdict"] == "likely legal" and "second-round pick" in told(move, "rests_on")[0]
+    assert sign("Foxes", "Applegate", "two-way", 1)["verdict"] == "legal"
+    longer = ("let_go.csv", "2026-11-01,no,no,2026-27", "2026-11-01,no,no,2027-28")
+    assert sign("Gulls", "Applegate", "two-way", 1, edits=[longer])["verdict"] == "legal"
+
+
+@pytest.mark.parametrize(("years", "old"), [("1", "1357763"), ("0", "two-way"), ("0", "5000000")])
+def test_one_who_cannot_have_signed_that_offer(sign, years, old):
+    edits = [free_agent(years, "2026-10-30", "2026-11-01", old)]
+    assert sign("Gulls", "Applegate", "two-way", 1, edits=edits)["verdict"] == "legal"
+
+
+def test_he_has_to_clear_waivers_first(sign):
+    move = sign("Gulls", "Quimby", "two-way", 1)
+    assert {("S16", "on waivers", "broken"), ("L14", "too many years", "broken")} == set(broken(move))
+
+
+def test_someone_nobody_has_heard_of(sign):
+    assert sign("Gulls", "Zzyzx", "two-way", 1)["verdict"] == "can't tell"
+
+
+# What the next move knows
+
+TWO_WAY = "sign", "Gulls", "Applegate", "two-way"
+
+
+def test_he_cannot_be_traded_for_30_days(plan):
+    for day, verdict in (("2027-01-24", "not legal"), ("2027-01-25", None)):
+        trade = "trade", "Gulls", "Applegate", "Goats", "2028 second", "--on", day
+        move = plan((*TWO_WAY, "1"), trade)["moves"][1]
+        waits = [c for team in move["teams"] for c in team["checks"] if c.get("why") == "has to wait"]
+        assert bool(waits) == (day == "2027-01-24") and (verdict is None or move["verdict"] == verdict)
+
+
+@pytest.mark.parametrize(("seasons", "how"), [("1", "option"), ("2", "new deal")])
+def test_his_team_can_move_him_to_a_regular_deal(plan, seasons, how):
+    """He signed as a free agent with one year in the league, so he counts for more in the tax total (M3)."""
+    move = plan((*TWO_WAY, seasons), ("sign", "Gulls", "Applegate", "minimum", "1"))["moves"][1]
+    assert (move["from_two_way"]["how"], move["from_two_way"]["ends"]) == (how, THIS if seasons == "1" else NEXT)
+    assert move["deal"]["top_up"] > 0
+
+
+def test_a_draft_pick_his_own_team_signed_does_not_count_for_more(plan):
+    moves = ("sign", "Herons", "9301", "two-way", "1"), ("sign", "Herons", "9301", "minimum", "1")
+    move = plan(*moves)["moves"][1]
+    assert (move["deal"]["top_up"], move["deal"]["maybe_top_up"]) == (0, 0)
+
+
+def test_his_seasons_count_when_another_team_claims_him(plan, league):
+    was = "9017,HCG,2026-27,,made up\n"
+    more = "9102,LKF,2023-24,,made up\n9102,LKF,2024-25,,made up\n"
+    edits = [("two_way_seasons.csv", was, was + more), free_agent("2")]
+    moves = (*TWO_WAY, "2"), ("waive", "Gulls", "Applegate"), ("claim", "Foxes", "Applegate")
+    move = plan(*moves, edits=edits)["moves"][2]
+    assert "L19" in [c["rule"] for c in move["checks"] if "broken" in c["result"]]
+
+
+def test_after_a_waiver_a_new_two_way_deal_does_not_count_the_season_twice(plan):
+    again = "sign", "Gulls", "Applegate", "two-way", "2", "--on", "2026-12-28"
+    answer = plan((*TWO_WAY, "1"), ("waive", "Gulls", "Applegate"), again)
+    assert answer["moves"][2]["verdict"] == "legal"

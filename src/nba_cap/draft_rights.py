@@ -84,6 +84,14 @@ def why_not_sure(league: League, asset: Rights, amounts: dict) -> str:
     return f"the draft rights to {asset.name}, which only count if he is still a prospect"
 
 
+def holder_fact(league: League, his: DraftRights) -> Fact | None:
+    """That this team holds his rights, while that isn't confirmed."""
+    if not his.going_by:
+        return None
+    what = f"that the {league.teams[his.team].name} hold {league.players[his.player].name}'s draft rights"
+    return Fact(_holder_key(his.player), "P5", what, None, his.going_by, links_in(his.source))
+
+
 def facts(league: League, deal: Deal, amounts: dict) -> list[Fact]:
     """What isn't confirmed about the rights in a trade."""
     found = []
@@ -91,9 +99,8 @@ def facts(league: League, deal: Deal, amounts: dict) -> list[Fact]:
         if not asset.player:
             continue
         his = league.draft_rights[asset.player]
-        if his.going_by:
-            what = f"that the {league.teams[his.team].name} hold {asset.name}'s draft rights"
-            found.append(Fact(_holder_key(his.player), "P5", what, None, his.going_by, links_in(his.source)))
+        if fact := holder_fact(league, his):
+            found.append(fact)
         if not picked_recently(league, his, amounts):
             what = f"that {asset.name}, picked in {his.year}, still counts as a prospect: he has a reasonable chance "
             what += "of signing in the NBA, or plays regularly in a reputable league. We don't check where he plays"

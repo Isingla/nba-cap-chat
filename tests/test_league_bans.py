@@ -137,6 +137,15 @@ def test_a_claim_with_an_unknown_contract_is_still_not_legal_for_the_barred_team
     assert verdicts == ["not legal", "can't tell"]
 
 
+def test_a_ban_stops_a_two_way_deal_too(words, ask, bans):
+    bans({"player_id": "9102", "name": "Corwin Applegate"})
+    (move,) = ask("sign", "Goats", "Applegate", "two-way", 1)["moves"]
+    assert (move["verdict"], barred(move)) == ("not legal", [("broken", None)])
+    assert "stops a two-way deal is our reading of the CBA" in words("sign", "Goats", "Applegate", "two-way", 1)
+    (move,) = ask("sign", "Gulls", "Applegate", "two-way", 1)["moves"]
+    assert (move["verdict"], barred(move)) == ("legal", [])
+
+
 def test_a_claim_no_longer_says_that_league_bans_are_not_counted(words):
     assert "barred" not in words("claim", "Gulls", "Quimby")
 

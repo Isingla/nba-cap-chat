@@ -335,8 +335,8 @@ It never changes a roster, a salary or a cap sheet. One row for each player. If 
 | `reported_on` | The day of the report |
 | `reporter`, `link` | Who reported it, and the story. The link starts with `https://` |
 
-Raises, bonuses and options aren't on the list, so a check of reported pay leaves them out and says that. Leave out two-way, 10-day and
-sign-and-trade deals, which the signing check doesn't do. A team's own two-way player who gets a regular deal can be on it. People can type the player's name, or the signing's own name, which is his
+Raises, bonuses and options aren't on the list, so a check of reported pay leaves them out and says that. Leave out two-way deals,
+which this list has no way to write, and 10-day and sign-and-trade deals, which the signing check doesn't do. A team's own two-way player who gets a regular deal can be on it. People can type the player's name, or the signing's own name, which is his
 id and the team's name: `9101-gulls`. No trade in `reported.csv` can have that name. A mistake stops the load. A player who is under contract again doesn't: that row gives no
 notes, and asking for it says why. Take it off the list then, and when the deal is dead.
 

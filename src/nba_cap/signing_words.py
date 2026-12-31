@@ -17,6 +17,7 @@ from .words import (
     _money,
     _not_legal,
     _our_calls,
+    _too_many_seasons,
 )
 
 TOOLS = {
@@ -319,6 +320,8 @@ def _check(check: dict, move: dict) -> list[str]:
         if check["result"] == "broken":
             return [f"NOT LEGAL: the team would have too many players, and not enough others to waive {rule}."]
         return [f"Note: {check['note']} {rule}."] if check["note"] and check["result"] == "pass" else []
+    if check["about"] == "two-way deal":
+        return [_two_way_check(check, move)]
     if check["about"] == "two-way":
         theirs = check["team"]["name"]
         only = f"{name} is on a two-way deal with the {theirs}, so only they can sign him to a regular one"
@@ -326,6 +329,8 @@ def _check(check: dict, move: dict) -> list[str]:
     if check["about"] == "date":
         if check["rule"] == "L18":
             return [_league_ban(check)]
+        if check["rule"] == "L19":
+            return [_too_many_seasons(check)]
         day = check.get("last_day") or check["first_day"]
         when = _day(day) if day else ""
         if check["rule"] == "L9":
@@ -377,6 +382,9 @@ NOTES = {
     "from noon": "This is the day the July freeze ends, so it has to be after noon ET",
     "clears waivers": "He can only sign once he has cleared waivers that day, at 5 p.m. ET",
     "no playoffs": "He was waived after {day}, so he can't play for a new team in the playoffs",
+    "ban on two-way": "That this also stops a two-way deal is our reading of the CBA. No source says it outright",
+    "written guarantee": "He is still owed more than the limit for a two-way deal, but his contract guaranteed no more "
+    "than that. That only a written guarantee counts is our reading, from one real case",
     "any years": "We don't know how long {name} has been in the league, but no number of years changes this answer",
 }
 
@@ -396,7 +404,12 @@ def _fix(fix: dict | None, seasons: int) -> list[str]:
 
 def _legal_if(conditions: list[dict]) -> str:
     does = {"T15": "first waive a player", "S14": "don't match it"}
-    said = [f"the {one['name']} {does[one['rule']]} (rule {one['rule']})" for one in conditions]
+
+    def what(one: dict) -> str:
+        only_two_way = one["rule"] == "T15" and one.get("two_way") and not one.get("players")
+        return "first waive a two-way player" if only_two_way else does[one["rule"]]
+
+    said = [f"the {one['name']} {what(one)} (rule {one['rule']})" for one in conditions]
     return f", if {' and '.join(said)}" if said else ""
 
 
@@ -451,8 +464,19 @@ def _match(match: dict) -> list[str]:
     return lines
 
 
-def signing(move: dict) -> list[str]:
-    legal, way = _is_legal(move["verdict"]), move["way"]
+def _first_day(move: dict) -> list[str]:
+    if not (first := move["first_day"]):
+        return []
+    then = {"legal": "it would be legal", "not legal": "it still wouldn't be legal"}
+    then |= {"likely legal": "it would likely be legal", "likely not legal": "it still likely wouldn't be legal"}
+    then |= {"we say legal": "we say it would be legal", "we say not legal": "we say it still wouldn't be legal"}
+    said = then.get(first["verdict"], "we can't tell if it would be legal")
+    waive = _legal_if(first["conditions"]) if _is_legal(first["verdict"]) else ""
+    return [f"On {_day(first['day'])} {said}{waive}."]
+
+
+def _verdict(move: dict) -> list[str]:
+    legal = _is_legal(move["verdict"])
     said = [
         f"{move['verdict'].upper()}{_legal_if(move['conditions']) if legal else ''}, checked as of {_day(move['day'])}"
     ]
@@ -461,6 +485,78 @@ def signing(move: dict) -> list[str]:
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
     said += [f"  {_basis(fact)}" for fact in move["rests_on"]]
     said += [f"  {line}" for line in [*_also_unconfirmed(move["also_unconfirmed"]), *_our_calls(move)]] + [""]
+    return said
+
+
+def _notes(move: dict) -> list[str]:
+    said = []
+    for note in move["notes"]:
+        about = {"day": _day(note["day"]) if note.get("day") else "", "name": move["player"]["name"]}
+        said.append(f"{NOTES[note['note']].format(**about)} (rule {note['rule']}).")
+    return said
+
+
+def _two_way_deal(move: dict) -> list[str]:
+    """Signing him to a two-way deal, which nothing has to pay for."""
+    deal, name, club = move["deal"], move["player"]["name"], move["team"]["name"]
+    said = [
+        f"The {club} sign {name} to a two-way deal for {_seasons(deal['seasons'])}"
+        + ", the last one an option" * deal["option"]
+        + "."
+    ]
+    lines = [line for check in move["checks"] for line in _check(check, move)] + _notes(move) + _first_day(move)
+    if after := move["after"]:
+        lock = move["lock"]
+        lines.append(
+            "It takes no cap room and no exception" + " and brings no new lock" * (not lock) + ", because his pay "
+            "doesn't count for the cap, the tax or the aprons (rule L14)."
+        )
+        if lock:
+            lines.append(_lock({}, depends_on=lock["depends_on"]))
+        if not move["conditions"]:
+            lines.append(f"The team has an open two-way spot. After this it has {after['two_way']} of 3 (rule T15).")
+        lines.append(f"He is paid {_money(deal['pays'])} for the rest of this season (rule L14).")
+        lines.append(f"He can be traded from {_day(deal['tradeable_from'])} (rule T11).")
+        lines.append(_after(after, next(check for check in move["checks"] if check["about"] == "roster")))
+    return [*said, *(f"  {line}" for line in lines), ""]
+
+
+def _two_way_check(check: dict, move: dict) -> str:
+    name, club = move["player"]["name"], move["team"]["name"]
+    said = {
+        "too long": lambda: f"a two-way deal can cover {_seasons(check['most'])} at most",
+        "option": lambda: "a two-way deal can't have an option",
+        "too late": lambda: f"nobody can sign a two-way deal after {_day(check['last_day'])}",
+        "on waivers": lambda: (
+            f"{name} is on waivers, so other teams can only claim him. The first day he could sign is "
+            f"{_day(check['first_day'])}"
+        ),
+        "too many years": lambda: (
+            f"a player needs fewer than four years in the league for the whole of a two-way deal, and {name} has "
+            f"{check['years']} now"
+        ),
+        "draft rights": lambda: f"the {check['holder']} hold {name}'s draft rights, so only they can sign him",
+        "offer sheet": lambda: (
+            f"{name} is a restricted free agent of the {check['holder']}. Another team can only sign him with an offer "
+            "sheet, and that can't be a two-way deal"
+        ),
+        "too much guaranteed": lambda: (
+            f"the {club} {'waived ' + name if check['did'] == 'waived' else 'traded ' + name + ' away'} this season "
+            f"with {_money(check['guaranteed'])} of his pay guaranteed. Over about {_money(check['printed'])} they "
+            f"can't give him a two-way deal until {_day(check['first_day'])}"
+        ),
+        "big deal": lambda: (
+            f"{name} was let go this season from a deal bigger than the full mid-level exception, so a team over the "
+            "first apron, or one that used the taxpayer mid-level, can't sign him"
+        ),
+    }[check["why"]]()
+    return f"{_not_legal(check)}: {said} (rule {check['rule']})."
+
+
+def signing(move: dict) -> list[str]:
+    said, legal, way = _verdict(move), _is_legal(move["verdict"]), move["way"]
+    if move["deal"] and move["deal"]["two_way"]:
+        return said + _two_way_deal(move)
     if not move["deal"]:
         said += [*_most_offer(move), *_around_the_most(move), ""] if move["most_offer"] else []
         barred = [f"  {line}" for check in move["checks"] for line in _check(check, move)]
@@ -468,10 +564,7 @@ def signing(move: dict) -> list[str]:
     checks = {check["about"]: check for check in move["checks"]}
     broken = any("broken" in check["result"] for check in move["checks"])
     lines = [line for check in move["checks"] for line in _check(check, move)]
-    for note in move["notes"]:
-        about = {"day": _day(note["day"]) if note.get("day") else "", "name": move["player"]["name"]}
-        said_of = NOTES[note["note"]].format(**about)
-        lines.append(f"{said_of} (rule {note['rule']}).")
+    lines += _notes(move)
     if way and not broken:
         lines.append(f"{'It works' if legal else 'The money works'} {_way(way)}.")
         lines += [_lock(way, **_how_sure(move["lock"]))] if move["lock"] else []
@@ -494,13 +587,7 @@ def signing(move: dict) -> list[str]:
     if move["match"] and not broken:
         lines += _match(move["match"])
     lines += _fix(move["fix"], move["deal"]["seasons"])
-    if (first := move["first_day"]) and not move["most_offer"]:
-        then = {"legal": "it would be legal", "not legal": "it still wouldn't be legal"}
-        then |= {"likely legal": "it would likely be legal", "likely not legal": "it still likely wouldn't be legal"}
-        then |= {"we say legal": "we say it would be legal", "we say not legal": "we say it still wouldn't be legal"}
-        said_then = then.get(first["verdict"], "we can't tell if it would be legal")
-        waive = _legal_if(first["conditions"]) if _is_legal(first["verdict"]) else ""
-        lines.append(f"On {_day(first['day'])} {said_then}{waive}.")
+    lines += _first_day(move) if not move["most_offer"] else []
     if move["after"]:
         lines.append(_after(move["after"], checks["roster"]))
     lines += _around_the_most(move) if move["most_offer"] else []

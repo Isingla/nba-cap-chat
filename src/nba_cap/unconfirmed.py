@@ -54,7 +54,7 @@ def _sites(source: str) -> str:
     return " and ".join(dict.fromkeys(map(site, links_in(source)))) or "our data"
 
 
-def _salary_key(s: Salary) -> tuple[str, ...]:
+def salary_key(s: Salary) -> tuple[str, ...]:
     return "salary", s.player, s.season, s.team if s.status == "waived" else ""
 
 
@@ -129,7 +129,7 @@ def _bonus_key(player: str) -> tuple[str, ...]:
 
 
 def salary_is_open(league: League, s: Salary) -> bool:
-    return bool(s.checking) and s.cap_hit is not None and _salary_key(s) not in league.trusted
+    return bool(s.checking) and s.cap_hit is not None and salary_key(s) not in league.trusted
 
 
 def exception_is_open(league: League, e: CapException) -> bool:
@@ -271,7 +271,7 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
         moves = s.player in players and s.season > league.season and s.status != "waived"
         if (ours or moves) and salary_is_open(league, s):
             what, most, whose = _salary_is_right(league, s), off_by(league, s), _whose(league, s)
-            add(_salary_key(s), "M2", what, s.cap_hit, s.checking, s.source, most, whose)
+            add(salary_key(s), "M2", what, s.cap_hit, s.checking, s.source, most, whose)
     for e in league.exceptions:
         if e.team in teams and e.season == league.season and e.unclear and exception_is_open(league, e):
             amount = 0 if e.status == "used up" else e.amount
@@ -303,7 +303,7 @@ def also_unconfirmed(facts: Collection[Fact], rests_on: Collection[Fact]) -> lis
 
 def taken_as_right(league: League, s: Salary) -> League:
     """The league with this salary taken as right too."""
-    return replace(league, trusted=league.trusted | {_salary_key(s)})
+    return replace(league, trusted=league.trusted | {salary_key(s)})
 
 
 def trusting(league: League, facts: Collection[Fact]) -> League:

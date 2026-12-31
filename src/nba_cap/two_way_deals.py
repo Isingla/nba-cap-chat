@@ -1,0 +1,373 @@
+"""Can a team sign a free agent to a two-way deal? Rule L14, with L19, S13, S14, P5 and the bans of L9, L13 and L18.
+
+His pay never counts for the cap, the tax or the aprons, so no cap room and no exception is needed (CBA VII 4(j)). What
+decides it is who he is, how long the deal is, what day it is, and what this team did with him before. Turning a
+training camp deal into a two-way one isn't checked here.
+"""
+
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+from math import inf
+
+from . import dates, draft_rights, limits, own, two_way_seasons
+from .assets import WAIVED, FreeAgent, TradeFacts, TwoWaySeason
+from .data import HardCap, League, Salary
+from .dead_money import guaranteed_in_writing
+from .facts import FIRST, day_in_words, figures, last_day, season_after, season_start
+from .matching import Doubt
+from .sheet import cap_sheet
+from .signing import _blank, _buyout, _holds_without, _notes, _status_doubts, who_traded_him_away
+from .unconfirmed import Fact, facts_for, ranges_on, salary_is_open, salary_key, salary_ranges, years_fact
+
+LONGEST = 2  # seasons, II 11(d)
+YEARS = 4  # he needs fewer than this many in the league for the whole deal, II 11(e)(ii)
+WAIT = 30  # days before he can be traded, rule T11
+OUR_READING = "our own reading of the CBA"
+GUESS = "our own guess, because our data doesn't say who signed such an offer"
+BANS = ("L9", "L13", "L18")
+
+
+@dataclass(frozen=True)
+class TwoWayOffer:
+    team: str
+    player: str
+    seasons: int
+    option: bool = False
+
+
+def seasons_in(league: League, offer: TwoWayOffer) -> list[str]:
+    seasons = [league.season]
+    while len(seasons) < offer.seasons:
+        seasons.append(season_after(seasons[-1]))
+    return seasons
+
+
+def pay(league: League, amounts: dict) -> int:
+    """This season's pay: half the minimum for someone with no years in the league, for the days left (II 11(a)(i))."""
+    starts, ends = (date.fromisoformat(amounts[f"regular_season_{part}"]) for part in ("starts", "ends"))
+    days = (ends - starts).days + 1
+    left = min(days, max(0, (ends - league.day).days + 1))
+    return (amounts["full_minimum_by_years"][0] * left + days) // (2 * days)
+
+
+def sign_two_way(league: League, offer: TwoWayOffer, all_ways: bool = False) -> tuple[dict, League]:
+    """The answer in the shape of any other signing's, and the league after it. deal["two_way"] is True. all_ways
+    changes nothing, because nothing has to pay for it."""
+    name, amounts = league.players[offer.player].name, figures(league.season)
+    move = _blank(league, offer.team, offer.player, name)
+    if not amounts:
+        lines = Doubt("M1", f"the dates and figures for {league.season}", missing=True)
+        return move | {"unclear": limits.plain([lines])}, league
+    if not (free := _who(league, offer)):
+        what = f"how long {name} has been in the league. He isn't on our list of players who can be signed"
+        return move | limits.not_worked_out(
+            league, offer.team, offer.player, [Doubt("L14", what, missing=True)]
+        ), league
+    after = _signed(league, offer, free)
+    before_sheet, sheet = (cap_sheet(one, league.teams[offer.team]) for one in (league, after))
+    roster = limits.roster_check(league, before_sheet, sheet, amounts) | {"note": None}  # that's about regular players
+    found = _Found()
+    for look in (_deal, _years, _seasons_with_team, _rights, _old_teams, _guarantee, _required_offer):
+        look(league, offer, free, amounts, found)
+    _big_deal(league, offer, free, before_sheet, amounts, found)
+    found.doubts += roster["unclear"]
+    checks = [*found.checks, roster | {"unclear": limits.plain(roster["unclear"])}]
+    results = [check["result"] for check in checks] + [limits.LIKELY] * bool(found.facts)
+    verdict = limits.verdict([*results, *[limits.UNCLEAR] * bool(found.doubts)])
+    if verdict == "not legal":  # for sure, so what else isn't known or confirmed can't change it
+        if free.years is None:
+            found.notes.append({"rule": "L14", "note": "any years"})
+        found.doubts, found.facts = [], []
+    rests_on = [fact.plain() for fact in found.facts]
+    rests_on += [f for check in checks for f in check.get("rests_on", ())] if verdict != "not legal" else []
+    move |= {"verdict": verdict, "checks": checks, "unclear": limits.plain(found.doubts), "rests_on": rests_on}
+    move |= {"notes": [*(n for n in _notes(league, free, amounts) if n["note"] == "clears waivers"), *found.notes]}
+    tradeable = after.trade_facts[offer.player].tradeable_from
+    move["deal"] = {"two_way": True, "pays": pay(league, amounts), "counts": 0, "unlikely_bonuses": 0, "top_up": 0}
+    move["deal"] |= {"maybe_top_up": 0, "at_minimum": False, "seasons": offer.seasons, "raise_percent": 0.0}
+    move["deal"] |= {"option": offer.option, "guaranteed": None, "tradeable_from": tradeable.isoformat()}
+    if "not legal" in verdict:
+        return move | {"first_day": _first_day(league, offer, checks)}, league
+    if roster["result"] == "waive first":
+        about = {"rule": "T15", "team": offer.team, "name": league.teams[offer.team].name}
+        about |= {"what": "first waives a player", "players": roster["too_many"], "two_way": roster["too_many_two_way"]}
+        move["conditions"] = [about]
+    move["after"] = {"players": len(sheet["players"]), "two_way": len(sheet["two_way"])}
+    move["after"] |= {"lines": sheet["lines"], "apron_salary": sheet["apron_salary"]}
+    if found.lock:
+        new = before_sheet["hard_cap"]["line"] != FIRST
+        about = limits.plain([found.lock])[0]
+        lock = {"line": FIRST, "rule": "S13", "may_be_avoided_by": [], "depends_on": about}
+        move["lock"] = lock if new else None
+        after = _locked(after, offer, name) if new else after
+    return move, after
+
+
+class _Found:
+    """What the rules came to so far. facts are the unconfirmed ones a yes rests on, and lock why it may bring one."""
+
+    def __init__(self) -> None:
+        self.checks: list[dict] = []
+        self.doubts: list[Doubt] = []
+        self.facts: list[Fact] = []
+        self.notes: list[dict] = []
+        self.lock: Doubt | None = None
+
+    def broken(self, rule: str, why: str, facts: tuple[Fact, ...] = (), **more: object) -> None:
+        check = {"about": "two-way deal", "rule": rule, "why": why, "result": "likely broken" if facts else "broken"}
+        self.checks.append(check | {"rests_on": [fact.plain() for fact in facts]} | more)
+
+
+def _who(league: League, offer: TwoWayOffer) -> FreeAgent | None:
+    """The free agent, or a drafted player who hasn't signed yet. None if he is on neither list."""
+    free, hold = league.free_agents.get(offer.player), own.hold_on(league, offer.player)
+    if offer.player in league.draft_rights:
+        return FreeAgent(offer.player, years=0, unknown=frozenset())
+    if free and free.years is None and hold:
+        free = replace(free, years=hold.years)
+    return free
+
+
+def _deal(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
+    """How long, no option, and the last day (II 11(d) and 11(e)(i))."""
+    if offer.seasons > LONGEST:
+        found.broken("L14", "too long", most=LONGEST)
+    if offer.option:
+        found.broken("L14", "option")
+    if league.day > date.fromisoformat(amounts["two_way_until"]):
+        found.broken("L14", "too late", last_day=amounts["two_way_until"], first_day=None)
+    if free.free_from and league.day < free.free_from:
+        found.broken("S16", "on waivers", first_day=free.free_from.isoformat())
+
+
+def _years(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
+    """Fewer than four years in the league at every point of the deal. Someone with exactly four can still get one
+    season if he spent one of them on a roster without ever playing, which our data doesn't say."""
+    name = league.players[offer.player].name
+    if free.years is None:
+        found.doubts.append(Doubt("L14", f"how long {name} has been in the league", missing=True))
+        return
+    facts = (years_fact(league, free, "L14"),) if free.years_by else ()
+    if free.years + min(offer.seasons, LONGEST) <= YEARS:
+        found.facts += facts
+    elif free.years == YEARS and offer.seasons == 1:
+        what = f"whether {name}, who has exactly four years in the league, spent one of them on a team's roster for "
+        what += "the whole regular season without playing in a game. Only then can he still get a two-way deal, for "
+        found.doubts.append(Doubt("L14", what + "one season", missing=True))
+    else:
+        found.broken("L14", "too many years", facts, years=free.years)
+
+
+def _seasons_with_team(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
+    seasons = seasons_in(league, replace(offer, seasons=min(offer.seasons, LONGEST)))
+    if check := two_way_seasons.new_deal(league, offer.team, offer.player, seasons):
+        found.checks.append(check)
+
+
+def _rights(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
+    """Only the team that holds a drafted player's rights can sign him (X 4 and 5). An offer sheet to a restricted free
+    agent has to be for a regular deal (XI 5(b))."""
+    name, his, hold = league.players[offer.player].name, league.draft_rights.get(offer.player), None
+    if his:
+        holder = league.teams[his.team].name
+        fact = draft_rights.holder_fact(league, his)
+        if his.team != offer.team:
+            found.broken("P5", "draft rights", (fact,) if fact else (), holder=holder)
+        else:
+            found.facts += [fact] if fact else []
+    elif (hold := own.hold_on(league, offer.player)) and hold.team != offer.team and hold.offer:
+        found.broken("S14", "offer sheet", holder=league.teams[hold.team].name)
+    unsigned_first = his.is_first if his else hold is not None and hold.kind == "first-round pick"
+    if unsigned_first and (his or hold).team == offer.team:
+        what = f"whether {name}, a first-round pick who hasn't signed yet, can take a two-way deal from his own team"
+        found.doubts.append(Doubt("L14", what))
+
+
+def _old_teams(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
+    """Rules L9, L13 and L18. That they reach two-way deals too is how we read the CBA's word "Contract"."""
+    bans = [ban for ban in dates.return_bans(league, offer.team, offer.player) if isinstance(ban, dict)]
+    found.checks += bans
+    found.doubts += (doubts := _status_doubts(league, offer.team, offer.player))
+    if bans or any(doubt.rule in BANS for doubt in doubts):
+        rule = bans[0]["rule"] if bans else next(doubt.rule for doubt in doubts if doubt.rule in BANS)
+        found.notes.append({"rule": rule, "note": "ban on two-way"})
+
+
+def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
+    """II 11(c)(iii): a team that waived him or traded him away this season, with more guaranteed than the limit for
+    this season and later ones together, can't give him a two-way deal until the next July 1.
+
+    Only what the contract itself guaranteed counts, by our reading. What he is still owed is never less than that, so
+    owing up to the limit is enough to say yes. Our data has no row for the pay of a player who was claimed, and only
+    each player's last trade, so a team that let him go before that isn't seen.
+    """
+    name, held = league.players[offer.player].name, league.on_waivers.get(offer.player)
+    how = _let_go_this_season(league, offer)
+    if not how:
+        return
+    owed = [
+        s for s in league.salaries if (s.player, s.status) == (offer.player, "waived") and s.season >= league.season
+    ]
+    if how == "waived":
+        owed = [s for s in owed if s.team == offer.team]
+    usual, most = _owed(league, owed)
+    least = 0
+    if held and _same_deal(league, offer, how, held.contract):
+        guessed = {season for player, season in league.taken_as_guaranteed if player == offer.player}
+        written_on = free.waived or league.day, league.as_of
+        least, written = guaranteed_in_writing(held.contract, *written_on, amounts, guessed)
+        usual, most = min(usual, written), min(most, written)
+    low, high = amounts["two_way_guarantee_limit"]
+    if most <= low:
+        if owed and _owed(league, owed)[0] > low:
+            found.notes.append({"rule": "L14", "note": "written guarantee"})
+        return
+    until = season_start(season_after(league.season))
+    if least > high:
+        found.broken(
+            "L14",
+            "too much guaranteed",
+            did=how,
+            limit=low,
+            printed=high,
+            guaranteed=least,
+            first_day=until.isoformat(),
+        )
+        return
+    if usual <= low:  # only an unconfirmed amount could take it over
+        keys = {salary_key(s) for s in owed if salary_is_open(league, s)}
+        found.facts += [fact for fact in facts_for(league, {s.team for s in owed}) if fact.key in keys]
+        return
+    team = league.teams[offer.team].name
+    did = f"waived {name}" if how == "waived" else f"traded {name} away"
+    what = f"how much of his pay {name}'s contract guaranteed when the {team} {did} this season. If it was more than "
+    what += f"${low:,}, they can't give him a two-way deal until {day_in_words(until)}"
+    if least > low or low < usual <= high:
+        what += f". We work out ${low:,} from the CBA, and cap sites print ${high:,}. This is between the two"
+    found.doubts.append(Doubt("L14", what, missing=True))
+
+
+def _same_deal(league: League, offer: TwoWayOffer, how: str, contract: tuple[Salary, ...]) -> bool:
+    """Is the contract we still have the one this team let him go from?"""
+    his, now = offer.player, contract[0]
+    if now.status == "two-way":
+        return False
+    sent = any((one.player, one.team, one.to) == (his, offer.team, now.team) for one in league.last_trades)
+    return now.team == offer.team if how == "waived" else sent
+
+
+def _let_go_this_season(league: League, offer: TwoWayOffer) -> str | None:
+    """Whether this team "waived" him or "traded" him away since July 1."""
+    since, held = season_start(league.season), league.on_waivers.get(offer.player)
+    ours = offer.player, offer.team
+    if (
+        held
+        and held.contract[0].team == offer.team
+        or any((one.player, one.team) == ours and one.ended >= since for one in league.let_go)
+    ):
+        return "waived"
+    trades = [one.day for one in league.last_trades if (one.player, one.team) == ours]
+    away = held.facts.traded_away_by if held and held.facts else ()
+    trades += [one.day for one in away if one.team == offer.team and one.day and one.but != WAIVED]
+    return "traded" if any(day >= since for day in trades) else None
+
+
+def _owed(league: League, rows: list[Salary]) -> tuple[float, float]:
+    """What he is still owed in all, and the most it could be."""
+    if any(s.cap_hit is None for s in rows):
+        return inf, inf
+    usual = sum(s.cap_hit for s in rows)
+    return usual, usual + sum(r.up for s in rows for r in salary_ranges(league, s))
+
+
+def _required_offer(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
+    """X 4(d): a second-round pick who signed the one-season offer his team had to make him, and was then waived, can
+    only get a two-way deal from that team this season. Our data doesn't say who signed one, only who can't have."""
+    since = season_start(league.season)
+    if free.years != 0 or not free.waived or free.waived < since or free.old_salary == 0:
+        return
+    if free.old_salary and free.old_salary > amounts["full_minimum_by_years"][2]:
+        return
+    rows = [one for one in league.let_go if one.player == offer.player and one.ended >= since]
+    if rows and all(one.team == offer.team or (one.deal_ends or "") > league.season for one in rows):
+        return
+    held = league.on_waivers.get(offer.player)
+    if held and (held.contract[0].status == "two-way" or held.contract[0].team == offer.team or len(held.contract) > 1):
+        return
+    name = league.players[offer.player].name
+    what = (
+        f"that {name} isn't a second-round pick who signed the one-season offer a team had to make him, and was then "
+    )
+    what += "waived by it. If he is, only that team can give him a two-way deal this season"
+    found.facts.append(Fact(("required offer", offer.player), "L14", what, None, GUESS, ()))
+
+
+def _big_deal(league: League, offer: TwoWayOffer, free: FreeAgent, sheet: dict, amounts: dict, found: _Found) -> None:
+    """Rule S13, for a two-way deal by our reading: a team over the first apron can't sign someone let go this season
+    from a deal bigger than the full mid-level, and one that does is locked under it."""
+    big = _buyout(league, free, amounts)
+    if big is False:
+        return
+    apron, taxpayer = limits.apron(sheet, (), ranges_on(league, offer.team)), limits.used_taxpayer(league, sheet)
+    reading = "that the rule on players let go from a big deal covers two-way deals too"
+    if big is True and (apron.low > amounts[FIRST] or taxpayer is True):
+        found.broken("S13", "big deal", (Fact(("reading", "S13"), "S13", reading, None, OUR_READING, ()),))
+    elif apron.high > amounts[FIRST] or taxpayer is not False:
+        found.doubts += [big] if isinstance(big, Doubt) else [r.doubt for r in apron.ranges]
+        found.doubts += [taxpayer] if isinstance(taxpayer, Doubt) else []
+    else:
+        what = "whether the rule on players let go from a big deal covers two-way deals too. By our reading it does"
+        found.lock = big if isinstance(big, Doubt) else Doubt("S13", what, missing=True)
+
+
+def _first_day(league: League, offer: TwoWayOffer, checks: list[dict]) -> dict | None:
+    """The first day this season that gets past every rule about dates, and what the answer would be then."""
+    broken = [check for check in checks if "broken" in check["result"]]
+    days = [check.get("first_day") for check in broken]
+    if None in days or max(days) > last_day(league.season).isoformat():
+        return None
+    then, _ = sign_two_way(replace(league, day=date.fromisoformat(max(days))), offer)
+    return {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
+
+
+def _signed(league: League, offer: TwoWayOffer, free: FreeAgent) -> League:
+    """The league once he has signed. Nothing he is paid is in it, because it doesn't count."""
+    player, team, hold = offer.player, offer.team, own.hold_on(league, offer.player)
+    seasons, his = seasons_in(league, offer), league.draft_rights.get(offer.player)
+    again = hold is not None and hold.team == team and offer.seasons == 1  # rule T14: then he may have a veto
+    facts = TradeFacts(
+        minimum_deal=False,
+        likely_bonus=0,
+        trade_bonus=None,
+        pay_last_season=free.pay_last_season,
+        rookie_extension=False,
+        tradeable_from=league.day + timedelta(days=WAIT),
+        wait_rule="T11",
+        can_veto=None if again else False,
+        two_way_ends=seasons[-1],
+        years=free.years,
+        years_by=free.years_by,
+        two_way_free_agent=not (his and his.team == team),
+        unknown=frozenset(["traded_away_by"]),
+    )
+    had = {(one.player, one.team, one.season) for one in league.two_way_seasons}
+    new = () if (player, team, league.season) in had else (TwoWaySeason(player, team, league.season),)
+    return replace(
+        league,
+        salaries=(*league.salaries, Salary(team, league.season, player, "two-way", None, None, None, "", "")),
+        holds=_holds_without(league, {player}),
+        trade_facts=league.trade_facts | {player: who_traded_him_away(league, player, facts)},
+        free_agents={p: f for p, f in league.free_agents.items() if p != player},
+        bonuses=tuple(b for b in league.bonuses if b.player != player),
+        on_waivers={p: w for p, w in league.on_waivers.items() if p != player},
+        draft_rights=draft_rights.without(league, {player}),
+        two_way_seasons=(*league.two_way_seasons, *new),
+        taken_as_guaranteed=frozenset(one for one in league.taken_as_guaranteed if one[0] != player),
+    )
+
+
+def _locked(league: League, offer: TwoWayOffer, name: str) -> League:
+    """Counted as locked, so the next moves are careful with it."""
+    kept = tuple(c for c in league.hard_caps if c.team != offer.team or c.season != league.season or c.line)
+    cause = HardCap(offer.team, league.season, FIRST, "S13", f"Signed {name}", league.day)
+    return replace(league, hard_caps=(*kept, cause))

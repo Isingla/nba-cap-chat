@@ -30,6 +30,7 @@ same data format, so update both together.
 | `cap player PLAYER` | Looks up a contract | His team and pay in each season, with options and what isn't guaranteed |
 | `cap trade TEAM "SENDS" TEAM "SENDS"` | Checks a trade between two or more teams | A verdict, then for each team: what it sends and gets, how the salaries match or how far off they are, new trade exceptions, pick problems, roster size and distance to the aprons |
 | `cap sign TEAM PLAYER SALARY YEARS` | Checks signing a free agent, or moving a team's own two-way player to a regular deal | A verdict, which exception or cap room pays for it, what's left of that, any new hard cap, and the most the team can pay if it fails |
+| `cap sign TEAM PLAYER two-way YEARS` | Checks signing a free agent to a two-way deal, for 1 or 2 seasons. It can't turn a training camp deal into one | A verdict, how many two-way spots are left, what he is paid, and when he can be traded |
 | `cap sign TEAM PLAYER` | Finds the most a team can offer him | The amount, the number of seasons and what pays for it. If that brings a new hard cap, also the most without one |
 | `cap waive TEAM PLAYER` | Checks letting a player go | A verdict, the dead money for each season, how low a buyout could take it, and when he clears waivers |
 | `cap claim TEAM PLAYER` | Checks claiming a player off waivers, or what would happen if his team waived him | A verdict, what pays for him, the deadline to claim him, which teams come first if they claim him too, and when he can be traded |
@@ -119,6 +120,8 @@ The salary is this season's pay, and the years count this season.
     uv run cap sign Gulls Dovetail minimum 1 --all-ways             # LEGAL if they first waive a player. Shows two ways
     uv run cap sign Gulls Pemberley minimum 1                       # CAN'T TELL: we don't know his years in the league
     uv run cap sign Goats 9062 minimum 1                            # LEGAL: their own two-way player
+    uv run cap sign Gulls Applegate two-way 1                       # LEGAL: a two-way deal takes no cap room
+    uv run cap sign Gulls Dovetail two-way 1                        # NOT LEGAL: he has too many years in the league
 
 ### Waive and claim
 
