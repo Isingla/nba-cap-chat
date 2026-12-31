@@ -66,7 +66,7 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #61, #77, #80, #84, #92, #93, #96, #107, #108, #109 and #121 are done.
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #29, #31, #61, #77, #80, #84, #92, #93, #96, #107, #108, #109 and #121 are done.
   Next: #30 (the most a team can offer), #75 (cash limit), #76 (draft rights) and #81 (protection added to a pick). Real teams
   load once `NBA_CAP_DATA` is set (format 14). By 2027-04-12 build L1 and fill in `postseason.csv`.
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
@@ -81,6 +81,10 @@ Updated: 2026-12-31
 - Waivers and claims (#27, 2026-12-31): `uv run cap waive Gulls 9006`, `uv run cap claim Herons Quimby`. Six real waivers came out right, one a day off. No real claim
   could be tested yet. A team can't get back a player whom the team it traded him to waived (L13). Nor one it bought out or stretched, for a while (L9, #109). `let_go.csv` says who, and the daily update asks after each waiver. Not checked: who has the worst record. A team can't get a player the league barred it from getting, by any move (L18, #92), or match an offer sheet to him (#121, our reading): `rules/bans.json`, so far Trent and the Bucks.
 - Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of 33 real ones this summer, 32 are legal and 1 is "can't tell", with the ten old salaries confirmed in the private repo.
+- Several moves in a row (#31, 2026-12-31): `uv run cap scenario waive Gulls 9014 then trade Gulls 9012 Goats 9055`. Nine real December moves lined up from the league of
+  December 3 end where our data does: five teams in three trades to the dollar. The rest is explained: Trent's years in the league aren't in the data once he's
+  waived, so his minimum deal is left out, and a player signed in the line counts as fully guaranteed if he's waived again. #75 has to make a second trade see the cash the first one sent.
+  `reported.csv` is the list of reported trades (`cap reported 9054`). The private repo has none yet.
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). Since #57 (2026-12-31) `python3 daily_update.py` in
   the private repo does a whole run: read the sources, look again at what's open, check, save one commit and print the message. `saves_to` in `daily.json` says where, now `practice`.
