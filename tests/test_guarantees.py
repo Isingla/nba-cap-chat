@@ -238,7 +238,7 @@ def test_an_option_year_typed_as_not_guaranteed_stays_that_way_once_picked_up(af
 def test_a_trade_before_january_8_says_when_this_seasons_guarantee_is_a_guess(plan, typed, notes):
     # Signed in September, so he can be traded from December 15 (rule T11)
     answer = plan(
-        signed(*typed),
+        signed(*typed, deal=("sign", "Herons", "Dovetail", "minimum", "2")),
         ("trade", "Herons", "Dovetail", "Goats", "2029 second", "--on", "2026-12-20"),
         edits=[
             ("league.json", '"2026-12-26"', '"2026-09-10"'),
