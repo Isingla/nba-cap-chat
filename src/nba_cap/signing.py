@@ -467,8 +467,8 @@ def _buyout(league: League, free: FreeAgent, amounts: dict) -> bool | Doubt:
 def _date_checks(
     league: League, offer: Offer, free: FreeAgent, deal: _Deal, amounts: dict, offer_sheet: bool = False
 ) -> list[dict]:
-    """Rule S15, rule S16 for a player still on waivers, L9 and L13 for one the team let go or traded away, and S14
-    for an offer sheet.
+    """Rule S15, rule S16 for a player still on waivers, L9 and L13 for one the team let go or traded away, L18
+    for one the league barred it from getting, and S14 for an offer sheet.
 
     An offer sheet can be signed from July 1, during the freeze (II 15).
     """
@@ -705,7 +705,7 @@ def _status_doubts(league: League, offer: Offer) -> list[Doubt]:
 
 
 def _bans(league: League, offer: Offer) -> list[dict | Doubt | None]:
-    """What the rules on getting back a player the team bought out, stretched (L9) or traded away (L13) say."""
+    """What the rules on getting back a player the team bought out, stretched (L9) or traded away (L13) say, and L18."""
     return dates.return_bans(league, offer.team, offer.player)
 
 
@@ -747,6 +747,13 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
     return move | {"other_ways": [], "more_ways": 0, "tried": [], "notes": [], "not_counted_yet": []}
 
 
+def _not_worked_out(league: League, offer: Offer, move: dict, doubts: list[Doubt]) -> dict:
+    """The answer when we don't know enough about him to check the money. A league ban (L18) stops it all the same."""
+    barred = [ban for ban in [dates.league_ban(league, offer.team, offer.player)] if ban]
+    results = [*(check["result"] for check in barred), limits.UNCLEAR]
+    return move | {"checks": barred, "unclear": limits.plain(doubts), "verdict": limits.verdict(results)}
+
+
 def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, League]:
     """The answer, and the league after he signs. If that isn't legal, or we can't tell how, it stays as it was."""
     name, free = league.players[offer.player].name, league.free_agents.get(offer.player)
@@ -756,14 +763,14 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         return move | {"unclear": limits.plain([lines])}, league
     if not free:
         what = f"how long {name} has been in the league. He isn't on our list of players who can be signed"
-        return move | {"unclear": limits.plain([Doubt("S8", what, missing=True)])}, league
+        return _not_worked_out(league, offer, move, [Doubt("S8", what, missing=True)]), league
     his_hold = own.hold_on(league, offer.player)
     if free.years is None and his_hold:
         free = replace(free, years=his_hold.years)
     if (years := _assumed_years(league, offer, free, amounts)) is None:
         what = f"how long {name} has been in the league, which sets the least and the most he can be paid"
         doubts = [Doubt(rule, what, missing=True) for rule in ("S8", "S9")]
-        return move | {"unclear": limits.plain(doubts[: 1 if offer.salary == MINIMUM else 2])}, league
+        return _not_worked_out(league, offer, move, doubts[: 1 if offer.salary == MINIMUM else 2]), league
     years_known = free.years is not None
     free = replace(free, years=years, pay_last_season=own.last_pay(his_hold, free.pay_last_season))
     facts = facts_for(league, [offer.team])

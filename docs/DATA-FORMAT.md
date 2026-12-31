@@ -417,6 +417,12 @@ lock, is asked about once, three days after we first saw it. A failure is said e
 - `python3 daily_update.py missed` fails if today has no run that was saved or waits for approval. It doesn't run any of the job.
 
 
+## League bans
+Players the league barred a team from getting (rule L18) aren't in these folders either. The league announces them, so they are
+in `rules/bans.json`, one entry for each: the player's NBA id and name, the team, the day it was announced, the last day (`null` if the
+league gave none), the league's words and the link. A wrong entry stops every league from loading. `cannot_go_to` in `trade_facts.csv` is
+only for a matched offer sheet (T14).
+
 ## Cap figures
 The cap, tax and apron lines, tax rates, minimums, matching amounts and season dates aren't in these folders. They are in
 `rules/figures.json`, by season, and the lines must match the quotes in rule M1. A new season is a new entry there.

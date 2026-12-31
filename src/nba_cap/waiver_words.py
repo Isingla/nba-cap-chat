@@ -2,7 +2,7 @@
 
 from .sheet import LINE_NAMES
 from .signing_words import TOOLS, _legal_if, no_return
-from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _not_legal, _our_calls
+from .words import _after, _barred, _basis, _day, _doubt, _is_legal, _list, _money, _not_legal, _our_calls
 
 WAYS = TOOLS | {"T3": "a trade exception"}
 
@@ -123,6 +123,8 @@ def _not_allowed(check: dict, move: dict) -> str:
         return (
             f"NOT LEGAL: the team would have too many players, and not enough others to waive (rule {check['rule']})."
         )
+    if check["rule"] == "L18":
+        return _barred(check)
     if check["rule"] == "L9":
         return f"{_not_legal(check)}: {no_return(check)} (rule {check['rule']})."
     if check["why"] == "not on waivers":

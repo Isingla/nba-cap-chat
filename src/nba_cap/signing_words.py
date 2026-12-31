@@ -1,7 +1,7 @@
 """Turn a signing's answer into words. Every number comes from the answer. Nothing is worked out here."""
 
 from .sheet import LINE_NAMES
-from .words import _after, _basis, _day, _doubt, _is_legal, _let_go, _list, _money, _not_legal, _our_calls
+from .words import _after, _barred, _basis, _day, _doubt, _is_legal, _let_go, _list, _money, _not_legal, _our_calls
 
 TOOLS = {
     "S1": "cap room",
@@ -124,6 +124,8 @@ def _check(check: dict, move: dict) -> list[str]:
             return [f"NOT LEGAL: the team would have too many players, and not enough others to waive {rule}."]
         return [f"Note: {check['note']} {rule}."] if check["note"] and check["result"] == "pass" else []
     if check["about"] == "date":
+        if check["rule"] == "L18":
+            return [_barred(check)]
         day = check.get("last_day") or check["first_day"]
         when = _day(day) if day else ""
         if check["rule"] == "L9":
@@ -221,7 +223,8 @@ def signing(move: dict) -> list[str]:
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
     said += [f"  {line}" for line in [*map(_basis, move["rests_on"]), *_our_calls(move)]] + [""]
     if not move["deal"]:
-        return said
+        barred = [f"  {line}" for check in move["checks"] for line in _check(check, move)]
+        return [*said, *barred, *[""] * bool(barred)]
     checks = {check["about"]: check for check in move["checks"]}
     broken = any("broken" in check["result"] for check in move["checks"])
     lines = [line for check in move["checks"] for line in _check(check, move)]

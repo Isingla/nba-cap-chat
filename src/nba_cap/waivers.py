@@ -1,4 +1,4 @@
-"""Waiving a player, and claiming one another team waived. Rules S16, S17, L9, L13 and T16.
+"""Waiving a player, and claiming one another team waived. Rules S16, S17, L9, L13, L18 and T16.
 
 A claim is not a signing: the new team takes over the whole contract, and the old one then owes nothing. So the deal
 itself is never checked, only whether the team can pay for it and whether it is allowed to have him.
@@ -33,7 +33,6 @@ BUYOUT_RULE = Doubt(
     "whether the buyout rule also stops a team from claiming him, and not only from signing him",
     question="S13-waiver-claim",
 )
-LEAGUE_BAN = {"rule": "S16", "what": "whether the league has barred this team from getting him", "changes": []}
 LAST_SEASON_COUNTS_UNTIL = 11, 30  # by-laws 5.05
 
 
@@ -399,10 +398,12 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": limits.plain([lines])}, league
     closed = _not_on_waivers(league, team, player)
+    barred = [ban for ban in [dates.league_ban(league, team, player)] if ban]
     if isinstance(closed, Doubt):
-        return move | {"unclear": limits.plain([closed])}, league
+        results = [*(check["result"] for check in barred), limits.UNCLEAR]
+        return move | {"checks": barred, "unclear": limits.plain([closed]), "verdict": limits.verdict(results)}, league
     if closed:
-        return move | {"checks": [closed], "verdict": limits.verdict([limits.BROKEN])}, league
+        return move | {"checks": [closed, *barred], "verdict": limits.verdict([limits.BROKEN])}, league
 
     if contract := _contract(league, player):  # as if his team waived him today
         move["if_waived"] = True
@@ -501,7 +502,7 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
         "checks": checks,
         "unclear": limits.plain(unclear),
         "notes": notes,
-        "not_counted_yet": [LEAGUE_BAN, DISPUTED_PAY],
+        "not_counted_yet": [DISPUTED_PAY],
         "rests_on": limits.plain(rests_on),
         "way": _said(league, best) if best else None,
         "other_ways": [_said(league, way) for way in works[1:]] if all_ways else [],

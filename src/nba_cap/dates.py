@@ -159,6 +159,8 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
             found.append(check | {"rule": "T14", "why": "offer sheet", "first_day": None, "offer_from": team})
         if isinstance(ban := getting_back(league, to, salary.player, trade=True), dict):
             found.append(ban)
+        if ban := league_ban(league, to, salary.player):
+            found.append(ban | {"about": "trade date"})
     return found
 
 
@@ -195,7 +197,9 @@ def conditions(league: League, sent: Sequence[Salary], to: str) -> list[dict]:
     return [
         {"rule": "T14", "player": s.player, "name": league.players[s.player].name, "what": "agrees to it"}
         for s in sent
-        if trade_facts_of(league, s.player).can_veto and to not in trade_facts_of(league, s.player).cannot_go_to
+        if trade_facts_of(league, s.player).can_veto
+        and to not in trade_facts_of(league, s.player).cannot_go_to
+        and not league_ban(league, to, s.player)
     ]
 
 
@@ -343,9 +347,22 @@ def getting_back(league: League, team: str, player: str, *, trade: bool = False)
     return Doubt("L9", _not_known(league, unsure, team, player, trade=trade), missing=True)
 
 
+def league_ban(league: League, team: str, player: str) -> dict | None:
+    """Rule L18: the league barred this team from getting him, by any kind of move. first_day is None if the league
+    gave no end."""
+    for ban in league.bans:
+        if (ban.player, ban.team) == (player, team) and ban.holds_on(league.day):
+            first = (ban.last_day + timedelta(days=1)).isoformat() if ban.last_day else None
+            check = {"rule": "L18", "about": "date", "result": "broken", "why": "barred by the league"}
+            check |= {"first_day": first, "announced": ban.announced.isoformat(), "words": ban.words, "link": ban.link}
+            return check | {"player": player, "name": league.players[player].name, "by": league.teams[team].name}
+    return None
+
+
 def return_bans(league: League, team: str, player: str) -> list[dict | Doubt | None]:
-    """What stops a team from signing or claiming someone it let go or traded away (rules L9 and L13)."""
-    return [getting_back(league, team, player), return_ban(league, team, player)]
+    """What stops a team from signing or claiming someone it let go or traded away (rules L9 and L13), or whom the
+    league barred it from getting (L18)."""
+    return [getting_back(league, team, player), return_ban(league, team, player), league_ban(league, team, player)]
 
 
 def bought_out_only(league: League, team: str, player: str) -> bool:

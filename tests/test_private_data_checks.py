@@ -61,7 +61,7 @@ def check(monkeypatch):
 
 
 def test_without_the_private_data_they_say_not_run_here(check):
-    for name in ("data.py", "real_teams.py", "real_fallbacks.py", "real_july_trades.py"):
+    for name in ("data.py", "real_teams.py", "real_fallbacks.py", "real_july_trades.py", "real_bans.py"):
         code, said = check(name)
         assert code == 0 and said.startswith("NOT RUN HERE:") and len(said.splitlines()) == 1
 
