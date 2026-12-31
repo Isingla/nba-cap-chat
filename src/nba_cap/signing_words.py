@@ -73,8 +73,9 @@ def _lock(way: dict, avoided_by: list[str] = (), depends_on: dict | None = None)
 
 def _why(why: dict, way: dict) -> str:
     kind, line = why["why"], LINE_NAMES.get(why["line"])
+    most = "it can never be more than" if way["most_is_whole"] else "the most is"
     return {
-        "too much": lambda: f"the most is {_most(way)}, so this is {_money(why['by'])} too much",
+        "too much": lambda: f"{most} {_most(way)}, so this is {_money(why['by'])} too much",
         "too long": lambda: f"it allows {_seasons(way['most_seasons'])} at most",
         "not the minimum": lambda: "this isn't a plain minimum deal",
         "barred": lambda: f"not allowed (rule {way['barred_by']})",

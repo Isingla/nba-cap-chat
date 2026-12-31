@@ -327,11 +327,13 @@ def _said(league: League, way: _Way, deal: _Deal) -> dict:
     """One way in plain data."""
     tool, rule = way.tool, way.tool.rule
     has_limit = tool.limit != inf and rule != "S8"
+    too_big = tool.limit == inf and any(one["why"] == "too much" for one in way.why)  # for the most it can ever hold
     named = [{"player": p, "name": league.players[p].name} for p in tool.renounces]
     return {
         "rule": rule,
         "result": way.result,
-        "most": int(tool.limit) if has_limit else None,
+        "most": int(tool.limit) if has_limit else int(tool.whole) if too_big else None,
+        "most_is_whole": too_big,
         "left": int(tool.limit - deal.uses) if has_limit and way.result == "works" else None,
         "shrunk": tool.shrunk,
         "most_seasons": MOST_SEASONS[rule],
@@ -606,9 +608,9 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
     facts = facts_for(league, [offer.team])
     weighed = weigh(league, facts, lambda one: _work_out(one, offer, free, move, all_ways))
     rests_on = weighed.rests_on["way"]
-    # If he can be signed whatever the unconfirmed amounts are, show the way that surely works
-    sure = not rests_on and not weighed.is_our_call("way") and weighed.careful.way == "pass"
-    found = weighed.careful if sure else weighed.best
+    # If there is a way that only depends on the unconfirmed amounts we name, show that one
+    surest = weighed.surest("way")
+    found = surest if surest.way == "pass" and surest.move["way"] else weighed.best
     result = limits.how_sure(found.way, rests_on=bool(rests_on), our_call=weighed.is_our_call("way"))
     move = found.move | {"leans": [leans.plain(question) for question in weighed.leans]}
     move |= {"rests_on": [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []}

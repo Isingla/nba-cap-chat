@@ -67,7 +67,10 @@ def _unconfirmed(league: League, now: Salary, later: Salary, counts: int, next_p
     next_pay is what can count next season, or None if we don't know that at all.
     """
     most = float("inf") if next_pay is None else next_pay
-    unsure = [(row, other) for row, other in ((now, most), (later, now.cap_hit)) if salary_is_open(league, row)]
+    can_change = [(now, most)]
+    if protected(later, league.day) in (None, 1):  # else what is guaranteed is set, whatever the whole salary is
+        can_change.append((later, now.cap_hit))
+    unsure = [(row, other) for row, other in can_change if salary_is_open(league, row)]
     both = len(unsure) == 2
     return tuple(
         Range(salary_doubt(league, r), counts, float("inf") if both else other - counts) for r, other in unsure

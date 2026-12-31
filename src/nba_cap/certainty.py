@@ -31,14 +31,14 @@ class Tried[Result]:
 
 @dataclass(frozen=True)
 class Weighed[Result]:
-    """best is the answer to give, and careful is the same with every unconfirmed figure open. rests_on has the facts
-    that could change each part. leans are the calls it needs, and our_calls the parts they settle. plain and
-    plain_careful are the same two without any of our calls, for the parts that don't need one."""
+    """best is the answer to give, and plain is the same without any of our calls, for the parts that don't need one.
+    rests_on has the facts that could change each part. leans are the calls it needs, and our_calls the parts they
+    settle. surest gives the answer with every fact that one part doesn't rest on left open, so how that part passes
+    there can't depend on a fact we don't name."""
 
     best: Result
-    careful: Result
     plain: Result
-    plain_careful: Result
+    surest: Callable[[Hashable], Result]
     rests_on: dict[Hashable, list[Fact]]
     leans: tuple[str, ...]
     our_calls: frozenset[Hashable]
@@ -67,12 +67,17 @@ def weigh[Result](
     ours = frozenset(part for part in best.parts if used and best.parts[part] != plain.parts.get(part))
 
     def could_change(part: Hashable) -> list[Fact]:
-        calls = used if part in ours else ()
-        return named(facts, lambda some: look(some, calls).parts.get(part) != best.parts.get(part))
+        return named(
+            facts, lambda some: look(some, used if part in ours else ()).parts.get(part) != best.parts.get(part)
+        )
 
     rests_on = {part: could_change(part) for part in best.parts}
-    without = plain.result, look(facts).result
-    return Weighed(best.result, look(facts, used).result, *without, rests_on, leans, ours)
+
+    def surest(part: Hashable) -> Result:
+        others = [fact for fact in facts if fact not in rests_on[part]]
+        return look(others, used if part in ours else ()).result
+
+    return Weighed(best.result, plain.result, surest, rests_on, leans, ours)
 
 
 def _leans_needed(plain: Tried, look: Callable[[Sequence[str]], Tried]) -> tuple[tuple[str, ...], bool]:

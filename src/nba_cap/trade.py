@@ -732,16 +732,11 @@ def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Trie
     )
 
 
-def _shown(weighed: Weighed[_Worked]) -> tuple[list[dict], list[dict]]:
-    """The answer to show for each team, and the same with every unconfirmed figure open. Only a team that needs one of
-    our own calls gets the answer that uses it, so it can't change how another team matches, or its lock."""
-    best, careful = [], []
-    ways = weighed.best, weighed.careful, weighed.plain, weighed.plain_careful
-    for ours, ours_careful, plain_, plain_careful in zip(*(way.teams for way in ways), strict=True):
-        needs = any(weighed.is_our_call(key) for key in _outcomes(ours))
-        best.append(ours if needs else plain_)
-        careful.append(ours_careful if needs else plain_careful)
-    return best, careful
+def _shown(weighed: Weighed[_Worked]) -> list[dict]:
+    """The answer to show for each team. Only a team that needs one of our own calls gets the answer that uses it, so it
+    can't change how another team matches, or its lock."""
+    both = zip(weighed.best.teams, weighed.plain.teams, strict=True)
+    return [ours if any(map(weighed.is_our_call, _outcomes(ours))) else without for ours, without in both]
 
 
 def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict]) -> list[str]:
@@ -767,13 +762,14 @@ def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict]) -> list[str]:
     return came_to
 
 
-def _with_safe_locks(teams: list[dict], careful_teams: list[dict]) -> None:
-    """If the salaries match whatever the unconfirmed amounts are, show the way that surely works, and its lock."""
-    for team, careful in zip(teams, careful_teams, strict=True):
-        match, safe = team["checks"][0], careful["checks"][0]
-        sure = match["result"] == safe["result"] == "pass" and not match["rests_on"] and not match["leans"]
-        if sure:
-            team["checks"][0], team["locks"] = safe, careful["locks"]
+def _with_safe_locks(weighed: Weighed[_Worked], teams: list[dict]) -> None:
+    """Show a way to match, and its lock, that only depends on the unconfirmed amounts we name."""
+    for i, team in enumerate(teams):
+        key, match = _keyed(team)[0]
+        if match["result"] == "pass":
+            safe = weighed.surest(key).teams[i]
+            said = {part: match[part] for part in ("result", "rests_on", "leans")}
+            team["checks"][0], team["locks"] = safe["checks"][0] | said, safe["locks"]
 
 
 def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, League]:
@@ -792,9 +788,9 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
     facts = facts_for(league, deal.teams, [salary.player for salary in sent])
     weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, all_ways))
-    (teams, careful), unclear = _shown(weighed), weighed.best.unclear
+    teams, unclear = _shown(weighed), weighed.best.unclear
     came_to = _say_how_sure(weighed, teams)
-    _with_safe_locks(teams, careful)
+    _with_safe_locks(weighed, teams)
     move |= {"teams": teams, "unclear": plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
     move["notes"] = touch.notes(deal)
     if any(t["checks"][0]["result"] == UNCLEAR for t in teams):

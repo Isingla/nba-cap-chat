@@ -486,3 +486,12 @@ def test_a_match_that_rests_on_a_disputed_exception_is_for_a_person_to_check(sta
     result = run(*saved(got(CHEAP, "RDG", "HCG"), got("9012", "HCG", "RDG")), files, {})
     (left,) = rows(result, "exceptions.csv", team="HCG", detail="Made by trading Dexter Coalbrook")
     assert left["amount"] != "500000" and left["unclear"]
+
+
+def test_a_real_trade_our_unconfirmed_figure_rules_out_says_which_figure_to_check(start):
+    files = edited(
+        start, "salaries.csv", f"{FOX},active,17000000,0,0,,yes,,", f"{FOX},active,17000000,0,0,,yes,Capsheets,"
+    )
+    result = run(*saved(got(FOX, "LKF", "RDG"), got(WHITLOCK, "RDG", "LKF")), files, {})
+    (said,) = [one for one in result.report["to_check"] if "couldn't do it (matching)" in one]
+    assert "Look first at whether" in said and "'s salary is right" in said
