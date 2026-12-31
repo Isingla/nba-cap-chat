@@ -481,6 +481,28 @@ def _sent(players: list[dict], assets: list[dict]) -> str:
     return ", ".join([*said, *(asset["name"] for asset in assets)]) or "no players"
 
 
+def _sends_and_gets(team: dict) -> list[str]:
+    """What it sends and gets. With several other teams, one line for each of them."""
+    said = []
+    for verb, way, side in (("Sends", "sends", "to_team"), ("Gets", "gets", "from_team")):
+        players, assets = team[way], team[f"{way}_assets"]
+        others = dict.fromkeys(item[side]["name"] for item in (*players, *assets))
+        if not team["other_teams"] > 1 or not others:
+            said.append(f"{verb} {_sent(players, assets)}")
+            continue
+        for other in others:
+            what = ([item for item in items if item[side]["name"] == other] for items in (players, assets))
+            said.append(f"{verb} {side.split('_')[0]} the {other}: {_sent(*what)}")
+    return said
+
+
+def _touch(check: dict | None) -> list[str]:
+    if not check or not check["what"]:
+        return []
+    why = "".join(f" {doubt['what']}." for doubt in check["rests_on"])
+    return [f"{check['result'].replace('broken', 'not legal').upper()}: {check['what']} (rule {check['rule']}).{why}"]
+
+
 def _picks_and_cash(team: dict) -> list[str]:
     """The terms on what it sends, the pick rules it breaks, and what sending cash does."""
     said = []
@@ -654,12 +676,11 @@ def _move(move: dict) -> list[str]:
     legal_if = f", if {_condition(move['conditions'])}" if _is_legal(move["verdict"]) and move["conditions"] else ""
     said = [f"{move['verdict'].upper()}{legal_if}, checked as of {_day(move['day'])}"]
     said += [f"  {line}" for line in _when(move)]
-    said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
+    said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
+    said += [f"  Note: {note['what']} (rule {note['rule']})." for note in move["notes"]] + [""]
     for team in move["teams"]:
         checks = {check["about"]: check for check in team["checks"]}
-        lines = [
-            f"{verb} {_sent(team[way], team[f'{way}_assets'])}" for verb, way in (("Sends", "sends"), ("Gets", "gets"))
-        ]
+        lines = _sends_and_gets(team) + _touch(checks.get("touch"))
         lines += _picks_and_cash(team)
         lines += _counts(team)
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
