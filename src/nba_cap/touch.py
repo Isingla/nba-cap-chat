@@ -14,7 +14,7 @@ from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
 from .parcels import Asset, Cash, Deal, Parcel, PickSent, Rights
-from .pick_trades import and_, might_go, sure_to_go
+from .pick_trades import and_, might_go, sure_to_go, surely_has
 
 ONLY_ON_CAP_SITES = {
     "rule": "T19",
@@ -22,6 +22,8 @@ ONLY_ON_CAP_SITES = {
     "sites. We found it in no official text",
 }
 MIGHT_GO = "T19-pick-that-might-not-go"  # a question in rules/rules.json that we have a lean on
+PROMISED = "T19-promised-cash"  # and this one, on a pick like that with enough cash promised in case it stays
+OURS = {"might go": MIGHT_GO, "promised": PROMISED}
 SWAP_BASIS = (
     "One report says a swap doesn't count on its own, and a cap site leaves it off its list. No official text says"
 )
@@ -51,20 +53,32 @@ def _total(cash: list[Cash]) -> int:
     return sum(one.amount or 0 for one in cash)
 
 
-def _may_be_enough(cash: list[Cash], least: int) -> bool:
-    """Could cash that only goes if a pick stays be enough to count by itself?"""
-    return Cash(None) in cash or _total(cash) >= least
+def _pick_or_enough_cash(league: League, parcel: Parcel, least: int) -> bool:
+    """Does either a pick go, or enough cash? If older terms can take a pick first, neither may, so that one is out."""
+    picks = [asset for asset in parcel.assets if isinstance(asset, PickSent) and asset.promised()]
+    promised = [cash for pick in picks if surely_has(league, parcel.giver, pick) for cash in pick.promised()]
+    return bool(promised) and _may_be_enough([*parcel.cash(), *promised], least, known=True)
+
+
+def _may_be_enough(cash: list[Cash], least: int, known: bool = False) -> bool:
+    """Could this cash be enough to count by itself? With known, only the amounts we know."""
+    return _total(cash) >= least or not known and Cash(None) in cash
 
 
 def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
-    """Does a parcel count as dealing with the other team? "sure", "maybe", "might go", "swap" or "no", and why
-    it isn't sure."""
+    """Does a parcel count as dealing with the other team? "sure", "promised", "maybe", "might go", "swap" or
+    "no", and why it isn't sure."""
     cash = [asset.amount for asset in parcel.assets if isinstance(asset, Cash)]
     picks = [asset for asset in parcel.assets if isinstance(asset, PickSent)]
     if parcel.players or sum(amount or 0 for amount in cash) >= least_cash:
         return "sure", ""
     if any(sure_to_go(league, parcel.giver, pick) for pick in picks):
         return "sure", ""
+    if _pick_or_enough_cash(league, parcel, least_cash):
+        return (
+            "promised",
+            "a pick that might not go, or enough cash if it stays. No source we found says if that counts",
+        )
     if any(isinstance(asset, Rights) for asset in parcel.assets):
         return "maybe", "draft rights, which only count if the player was picked not too long ago"
     if None in cash:
@@ -73,7 +87,7 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
         if not any(might_go(league, parcel.giver, pick) for pick in whole):
             return "maybe", "a pick, and it isn't clear that the team sending it has it"
         if parcel.promised() and _may_be_enough([*parcel.cash(), *parcel.promised()], least_cash):
-            return "maybe", "a pick that might not go, or cash if it stays. No source we found says if that counts"
+            return "maybe", "a pick that might not go, or cash if it stays. It isn't sure that enough of either goes"
         return "might go", "a pick that might not go. Cap sites disagree on whether that counts"
     if picks:
         return "swap", ""
@@ -81,24 +95,23 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
 
 
 def _check(league: League, deal: Deal, team: str, least_cash: int) -> dict:
-    kinds: dict[str, dict[str, str]] = {kind: {} for kind in ("sure", "maybe", "might go", "swap", "no")}
-    our_call = settled(league, MIGHT_GO)
+    kinds: dict[str, dict[str, str]] = {kind: {} for kind in ("sure", *OURS, "maybe", "swap", "no")}
     for parcel in (*deal.out_of(team), *deal.into(team)):
         kind, why = _counts(league, parcel, least_cash)
-        if kind == "might go" and our_call:
+        if kind in OURS and (our_call := settled(league, OURS[kind])):
             kind, why = "sure" if our_call == LEGAL else "no", "all that moves between them is a pick that might not go"
         kinds[kind].setdefault(parcel.taker if parcel.giver == team else parcel.giver, why)
     sure, swaps = set(kinds["sure"]), set(kinds["swap"])
-    maybe = (set(kinds["maybe"]) | set(kinds["might go"])) - sure
+    unsure = {other: kind for kind in (*OURS, "maybe") for other in kinds[kind] if other not in sure}
+    maybe = set(unsure)
     result = {"rule": "T19", "about": "touch", "result": "pass", "what": None, "unclear": [], "rests_on": []}
     result["deals_with"] = [{"id": id_, "name": league.teams[id_].full_name} for id_ in sorted(sure)]
     if len(sure | maybe) >= 2:
         doubts = []
         for other in sorted(maybe) if len(sure) < 2 else ():
-            kind = "maybe" if other in kinds["maybe"] else "might go"
+            kind = unsure[other]
             what = f"whether it deals with the {league.teams[other].name}: all that moves between them is "
-            question = MIGHT_GO if kind == "might go" else None
-            doubts.append(Doubt("T19", what + kinds[kind][other], missing=True, question=question))
+            doubts.append(Doubt("T19", what + kinds[kind][other], missing=True, question=OURS.get(kind)))
         return result | {"result": "unclear" if doubts else "pass", "unclear": doubts}
     names = [league.teams[other].name for other in sorted(sure | maybe)]
     what = f"it only deals with the {and_(names)}" if names else "it deals with no other team"

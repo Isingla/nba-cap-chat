@@ -1601,7 +1601,7 @@
       ],
       "not_confirmed": [
         "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
-        "Which picks count. Guides want a pick that really arrives, but cbaguide's own example counts a protected second, and Spotrac counts protected picks. If a team's second link is only a pick that might never go, it's our own call: we say it's not legal.",
+        "Which picks count. Guides want a pick that really arrives, but cbaguide's own example counts a protected second, and Spotrac counts protected picks. If a team's second link is only a pick that might never go, it's our own call: we say it's not legal. If $1,100,000 or more goes when the pick stays, we say it counts.",
         "That each team has to both send and get something. The [CBA FAQ](http://www.cbafaq.com/salarycap17.htm) (2017 CBA), [CBA 101](https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf) and [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) (the page was gone on 2026-12-31) all say so, and Spotrac says every team has to send. They could share a source. cbaguide says \"send and/or receive\", which could mean one is enough. Answer \"likely not legal\". CBA 101's list of what counts is stricter: $1.1M, or a pick that will be delivered.",
         "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer \"can't tell\"."
       ],
@@ -1648,6 +1648,37 @@
             "leans": "not legal",
             "date": "2026-12-30",
             "note": "It said it doesn't count, and was 75 to 80% sure"
+          },
+          "agreed": "2026-12-31"
+        },
+        {
+          "id": "T19-promised-cash",
+          "question": "Does a pick that might not go count as dealing with another team, if $1,100,000 or more goes when it stays?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "Either a pick really goes or enough cash does, and cbaguide counts both",
+              "url": "https://cbaguide.com/transactions/trades/traderules/"
+            },
+            {
+              "text": "The league counts promised cash on the day of the trade for the yearly limit, as cbaguide and David Weiner say",
+              "url": "https://www.hoopsrumors.com/2019/07/more-details-on-draft-picks-traded-from-rockets-to-thunder.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "Nothing we found says promised cash counts for this rule, and we found no approved trade like it"
+            },
+            {
+              "text": "Teams have paid exactly $1.1 million outright beside a swap, as the Pistons did to the Timberwolves in February 2026, not promised it",
+              "url": "https://www.hoopsrumors.com/2026/01/2025-26-in-season-nba-trades.html"
+            }
+          ],
+          "would_settle": "The league's own text, or an approved trade where this was all a team had with a second team",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-31",
+            "note": "It said it likely counts at $1,100,000, and was about 75% sure. Under that it leaned against, 65%"
           },
           "agreed": "2026-12-31"
         }
@@ -1905,14 +1936,48 @@
         }
       ],
       "not_confirmed": [
-        "No source says what counts as \"its equivalent\". For cash and other picks, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that.",
+        "No source says what counts as \"its equivalent\". For a first that goes for cash and only seconds, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and we found no trade like it. If another first or a first-round swap comes back too, it's our own call: we say it's legal. It takes one for each first the team gives up, sure to come, and one from every team that pays. Those are our own limits. With cash that only goes if a pick stays, answer \"can't tell\".",
         "In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-29",
         "note": "The case with three or more teams was checked 2026-12-30. It found no source either"
-      }
+      },
+      "leans": [
+        {
+          "id": "P6-first-back-and-cash",
+          "question": "Can a team give up a first for another first, or the right to swap one, and cash, with no player?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "The Thunder did it in the November 2023 Harden trade: a 2026 first for a 2027 first-round swap and cash, with no player to or from them",
+              "url": "https://www.nba.com/thunder/news/release-pickswap-231101"
+            },
+            {
+              "text": "By-law 7.03 bars selling a first \"for cash or its equivalent\". It doesn't bar cash next to something else",
+              "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+            }
+          ],
+          "against": [
+            {
+              "text": "Sportico says cash can only buy seconds in a trade of picks alone",
+              "url": "https://sports.yahoo.com/articles/cash-considerations-ruled-nba-draft-130000380.html"
+            },
+            {
+              "text": "It's one trade, players moved between the other teams in it, and the cash was only $1.1 million",
+              "url": "https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html"
+            }
+          ],
+          "would_settle": "The league's own text, or an approved trade between two teams of only firsts and cash",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-31",
+            "note": "It said it's likely allowed, and was about 75% sure"
+          },
+          "agreed": "2026-12-31"
+        }
+      ]
     },
     {
       "id": "S1",
