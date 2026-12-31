@@ -79,7 +79,7 @@ Updated: 2026-12-31
   other bonuses by each team's own last season: `uv run cap trade Gulls "Edmund Nightingale" Herons Winterbourne --on 2027-01-15`,
   or real teams once `NBA_CAP_DATA` is set (format 7). A waiver claim blocks trades through day 30 (T16). "Likely" verdicts cover
   only partly published bonuses and some protection on picks (P4, P5). Since #24 (2026-12-30) picks, swaps, draft rights and cash count (P1 to P6), but cash is "can't
-  tell" until L11 is built. Next is #25: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, calls expiring deals "not legal".
+  tell" until #75 is built. New 2026-12-31: #75 (cash limit), then #76 (draft rights), and #77 (protected picks), all after #25. Next is #25: Ishaan types `/implement` and its link. #26, needed by 2027-04-12, calls expiring deals "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Since #51 (2026-12-30) each official move is a dated record on top of the
   2026-12-26 starting point. Since #52 (2026-12-30) `src/nba_cap/daily.py` works out a waived player from a saved day: dead money
   by rule S17, whether it's confirmed, and a report. #27 has to use the same `dead_money.py`. Next are #53, #55 and #56, in
@@ -91,7 +91,7 @@ Updated: 2026-12-31
 
 ## Waiting on Ishaan
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
-- The audit's 26 plan changes, and three ticket drafts: cash limit, draft rights, protection that turns into another pick.
+- The audit's 26 plan changes, one at a time.
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.

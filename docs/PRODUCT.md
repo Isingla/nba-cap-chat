@@ -101,7 +101,12 @@ Decided by Ishaan. Add a date when something changes.
 - Listing the teams in another order gives the same answer, and after a move every player and pick is on exactly one team.
 
 ## Later
-- Sign-and-trades, needed before July 1, and the yearly cash limit. Until then the chatbot says these aren't checked.
+- Sign-and-trades, needed before July 1. Until then the chatbot says these aren't checked. The yearly cash limit has its
+  own ticket now (#75).
+- Picks owed "two years after" another pick is sent, instead of in a named year (2026-12-31). We found six trades that
+  used it from 2019 to 2023 and none since, mostly on one site, so there may be a few more. Until then the answer says it
+  isn't covered. #77 builds the rest of protected picks. This adds which earlier pick it waits on, the latest year it could
+  land, and the limit of two such picks at once (cbaguide, and a 2016 ESPN report).
 - Each team's likely reasons for or against a trade, never a yes or no. It gets its own planning after the rules engine
   (2026-12-29). The starting idea, to settle then: only facts we can check, such as tax saved, room under the aprons, new
   trade exceptions, ages, years left and picks, with two or three short reasons each way.
