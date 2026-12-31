@@ -36,6 +36,7 @@ def answer(
     teams and players are names as a person typed them. A name that fits several, or none, comes back in "questions".
     moves is one made-up move for now. A trade is {"kind": "trade", "sends": [("Gulls", ["Larkspur"]), ("Goats", [])]}.
     With three or more teams, each thing says who gets it: ("Gulls", ["Larkspur to the Goats", "2029 first to Foxes"]).
+    A player's option can be part of it: "Larkspur with his option picked up", or "turned down".
     A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
     salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses", a yearly "raise" in
     percent, and "option": True if its last season is an option. {"kind": "waive", "team": "Gulls", "player":

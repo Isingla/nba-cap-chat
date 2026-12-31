@@ -19,6 +19,7 @@ def pay(league):
 
     def change(player, now, later, guaranteed="yes", option=""):
         path, rows = league.folder / "salaries.csv", []
+        kind = f'"{option}"' if "," in option else option
         for row in path.open():
             cells = row.split(",")
             if cells[2] != player:
@@ -28,7 +29,7 @@ def pay(league):
                 rows.append(",".join(cells))
                 if later is not None:
                     quoted = f'"{guaranteed}"' if "," in guaranteed else guaranteed
-                    rows.append(f"{cells[0]},2027-28,{player},active,{later},,,{option},{quoted},,made up\n")
+                    rows.append(f"{cells[0]},2027-28,{player},active,{later},,,{kind},{quoted},,made up\n")
         path.write_text("".join(rows))
 
     return change

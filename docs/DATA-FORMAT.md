@@ -44,8 +44,8 @@ One row for each player, team and season. Seasons before the current one are ign
 | `cap_hit` | What counts in team salary, with the bonuses he is expected to earn |
 | `unlikely_bonus` | Bonuses he isn't expected to earn. They count only toward the aprons |
 | `min_top_up` | The extra amount that counts for the tax and the aprons when a free agent with under two years in the league signs for the minimum |
-| `option` | Empty, or starts with `player option`, `team option` or `mutual option`. Add `, picked up` once it is: until then his deal could end the season before, and rule T10 stops a trade after the deadline |
-| `guaranteed` | Empty, or starts with `yes`, `no`, `partly` or `not reported` |
+| `option` | Empty, or starts with `player option`, `team option` or `mutual option`. Add `, picked up` once it is: until then his deal could end the season before, and rule T10 stops a trade after the deadline. There is no way to write an early termination option yet, so don't write one as a `player option`: a trade can pick that up and can't pick up the other (#96) |
+| `guaranteed` | Empty, or starts with `yes`, `no`, `partly` or `not reported`. A plain `no` on a team or mutual option nobody has picked up only says nothing is owed yet. If it stays unguaranteed once it's picked up, write `no, even if picked up` |
 | `checking` | Empty when the amount is confirmed or unknown. If not, whose number it is: `news story`, `Capsheets`, `BALLDONTLIE`, `our estimate`, or `minimum` for the least it can be, which shows as "at least" |
 | `source` | Where the amount comes from. Never empty |
 

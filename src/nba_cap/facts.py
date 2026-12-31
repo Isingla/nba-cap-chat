@@ -38,6 +38,12 @@ def questions() -> dict:
     return {q["id"]: q | {"rule": id_} for id_, rule in _rules().items() for q in rule.get("leans", [])}
 
 
+def both_sides(question: str) -> dict:
+    """What is for and against an unclear reading of a rule that we call likely, and what would settle it."""
+    found = next(q for rule in _rules().values() for q in rule.get("likely", []) if q["id"] == question)
+    return {key: found[key] for key in ("question", "for", "against", "would_settle", "sure_way", "second_check")}
+
+
 def is_rule(rule_id: object) -> bool:
     return isinstance(rule_id, str) and rule_id in _rules()
 
