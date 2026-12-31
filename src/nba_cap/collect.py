@@ -17,13 +17,14 @@ from urllib.parse import quote
 
 from . import announced as announcements
 from . import daily, daily_again, message, pages, records, rosters, team_news
+from .cleared import says_he_cleared
 from .data import BadData, League
 from .facts import last_day, season_start
 from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
 from .names import exact, slug
-from .pages import NEW_YORK
+from .pages import CLEARED, NEW_YORK
 from .ten_days import is_ten_day, length
 from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, TEAMS_HOST, NotRead
 
@@ -151,7 +152,16 @@ def collect(
         ]
         movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
         for line in movers.values():
-            evidence["stories"] += _stories(reader, line, links.names[line["player_id"]])
+            stories = _stories(reader, line, links.names[line["player_id"]])
+            waived = [one for one in new if one["kind"] == "waive" and one["player_id"] == line["player_id"]]
+            for story in stories:
+                story["claims"] = [
+                    {"player_id": one["player_id"], "team": one["team"], "season": league.season}
+                    | {"what": CLEARED, "says": one["day"]}
+                    for one in waived
+                    if says_he_cleared(story, links.names[one["player_id"]], one["day"])
+                ]
+            evidence["stories"] += stories
         evidence["schedules"] = _schedules(reader, league, every, new, day, teams)
         # The end of a 10-day deal isn't in the log, so nobody has moved on the day the job needs his years again.
         short = [line["player_id"] for line in every if is_ten_day(line["text"])]
@@ -386,7 +396,7 @@ def _traded(links: Links, label: str, ends: str, team: str, season: str) -> str 
 
 
 def _stories(reader: _Reader, line: dict, name: str) -> list[dict]:
-    """The stories about him since a month before his move. claims is empty: nobody has read the amounts out of them."""
+    """The stories about him since a month before his move. claims is empty: nobody reads the amounts out of them."""
     what = f"Hoops Rumors' page for {name}"
     news = reader.page(
         what,

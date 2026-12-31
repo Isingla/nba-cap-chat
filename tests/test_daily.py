@@ -11,6 +11,7 @@ from conftest import LEAGUE
 
 from nba_cap.daily import run
 
+FREE = "https://free.example/cleared"
 LOG, NEWS, CAPS = "https://log.example/moves", "https://news.example/saltmarsh", "https://caps.example/herons"
 SALTMARSH, WINTERBOURNE, TWO_WAY = "9073", "9070", "9017"  # Herons on the minimum and $3,612,737, and a Gull
 
@@ -31,8 +32,11 @@ def line(id_, day, kind="waive", player=SALTMARSH, team="PNH", text="Pinewood He
     return {"id": id_, "day": day, "kind": kind, "team": team, "player_id": player, "text": text}
 
 
-def saved(day, *log, story=None, caps=None, years=9, player=SALTMARSH, team="PNH", season="2026-27", **more):
-    """One saved day. story and caps are the dead money that a news story and Capsheets print."""
+def saved(
+    day, *log, story=None, caps=None, years=9, player=SALTMARSH, team="PNH", season="2026-27", cleared=True, **more
+):
+    """One saved day. story and caps are the dead money that a news story and Capsheets print. With cleared, another
+    story says that everyone waived by then has cleared waivers, so nobody can claim him any more."""
     about = {"player_id": player, "team": team, "season": season, "what": "dead money"}
     claims = [about | {"amount": story} | more] if story is not None else []
     rows = [about | {"amount": caps}] if caps is not None else []
@@ -41,6 +45,14 @@ def saved(day, *log, story=None, caps=None, years=9, player=SALTMARSH, team="PNH
         "stories": [{"link": NEWS, "claims": claims}] if claims else [],
         "pages": [{"source": "Capsheets", "link": CAPS, "rows": rows}] if rows else [],
     }
+    if cleared:
+        ended = [
+            {"player_id": one["player_id"], "team": one["team"], "season": season}
+            | {"what": "cleared waivers", "says": one["day"]}
+            for one in log
+            if one["kind"] == "waive"
+        ]
+        evidence["stories"] += [{"link": FREE, "claims": ended}]
     if years is not None:
         evidence["experience"] = {player: years}
     return day, evidence
@@ -67,7 +79,7 @@ def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
     assert json.loads(result.files["league.json"])["as_of"] == "2026-12-28"
     (move,) = json.loads(result.records["2026-12-28"])["moves"]
     assert (move["log"], move["official"]) == (["Waive 7"], [LOG])
-    assert move["facts"][0]["sources"] == [NEWS, CAPS] and move["facts"][0]["checked"] == "2026-12-29"
+    assert move["facts"][0]["sources"] == [NEWS, CAPS, FREE] and move["facts"][0]["checked"] == "2026-12-29"
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Herons waived Montague Saltmarsh"
     assert changed["pay"] == [
