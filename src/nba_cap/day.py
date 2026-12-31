@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from .data import League, Salary
 from .judge import MINIMUM, Claim, Judged
+from .ten_days import Length
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,9 @@ class Evidence:
     picks: tuple[PickSaid, ...] = ()
     locks: tuple[tuple[str, str, str], ...] = ()  # a site, a team, and the apron the site says it is locked under
     rosters: Rosters | None = None
+    schedules: dict[str, tuple[str, ...]] = field(default_factory=dict)  # the days each team plays, if it was read
+    schedule_links: dict[str, str] = field(default_factory=dict)
+    lengths: dict[str, Length] = field(default_factory=dict)  # of each 10-day deal, by the league's name for it
 
 
 @dataclass(frozen=True)

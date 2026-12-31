@@ -17,6 +17,7 @@ from types import MappingProxyType
 
 from . import announced, daily_again, daily_claims, daily_extensions, daily_signings, daily_trades, league_days, rosters
 from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts
+from .daily_again import as_record
 from .daily_deals import off_waivers, waived_after_trade
 from .data import BadData, League, Salary
 from .dates import deal_ends
@@ -26,6 +27,7 @@ from .facts import season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
+from .ten_days import Length, is_ten_day, length, noted
 
 PARTS = (
     *("changed", "looked_again", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "locks", "rosters"),
@@ -84,6 +86,9 @@ def run(
         for x in seen.lines
     ]
     records = announced.caught_up(records, [one for one in logged if not announced.ID.fullmatch(one["id"])])
+    seen = replace(seen, lengths=_lengths(seen, records))
+    for line in [one for one in seen.lines if one.id in seen.lengths and seen.lengths[one.id].read]:
+        files, records = _new_end(line, start, files, records, seen, day, report)
     again = evidence.get("again", [])
     for one in daily_again.still_open(files, records):
         if set(one.log) & set(again):
@@ -97,7 +102,7 @@ def run(
         for line in seen.lines
         if line.link and line.day < begins
     ]
-    over = [line for line in daily_signings.last_days(seen.lines) if begins <= line.day <= day]
+    over = [line for line in daily_signings.last_days(seen.lines, seen.lengths) if begins <= line.day <= day]
     for line in sorted([*over, *new.values()], key=_in_order):
         base, now_files = records, files
         try:
@@ -143,6 +148,73 @@ def run(
         about = {"log": one.log, "day": one.day, "what": one.move["what"], "facts": facts, "picks": picks}
         report["open"].append(about)
     return Outcome(records, files, report)
+
+
+def _new_end(
+    line: Line,
+    start: dict[str, str],
+    files: dict[str, str],
+    records: dict[str, str],
+    seen: Evidence,
+    day: str,
+    report: dict,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The files and records after comparing the end we wrote down for a 10-day deal with today's schedule. If it
+    moved, what he's paid does too. If he was taken off the roster on another day, that is taken back."""
+    moves = {when: json.loads(text)["moves"] for when, text in records.items()}
+    found = [(when, n) for when, those in moves.items() for n, one in enumerate(those) if line.id in one.get("log", [])]
+    if not found:
+        return files, records
+    (when, number), now = found[0], seen.lengths[line.id]
+    move = moves[when][number]
+    was = noted(move.get("note", ""))
+    if was is None:  # a person wrote the record
+        return files, records
+    links = tuple(f"#{id_.replace(' ', '-')}" for id_ in move["log"])
+    after, wrong_day = dict(records), False
+    for over, those in moves.items():
+        kept = [one for one in those if one.get("log") or not any(link.endswith(links) for link in one["official"])]
+        if len(kept) < len(those) and over != now.over:
+            after[over], wrong_day = as_record(kept), True
+    if was == (now.ends, True) and not wrong_day:
+        return files, records
+
+    name = league_of(files).players[line.player].name
+    about, deal = f"{line.id}, {line.day}: ", f"{name}'s 10-day deal"
+    line = replace(line, day=when)  # an announced move can be in the log under another day
+    done, asked = None, filter(None, [daily_signings.same_day_game(line, now, name)])
+    try:
+        if was[0] != now.ends:
+            before = {d: text for d, text in records.items() if d < when} | {when: as_record(moves[when][:number])}
+            done = _move(line, _now(start, before, build(start, before), seen, line, day))
+            asked = done.to_check
+            moves[when][number] = done.move | {"log": move["log"]}
+        else:
+            moves[when][number] = move | {"note": now.note}
+        kept = json.loads(after[when])["moves"]
+        after[when] = as_record([moves[when][number] if line.id in one.get("log", []) else one for one in kept])
+        new_files = build(start, after)
+        now_on = rows(new_files, "salaries.csv", player_id=line.player, season=league_of(new_files).season)
+        twice = len([row for row in now_on if row["status"] != "waived"]) > 1
+        if twice or daily_signings.signed_before(line, now.over, seen.lines):
+            raise BadData([f"{name} has signed again since"])
+    except (AskOwner, BadData) as why:
+        reason = str(why) if isinstance(why, AskOwner) else f"A later move rests on it. {' '.join(why.problems)}"
+        report["to_check"].append(f"{about}by the newest schedule {deal} ends on {now.ends}. {reason}")
+        # The rest of the run goes by the end we keep.
+        seen.lengths[line.id] = replace(length(when, None, was), read=True)
+        return files, records
+    if done:
+        report["to_check"].append(
+            f"{about}the end of {deal} moved from {was[0]} to {now.ends}, by the newest schedule (rule L14)"
+            + (". The CBA doesn't say if a moved game changes a deal that is already signed" if was[1] else "")
+        )
+        still = any((o.day, o.number) == (when, number) for o in daily_again.still_open(new_files, after))
+        report["looked_again"].append(done.about | {"settled": not still})
+    elif wrong_day:
+        report["to_check"].append(f"{about}{deal} ends on {now.ends}, and we ended it on another day (rule L14)")
+    report["to_check"] += [about + one for one in asked]
+    return new_files, after
 
 
 def _look_again(
@@ -235,6 +307,23 @@ def names_of(move: dict) -> list[str]:
     return move.get("log") or [ENDS.format(f"{end[1]} {end[2]}") for end in ends if end]
 
 
+def _lengths(seen: Evidence, records: dict[str, str]) -> dict[str, Length]:
+    """How long each 10-day deal in the log lasts, by the league's name for it. It goes by the day of its record."""
+    recorded = {
+        id_: (day, noted(move.get("note", "")))
+        for day, text in records.items()
+        for move in json.loads(text)["moves"]
+        for id_ in move.get("log", [])
+    }
+    found = {}
+    for one in seen.lines:
+        if one.kind == "signing" and is_ten_day(one.text):
+            day, known = recorded.get(one.id, (one.day, None))
+            lasts = length(day, seen.schedules.get(one.team), known)
+            found[one.id] = replace(lasts, link=seen.schedule_links.get(one.team, ""))
+    return found
+
+
 def _known(records: dict[str, str]) -> set[str]:
     """The league's names for the moves in the records."""
     return {one for text in records.values() for move in json.loads(text)["moves"] for one in move.get("log", [])}
@@ -277,8 +366,7 @@ def _no_answers(record: str, gone: list[dict]) -> str:
 
 
 def _with(record: str | None, move: dict) -> str:
-    moves = json.loads(record)["moves"] if record else []
-    return json.dumps({"moves": [*moves, move]}, indent=2, ensure_ascii=False) + "\n"
+    return as_record([*(json.loads(record)["moves"] if record else []), move])
 
 
 def _links_of(files: dict[str, str], player: str) -> dict[str, list[str]]:
@@ -512,7 +600,8 @@ def _rosters(league: League, seen: Evidence, day: str) -> list[str]:
     """Players a site has somewhere else than we do, once that has been so on two days."""
     if not (site := seen.rosters):
         return []
-    moved = rosters.just_moved(((line.player, line.day, line.text) for line in seen.lines), day)
+    lines = [*seen.lines, *daily_signings.last_days(seen.lines, seen.lengths)]
+    moved = rosters.just_moved(((line.player, line.day) for line in lines), day)
     found = []
     for who, what in rosters.different(league, site.source, site.rows, moved).items():
         if who in site.before:
@@ -608,6 +697,7 @@ def _read(evidence: dict) -> Evidence:
     years = evidence.get("experience", {})
     if not isinstance(years, dict) or not all(_whole(count) for count in years.values()):
         raise _Unusable("experience has to be whole years for each player")
+    schedules = _schedules(evidence)
     return Evidence(
         log["link"],
         (*every, *(replace(line, link=one["link"]) for one, line in told if line.id in kept)),
@@ -618,7 +708,28 @@ def _read(evidence: dict) -> Evidence:
         picks=tuple(picks),
         locks=tuple(locks),
         rosters=_all_rosters(evidence["rosters"]) if "rosters" in evidence else None,
+        schedules={team: tuple(one["games"]) for team, one in schedules.items()},
+        schedule_links={team: one["link"] for team, one in schedules.items()},
     )
+
+
+def _schedules(evidence: dict) -> dict[str, dict]:
+    """Each team's schedule. A team without a schedule isn't in it."""
+    found = {}
+    for one in _list(evidence, "schedules") if "schedules" in evidence else []:
+        good = isinstance(one, dict) and isinstance(one.get("team"), str) and _link(one.get("link"))
+        good = good and isinstance(one.get("games"), list) and bool(one["games"])
+        if not good or not all(isinstance(day, str) and _is_day(day) for day in one["games"]):
+            raise _Unusable("a schedule needs team, link and games, a list of days like 2026-12-26")
+        found[one["team"]] = one
+    return found
+
+
+def _is_day(text: str) -> bool:
+    try:
+        return date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
 
 
 def _all_rosters(one: object) -> Rosters:
@@ -648,11 +759,7 @@ def _line(one: dict, number: int) -> Line:
     columns = ("id", "day", "kind", "team", "player_id", "text")
     if not isinstance(one, dict) or not all(isinstance(one.get(column), str) and one[column] for column in columns):
         raise _Unusable(f"log line {number} needs {', '.join(columns)}")
-    try:
-        good = date.fromisoformat(one["day"]).isoformat() == one["day"]
-    except ValueError:
-        good = False
-    if not good:
+    if not _is_day(one["day"]):
         raise _Unusable(f"log line {number}: day is {one['day']!r}")
     if one["kind"] not in KINDS.values():
         raise _Unusable(f"log line {number}: kind is {one['kind']!r}")

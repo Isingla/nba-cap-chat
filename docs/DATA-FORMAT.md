@@ -303,6 +303,7 @@ online. `made-up-days/` has examples, and the real ones are in the private repo,
 | `again` | The league's names for recorded moves that aren't settled, and whose salary pages were all read today. The job works these out again. Without it, none |
 | `announced` | Can be left out. Moves the log missed, as lines like the log's, each with the `link` of the announcement. One the log has too is ignored |
 | `rosters` | Can be left out. Where a site has every player: `source`, `link`, `rows` (`player_id`, or empty if his name fits nobody, `name` and `team`), `before` (who was already different the last time, by id or name) and `stories` (the newest one about each of them). The live job adds `different`, who is now |
+| `schedules` | Can be left out. One for each team with a 10-day deal: `source`, `link`, `team` and `games`, the days it plays, by the date in the United States. A game that was put off and has no new day isn't in it |
 | `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
@@ -326,12 +327,18 @@ What the job does with each kind of move:
 | Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. Picks a team could have sent are marked unclear |
 | Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
 | Two-way deal | The roster, and no team salary |
-| 10-day deal | 10 days of the minimum. The log has no line for its end, so the job ends it after ten days and what it paid still counts. He was neither bought out nor stretched, and `let_go.csv` says so. One can last a few days longer, until the team has played three games, and we don't have the schedule |
+| 10-day deal | The minimum for the days it lasts: ten, or until the team has played three games if that is longer (rule L14). The log has no line for its end, so the job works it out from the team's schedule. It takes him off the roster the day after, and what it paid still counts. He was neither bought out nor stretched, and `let_go.csv` says so |
 | Two-way turned into a regular deal | Like a signing. The tax top-up is 0 if his team held his draft rights, which the log doesn't say, so that is in `to_check` |
 | Claim | Every season of his deal moves to the new team, and his old team owes nothing. His `let_go.csv` row goes too |
 | Extension | This season stays as it is. If only the total is printed, the split with 8% raises is our estimate and still being checked. Raises over 8% are never confirmed, here or for a signing |
 
 These go to the owner: rookie scale and substitute deals, a regular deal turned into a two-way one, and anything signed after the regular season.
+
+**When a 10-day deal ends:** the record's `note` says it, such as `It ends on 2027-02-24, by` and the link of the schedule. Each run compares that with the newest schedule for 30 days
+after he signed. If a game was moved, the end and his pay move with it and `to_check` says so. If he was already off the roster, he is put back
+until the new day. If a later move rests on the old end, nothing changes and a person is asked. Without a schedule the job goes by the end it wrote
+down before. If there is none it says ten days, and marks the pay as being checked. A deal that reaches the team's last regular-season game goes to the owner,
+unless the team already has 15 players and nobody left that day. Then it can only be a hardship deal, and it ends with the season. The log never says which deals those are.
 
 A story's claim about a pick has `what` as `pick`, then `team` (whose pick it was at first), `year`, `round`, `from` and `to`.
 
@@ -372,7 +379,7 @@ below), and the command is `python3 run_day.py`. The league files there are a wh
 | `told.json` | What the owner has been told, so that it's said once, and since when each move is open |
 | `undone.json` | Moves a person took out, by the league's name, with the day. The job leaves them out. Delete a line to let it try again |
 
-It reads the log, then only the pages for teams and players in moves that are new or still being checked. Once a week it also reads BALLDONTLIE's list
+It reads the log, then only the pages for teams and players in moves that are new or still being checked, and the schedule of each team that signed a 10-day deal in the last 30 days. Once a week it also reads BALLDONTLIE's list
 of every player and compares all rosters. A new difference is looked at again the next day and only then reported, because the
 log can be a day behind. Someone the log moved in the last three days is left out. A difference never changes a roster. `src/nba_cap/pages.py` has a reader for each
 source, and `src/nba_cap/web.py` lists the only four sites it may ask, follows robots.txt and waits 3 seconds between pages.

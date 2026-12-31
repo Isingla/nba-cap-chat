@@ -6,6 +6,7 @@ are 105 days left. The 10-day amounts, $140,771 and $125,581 with a $15,190 top-
 """
 
 import json
+from datetime import date, timedelta
 
 import pytest
 from conftest import LEAGUE
@@ -39,7 +40,11 @@ def says(what="salary", season=NOW, player=FREE, team="PNH", **more):
     return {"player_id": player, "team": team, "season": season, "what": what} | more
 
 
-def day_of(*lines, story=(), caps=(), bdl=(), years=None, today="2026-12-29", credits=()):
+EVERY_OTHER_DAY = [(date(2026, 10, 20) + timedelta(days=n)).isoformat() for n in range(0, 174, 2)] + ["2027-04-11"]
+
+
+def day_of(*lines, story=(), caps=(), bdl=(), years=None, today="2026-12-29", credits=(), games=EVERY_OTHER_DAY):
+    """games is when each team plays. None means that the schedule couldn't be read."""
     pages = [("Capsheets", CAPS, caps), ("BALLDONTLIE", BDL, bdl)]
     evidence = {
         "log": {"link": LOG, "lines": list(lines)},
@@ -47,6 +52,9 @@ def day_of(*lines, story=(), caps=(), bdl=(), years=None, today="2026-12-29", cr
         "pages": [{"source": source, "link": link, "rows": list(rows)} for source, link, rows in pages if rows],
         "experience": {} if years is None else {line["player_id"]: years for line in lines},
     }
+    if games is not None:
+        teams = dict.fromkeys(line["team"] for line in lines)
+        evidence["schedules"] = [{"source": "BALLDONTLIE", "link": BDL, "team": t, "games": games} for t in teams]
     return today, evidence
 
 
@@ -214,6 +222,233 @@ def test_a_10_day_player_who_is_waived_goes_to_the_owner(start):
     lines = [signed("10-Day Contract"), gone | {"team": "PNH", "player_id": FREE}]
     result = run(*day_of(*lines, years=4, today="2026-12-30"), start, {})
     assert "10-day deal" in result.report["needs_owner"][0] and len(result.report["changed"]) == 1
+
+
+# How long a 10-day deal lasts: ten days, or until the team has played three games if that is longer (rule L14)
+
+# Hoops Rumors' own example: signed February 14, with games that day, the 22nd and the 24th, it lasts 11 days.
+MARCH = ["2027-03-02", "2027-03-04", "2027-04-11"]
+BREAK = ["2027-02-12", "2027-02-14", "2027-02-22", "2027-02-24", "2027-02-26", "2027-02-28", *MARCH]
+ELEVEN = 154_848  # 11 / 174 of $2,449,421
+
+
+def ten_days(today, games=BREAK, amount=ELEVEN, day="2027-02-14", **more):
+    claims = [says(amount=amount)] if amount else ()
+    return day_of(signed("10-Day Contract", day), caps=claims, years=4, today=today, games=games, **more)
+
+
+def ended_on(result):
+    """The day of each record that ends a deal."""
+    return [d for d, text in result.records.items() for m in json.loads(text)["moves"] if "deal with" in m["what"]]
+
+
+def test_a_deal_over_the_all_star_break_ends_the_day_of_the_third_game(start):
+    first = fine(run(*ten_days("2027-02-15"), start, {}))
+    assert rows(first) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,"]
+    assert first.report["changed"][0]["pay"][0]["state"] == "confirmed"
+    last = fine(run(*ten_days("2027-02-24"), start, first.records))
+    assert (last.records, last.report["changed"]) == (first.records, [])  # he can still play that day
+    over = fine(run(*ten_days("2027-02-25"), start, last.records))
+    assert rows(over) == [f"PNH,{NOW},9074,waived,154848,0,0,,yes,"] and ended_on(over) == ["2027-02-25"]
+    assert f"PNH,{FREE},2027-02-24,no,no,{NOW},," in over.files["let_go.csv"]  # that day, not the tenth (rule L9)
+
+
+def test_a_game_on_the_day_he_signs_is_asked_about_if_it_matters(start):
+    """Hoops Rumors left one out for Jaylen Nowell in 2025, who signed after it. The CBA doesn't say."""
+    (asked,) = run(*ten_days("2027-02-15"), start, {}).report["to_check"]
+    assert "ends on 2027-02-24" in asked and "it's 2027-02-26" in asked
+    often = ["2027-02-14", "2027-02-16", "2027-02-18", "2027-02-20", *MARCH]
+    usual = run(*ten_days("2027-02-15", often), start, {})
+    assert usual.report["to_check"] == []
+
+
+@pytest.mark.parametrize(
+    ("games", "over"),
+    [
+        (["2027-02-14", "2027-02-16", "2027-02-23", "2027-04-11"], "2027-02-24"),  # the third game is on the tenth day
+        (["2027-02-13", "2027-02-22", "2027-02-24", "2027-02-26", "2027-04-11"], "2027-02-27"),  # one before he signed
+    ],
+)
+def test_the_day_he_signs_counts_and_so_does_a_game_that_day(start, games, over):
+    result = run(*ten_days("2027-03-05", games, amount=None), start, {})
+    assert ended_on(result) == [over]
+
+
+def test_the_tax_top_up_is_for_the_same_days(start):
+    line = signed("10-Day Contract", "2027-02-14")
+    day = day_of(line, caps=[says(amount=138_140)], years=1, today="2027-02-15", games=BREAK)
+    result = fine(run(*day, start, {}))  # 11 / 174 of $2,185,116, and of the $264,305 up to two years' minimum
+    assert rows(result) == [f"PNH,{NOW},9074,active,138140,0,16708,,yes,"]
+
+
+def test_a_site_that_counts_ten_days_does_not_change_what_he_is_paid(start):
+    result = fine(run(*ten_days("2027-02-15", amount=140_771), start, {}))
+    assert rows(result) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,minimum"]
+    assert "Capsheets says $140,771" in result.report["changed"][0]["pay"][0]["notes"]
+
+
+MOVED = ["2027-02-14", "2027-02-22", "2027-02-26", "2027-02-28", *MARCH]  # the game of the 24th is on the 26th
+
+
+def test_a_game_that_moves_while_the_deal_runs_moves_its_end(start):
+    first = fine(run(*ten_days("2027-02-15"), start, {}))
+    moved = fine(run(*ten_days("2027-02-20", MOVED), start, first.records))
+    assert rows(moved)[0].startswith(f"PNH,{NOW},9074,active,183003,")  # 13 / 174 of $2,449,421
+    told, same_day = moved.report["to_check"]
+    assert "it's 2027-02-28" in same_day  # if the game on the day he signed doesn't count
+    assert "2027-02-24" in told and "2027-02-26" in told and "Dexter Coalbrook" in told
+    again = fine(run(*ten_days("2027-02-20", MOVED), start, moved.records))
+    assert (again.records, again.report["to_check"]) == (moved.records, [])
+    over = fine(run(*ten_days("2027-02-27", MOVED, amount=183_003), start, moved.records))
+    assert rows(over)[0].startswith(f"PNH,{NOW},9074,waived,183003,") and ended_on(over) == ["2027-02-27"]
+
+
+def test_a_game_that_was_put_off_at_the_last_moment_brings_him_back(start):
+    """The day the deal ended, the schedule still had the game that wasn't played."""
+    over = fine(run(*ten_days("2027-02-25"), start, {}))
+    assert ended_on(over) == ["2027-02-25"]
+    back = fine(run(*ten_days("2027-02-26", MOVED), start, over.records))
+    assert rows(back)[0].startswith(f"PNH,{NOW},9074,active,183003,") and ended_on(back) == []
+    assert back.files["let_go.csv"] == start["let_go.csv"]
+    assert rows(back, name="free_agents.csv") == [] and "moved from" in back.report["to_check"][0]
+
+
+def test_an_end_that_moved_after_he_signed_again_goes_to_a_person(start):
+    lines = [signed("10-Day Contract", "2027-02-14"), signed("10-Day Contract", "2027-02-25", id_="Signing 12")]
+    about = {"years": 4, "caps": [says(amount=ELEVEN)], "today": "2027-02-26"}
+    before = run(*day_of(*lines, games=BREAK, **about), start, {})
+    after = run(*day_of(*lines, games=MOVED, **about), start, before.records)
+    assert after.records == before.records and after.report["failed"] == []
+    assert any("A later move rests on" in one for one in after.report["to_check"])
+
+
+def test_without_the_schedule_it_is_ten_days_and_not_confirmed(start):
+    first = fine(run(*ten_days("2027-02-15", None, amount=140_771), start, {}))
+    assert rows(first) == [f"PNH,{NOW},9074,active,140771,0,0,,yes,Capsheets"]
+    assert first.report["changed"][0]["pay"][0]["state"] == "being checked"
+    assert "schedule" in first.report["to_check"][0]
+    over = fine(run(*ten_days("2027-02-24", None), start, first.records))
+    assert ended_on(over) == ["2027-02-24"] and "schedule" in over.report["to_check"][0]
+    read = fine(run(*ten_days("2027-02-24"), start, over.records))  # then it can be read, and he isn't gone yet
+    assert rows(read)[0].startswith(f"PNH,{NOW},9074,active,154848,") and ended_on(read) == []
+
+
+def test_a_schedule_that_comes_back_confirms_the_ten_days(start):
+    first = fine(run(*ten_days("2027-02-15", None, amount=140_771), start, {}))
+    today, evidence = ten_days("2027-02-16", EVERY_OTHER_DAY, amount=140_771)
+    read = fine(run(today, evidence | {"again": ["Signing 9"]}, start, first.records))
+    assert rows(read) == [f"PNH,{NOW},9074,active,140771,0,0,,yes,"] and read.report["open"] == []
+
+
+def test_the_last_schedule_we_read_counts_when_it_is_down(start):
+    first = fine(run(*ten_days("2027-02-15"), start, {}))
+    down = fine(run(*ten_days("2027-02-24", None), start, first.records))
+    assert down.records == first.records  # we knew that it lasts 11 days
+    over = fine(run(*ten_days("2027-02-25", None), start, down.records))
+    assert ended_on(over) == ["2027-02-25"] and "schedule" in over.report["to_check"][0]
+
+
+def test_the_job_asks_about_the_same_day_game_once_the_schedule_is_back(start):
+    down = run(*ten_days("2027-02-15", None), start, {})
+    back = run(*ten_days("2027-02-16"), start, down.records)
+    assert any("it's 2027-02-26" in one for one in back.report["to_check"])
+
+
+def test_a_site_can_know_better_while_the_schedule_is_down(start):
+    result = run(*ten_days("2027-02-15", None), start, {})  # Capsheets has eleven days
+    assert rows(result) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,Capsheets"]
+
+
+def test_the_rest_of_the_run_goes_by_the_end_we_keep(start):
+    """He signed with the Goats the day after, so a game that moved can't have kept him."""
+    first = run(*ten_days("2027-02-15"), start, {})
+    today, evidence = ten_days("2027-02-26", MOVED)
+    goats = signed("Two-Way Contract", "2027-02-25", team="RDG", id_="Signing 12")
+    evidence["log"]["lines"].append(goats)
+    result = fine(run(today, evidence, start, first.records))
+    assert sorted(row.split(",")[:5] for row in rows(result)) == [
+        ["PNH", NOW, "9074", "waived", "154848"],
+        ["RDG", NOW, "9074", "two-way", ""],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("day", "deal"), [("2027-02-24", "10-Day Contract"), ("2027-02-20", "Rest-of-Season Contract")]
+)
+def test_a_new_deal_before_the_first_is_over_is_asked_about(start, day, deal):
+    lines = [signed("10-Day Contract", "2027-02-14"), signed(deal, day, id_="Signing 12")]
+    result = run(*day_of(*lines, years=4, today="2027-02-25", games=BREAK), start, {})
+    assert any("count twice" in one and "2027-02-24" in one for one in result.report["to_check"])
+
+
+def test_a_deal_typed_without_a_full_stop_is_a_10_day_deal_too(start):
+    today, evidence = ten_days("2027-02-15")
+    evidence["log"]["lines"][0]["text"] = "Pinewood Herons signed guard Dexter Coalbrook to a 10-Day Contract"
+    assert rows(fine(run(today, evidence, start, {}))) == [f"PNH,{NOW},9074,active,154848,0,0,,yes,"]
+
+
+def test_an_announced_deal_keeps_its_day_when_the_log_has_another(start):
+    id_ = "Announced signing 2027-02-14 PNH 9074 10-Day Contract"
+    today, evidence = ten_days("2027-02-15")
+    other = signed("Two-Way Contract", player=NEW, name="Rupert Ellery", id_="Signing 1")
+    announced = evidence["log"]["lines"][0] | {"id": id_, "link": "https://www.nba.com/x"}
+    first = fine(run(today, evidence | {"log": {"link": LOG, "lines": [other]}, "announced": [announced]}, start, {}))
+    today, evidence = ten_days("2027-02-16")
+    late = signed("10-Day Contract", "2027-02-15")
+    later = evidence | {"log": {"link": LOG, "lines": [other, late]}, "announced": [announced]}
+    second = fine(run(today, later, start, first.records))
+    assert rows(second) == rows(first) and second.report["to_check"] == []
+
+
+FULL = [f"PNH,{NOW},{9200 + n},active,2449421,0,0,,yes,,made up" for n in range(15)]
+
+
+def with_a_full_roster(start):
+    people = "".join(f"{9200 + n},Made Up {n}\n" for n in range(15))
+    more = {"salaries.csv": "\n".join(FULL) + "\n", "players.csv": people}
+    return start | {name: start[name] + text for name, text in more.items()}
+
+
+@pytest.mark.parametrize("games", [EVERY_OTHER_DAY, None])
+def test_a_deal_that_reaches_the_last_game_goes_to_the_owner(start, games):
+    """April 2 to 11 is ten days, and the regular season ends April 11 (CBA II 9(d))."""
+    result = run(*ten_days("2027-04-03", games, amount=None, day="2027-04-02"), start, {})
+    assert "hardship" in result.report["needs_owner"][0] and result.report["changed"] == []
+
+
+def test_a_deal_that_ends_before_the_last_game_is_fine(start):
+    games = [day for day in EVERY_OTHER_DAY]
+    fine(run(*ten_days("2027-04-02", games, amount=None, day="2027-04-01"), start, {}))
+
+
+def test_a_hardship_deal_ends_with_the_season(start):
+    """A team with 15 players can only sign one more with a hardship spot. April 5 to 11 is seven days."""
+    amount = 98_540  # 7 / 174 of $2,449,421
+    full = with_a_full_roster(start)
+    result = fine(run(*ten_days("2027-04-06", EVERY_OTHER_DAY, amount=amount, day="2027-04-05"), full, {}))
+    assert rows(result) == [f"PNH,{NOW},9074,active,98540,0,0,,yes,"]
+    assert "hardship" in result.report["to_check"][0]
+    assert not any("2027-04-14" in one for one in result.report["to_check"])
+    over = fine(run(*ten_days("2027-04-12", EVERY_OTHER_DAY, amount=amount, day="2027-04-05"), full, result.records))
+    assert ended_on(over) == ["2027-04-12"]
+
+
+def test_a_player_waived_that_day_leaves_room_for_a_normal_deal(start):
+    """The log's order within a day doesn't say which came first."""
+    today, evidence = ten_days("2027-04-06", EVERY_OTHER_DAY, amount=None, day="2027-04-05")
+    gone = {"id": "Waive 3", "day": "2027-04-05", "kind": "waive", "team": "PNH", "player_id": "9200"}
+    full = with_a_full_roster(start)
+    ours = [row for row in full["salaries.csv"].splitlines() if row.startswith(f"PNH,{NOW},90") and ",active," in row]
+    full["salaries.csv"] = "\n".join(row for row in full["salaries.csv"].splitlines() if row not in ours) + "\n"
+    evidence["log"]["lines"].append(gone | {"text": "Pinewood Herons waived guard Made Up 0."})
+    assert any("hardship" in one for one in run(today, evidence, full, {}).report["needs_owner"])
+
+
+@pytest.mark.parametrize("bad", ["soon", [{"team": "PNH"}], [{"team": "PNH", "link": BDL, "games": ["February 14"]}]])
+def test_a_schedule_that_is_not_written_right_changes_nothing(start, bad):
+    today, evidence = ten_days("2027-02-15")
+    result = run(today, evidence | {"schedules": bad}, start, {})
+    assert "schedule" in result.report["failed"][0] and result.records == {}
 
 
 # Deals of more than one season

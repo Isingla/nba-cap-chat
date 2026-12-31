@@ -9,8 +9,11 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from html.parser import HTMLParser
+from zoneinfo import ZoneInfo
 
 from .facts import season_from
+
+NEW_YORK = ZoneInfo("America/New_York")
 
 SALARY, DEAD_MONEY, TOTAL = "salary", "dead money", "total"
 PAID_WITH = (
@@ -78,6 +81,12 @@ class Sheet:
 class Contracts:
     rows: list[tuple[str, str, int]]  # the site's id for him, his name and the amount
     size: int  # with the players who have no amount
+
+
+@dataclass(frozen=True)
+class Schedule:
+    days: list[str]  # on which the team plays
+    size: int  # with the games that were put off
 
 
 @dataclass(frozen=True)
@@ -320,6 +329,35 @@ def roster(text: str, teams: Collection[str]) -> Roster:
     if odd := [team for *_, team in rows if team not in teams]:
         raise Changed(f"a new team, {odd[0]}")
     return Roster(rows, "" if after is None else _id(after))
+
+
+def schedule(text: str, team: str, season: str) -> Schedule:
+    """The days one team plays, from BALLDONTLIE's list of its games. A game that was put off has no day yet.
+
+    A game's date is the day in the United States, and its time is universal. If they don't fit, one of them is old.
+    """
+    data = _json(text)
+    try:
+        if (data.get("meta") or {}).get("next_cursor"):
+            raise Changed("it has a second page")
+        found = []
+        for game in data["data"]:
+            teams = (game["home_team"]["abbreviation"], game["visitor_team"]["abbreviation"])
+            if game["season"] != int(season[:4]) or team not in teams:
+                raise Changed("it's for another team or season")
+            if game["postponed"]:
+                continue
+            day = date.fromisoformat(game["date"]).isoformat()
+            if game["datetime"]:
+                starts = datetime.fromisoformat(game["datetime"]).astimezone(NEW_YORK).date().isoformat()
+                if starts != day:
+                    raise Changed(f"a game is on {day} and starts on {starts}")
+            found.append(day)
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise Changed(f"a game isn't written the way it was: {error}") from None
+    if not found:
+        raise Changed("it has no games")
+    return Schedule(sorted(found), len(data["data"]))
 
 
 def later_pay(text: str, team: str, season: str) -> list[tuple[str, int]]:
