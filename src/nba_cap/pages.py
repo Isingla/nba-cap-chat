@@ -5,6 +5,7 @@ isn't laid out the way it was. Nothing here goes online, and nothing is worked o
 import json
 import math
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from html.parser import HTMLParser
@@ -87,6 +88,14 @@ class News:
     @property
     def size(self) -> int:
         return len(self.stories)
+
+
+@dataclass(frozen=True)
+class Roster:
+    """Part of the list of everyone on a team. next is where the following part starts, or empty at the end."""
+
+    rows: list[tuple[str, str, str]]  # the site's id for him, his name and our code for his team
+    next: str
 
 
 def _json(text: str) -> object:
@@ -293,6 +302,24 @@ def contracts(text: str, team: str, season: str) -> Contracts:
     if odd := [amount for *_, amount in found if amount is not None and (type(amount) is not int or amount < 0)]:
         raise Changed(f"an amount is {odd[0]!r}")
     return Contracts([row for row in found if row[2] is not None], len(found))
+
+
+def roster(text: str, teams: Collection[str]) -> Roster:
+    """Part of BALLDONTLIE's list of the players on every team, two-way players too."""
+    data = _json(text)
+    try:
+        rows = [
+            (_id(row["id"]), f"{row['first_name']} {row['last_name']}", row["team"]["abbreviation"])
+            for row in data["data"]
+        ]
+        after = data["meta"].get("next_cursor")
+    except (KeyError, TypeError, AttributeError) as error:
+        raise Changed(f"a player has no {error}") from None
+    if not rows:
+        raise Changed("it has no players")
+    if odd := [team for *_, team in rows if team not in teams]:
+        raise Changed(f"a new team, {odd[0]}")
+    return Roster(rows, "" if after is None else _id(after))
 
 
 def later_pay(text: str, team: str, season: str) -> list[tuple[str, int]]:

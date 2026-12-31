@@ -20,6 +20,7 @@ class Line:
     player: str
     text: str
     giver: str = ""  # the team that sent him, or the pick. Only a trade has one
+    link: str = ""  # the announcement, for a move the log missed
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,16 @@ class PickSaid:
 
 
 @dataclass(frozen=True)
+class Rosters:
+    """Where a site has every player. before is what was already different the last time all rosters were compared."""
+
+    source: str
+    rows: tuple[dict[str, str], ...]
+    before: frozenset[str]
+    stories: dict[str, dict[str, str]]
+
+
+@dataclass(frozen=True)
 class Evidence:
     log_link: str
     lines: tuple[Line, ...]
@@ -78,6 +89,7 @@ class Evidence:
     terms: tuple[Term, ...] = ()
     picks: tuple[PickSaid, ...] = ()
     locks: tuple[tuple[str, str, str], ...] = ()  # a site, a team, and the apron the site says it is locked under
+    rosters: Rosters | None = None
 
 
 @dataclass(frozen=True)
