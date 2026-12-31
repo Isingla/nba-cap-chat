@@ -61,7 +61,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal signings, waivers and claims, and the yearly cash limit (#26 to #30)",
+    "made-up illegal signings, waivers and claims, yearly cash limits (#27 to #30, #75), next season's aprons (L1)",
 ]
 
 
@@ -223,6 +223,40 @@ THREE_TEAMS = [
 ]
 
 
+# After the regular season, worked out by hand from the CBA, Article VII 2(e) and 6(j), and the by-laws, 4.01(a): what
+# the two players are paid this season and next, the Goats' playoffs, the verdict and the rules broken, on May 5, 2027.
+AFTER_SEASON = [
+    # $12,000,000 both ways, both seasons
+    (((12, "12000000", "yes"), (12, "12000000", "yes")), "missed,,,", "legal", set()),
+    # The example in rule T20: $20,000,000, but $5,000,000 guaranteed next season, for $10,000,000. The Gulls count
+    # all $20,000,000. That is too much for $10,000,000, and $76,658 over the first apron, which they are locked under
+    (((10, "10000000", "yes"), (20, "25000000", '"partly, $5,000,000"')), "missed,,,", "not legal", {"T1", "T2", "M4"}),
+    # The example in rule T21: salaries that match, but his team is in the second round
+    (((12, "12000000", "yes"), (12, "12000000", "yes")), "still in,,2027-05-05,9053", "not legal", {"T21"}),
+    # The Gulls need the bigger rule for $1,000,000 more, and that brings in next season's apron
+    (((12, "12000000", "yes"), (13, "13000000", "yes")), "out,2027-05-04,,9053", "can't tell", set()),
+]
+
+
+def wrong_after_season(league: Path) -> list[str]:
+    found = []
+    for pay, playoffs, *expected in AFTER_SEASON:
+        edits = [("league.json", "2026-12-26", "2027-05-05")]
+        for player, was, (now, later, guaranteed) in zip(("HCG 9006", "RDG 9053"), (12, 13), pay, strict=True):
+            team, id_ = player.split()
+            row = f"{team},2026-27,{id_},active,{was}000000,0,0,,yes,,made up\n"
+            then = f"{team},2027-28,{id_},active,{later},,,,{guaranteed},,made up\n"
+            edits.append(("salaries.csv", row, row.replace(f"{was}000000", f"{now}000000") + then))
+        rows = f"source\nHCG,2026-27,missed,,,,made up\nRDG,2026-27,{playoffs},made up"
+        edits.append(("postseason.csv", "source", rows))
+        with tempfile.TemporaryDirectory() as folder:
+            move = run_trade(("Gulls", "9006", "Goats", "9053"), changed(league, edits, folder))
+        checks = [check for team in move["teams"] for check in team["checks"] if check["result"] == "broken"]
+        if (got := [move["verdict"], {way["rule"] for c in checks for way in c.get("tried", [c])}]) != expected:
+            found.append(f"After the season, {pay} with the Goats {playoffs}: expected {expected}, got {got}")
+    return found
+
+
 def changed(league: Path, edits: list[tuple[str, str, str]], folder: str) -> Path:
     copy = Path(folder) / "league"
     shutil.copytree(league, copy)
@@ -343,5 +377,6 @@ def compare(answers: dict[str, dict], league: Path) -> list[str]:
 
 if __name__ == "__main__":
     wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE) + wrong_bonuses(MADE_UP_LEAGUE)
+    wrong += wrong_after_season(MADE_UP_LEAGUE)
     print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
     sys.exit(1 if wrong else 0)

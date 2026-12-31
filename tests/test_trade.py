@@ -210,7 +210,9 @@ def test_a_new_lock_is_named_and_one_the_team_already_has_is_not_new(trade):
     assert (team(old, "HCG")["locks"]["line"], team(old, "HCG")["locks"]["new"]) == (FIRST, False)
     new = trade("Gulls", "Fairweather", "Goats", "Abner Whitlock", edits=[NOT_LOCKED])
     assert new["verdict"] == "legal"
-    assert team(new, "HCG")["locks"] == {"line": FIRST, "rule": "T1", "new": True, "may_be_avoided_by": ["T3"]}
+    assert team(new, "HCG")["locks"] == {"line": FIRST, "rule": "T1", "new": True, "next_season": False} | {
+        "may_be_avoided_by": ["T3"]
+    }
     assert team(new, "RDG")["locks"] is None
 
 

@@ -6,9 +6,9 @@ The data holds each player's own days (docs/DATA-FORMAT.md). The league's days c
 from collections.abc import Iterable, Sequence
 from datetime import date, datetime, time, timedelta
 
-from .assets import TradeFacts
+from .assets import CapException, TradeFacts
 from .data import League, Salary
-from .facts import last_day
+from .facts import FIRST, last_day
 from .matching import Doubt
 
 
@@ -24,21 +24,33 @@ def deadline(amounts: dict) -> date:
     return date.fromisoformat(amounts["trade_deadline"])
 
 
-def _reopens(amounts: dict) -> date:
+def reopens(amounts: dict) -> date:
     """By-laws 4.01(a): the day after the last regular-season game."""
     return date.fromisoformat(amounts["regular_season_ends"]) + timedelta(days=1)
 
 
 def _closed(day: date, amounts: dict) -> bool:
-    return deadline(amounts) < day < _reopens(amounts)
+    return deadline(amounts) < day < reopens(amounts)
 
 
 def in_season(day: date, amounts: dict) -> bool:
-    return date.fromisoformat(amounts["regular_season_starts"]) <= day < _reopens(amounts)
+    return date.fromisoformat(amounts["regular_season_starts"]) <= day < reopens(amounts)
 
 
 def after_season(day: date, amounts: dict) -> bool:
-    return day >= _reopens(amounts)
+    return day >= reopens(amounts)
+
+
+def lock_of(e: CapException, day: date, amounts: dict | None) -> str | None:
+    """The apron that using this exception on this day locks a team under.
+
+    Once the regular season is over, every trade exception from before that brings the first apron (rule T3). One made
+    since then belongs to next season. It runs out a year after it was made, which is how we tell them apart.
+    """
+    if e.kind != "trade" or not amounts or day < (opens := reopens(amounts)):
+        return e.locks_under
+    new = e.expires and e.expires >= opens.replace(year=opens.year + 1)
+    return e.locks_under if new else FIRST
 
 
 def closes_at(day: date, amounts: dict) -> str | None:
@@ -57,11 +69,11 @@ def league_checks(day: date, amounts: dict) -> list[dict]:
     """Rule T10 for the trade as a whole. It covers picks and cash too."""
     if not _closed(day, amounts):
         return []
-    first = _reopens(amounts).isoformat()
+    first = reopens(amounts).isoformat()
     return [{"rule": "T10", "about": "trade deadline", "result": "broken", "first_day": first}]
 
 
-def _could_end(league: League, player: str) -> bool | None:
+def could_end(league: League, player: str) -> bool | None:
     """Could his contract end this season, counting an option nobody has picked up? None if we don't know."""
     rows = [s for s in league.salaries if s.player == player and s.season >= league.season and s.status != "waived"]
     later = min((s for s in rows if s.season > league.season), key=lambda s: s.season, default=None)
@@ -79,7 +91,7 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
         if own.tradeable_from and own.tradeable_from > league.day:
             day = own.tradeable_from.isoformat()
             found.append(check | {"rule": own.wait_rule, "why": "has to wait", "first_day": day})
-        if late and _could_end(league, salary.player):
+        if late and could_end(league, salary.player):
             found.append(check | {"rule": "T10", "why": "deal could end", "first_day": None})
         if to in own.cannot_go_to:
             team = league.teams[to].name
@@ -94,7 +106,7 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
         own, name = trade_facts_of(league, salary.player), league.players[salary.player].name
         if "tradeable_from" in own.unknown:
             doubts.append(Doubt("T11", f"whether {name} still has to wait before he can be traded", missing=True))
-        if league.day > deadline(amounts) and _could_end(league, salary.player) is None:
+        if league.day > deadline(amounts) and could_end(league, salary.player) is None:
             doubts.append(Doubt("T10", f"whether {name}'s two-way deal ends this season", missing=True))
         if own.can_veto is None:
             doubts.append(Doubt("T14", f"whether {name} can block a trade", missing=True))
@@ -119,18 +131,6 @@ def conditions(league: League, sent: Sequence[Salary], to: str) -> list[dict]:
         {"rule": "T14", "player": s.player, "name": league.players[s.player].name, "what": "agrees to it"}
         for s in sent
         if trade_facts_of(league, s.player).can_veto and to not in trade_facts_of(league, s.player).cannot_go_to
-    ]
-
-
-def after_season_doubts(league: League, team: str, sent: Sequence[Salary], amounts: dict) -> list[Doubt]:
-    """The rules for trades after the regular season aren't checked yet (T20, T21 and L1)."""
-    if not after_season(league.day, amounts) or not sent:
-        return []
-    name = league.teams[team].name
-    return [
-        Doubt("T21", f"whether the {name} are still in the playoffs, where no player can be traded", missing=True),
-        Doubt("T20", "players count for different amounts in trades after the regular season"),
-        Doubt("L1", "next season's aprons can count too after the regular season"),
     ]
 
 
@@ -166,19 +166,23 @@ def first_day(league: League, checks: Sequence[dict], sent: Iterable[Salary], am
     """The first day that all the broken date rules allow, or None if no date rule is broken.
 
     checks are the broken ones, each with a first_day. If no day up to June 30 would do, day is None, and because lists
-    the players whose deals could end this season. rule is T10 if that, or the weeks without trades, decided it.
+    the players whose deals could end this season. rule is T10 if that, or the weeks without trades, decided it. If
+    it's only waiting for teams to be knocked out of the playoffs, day is None, rule is T21 and because lists them.
     """
     if not checks:
         return None
     nothing = {"day": None, "verdict": None, "because": [], "rule": None, "conditions": []}
-    ends = [{"player": s.player, "name": league.players[s.player].name} for s in sent if _could_end(league, s.player)]
-    if any(check["first_day"] is None and check["rule"] != "T10" for check in checks):
+    ends = [{"player": s.player, "name": league.players[s.player].name} for s in sent if could_end(league, s.player)]
+    if any(check["first_day"] is None and check["rule"] not in ("T10", "T21") for check in checks):
         return nothing
     day = max((date.fromisoformat(check["first_day"]) for check in checks if check["first_day"]), default=None)
-    if day is None or (day > deadline(amounts) and ends):
+    playing = {c["team"]: c["team_name"] for c in checks if c["rule"] == "T21"}
+    if ends and (day is None or day > deadline(amounts)):
         return nothing | {"because": ends, "rule": "T10"}
-    if day > last_day(league.season):
+    if day and day > last_day(league.season):
         return nothing
+    if playing:
+        return nothing | {"because": [{"team": id_, "name": name} for id_, name in playing.items()], "rule": "T21"}
     if moved := _closed(day, amounts):
-        day = _reopens(amounts)
+        day = reopens(amounts)
     return nothing | {"day": day.isoformat(), "rule": "T10" if moved else None}
