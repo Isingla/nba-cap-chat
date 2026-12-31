@@ -67,6 +67,11 @@ Decided by Ishaan. Add a date when something changes.
     unlikely bonuses don't have to fit when cap room or a trade exception pays for him (S16). A claim that needs both is "can't tell".
   - Two on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
     ones (S3). We say not legal: a new offer sheet after the deadline that only fits what an exception had before it shrank (S12).
+  - Two more, both we say legal (agreed by Ishaan 2026-12-31): a pick that might not go counts as dealing with a second team when $1.1 million
+    or more goes if it stays (T19), and a first can go for another first, or a first-round swap, plus cash with no player (P6). A first for only
+    seconds and cash stays "can't tell". Our own limits on that one, not decided by Ishaan: a first or swap has to come back for each first given
+    up, from a team that is sure to have it, and every team that pays cash has to give one. Giving up only a swap counts the same as a first. When
+    older terms could take the pick with the promised cash, the link stays "can't tell".
   - One on cash, agreed by Ishaan with the ticket (#136, 2026-12-31). We say it holds a team under the second apron: promising cash that only goes if a protected
     pick stays (M4). Cash that goes for sure does that by the CBA's own words.
   - Built this way in #61, not decided by Ishaan: an unconfirmed amount with no limit below could be any
@@ -94,7 +99,8 @@ Decided by Ishaan. Add a date when something changes.
 - Built in #136 (2026-12-31): a protected pick can turn into cash, "2029 first top-4 protected, then $1,000,000". The cash counts in full for both teams on
   the day of the trade, even if it's never paid. The answer also says the promise locks the sender under the second apron, by our reading. Cash can't
   wait for anything else, such as a playoff spot. Built this way, not decided by Ishaan: a first given for a pick like that counts as given
-  for cash and a pick, which is "can't tell" (P6), and $1.1 million promised beside a pick that might not go is "can't tell" as a link (T19).
+  for cash and a pick, which is "can't tell" (P6). Looked at again the same day, and no real case was found. $1.1 million promised beside a pick that
+  might not go counts as a link, by our own call (T19). Less, or an unknown amount, doesn't settle it.
 - Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
   turn out counts. Each pick is judged by its own year: top-12 to top-15 protection is "not legal" on a 2027 to 2029 first, "likely not legal"
   if it is a fallback, because no source says that outright, and "can't tell" on a later one (#80). On a swap, or as a range such as 5-14, it's "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came

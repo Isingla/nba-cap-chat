@@ -20,7 +20,7 @@ from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
 from .signing import MOST_SEASONS, _hard_cap_line, _Tool, after_claim, claim_tools, let_go_from_a_big_deal
-from .trade_back import after_waiver
+from .trade_back import after_waiver, sent_his_rights
 from .unconfirmed import also_unconfirmed, exception_can_be_used, exception_is_open, facts_for, ranges_on, salary_ranges
 
 FIRST_CHOICES = ("S8", "T3", "S1", "S6", "S7", "S4", "L15")  # when two ways limit the team as much as each other
@@ -183,6 +183,7 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
         senders = {
             one.team for one in league.last_trades if (one.player, one.to, one.waived) == (player, now.team, None)
         }
+        senders = senders or sent_his_rights(league, contract, facts)
         facts = replace(facts, traded_away_by=after_waiver(facts.traded_away_by, senders))
     held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, facts, tuple(left))
     return replace(
