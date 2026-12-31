@@ -171,10 +171,13 @@ def test_the_sheet_says_what_it_leaves_out_and_which_total_that_changes(ask, lea
     assert parts("Goats") == [("M5", ["team_salary", "apron_salary"]), *parts("Gulls")]
 
 
+NOW, NEXT = "HCG,2026-27,9016,waived", "HCG,2027-28,9016,waived"
+
+
 def test_an_amount_being_checked_says_so_and_names_its_source(ask, words, league):
-    folder = league("salaries.csv", "9016,waived,4000000,0,0,,,,", "9016,waived,4000000,0,0,,,Capsheets,")
+    folder = league("salaries.csv", f"{NOW},4000000,0,0,,,,", f"{NOW},4000000,0,0,,,Capsheets,")
     league("salaries.csv", "9010,active,3300000,0,0,,yes,,", "9010,active,3300000,0,0,,yes,our estimate,")
-    league("salaries.csv", "HCG,2027-28,9016,waived,4000000,,,,,,", "HCG,2027-28,9016,waived,4000000,,,,,news story,")
+    league("salaries.csv", f"{NEXT},4000000,0,0,,,,", f"{NEXT},4000000,0,0,,,news story,")
     sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
     assert sheet["dead_money"][0]["being_checked"] == {"source": "Capsheets", "at_least": False}
     assert sheet["players"][0]["being_checked"] is None
@@ -193,7 +196,7 @@ def test_an_amount_being_checked_says_so_and_names_its_source(ask, words, league
 
 
 def test_a_minimum_nobody_reported_shows_as_at_least(ask, words, league):
-    folder = league("salaries.csv", "9016,waived,4000000,0,0,,,,", "9016,waived,900000,0,0,,,minimum,")
+    folder = league("salaries.csv", f"{NOW},4000000,0,0,,,,", f"{NOW},900000,0,0,,,minimum,")
     checked = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]["being_checked"]
     assert checked == [{"player": "9016", "name": "Basil Pennyfeather", "source": "minimum", "at_least": True}]
     said = words("sheet", "Gulls", "--data", folder)

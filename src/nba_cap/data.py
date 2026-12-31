@@ -49,6 +49,7 @@ class Salary:
     guaranteed: str
     checking: str = ""  # where the amount comes from while it isn't confirmed. Empty once it is
     source: str = ""
+    share_of_cap: tuple[float, ...] = ()  # percent of a cap that isn't out yet. Two while an award can still raise it
     just_changed: str = ""  # NEW_DEAL or TRADE_BONUS while nobody has confirmed what he is paid since then
 
 
@@ -135,6 +136,7 @@ class BadData(Exception):
 FORMAT = 16
 NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
+SHARE = re.compile(r"(\d+(?:\.\d+)?)%(?: to (\d+(?:\.\d+)?)%)?")
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
 COLUMNS = {
@@ -178,20 +180,26 @@ def _about(folder: Path, problems: list[str]) -> tuple[str, bool, date | None]:
 
 def _salary(row: Row, teams: Collection[str], players: Collection[str], statuses: Collection[str]) -> Salary:
     row.text("source")
+    share = SHARE.fullmatch(row.cells["cap_hit"])
     salary = Salary(
         team=row.known("team", teams, "teams.csv"),
         season=row.season(),
         player=row.known("player_id", players, "players.csv"),
         status=row.one_of("status", statuses),
-        cap_hit=row.dollars("cap_hit"),
+        cap_hit=None if share else row.dollars("cap_hit"),
         unlikely_bonus=row.dollars("unlikely_bonus"),
         min_top_up=row.dollars("min_top_up"),
         option=row.shaped("option", OPTION),
         guaranteed=row.shaped("guaranteed", GUARANTEED),
         checking=row.one_of("checking", ("", *SOURCES)),
         source=row.cells["source"],
+        share_of_cap=tuple(float(part) for part in share.groups() if part) if share else (),
         just_changed=row.one_of("just_changed", ("", NEW_DEAL, TRADE_BONUS)),
     )
+    if share and (salary.status != "active" or not 0 < salary.share_of_cap[0] <= salary.share_of_cap[-1] <= 35):
+        row.bad("a share of the cap is for a player on the team, and goes up to 35%. The lower one comes first")
+    if share and salary.checking:
+        row.bad("checking is for an amount in dollars, and cap_hit is a share of the cap")
     if salary.checking and not row.cells["cap_hit"]:
         row.bad("checking says where cap_hit comes from, and cap_hit is empty")
     if salary.just_changed and not salary.checking:
@@ -310,6 +318,9 @@ def load(folder: Path) -> League:
             row.bad(f"says {cap.team} has no hard cap, but another line gives it one")
 
     now = season_of(as_of) if as_of else ""
+    for row, salary in salaries:
+        if salary.share_of_cap and salary.season <= now:
+            row.bad("a share of the cap is only for a season whose cap isn't out yet. Write the dollars")
     signed = {(s.player, s.season) for _, s in salaries if s.status != "waived"}
     exceptions = assets.exceptions(tables["exceptions.csv"], teams)
     exceptions = assets.on_january_10(tables["january_10.csv"], exceptions)

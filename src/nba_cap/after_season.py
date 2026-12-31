@@ -1,8 +1,4 @@
-"""Trades from the day after the regular season to June 30: rules T20 and T21, and where rule L1 would come in.
-
-Rule L1 isn't checked yet. It says that most ways of matching that lock a team under an apron need it to fit under next
-season's too, so a trade that uses one of them can't be called legal here.
-"""
+"""Trades from the day after the regular season to June 30: rules T20 and T21. Rule L1 is in next_season.py."""
 
 from collections.abc import Sequence
 from dataclasses import replace
@@ -10,7 +6,7 @@ from dataclasses import replace
 from .bonuses import Arrival, bonuses_in, protected
 from .data import League, Salary
 from .dates import after_season, could_end
-from .facts import SECOND, day_in_words, season_after
+from .facts import day_in_words, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
 from .unconfirmed import salary_ranges
@@ -164,18 +160,3 @@ def next_lock(league: League, team: str) -> str | None:
 
 def tightest(*lines: str | None) -> str | None:
     return min(filter(None, lines), key=list(LINE_NAMES).index, default=None)
-
-
-def next_season_doubts(
-    league: League, team: str, line: str | None, *, sure: bool, moves_players: bool, cash: bool
-) -> list[Doubt]:
-    """Rule L1. line is the tightest lock that matching the salaries brings, or could bring if it isn't sure."""
-    locked = next_lock(league, team)
-    if line and tightest(line, locked) != locked and not (cash and line == SECOND):  # cash says the same by itself
-        what = f"whether it fits under next season's {LINE_NAMES[line]} too, which it "
-        what += "has to with this way of matching" if sure else "may have to, depending on how the salaries match"
-        return [Doubt("L1", what)]
-    if moves_players and locked:
-        what = f"whether it still fits under next season's {LINE_NAMES[locked]}. It is already locked under it"
-        return [Doubt("L1", what)]
-    return []

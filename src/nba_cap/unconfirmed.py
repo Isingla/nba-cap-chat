@@ -10,7 +10,7 @@ from math import inf
 
 from .assets import CapException, FreeAgent, LetGo
 from .data import League, Salary
-from .facts import both_sides, season_of
+from .facts import both_sides, figures, season_after, season_of
 from .judge import MINIMUM, SITES, site
 from .matching import Doubt, Range
 
@@ -120,6 +120,33 @@ def bonus_is_open(league: League, player: str) -> bool:
     return _bonus_key(player) not in league.trusted
 
 
+def _next_bonus_key(player: str) -> tuple[str, ...]:
+    return "next bonuses", player
+
+
+def next_bonus_is_open(league: League, player: str) -> bool:
+    """Are next season's unlikely bonuses only our guess, that they stay what they are this season? (rule L1)"""
+    return _next_bonus_key(player) not in league.trusted
+
+
+def _next_season(league: League, teams: Collection[str], players: Collection[str]) -> list[Salary]:
+    """The later pay that counts in a trade once the season is over: rule L1 looks at everyone's for next season."""
+    amounts = figures(league.season)
+    if not amounts or league.day.isoformat() <= amounts["regular_season_ends"]:
+        return []
+    later = season_after(league.season)
+    return [s for s in league.salaries if s.season == later and (s.team in teams or s.player in players)]
+
+
+def _next_bonus_fact(league: League, row: Salary) -> Fact | None:
+    now = league.contract(row.player)
+    if row.status != "active" or row.unlikely_bonus is not None or not now or now.unlikely_bonus is None:
+        return None
+    whose = f"{league.players[row.player].name}'s {row.season} unlikely bonuses"
+    what, source = f"whether {whose} are what they are this season", "this season's pay"
+    return Fact(_next_bonus_key(row.player), "M3", what, now.unlikely_bonus, source, links_in(now.source), None, whose)
+
+
 def _whose(league: League, s: Salary) -> str:
     kind = "dead money" if s.status == "waived" else "salary"
     when = f"{s.season} " if s.season != league.season else ""
@@ -187,8 +214,9 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
             off_by = None if None in both else sum(both)
         found[key] = Fact(key, rule, what, amount, source, links_in(links), off_by, whose)
 
+    then = _next_season(league, teams, players)
     for s in league.salaries:
-        ours = s.team in teams and s.season == league.season
+        ours = s.team in teams and s.season == league.season or s in then
         moves = s.player in players and s.season > league.season and s.status != "waived"
         if (ours or moves) and salary_is_open(league, s):
             what, most, whose = _salary_is_right(league, s), off_by(league, s), _whose(league, s)
@@ -207,7 +235,8 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
             what = f"what the rest of {league.players[b.player].name}'s bonuses are for. By the ones that are "
             add(_bonus_key(b.player), "M9", what + "reported, they don't count", b.amount, _sites(b.source), b.source)
     ends = [_two_way_end_fact(league, player) for player in sorted(players) if two_way_end_is_open(league, player)]
-    return [*found.values(), *ends]
+    bonuses = [fact for row in then if (fact := _next_bonus_fact(league, row))]
+    return [*found.values(), *ends, *bonuses]
 
 
 def also_unconfirmed(facts: Collection[Fact], rests_on: Collection[Fact]) -> list[dict]:

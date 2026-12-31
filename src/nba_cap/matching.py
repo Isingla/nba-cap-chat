@@ -5,7 +5,6 @@ A team matches only if it does with the worst values, and fails only if it does 
 answer is unclear. ways.py looks for the ways to match once the values are set.
 """
 
-from bisect import bisect_left
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from math import inf
@@ -94,6 +93,7 @@ class Side:
     sent: tuple[Amount, ...]
     got: tuple[Amount, ...]  # without the players in free
     apron: Amount  # its apron salary right after the trade
+    next_apron: Amount  # and next season's, or nothing before the regular season is over (rule L1)
     used_taxpayer: bool  # rule S5: no first-apron tool for the rest of the season
     maybe_taxpayer: Doubt | None = None  # when we don't know if it used the taxpayer mid-level
     locked: str | None = None
@@ -119,7 +119,7 @@ class Side:
         return [doubt for doubt in dict.fromkeys(found) if isinstance(doubt, Doubt)]
 
     def doubts(self) -> list[Doubt]:
-        amounts = [*self.sent, *self.got, self.apron, *(a for h in self.has for a in h.uses if a)]
+        amounts = [*self.sent, *self.got, self.apron, self.next_apron, *(a for h in self.has for a in h.uses if a)]
         return list(dict.fromkeys([*(r.doubt for a in amounts for r in a.ranges), *self.rule_doubts()]))
 
     def case(self, doubts: Collection[Doubt], kind: bool) -> Case:
@@ -150,6 +150,7 @@ class Side:
             sent=tuple(map(out, self.sent)),
             got=tuple(into(self.got[i]) for i in stays),
             apron=into(self.apron),
+            next_apron=into(self.next_apron),
             tools=tuple(
                 Tool(
                     *(h.key, h.rule, h.limit, h.lock),
@@ -169,9 +170,6 @@ class Side:
             combine_twice=allowed(self.twice),
             room_and_tools=allowed(self.both),
         )
-
-
-PARTS = 1000  # how finely an amount we don't know is tried
 
 
 def limits(figures: dict) -> Limits:
@@ -216,6 +214,7 @@ def _tried(side: Side) -> list[dict]:
             "too_much_by": whole(max(0, into - limit)) if limit is not None and compare else None,
             "needs_to_be_under": line,
             "over_that_by": whole(max(0, case.apron - case.limits.line(line))) if line else 0,
+            "over_next_season_by": whole(max(0, case.next_apron - case.limits.line(line))) if line else 0,
             "too_long": False,
             "not_combined": rule in ("T1", "T4") and len(case.sent) > 1 and any(why is None for _, why in side.barred),
             "barred_by": "S5" if line == FIRST and case.no_big_rule else None,
@@ -250,7 +249,11 @@ def _smaller_change(side: Side, less: int | None, more: int | None, tried_all: b
         smaller, bigger = take_less(case)[0], send_more(case)
         return any(new is not None and old is not None and new < old for new, old in ((smaller, less), (bigger, more)))
 
-    return sorted({d.rule for d in side.rule_doubts() if helps(d)} | (set() if tried_all else {"T5"}))
+    found = {d.rule for d in side.rule_doubts() if helps(d)} | (set() if tried_all else {"T5"})
+    # These amounts are for this season's pay. Getting under next season's line instead goes by next season's.
+    case = side.case((), True)
+    by_next = any(case.apron <= case.limits.line(line) < case.next_apron for line in (FIRST, SECOND))
+    return sorted(found | ({"L1"} if by_next else set()))
 
 
 def _plain_way(side: Side, way: Way) -> dict:
@@ -288,31 +291,6 @@ def _left(side: Side, way: Way) -> list[dict]:
         sure = all(a.known and not a.ranges and a.player not in side.unconfirmed for a in (side.sent[i], *got))
         left.append({"player": side.sent[i].player, "amount": amount if side.sent[i].known else None, "sure": sure})
     return [e for e in left if e["amount"] is None or e["amount"] > 0]
-
-
-def _just_enough(best: Case, worst: Case) -> list[Case]:
-    """What it sends as low as it can be and still match. Some locks only come in between the least and the most."""
-    if best.sent == worst.sent or inf in best.sent:
-        return []
-    found = []
-    for case in (best, worst):
-
-        def sends(part: int, case: Case = case) -> Case:
-            sent = tuple(low + (high - low) * part // PARTS for low, high in zip(worst.sent, best.sent, strict=True))
-            return replace(case, sent=sent)
-
-        if can(sends(PARTS)):
-            found.append(sends(bisect_left(range(PARTS), True, key=lambda part: can(sends(part)))))
-    return found
-
-
-def could_lock(side: Side) -> str | None:
-    """The tightest lock that the lightest way to match could bring, however the doubts are settled."""
-    doubts = side.doubts()
-    cases = [side.case(settled, kind) for settled in (doubts, *([d] for d in doubts)) for kind in (True, False)]
-    cases += _just_enough(*cases[:2])
-    locks = {best.lock for case in cases if (best := search(case).best) and best.lock}
-    return min(locks, key=(FIRST, SECOND).index, default=None)
 
 
 def matches(side: Side) -> bool:

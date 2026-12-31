@@ -10,6 +10,10 @@ from nba_cap import facts
 from nba_cap.cli import main
 
 LEAGUE = Path(__file__).resolve().parent.parent / "made-up-league"
+M = 1_000_000
+DAY_AFTER = "2027-04-12"  # the regular season ends on April 11
+SWAP = ("Gulls", "9006", "Goats", "9053")  # Fairweather for Whitlock
+NOBODY_IN = "".join(f"{id_},2026-27,missed,,,,made up\n" for id_ in ("HCG", "HCM", "LKF", "RDG", "PNH"))
 CASH_DAYS = ("2026-08-15", "2026-09-10")  # for a test that puts the league on a day before these payments
 NO_CASH_YET = [("cash.csv", day, f"2026-06-0{i}") for i, day in enumerate(CASH_DAYS, 1)]
 
@@ -171,5 +175,51 @@ def plan(ask, league):
             league(*edit)
         typed = [word for i, move in enumerate(moves) for word in (["then"] * bool(i) + [*move])]
         return ask("scenario", *typed, "--data", league.folder, code=code)
+
+    return run
+
+
+@pytest.fixture
+def pay(league):
+    """Set what a player is paid this season and next, and how much of next season is guaranteed."""
+
+    def change(player, now, later, guaranteed="yes", option=""):
+        path, rows = league.folder / "salaries.csv", []
+        kind = f'"{option}"' if "," in option else option
+        for row in path.open():
+            cells = row.split(",")
+            if cells[2] != player:
+                rows.append(row)
+            elif cells[1] == "2026-27":
+                cells[4] = str(now)
+                rows.append(",".join(cells))
+                if later is not None:
+                    quoted = f'"{guaranteed}"' if "," in guaranteed else guaranteed
+                    rows.append(f"{cells[0]},2027-28,{player},active,{later},0,0,{kind},{quoted},,,made up\n")
+        path.write_text("".join(rows))
+
+    return change
+
+
+@pytest.fixture
+def after(ask, league, pay):
+    """Check a trade once the season is over. Nobody is in the playoffs, unless a test says so.
+
+    Fairweather and Whitlock are both paid $12,000,000, this season and next. The data is from the day of the trade.
+    """
+    pay("9006", 12 * M, 12 * M)
+    pay("9053", 12 * M, 12 * M)
+
+    def run(*sides, on=DAY_AFTER, as_of=None, playoffs=NOBODY_IN, edits=()):
+        league("league.json", '"2026-12-26"', f'"{as_of or on}"')
+        league.folder.joinpath("postseason.csv").write_text(
+            "team,season,status,out_on,checked_on,roster,source\n" + playoffs
+        )
+        for edit in edits:
+            league(*edit)
+        args = ("trade", *(sides or SWAP), "--on", on, "--data", league.folder)
+        (move,) = ask(*args)["moves"]
+        run.args = args
+        return move
 
     return run

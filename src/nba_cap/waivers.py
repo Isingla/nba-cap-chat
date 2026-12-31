@@ -9,13 +9,13 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from math import inf
 
-from . import after_season, bonuses, dates, leans, limits
+from . import after_season, bonuses, dates, leans, limits, next_season
 from .after_trade import judged_again, likely_bonus_change
 from .assets import Bonus, FreeAgent, LetGo, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
-from .facts import FIRST, SECOND, figures, seasons_before
+from .facts import FIRST, SECOND, figures, season_after, seasons_before
 from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
@@ -266,10 +266,17 @@ def _trade_exceptions(league: League, team: str, sheet: dict, amounts: dict) -> 
 
 
 def _try(
-    league: League, sheet: dict, tool: _Tool, his: _Claimed, before: Amount, amounts: dict, big_deal: bool
+    league: League,
+    sheet: dict,
+    tool: _Tool,
+    his: _Claimed,
+    before: Amount,
+    amounts: dict,
+    big_deal: bool,
+    then: next_season.NextSeason | None,
 ) -> _Way:
     """Does he fit, and does the team stay under the line that goes with it? big_deal is a deal the buyout rule is
-    about (S13)."""
+    about (S13). then is where he leaves the team next season, once this one is over (L1)."""
     rule, why, doubts, rests_on = tool.rule, [], [*tool.doubts], []
     ranges = his.salary.ranges
     if his.unlikely is not None:  # a bonus that turns out likely was in the total already
@@ -324,11 +331,18 @@ def _try(
         why.append({"why": "over the line", "by": int(after.low - amounts[line]), "line": line})
     elif line and after.high > amounts[line]:
         doubts += [r.doubt for r in after.ranges]
+    held_next = after_season.next_lock(league, sheet["team"]["id"])
+    line_next = after_season.tightest(lock, held_next) if then else None
+    if line_next:
+        found = next_season.check(then, line_next, amounts, because_of_cash=False)
+        if found["result"] == "broken":
+            why.append({"why": "over next season", "by": found["over_by"], "line": line_next})
+        doubts += found["unclear"]
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))
     loses = sum(league.exceptions[i].amount or 0 for i in tool.gives_up)
     result = "broken" if why else "unclear" if doubts else "works"
-    new = lock is not None and (held is None or (held == SECOND and lock == FIRST))
+    new = lock is not None and (held is None or (held == SECOND and lock == FIRST) or line_next != held_next)
     return _Way(
         replace(tool, barred_by=barred_by),
         result,
@@ -426,7 +440,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
     it was. counted_as is the same as for a signing."""
     move, amounts = _blank("claim", league, team, player), figures(league.season)
     move |= {"from_team": None, "if_waived": False, "contract": [], "counts": None, "more_ways": 0, "who_first": None}
-    move |= {"tradeable_from": None, "wait_rule": "T16", "combine_from": None, "two_way": False}
+    move |= {"next_season": None, "tradeable_from": None, "wait_rule": "T16", "combine_from": None, "two_way": False}
     if not amounts:
         lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": limits.plain([lines])}, league
@@ -495,6 +509,7 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
     his, rows = _what_he_counts(league, held, team, amounts)
     sheet, two_way = cap_sheet(league, league.teams[team]), rows[0].status == "two-way"
     before = limits.apron(sheet, (), ranges_on(league, team))
+    then = next_season.total(replace(league, salaries=(*league.salaries, *rows)), team, amounts)
     move = move | {
         "two_way": two_way,
         "contract": [
@@ -507,7 +522,7 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
     if not two_way:
         tools = claim_tools(league, sheet, team, player, amounts)
         tools += _trade_exceptions(league, team, sheet, amounts)
-        tried = (_try(league, sheet, tool, his, before, amounts, big_deal) for tool in tools)
+        tried = (_try(league, sheet, tool, his, before, amounts, big_deal, then) for tool in tools)
         ways = sorted(tried, key=lambda way: way.order)
     works = [way for way in ways if way.result == "works"]
     best = works[0] if works else None
@@ -522,9 +537,6 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
     unclear += maybe if not works else []
     if best:
         rests_on += best.rests_on
-        unclear += after_season.next_season_doubts(league, team, best.lock, sure=True, moves_players=True, cash=False)
-        if not dates.after_season(league.day, amounts):
-            unclear = [doubt for doubt in unclear if doubt.rule != "L1"]
     notes = [*move["notes"]]
     if big_deal and best and not leans.settled(league, BUYOUT_RULE.question):
         if FIRST not in (sheet["hard_cap"]["line"], best.lock):
@@ -542,6 +554,10 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
         "more_ways": 0 if all_ways else len(works[1:]),
         "tried": [_said(league, way) for way in ways if way.result != "works"],
     }
+    if then and (best or perhaps):
+        line = after_season.tightest((best or perhaps).lock, after_season.next_lock(league, team))
+        move["next_season"] = next_season.with_line(then.plain(), line, amounts)
+        move["not_counted_yet"] = [DISPUTED_PAY, *[next_season.OFFERS] * bool(line)]
     if best and best.new_lock:
         move["lock"] = {"line": best.lock, "rule": best.lock_rule}
     if roster["result"] == "waive first":
@@ -609,7 +625,8 @@ def _won(
     if way and way.lock:
         cause = f"Claimed {league.players[player].name} off waivers"
         caps = tuple(c for c in caps if c.team != team or c.season != league.season or c.line)
-        caps += (HardCap(team, league.season, way.lock, "S16", cause, league.day),)
+        seasons = [league.season, *[season_after(league.season)] * dates.after_season(league.day, amounts)]
+        caps += tuple(HardCap(team, season, way.lock, "S16", cause, league.day) for season in seasons)
     room = way is not None and way.tool.rule == "S1"  # rule T13 leaves out a player who came with cap room
     facts = held.facts or TradeFacts(
         minimum_deal=held.minimum_deal,
@@ -650,8 +667,10 @@ def rules_in(move: dict) -> set[str]:
     )
     rules |= {part["rule"] for key in ("unclear", "rests_on", "leans", "conditions", "notes") for part in move[key]}
     rules |= {check["rule"] for check in move["checks"] if check["result"] != "pass" or check.get("note")}
+    rules |= {"L1"} if (move["next_season"] or {}).get("line") else set()
     for way in filter(None, [move["way"], *move["other_ways"], *move["tried"]]):
         rules |= {way["rule"], way["lock_rule"], way["barred_by"], *(doubt["rule"] for doubt in way["unclear"])}
+        rules |= {"L1"} if any(why["why"] == "over next season" for why in way["why_not"]) else set()
         rules |= {"M4"} if way["locks_under"] or any(why["line"] for why in way["why_not"]) else set()
         rules |= {"M7"} if way["gives_up"] else set()
         rules |= {"S12"} if way["shrunk"] else set()
