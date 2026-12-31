@@ -1,9 +1,10 @@
 """Check a trade between any number of teams, and work out where it leaves them. matching.py does the salary part."""
 
 from collections import Counter
-from collections.abc import Hashable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import cached_property, partial
 from math import inf
 
 from . import (
@@ -45,6 +46,7 @@ from .limits import (
 )
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
 from .parcels import TURNED_DOWN, Deal, Parcel
+from .remember import remembering
 from .sheet import DISPUTED_PAY, by_pay, cap_sheet
 from .unconfirmed import (
     Fact,
@@ -475,7 +477,7 @@ def _combine_wait(league: League, side: matching.Side, sent: Sequence[Salary]) -
     days = dates.combine_days(league, sent)
     for day in sorted(set(days.values())):
         still = tuple((player, why) for player, why in side.barred if player not in days or days[player] > day)
-        if matching.check(replace(side, barred=still))["result"] != "broken":
+        if matching.check(replace(side, barred=still), how_far_off=False)["result"] != "broken":
             waiting = [p | {"first_day": days[p["player"]].isoformat()} for p in _names(league, tuple(days))]
             return {"rule": "T13", "first_day": day.isoformat(), "players": waiting}
     return None
@@ -511,7 +513,7 @@ def _works(league: League, before: dict, part: _Part, amounts: dict, *, maybe: b
         found.append(next_season_check(league, before, part.then, side.locked, amounts))
     results = {check["result"] for check in found if check}
     if maybe:
-        return "broken" not in results and matching.check(side)["result"] != "broken"
+        return "broken" not in results and matching.check(side, how_far_off=False)["result"] != "broken"
     return results <= {"pass"} and matching.matches(side)
 
 
@@ -590,11 +592,12 @@ def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict], 
 
 
 def _team(
-    league: League, deal: Deal, id_: str, amounts: dict, all_ways: bool, more_checks: list[dict]
+    league: League, deal: Deal, id_: str, amounts: dict, all_ways: bool, more_checks: list[dict], in_full: bool
 ) -> tuple[dict, dict[str, Arrival]]:
     """The answer for one team, and the players it gets as they count there.
 
-    more_checks are the ones on its picks and its cash, and on which teams it deals with.
+    more_checks are the ones on its picks and its cash, and on which teams it deals with. Without in_full, a team whose
+    salaries don't match has no word on how far off they are, or on which day they could match.
     """
     team, gives, takes = league.teams[id_], deal.out_of(id_), deal.into(id_)
     before = _with_cash_lock(cap_sheet(league, team), gives)
@@ -615,11 +618,11 @@ def _team(
     uncut = _arrivals(league, takes, amounts, {})
     counts = [_counts(league, id_, a, uncut[p], given_up.get(p, 0)) for p, a in part.arrivals.items()]
     counts = [c for c in counts if c]
-    match = matching.check(side, all_ways)
+    match = matching.check(side, all_ways, how_far_off=in_full)
     ways = [_way(league, after_league, before, after, w, side.locked) for w in match["other_ways"]]
     match = {"about": "salary matching", **match, "other_ways": ways}
     match = _way(league, after_league, before, after, match, side.locked)
-    match["combine_wait"] = _combine_wait(league, side, sent) if match["result"] == "broken" else None
+    match["combine_wait"] = _combine_wait(league, side, sent) if in_full and match["result"] == "broken" else None
     checks = [match, *filter(None, [lock_check(league, before, side.apron, amounts)])]
     if part.then and (sent or got or cash):
         by_cash = side.locked != after_season.next_lock(league, id_)
@@ -759,11 +762,29 @@ def _settled(before: League, league: League, deal: Deal, teams: list[dict], amou
 
 @dataclass(frozen=True)
 class _Worked:
-    """The trade worked out one way. teams are the answers for each of them, and after is the league once it's done."""
+    """The trade worked out one way. unclear is about the trade as a whole, and after is the league once it's done.
 
-    teams: list[dict]
-    unclear: list[Doubt]  # about the trade as a whole
+    Most tries are only there to see if a check comes out another way, so a team's full answer waits until it's asked
+    for. Asking again gives the same one, with what has been written on it since.
+    """
+
+    full_answers: tuple[Callable[[], dict], ...]
+    unclear: list[Doubt]
     after: League
+
+    @cached_property
+    def _answers(self) -> dict[int, dict]:
+        return {}
+
+    def team(self, place: int) -> dict:
+        """The answer for the team in this place in the trade."""
+        if place not in self._answers:
+            self._answers[place] = self.full_answers[place]()
+        return self._answers[place]
+
+    @property
+    def teams(self) -> list[dict]:
+        return [self.team(place) for place in range(len(self.full_answers))]
 
 
 def _keyed(team: dict) -> list[tuple[Hashable, dict]]:
@@ -801,13 +822,39 @@ def _only_the_give_up(weighed: Weighed[_Worked], team: dict) -> list[Fact]:
     return [fact for fact in weighed.rests_on[match] if fact.off_by is not None and fact not in settled]
 
 
-def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Tried[_Worked]:
+type _TeamHalf = tuple[dict, dict[str, Arrival]]  # what _team gives
+
+
+def _remembered_teams(deal: Deal, amounts: dict, all_ways: bool) -> Callable[..., _TeamHalf]:
+    """_team for this trade, only worked out again if something it looked at has changed (remember.py)."""
+
+    def work_out(league: League, id_: str, more: list[dict], salaries: tuple[Salary, ...], in_full: bool) -> _TeamHalf:
+        # salaries is only there to be compared: picking up an option changes the league's
+        return _team(league, deal, id_, amounts, all_ways, more, in_full)
+
+    remembered = remembering(work_out)
+
+    def team_of(league: League, id_: str, more: list[dict], *, in_full: bool) -> _TeamHalf:
+        half = remembered(league, id_, more, league.salaries, False)
+        if in_full and half[0]["checks"][0]["result"] == BROKEN:
+            return remembered(league, id_, more, league.salaries, True)
+        return half
+
+    return team_of
+
+
+def _own_copy(team: dict) -> dict:
+    """The same answer for a team, for one try to add to. How sure each check is gets written on it later."""
+    return team | {"checks": [check | {"rests_on": [*check["rests_on"]]} for check in team["checks"]]}
+
+
+def _work_out(league: League, deal: Deal, amounts: dict, team_of: Callable[..., _TeamHalf]) -> Tried[_Worked]:
     league = options.apply(league, deal, amounts)
     pick_checks, picked = pick_trades.check(league, deal, amounts)
     touches, cash = touch.check(league, deal, amounts), cash_limit.check(league, deal, amounts)
     rights = draft_rights.check(league, deal, amounts)
     more = {id_: pick_checks[id_] + rights[id_] + touches[id_] + cash[id_] for id_ in deal.teams}
-    parts = [_team(league, deal, id_, amounts, all_ways, more[id_]) for id_ in deal.teams]
+    parts = [team_of(league, id_, more[id_], in_full=False) for id_ in deal.teams]
     teams = [team for team, _ in parts]
     after = move_players(
         draft_rights.move(cash_limit.pay(picked, deal), deal),
@@ -818,8 +865,12 @@ def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Trie
     results += [UNCLEAR] * (bool(unclear) or any(team["not_in_a_check"] for team in teams))
     results += [check["result"] for check in dates.league_checks(league.day, amounts)]
     locks = [team["locks"]["line"] for team in teams if team["locks"] and team["locks"]["new"]]
+
+    def in_full(id_: str) -> dict:
+        return _own_copy(team_of(league, id_, more[id_], in_full=True)[0])
+
     return Tried(
-        _Worked(teams, unclear, after),
+        _Worked(tuple(partial(in_full, id_) for id_ in deal.teams), unclear, after),
         verdict(results),
         {key: outcome for team in teams for key, outcome in _outcomes(team).items()},
         tuple(doubt["question"] for team in teams for doubt in team["unclear"] if doubt["question"]),
@@ -877,7 +928,7 @@ def _with_safe_locks(weighed: Weighed[_Worked], teams: list[dict]) -> None:
     for i, team in enumerate(teams):
         key, match = _keyed(team)[0]
         if match["result"] == "pass":
-            safe, if_off = weighed.surest(key).teams[i], weighed.if_off((team["team"]["id"], "matches")).teams[i]
+            safe, if_off = weighed.surest(key).team(i), weighed.if_off((team["team"]["id"], "matches")).team(i)
             said = {part: match[part] for part in ("result", "rests_on", "leans")}
             team["checks"][0], team["locks"] = safe["checks"][0] | said, safe["locks"]
             team["lock_if_off"] = lock_if_off(team["locks"], if_off["locks"])
@@ -907,7 +958,8 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     facts += cash_limit.facts(league, deal) + draft_rights.facts(league, deal, amounts)
     goes_to = [(player, parcel.taker) for parcel in deal.parcels for player in parcel.players]
     facts += filter(None, (trade_back.free_again(league, to, player, amounts) for player, to in goes_to))
-    weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, all_ways))
+    team_of = _remembered_teams(deal, amounts, all_ways)
+    weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, team_of))
     teams, unclear = _shown(weighed), weighed.best.unclear
     came_to = _say_how_sure(weighed, teams)
     _with_safe_locks(weighed, teams)

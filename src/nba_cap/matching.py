@@ -305,8 +305,11 @@ def matches(side: Side) -> bool:
     return search(side.case(side.doubts(), False)).best is not None
 
 
-def check(side: Side, all_ways: bool = False) -> dict:
-    """The result for one team: pass, broken or unclear, with the way it matches or how far off it is."""
+def check(side: Side, all_ways: bool = False, *, how_far_off: bool = True) -> dict:
+    """The result for one team: pass, broken or unclear, with the way it matches or how far off it is.
+
+    Finding out how far off it is takes the longest by far. how_far_off=False leaves that out, for the same result.
+    """
     into = [*side.got, *side.free]
     result = {
         "result": "pass",
@@ -341,8 +344,10 @@ def check(side: Side, all_ways: bool = False) -> dict:
         if all_ways:
             result["other_ways"] = [_plain_way(side, other) for other in found.ways[1:]]
         return result
-    tried = _tried(side) if None not in (result["sends"], result["takes_back"]) else []
     best = search(side.case(doubts, True))
+    if not best.best and best.missed is None and not how_far_off:
+        return result | {"result": "broken"}
+    tried = _tried(side) if None not in (result["sends"], result["takes_back"]) else []
     if not best.best and best.missed is None:
         # The gap leaves out the ways that are in doubt. smaller_change_by says when one of those could need less.
         rules = set(side.rule_doubts())
