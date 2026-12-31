@@ -7,18 +7,27 @@ this day, Python and settings. Only a run where nothing failed is saved. GitHub 
 import hashlib
 import json
 import os
+import subprocess
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from files import public_files
 from private import SETTING
 
-SETTINGS = ("NBA_CAP", "PYTHON", "UV_")  # a setting that starts like this can change an answer
+SETTINGS = ("NBA_CAP", "PYTHON", "PYTEST", "RUFF", "TZ", "UV_")  # a setting that starts like this can change an answer
 
 
 def today() -> str:
-    return date.today().isoformat()
+    """Here and in New York, whose day the command line uses."""
+    return f"{date.today()} {datetime.now(ZoneInfo('America/New_York')).date()}"
+
+
+def files(folder: Path) -> list[Path]:
+    """Every file .gitignore doesn't name, so also the ones only this computer ignores, which files.py leaves out."""
+    asked = ["git", "ls-files", "-co", "--exclude-per-directory=.gitignore", "-z"]
+    names = subprocess.run(asked, cwd=folder, capture_output=True, text=True, check=True).stdout.split("\0")
+    return [path for name in sorted(set(names)) if name and (path := folder / name).is_file()]
 
 
 def key(root: Path) -> str | None:
@@ -30,7 +39,7 @@ def key(root: Path) -> str | None:
     settings = {name: value for name, value in os.environ.items() if name.startswith(SETTINGS)}
     code = hashlib.sha256(json.dumps([today(), sys.version, sorted(settings.items())]).encode())
     for folder in folders:
-        for path in public_files(folder):
+        for path in files(folder):
             content = hashlib.sha256(path.read_bytes()).hexdigest()
             runs = os.access(path, os.X_OK)
             code.update(json.dumps([str(folder), path.relative_to(folder).as_posix(), runs, content]).encode())

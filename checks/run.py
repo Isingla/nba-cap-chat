@@ -70,12 +70,13 @@ def main(root: Path = ROOT, quick: bool = False, fresh: bool = False) -> int:
         print(f"FAIL  status: {error}")
         return 1
     failed, away, people = 0, 0, []
-    files_now = None if quick else passed.key(root)
-    before = {} if fresh else passed.recall(root, files_now)
+    key = None if quick else passed.key(root)
+    recalled = {} if fresh else passed.recall(root, key)
+    already = {c["id"]: recalled[c["id"]] for c in checks if c.get("remember") and c["id"] in recalled}
 
     def result_of(check: dict) -> tuple[str, str]:
-        if check.get("remember") and check["id"] in before:
-            return "PASS", before[check["id"]]
+        if check["id"] in already:
+            return "PASS", already[check["id"]]
         return judge(check, step_now, root, quick)
 
     # The checks don't depend on each other, so they run side by side. Results still print in the order of checks.json.
@@ -84,7 +85,7 @@ def main(root: Path = ROOT, quick: bool = False, fresh: bool = False) -> int:
     for check, (result, detail) in zip(checks, judged, strict=True):
         label = f"step {check['step']}" if check["step"] else "always"
         print(f"{result}  {check['id']} ({label}): {check['what']}")
-        if check.get("remember") and check["id"] in before:
+        if check["id"] in already:
             print("      It already passed on these files today, so it didn't run again")
         people += lines_starting("NEEDS PERSON:", detail)
         away += len(lines_starting(NOT_HERE, detail))
@@ -95,7 +96,7 @@ def main(root: Path = ROOT, quick: bool = False, fresh: bool = False) -> int:
             print("".join(f"      {line}\n" for line in lines_starting((NOT_YET, NOT_HERE), detail)), end="")
     if not failed:
         results = zip(checks, judged, strict=True)
-        passed.remember(root, files_now, {c["id"]: detail for c, (result, detail) in results if result == "PASS"})
+        passed.remember(root, key, {c["id"]: detail for c, (result, detail) in results if result == "PASS"})
     print("\n".join(["", *people]) if people else "")
     if away:
         print(

@@ -388,6 +388,14 @@ class PassedBeforeTest(TempProject):
             self.assertEqual(self.ran(), ["quick", "slow"])
         self.ran()
         self.assertEqual(self.ran(NBA_CAP_DATA=""), ["quick", "slow"])
+        self.ran()
+        self.assertEqual(self.ran(PYTEST_ADDOPTS="-x"), ["quick", "slow"])
+
+    def test_a_file_only_this_computer_ignores_still_counts(self):
+        (self.root / ".git/info/exclude").write_text("scratch.py\n")
+        self.ran()
+        self.write("src/scratch.py", "")
+        self.assertEqual(self.ran(), ["quick", "slow"])
 
     def test_a_failed_run_is_never_remembered(self):
         self.set_checks("slow", then="false")
