@@ -315,6 +315,28 @@ CLAIMS = [
         {"L13"},
     ),
 ]
+# Getting back a player the team let go, by the CBA, Article VII 7(d)(5) and 7(d)(6). Dovetail is a free agent and
+# Quimby is on waivers. The row in let_go.csv, what is typed and the verdict. Each deal ended on January 15, 2026.
+BACK = [
+    # Bought out on a deal that ended with last season: one year is later than July 1, 2026
+    (
+        "HCG,{0},2026-01-15,no,yes,2025-26,",
+        ("sign", "Gulls", "Dovetail", "minimum", "1", "--on", "2027-01-14"),
+        "not legal",
+    ),
+    (
+        "HCG,{0},2026-01-15,no,yes,2025-26,",
+        ("sign", "Gulls", "Dovetail", "minimum", "1", "--on", "2027-01-15"),
+        "legal",
+    ),
+    # Stretched on a deal that runs through this season
+    ("HCG,{0},2026-01-15,yes,no,2026-27,", ("sign", "Gulls", "Dovetail", "minimum", "1"), "not legal"),
+    ("HCG,{0},2026-01-15,yes,no,2026-27,", ("claim", "Gulls", "Quimby"), "not legal"),
+    # Only one source, nobody knows, and another team
+    ("HCG,{0},2026-01-15,yes,no,2026-27,a reporter", ("sign", "Gulls", "Dovetail", "minimum", "1"), "likely not legal"),
+    ("HCG,{0},2026-01-15,,,2026-27,", ("sign", "Gulls", "Dovetail", "minimum", "1"), "can't tell"),
+    ("LKF,{0},2026-01-15,yes,no,2026-27,", ("sign", "Gulls", "Dovetail", "minimum", "1"), "legal"),
+]
 # What stays as dead money. October 20 to December 28, when he clears waivers, is 70 of the season's 174 days
 WAIVERS = [
     ([], ("Goats", "9053"), 13_000_000),
@@ -486,6 +508,14 @@ def wrong_waivers(league: Path) -> list[str]:
         broken = {check["rule"] for check in move["checks"] if check["result"] == "broken"}
         if (got := [move["verdict"], move["way"] and move["way"]["rule"], broken]) != expected:
             found.append(f"Claim, {' '.join(typed)}: expected {expected}, got {got}")
+    for row, (what, *typed), verdict in BACK:
+        who = {"Dovetail": "9101", "Quimby": "9104"}[typed[1]]
+        header = (league / "let_go.csv").read_text(encoding="utf-8").splitlines()[0]
+        with tempfile.TemporaryDirectory() as folder:
+            edit = ("let_go.csv", header, f"{header}\n{row.format(who)},made up")
+            move = run_move(typed, changed(league, [edit], folder), what)
+        if move["verdict"] != verdict:
+            found.append(f"Getting back, {' '.join([what, *typed])}: expected {verdict}, got {move['verdict']}")
     for edits, typed, stays in WAIVERS:
         with tempfile.TemporaryDirectory() as folder:
             move = run_move(typed, changed(league, edits, folder), "waive")

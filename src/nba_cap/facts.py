@@ -7,6 +7,7 @@ from pathlib import Path
 
 # The line each rule can lock a team under, from rule M4. Two lines means it depends on the move: M4 itself stands for
 # sending cash, T3 depends on how the trade exception was made, and S16 on which exception paid for the claim.
+DAYS_ON_WAIVERS = 2  # by-laws 5.04: other teams have 48 hours to claim him
 FIRST, SECOND = "first_apron", "second_apron"
 LOCKS = {
     **dict.fromkeys(["L4", "S4", "S7", "S13", "T1", "T8"], (FIRST,)),
