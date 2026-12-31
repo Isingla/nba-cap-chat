@@ -141,6 +141,7 @@ def if_pay_is_off(ours: dict, if_off: dict) -> dict:
 BROKEN, LIKELY_BROKEN, WE_SAY_BROKEN = "broken", "likely broken", "we say broken"
 UNCLEAR, WE_SAY, LIKELY = "unclear", "we say", "likely"
 LEGAL, CANT_TELL = "legal", "can't tell"
+LEGAL_VERDICTS = (LEGAL, "likely legal", "we say legal")
 # The first of these that any rule comes to is the verdict. A broken rule always comes before one that isn't.
 VERDICTS = {
     BROKEN: "not legal",

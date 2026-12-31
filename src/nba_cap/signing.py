@@ -759,7 +759,7 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
     move = {"kind": "sign", "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
     move |= {"conditions": [], "checks": [], "first_day": None, "closes_at": None}
     move |= {"team": {"id": team.id, "name": team.full_name}, "player": {"id": player, "name": name}}
-    move |= dict.fromkeys(("deal", "way", "fix", "after", "lock", "lock_if_off", "way_if_off", "match"))
+    move |= dict.fromkeys(("deal", "way", "fix", "after", "lock", "lock_if_off", "way_if_off", "match", "most_offer"))
     move |= {"rests_on": [], "also_unconfirmed": [], "leans": []}
     return move | {"other_ways": [], "more_ways": 0, "tried": [], "notes": [], "not_counted_yet": []}
 
@@ -920,6 +920,34 @@ def _work_out(
     cost = best.lock_size if best else 0
     worked = _Worked(move, way, signed if best else league)
     return Tried(worked, limits.verdict(results), {"way": way}, questions, cost)
+
+
+def turning_points(league: League, team: str, player: str, seasons: int) -> set[int]:
+    """Every salary where the answer for a deal this long could change, going by our figures: what each tool holds, the
+    room under each line, and the most he can be paid. Between two of them the answer is the same. If we don't know his
+    years in the league, they're the ones for any number of years."""
+    amounts, free, hold = figures(league.season), league.free_agents[player], own.hold_on(league, player)
+    years = hold.years if free.years is None and hold else free.years
+    any_years = range(len(amounts["full_minimum_by_years"])) if years is None else [years]
+    league = trusting(league, facts_for(league, [team]))
+    return set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
+
+
+def _turning_points(league: League, team: str, free: FreeAgent, seasons: int, amounts: dict) -> set[int]:
+    player, years = free.player, free.years
+    standing, sheet = own.standing(league, team, player), cap_sheet(league, league.teams[team])
+    usual = maximum(own.last_pay(own.hold_on(league, player), free.pay_last_season) or 0, years, amounts)
+    higher = own.higher_maximum(standing, years, seasons, seasons, amounts) or 0
+    points = {_minimum(years, league, amounts), usual, higher, standing.most_pay or 0, amounts["full_mid_level"]}
+    before = _without_offer(_apron(league, sheet), sheet, player)
+    points |= {amounts[line] - total for line in (FIRST, SECOND) for total in (before.low, before.high)}
+    offer, buyout = Offer(team, player, usual, seasons), _buyout(league, free, amounts)
+    deal, taxpayer = _read(league, offer, free, amounts), limits.used_taxpayer(league, sheet)
+    tools = _tools(league, sheet, offer, amounts)
+    for most in {usual, higher or usual}:
+        for tool in _with_rights(tools, league, sheet, offer, standing, years, most, amounts):
+            points |= {_try(sheet, tool, deal, buyout, before, amounts, taxpayer).most, tool.maybe_in_full}
+    return {int(point) for point in points if 0 < point <= max(usual, higher)}
 
 
 def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | None, most: int, amounts: dict) -> dict:
@@ -1086,4 +1114,10 @@ def rules_in(move: dict) -> set[str]:
         rules |= ({"S12"} if match["not_shrunk"] else set()) | ({"T15"} if match["waives_first"] else set())
     if first := move["first_day"]:
         rules |= {part["rule"] for part in first["conditions"]}
+    if most := move["most_offer"]:
+        above = most["above"] or most["up_to"]
+        rules |= {part["rule"] for key in ("unclear", "rests_on", "leans") for part in (above[key] if above else ())}
+        rules |= {most["stopped_by"]["rule"]} if most["stopped_by"] else set()
+        for other in filter(None, (most["without_lock"], most["later"])):
+            rules |= rules_in(other)
     return rules - {None}
