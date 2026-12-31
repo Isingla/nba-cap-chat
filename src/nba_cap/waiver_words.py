@@ -216,8 +216,10 @@ def claiming(move: dict) -> list[str]:
         nothing = f"{move['verdict'].upper()}: the team has nothing that can take his salary (rule S16)."
         lines.append(nothing if no_way else "Nothing surely works.")
         lines += map(_tried, move["tried"])
+    if not broken:
+        lines += next_season_total(move["next_season"])
     if not broken and (way or move["two_way"]):
-        lines += next_season_total(move["next_season"]) + _notes(move)
+        lines += _notes(move)
         lines += _who_first(move["who_first"])
         lines.append(f"He then can't be traded before {_day(move['tradeable_from'])} (rule {move['wait_rule']}).")
         if move["combine_from"]:

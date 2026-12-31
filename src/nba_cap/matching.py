@@ -251,8 +251,9 @@ def _smaller_change(side: Side, less: int | None, more: int | None, tried_all: b
 
     found = {d.rule for d in side.rule_doubts() if helps(d)} | (set() if tried_all else {"T5"})
     # These amounts are for this season's pay. Getting under next season's line instead goes by next season's.
-    case = side.case((), True)
-    by_next = any(case.apron <= case.limits.line(line) < case.next_apron for line in (FIRST, SECOND))
+    under = replace(side.case((), True), next_apron=0)
+    changes = (take_less(under)[0], less), (send_more(under), more)
+    by_next = any(new is not None and (old is None or new < old) for new, old in changes)
     return sorted(found | ({"L1"} if by_next else set()))
 
 

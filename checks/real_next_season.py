@@ -1,8 +1,8 @@
 """Check next season's apron total for all 30 real teams, as if it were May 5, 2027 (rule L1).
 
 This adds each team's rows up here, straight from salaries.csv, and compares that with what the command line says. Each
-team gives another one $200,000 for its cheapest player next season, and sending cash needs it under the second apron next season too. This season's cap and second
-apron are written out here again, so a wrong number there doesn't pass.
+team gives another one $200,000 for its cheapest player next season, and sending cash needs it under the second apron
+next season too. This season's cap and second apron are written out here again, so a wrong number there doesn't pass.
 """
 
 import csv
@@ -25,7 +25,10 @@ def rows(folder: Path, name: str) -> list[dict[str, str]]:
 
 
 def pay(cell: str) -> float:
-    """A share of the cap goes by this season's, and the highest one counts."""
+    """A share of the cap goes by this season's, and the highest one counts. Pay nobody has reported
+    adds nothing, as in the command line's "at least"."""
+    if not cell:
+        return 0
     return float(cell.split(" to ")[-1].rstrip("%")) / 100 * CAP if cell.endswith("%") else float(cell)
 
 

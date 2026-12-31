@@ -124,6 +124,12 @@ def _next_bonus_key(player: str) -> tuple[str, ...]:
     return "next bonuses", player
 
 
+def next_bonus_guess(row: Salary, now: Salary | None) -> int | None:
+    """Next season's unlikely bonuses while nobody has reported them: this season's, from before a new team judged them
+    again. Then a bonus that turned likely is still in next season's total."""
+    return row.bonus_guess if row.bonus_guess is not None or not now else now.unlikely_bonus
+
+
 def next_bonus_is_open(league: League, player: str) -> bool:
     """Are next season's unlikely bonuses only our guess, that they stay what they are this season? (rule L1)"""
     return _next_bonus_key(player) not in league.trusted
@@ -140,11 +146,12 @@ def _next_season(league: League, teams: Collection[str], players: Collection[str
 
 def _next_bonus_fact(league: League, row: Salary) -> Fact | None:
     now = league.contract(row.player)
-    if row.status != "active" or row.unlikely_bonus is not None or not now or now.unlikely_bonus is None:
+    guess = next_bonus_guess(row, now)
+    if row.status != "active" or row.unlikely_bonus is not None or guess is None:
         return None
     whose = f"{league.players[row.player].name}'s {row.season} unlikely bonuses"
     what, source = f"whether {whose} are what they are this season", "this season's pay"
-    return Fact(_next_bonus_key(row.player), "M3", what, now.unlikely_bonus, source, links_in(now.source), None, whose)
+    return Fact(_next_bonus_key(row.player), "M3", what, guess, source, links_in(now.source), None, whose)
 
 
 def _whose(league: League, s: Salary) -> str:

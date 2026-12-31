@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import assets, league_bans
-from .facts import LOCKS, draft_year, season_of
+from .facts import FIRST, LOCKS, LOCKS_NEXT_SEASON, draft_year, figures, season_after, season_of
 from .judge import SOURCES
 from .rows import Row, read_rows, unique
 
@@ -51,6 +51,14 @@ class Salary:
     source: str = ""
     share_of_cap: tuple[float, ...] = ()  # percent of a cap that isn't out yet. Two while an award can still raise it
     just_changed: str = ""  # NEW_DEAL or TRADE_BONUS while nobody has confirmed what he is paid since then
+    bonus_guess: int | None = None  # next season's unlikely bonuses go by this one's from before a new team judged them
+
+    @property
+    def pay_cell(self) -> str:
+        """cap_hit as the file has it."""
+        if self.cap_hit is not None:
+            return str(self.cap_hit)
+        return " to ".join(f"{part:g}%" for part in self.share_of_cap)
 
 
 @dataclass(frozen=True)
@@ -197,6 +205,7 @@ def _salary(row: Row, teams: Collection[str], players: Collection[str], statuses
         share_of_cap=tuple(float(part) for part in share.groups() if part) if share else (),
         just_changed=row.one_of("just_changed", ("", NEW_DEAL, TRADE_BONUS)),
     )
+    # A maximum deal is 25%, 30% or 35% of the cap (rule S9, CBA Article II 7(a))
     if share and (salary.status != "active" or not 0 < salary.share_of_cap[0] <= salary.share_of_cap[-1] <= 35):
         row.bad("a share of the cap is for a player on the team, and goes up to 35%. The lower one comes first")
     if share and salary.checking:
@@ -289,6 +298,18 @@ def _hard_cap(row: Row, teams: Collection[str], as_of: date | None) -> HardCap:
     return HardCap(team, season, line, rule, row.text("cause"), day)
 
 
+def _check_next_locks(rows: list[Row], caps: list[HardCap]) -> None:
+    """Rule L1: from the day after the regular season, a move that locks a team does so next season too."""
+    for row, cap in zip(rows, caps, strict=True):
+        if not cap.day or cap.rule not in LOCKS_NEXT_SEASON or cap.season != season_of(cap.day):
+            continue
+        amounts, later = figures(cap.season), season_after(cap.season)
+        if not amounts or cap.day.isoformat() <= amounts["regular_season_ends"]:
+            continue
+        if not any((c.team, c.season) == (cap.team, later) and c.line in (cap.line, FIRST) for c in caps):
+            row.bad(f"a move after the regular season locks {cap.team} in {later} too. Add a row for it (rule L1)")
+
+
 def why_far_off(s: Salary) -> str:
     """What goes in just_changed with new pay for him. Where he had none yet, it's the first report of his deal."""
     return s.just_changed or (NEW_DEAL if s.cap_hit is None and s.status == "active" else "")
@@ -317,6 +338,8 @@ def load(folder: Path) -> League:
     for row, cap in zip(tables["hard_caps.csv"], hard_caps, strict=True):
         if row.cells["hard_cap"] == "none" and (cap.team, cap.season) in locked:
             row.bad(f"says {cap.team} has no hard cap, but another line gives it one")
+
+    _check_next_locks(tables["hard_caps.csv"], hard_caps)
 
     now = season_of(as_of) if as_of else ""
     for row, salary in salaries:

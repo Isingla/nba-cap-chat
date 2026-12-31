@@ -318,6 +318,42 @@ def test_a_player_told_to_give_up_a_bonus_only_by_our_reading(trade, words, leag
     assert "needed only by our reading that promised cash locks a team (rule M4)" in said
 
 
+def after_the_season(league, applewhite, checking=""):  # noqa: F811
+    """April 12, with 9006 and 9053 on $12,000,000 both seasons. Applewhite makes this much next season."""
+    league("league.json", '"2026-12-26"', '"2027-04-12"')
+    with (league.folder / "postseason.csv").open("a") as file:
+        file.write(NOBODY_IN)
+    for team_, player, now in (("HCG", "9006", 12_000_000), ("RDG", "9053", 13_000_000)):
+        row = f"{team_},2026-27,{player},active,{now},0,0,,yes,,,made up\n"
+        both = [row.replace(str(now), "12000000").replace("2026-27", s) for s in ("2026-27", "2027-28")]
+        league("salaries.csv", row, "".join(both))
+    row = "HCG,2027-28,9001,active,"
+    league("salaries.csv", f"{row}50400000,0,0,,yes,,", f"{row}{applewhite},0,0,,yes,{checking},")
+
+
+SWAP_WITH_PROMISE = ("trade", "Gulls", "9006, 2029 second top-40 protected, then $1,000,000", "Goats", "9053")
+# The Gulls pay $62,800,000 besides Applewhite next season, and get $12,000,000
+ON_THE_LINE = 221_686_000 - 62_800_000 - 12_000_000
+
+
+@pytest.mark.parametrize(("checking", "verdict"), [("", "legal"), ("BALLDONTLIE", "likely legal")])
+def test_unconfirmed_pay_that_could_break_next_seasons_line_is_named(ask, league, checking, verdict):  # noqa: F811
+    """The promise brings the line in only by our reading, and their total passes. Pay that's further off wouldn't."""
+    after_the_season(league, ON_THE_LINE - 20_000_000, checking)
+    (move,) = ask(*SWAP_WITH_PROMISE, "--on", "2027-04-12", "--data", league.folder)["moves"]
+    named = [fact["what"] for fact in team(move, GULLS)["rests_on"]]
+    assert (move["verdict"], len(named)) == (verdict, bool(checking))
+
+
+def test_a_bonus_given_up_for_next_seasons_line_is_by_our_reading_too(ask, words, league):  # noqa: F811
+    after_the_season(league, ON_THE_LINE)
+    league("trade_facts.csv", "9053,no,0,0,", "9053,no,0,10,")
+    typed = [*SWAP_WITH_PROMISE, "--on", "2027-04-12", "--data", league.folder]
+    (move,) = ask(*typed)["moves"]
+    assert [(c["rule"], c["by_promise"]) for c in move["conditions"]] == [("T9", True)]
+    assert "needed only by our reading that promised cash locks a team (rule M4)" in words(*typed)
+
+
 def placed_terms(ask, league, typed):  # noqa: F811
     answer = ask("trade", "Foxes", typed, "Herons", "2031 second", "--data", league.folder)
     (foxes,) = [s for s in answer["cap_sheets"] if s["team"]["id"] == FOXES]

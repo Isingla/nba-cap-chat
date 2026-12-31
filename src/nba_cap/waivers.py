@@ -555,9 +555,11 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
         "more_ways": 0 if all_ways else len(works[1:]),
         "tried": [_said(league, way) for way in ways if way.result != "works"],
     }
-    if then and (best or perhaps):
-        line = after_season.tightest((best or perhaps).lock, after_season.next_lock(league, team))
-        move["next_season"] = next_season.with_line(then.plain(), line, amounts)
+    over = next((way for way in ways if any(why["why"] == "over next season" for why in way.why)), None)
+    if then and (shown := best or perhaps or over):
+        line = after_season.tightest(shown.lock, after_season.next_lock(league, team))
+        ours = not line and after_season.next_lock_by_promise(league, team)
+        move["next_season"] = next_season.with_line(then.plain(), SECOND if ours else line, amounts, ours)
         move["not_counted_yet"] = [DISPUTED_PAY, *[next_season.OFFERS] * bool(line)]
     if best and best.new_lock:
         move["lock"] = {"line": best.lock, "rule": best.lock_rule}

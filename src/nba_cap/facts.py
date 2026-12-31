@@ -15,6 +15,7 @@ LOCKS = {
     **dict.fromkeys(["P6", "S5", "T4"], (SECOND,)),
     **dict.fromkeys(["M4", "S16", "T3"], (FIRST, SECOND)),
 }
+LOCKS_NEXT_SEASON = ("M4", "S16", "T1", "T3", "T4")  # rule L1, once the regular season is over
 RULES = Path(__file__).resolve().parents[2] / "rules"
 
 

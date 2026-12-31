@@ -15,7 +15,7 @@ from .data import League, Salary
 from .dates import after_season
 from .facts import MOST_UNLIKELY, season_after
 from .matching import Amount, Doubt, Range
-from .unconfirmed import next_bonus_is_open, salary_ranges
+from .unconfirmed import next_bonus_guess, next_bonus_is_open, salary_ranges
 
 OFFERS = {
     "rule": "L1",
@@ -76,7 +76,7 @@ def _extras(league: League, row: Salary, pay: int | None) -> tuple[int, list[Ran
         return found + row.unlikely_bonus, ranges
     if row.status == "waived":  # he can't earn one
         return found, ranges
-    guess = now.unlikely_bonus if now else None
+    guess = next_bonus_guess(row, now)
     most = inf if pay is None else pay * MOST_UNLIKELY // 100
     if guess is None or next_bonus_is_open(league, row.player):
         what = Doubt("M3", f"{name} unlikely bonuses in {row.season}", missing=True)

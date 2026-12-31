@@ -283,6 +283,13 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
         old = {"cap_hit": before.cap_hit, "checking": before.checking, "unlikely_bonus": before.unlikely_bonus}
         old["just_changed"] = before.just_changed
         new = dict(old)
+        if after.bonus_guess is not None:  # this season's no longer says what next season's are (rule L1)
+            guessed = {"unlikely_bonus": after.bonus_guess}
+            _change(move, "salaries.csv", row | {"team": parcel.taker}, {"unlikely_bonus": ""}, guessed, False, "M9")
+            old |= guessed
+            new |= guessed
+            after = replace(after, unlikely_bonus=after.bonus_guess)
+            before = replace(before, unlikely_bonus=after.bonus_guess)
         if judged and judged.amount is not None:
             new |= {"cap_hit": judged.amount, "unlikely_bonus": after.unlikely_bonus}
             if judged.amount != before.cap_hit or judged.confirmed or not before.checking:
@@ -583,8 +590,11 @@ def _lock(move: _Move, side: _Side, team: dict, match: dict) -> None:
     sure = side.pay_known and not side.contradicted and all(one["locks_under"] == line for one in side.ways)
     sure = sure and not match["lock_may_be_avoided_by"] and not match["depends_on"]
     had = [cap.line for cap in move.league.hard_caps if (cap.team, cap.season) == (side.id, season)]
+    later = season_after(season) if dates.after_season(move.day, figures(season)) else None
+    next_caps = [cap for cap in move.league.hard_caps if (cap.team, cap.season) == (side.id, later) and cap.line]
     if not sure and any(STRICTER.index(one) >= STRICTER.index(line) for one in had):
-        return  # an earlier move locked it at least this tight, so nothing is open
+        if later is None or any(STRICTER.index(cap.line) >= STRICTER.index(line) for cap in next_caps):
+            return  # an earlier move locked it at least this tight, so nothing is open
     said, rule = f"locked under the {LINES[line]} (rule {way['lock_rule']})", way["lock_rule"]
     move.part(f"The {move.team(side.id)} are {said}", None, sure)
     if None in had:
@@ -597,8 +607,8 @@ def _lock(move: _Move, side: _Side, team: dict, match: dict) -> None:
     row = {"team": side.id, "season": season, "hard_cap": LINES[line], "rule_id": rule}
     row |= {"cause": f"{CAUSES[rule]} {names}", "date": move.day.isoformat()}
     move.add("hard_caps.csv", {"add": row}, True, rule, links=side.pages)
-    if dates.after_season(move.day, figures(season)):
-        move.add("hard_caps.csv", {"add": row | {"season": season_after(season)}}, True, "L1", links=side.pages)
+    if later:
+        move.add("hard_caps.csv", {"add": row | {"season": later}}, True, "L1", links=side.pages)
 
 
 # Waiting dates (T13)

@@ -64,7 +64,7 @@ One row for each move that locked a team under an apron, or one row that says th
 | Column | What it holds |
 |---|---|
 | `team` | The team's id |
-| `season` | The season the lock covers. A move in June can lock the next one |
+| `season` | The season the lock covers. A lock by rule M4, S16, T1, T3 or T4 from after the regular season needs a second row for the next season (rule L1) |
 | `hard_cap` | `first apron`, `second apron` or `none` |
 | `rule_id` | The rule that caused it, such as S4. It has to be one that can lock a team under that apron: `LOCKS` in `src/nba_cap/facts.py` has the list, from rule M4. Empty for `none` |
 | `cause`, `date` | What the team did and when. Empty for `none` |

@@ -585,9 +585,11 @@ def _team(
     cash = any(parcel.cash() or parcel.promised() for parcel in gives)
     given_up, enough = _give_up(league, before, deal, id_, amounts)
     by_promise = False
-    if given_up and before["hard_cap"]["by_promise"]:
-        without = before | {"hard_cap": before["hard_cap"] | {"by_promise": False}}
-        by_promise = _give_up(league, without, deal, id_, amounts)[0] != given_up
+    if given_up:
+        without = before | {"hard_cap": before["hard_cap"] | {"by_promise": False, "promises_cash": False}}
+        no_promise = replace(league, hard_caps=tuple(cap for cap in league.hard_caps if not cap.by_promise))
+        if without != before or no_promise.hard_caps != league.hard_caps:
+            by_promise = _give_up(no_promise, without, deal, id_, amounts)[0] != given_up
     part = _part(league, before, deal, id_, amounts, given_up)
     after_league, after, side = part.after_league, part.after, part.side
     goes_to = {player: parcel.taker for parcel in gives for player in parcel.players}
@@ -767,6 +769,7 @@ def _outcomes(team: dict) -> dict[Hashable, Hashable]:
     id_, gives_up = team["team"]["id"], [c["amount"] for c in _bonus_cuts(team)]
     found: dict[Hashable, Hashable] = {
         (id_, "hard cap", "M4", 0): "pass",  # a team that can't be over its line has no such check
+        (id_, "next season", "L1", 0): "pass",  # the same goes for next season's
         (id_, "doubts"): UNCLEAR if team["not_in_a_check"] else "pass",
     }
     found |= {key: check["result"] for key, check in _keyed(team)}
@@ -827,7 +830,9 @@ def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict]) -> list[str]:
             check["leans"] = list(weighed.leans) * ours
             check["result"] = came_to[-1] if BROKEN in came_to[-1] else check["result"]
         id_ = team["team"]["id"]
-        checks = {(id_, "hard cap", "M4", 0), (id_, "doubts")} - {key for key, _ in _keyed(team)}
+        checks = {(id_, "hard cap", "M4", 0), (id_, "next season", "L1", 0), (id_, "doubts")} - {
+            key for key, _ in _keyed(team)
+        }
         more = [fact.plain() for key in sorted(checks) for fact in weighed.rests_on[key]]
         came_to += [
             how_sure("pass", rests_on=bool(more), our_call=False),

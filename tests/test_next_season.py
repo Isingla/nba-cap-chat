@@ -10,7 +10,7 @@ Goats pay 9048 $57,750,000, 9049 $47,250,000 and 9051 $27,300,000. Fairweather a
 
 import pytest
 from conftest import DAY_AFTER
-from test_trade import FIRST, NOT_LOCKED, SECOND, M, check, team
+from test_trade import FIRST, NOT_LOCKED, SECOND, M, check, facts, team
 
 FIRST_LINE, SECOND_LINE = 209_015_000, 221_686_000
 GULLS_OTHERS = 37_800_000 + 21_000_000 + 4_000_000  # without Applewhite
@@ -148,12 +148,10 @@ def test_plain_matching_isnt_stopped_by_it(after, day, verdict):
     assert day == "2027-04-11" or then(move, "HCG")["line"] is None
 
 
-def test_a_minimum_deal_or_cap_room_isnt_stopped_by_it(after, pay):
+def test_cap_room_isnt_stopped_by_it(after, pay):
     pay("9063", 5 * M, 5 * M)  # the Herons have cap room without him
     pay("9072", 1_200_000, 300 * M)
-    move = after(
-        "Herons", "2028 second", "Gulls", "9006", edits=[("salaries.csv", "PNH,2027-28,9072", "PNH,2027-28,9072")]
-    )
+    move = after("Herons", "2028 second", "Gulls", "9006")
     assert (check(move, "PNH")["way"], move["verdict"], then(move, "PNH")["line"]) == (["T6"], "legal", None)
 
 
@@ -210,7 +208,7 @@ def test_a_share_of_the_cap_is_never_less_than_the_same_share_of_this_seasons(af
     assert check(move, "HCG")["sends"] == sends
 
 
-def test_pay_we_dont_know_is_named_and_only_matters_if_it_could_change_the_verdict(after, pay, words):
+def test_pay_we_dont_know_is_named_and_only_matters_if_it_could_change_the_verdict(after, pay):
     pay("9053", 13 * M, 13 * M)
     move = after(edits=[next_pay("9001", "HCG", 50_400_000, "")])
     (doubt,) = team(move, "HCG")["unclear"]
@@ -259,11 +257,30 @@ def test_bonuses_nobody_has_reported_for_next_season_are_taken_as_this_seasons(a
     )
 
 
+def test_a_bonus_the_new_team_makes_likely_still_counts_next_season(after):
+    """9002 has $2,000,000 of unlikely bonuses this season, and nobody has reported next season's. $1,500,000 is for the
+    Finals, which the Miners reached (M9). His pay then is $37,800,000 without them, so the $2,000,000 is on top."""
+    unknown = ("salaries.csv", "HCG,2027-28,9002,active,37800000,0,", "HCG,2027-28,9002,active,37800000,,")
+    move = after("Gulls", "9002", "Miners", "9018", edits=[unknown])
+    miners = then(move, "HCM")["apron_salary"]["at_least"]
+    assert miners == 37_800_000 + 2_000_000 + 31_500_000 + 18_900_000
+
+
+def test_what_it_takes_to_fix_it_says_when_next_seasons_line_is_in_the_way(after, ask, league, pay):
+    """$1,000,000 over the first apron in both seasons. Without the bigger rule it's $1,750,000 less, but with a smaller
+    change that gets it under in both, the bigger rule works."""
+    pay("9053", 14 * M, 14 * M)
+    now = team(after(edits=[gulls_at(FIRST_LINE + 500_000, 14 * M)]), "HCG")["after"]["apron_salary"]["at_least"]
+    raised = 48 * M + FIRST_LINE + M - now
+    league("salaries.csv", "HCG,2026-27,9001,active,48000000", f"HCG,2026-27,9001,active,{raised}")
+    (move,) = ask(*after.args)["moves"]
+    fix = check(move, "HCG")
+    assert (fix["take_back_less"], fix["at_least"], fix["smaller_change_by"]) == (1_750_000, True, ["L1"])
+
+
 def test_a_trade_bonus_counts_in_next_seasons_total_too(after, pay):
     """10% of $13,000,000 for next season. The regular season is over, so this one has no pay left to earn. It is spread
     evenly over the two, because both are guaranteed."""
-    from test_trade import facts
-
     pay("9053", 13 * M, 13 * M)
     move = after(edits=[facts("9053", trade_bonus="10", max_percent="25", pay_last_season="13000000")])
     assert then(move, "HCG")["apron_salary"]["amount"] == 50_400_000 + GULLS_OTHERS + 13 * M + 650_000
@@ -303,6 +320,14 @@ def test_the_next_move_in_a_row_sees_the_lock(ask, league, after, pay):
     assert check(second, "HCG", "next season")["line"] == FIRST
 
 
+def test_a_lock_from_after_the_season_needs_a_row_for_next_season_too(words, league):
+    lock = "RDG,2026-27,second apron,M4,Sent cash,2027-04-12,made up\n"
+    league("league.json", '"2026-12-26"', '"2027-04-20"')
+    folder = league("hard_caps.csv", NO_LOCK, lock)
+    said = words("sheet", "Goats", "--data", folder, code=1)
+    assert "a move after the regular season locks RDG in 2027-28 too. Add a row for it (rule L1)" in said
+
+
 # Claims
 
 
@@ -331,6 +356,7 @@ def test_a_claim_with_an_older_trade_exception_needs_next_seasons_first_apron(as
     if over:
         assert move["verdict"] == "not legal" and "L1" in move["rules"]
         assert "can't end up over the first apron next season, and it would be $1 over" in said
+        assert move["next_season"]["line"] == FIRST and "Until July 1 that goes by this season's cap" in said
     else:
         assert move["way"]["rule"] == "T3" and move["next_season"]["room"] == 0
         assert "for the rest of this season and all of the next" in said
