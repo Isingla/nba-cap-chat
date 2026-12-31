@@ -159,7 +159,7 @@ The page also rounds limits down, never up.
   protected pick turns into, and a new hard spending limit.
 
 ## Not settled
-- The site's name. It should be short, catchy and easy to find on Google.
+- The site's web address. The name is AskGM (Ishaan, 2026-12-31), but no address is bought yet, so don't write one as ours.
 - Whether we launch with who gets more. We look again after step 4.
 - Names Ishaan has seen but not picked: Trade credit, Yearly signing money, Every-other-year money, Own player rule, Can say no, Why he waits.
 

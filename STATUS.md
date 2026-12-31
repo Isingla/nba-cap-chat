@@ -1,6 +1,7 @@
 # Status
 
 The one place that says where the project is. Product decisions are in [docs/PRODUCT.md](docs/PRODUCT.md).
+The site is called **AskGM** (Ishaan, 2026-12-31). It starts free on Vercel with a small group, and its web address is bought later.
 
 Updated: 2026-12-31
 
@@ -91,10 +92,9 @@ Updated: 2026-12-31
   passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left
   the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
 ## Waiting on Ishaan
-- `/to-spec` for the chat page and its AI, as one spec. `/to-tickets` can wait for step 4.
+- `/to-tickets` for the chat page and its AI (spec #165). It can wait for step 4.
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too. Look again after step 4.
 - The audit's 26 plan changes, one at a time.
-
 ## Still unknown
 - The exact rule for contender, middle and rebuilding teams.
 - A few open items in the private data, such as eight draft picks. Each one has a note there saying why, and so has whether a waived player's new pay lowers his old team's tax total.
