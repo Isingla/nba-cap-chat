@@ -126,7 +126,8 @@ def _line(line: str, amount: int, total: dict) -> dict:
 
 def _hard_cap(league: League, team: Team) -> dict:
     """An apron the team can't go over for the rest of the season. If it has two, the lower one holds it."""
-    rows = [h for h in league.hard_caps if h.team == team.id and h.season == league.season]
+    ours = [h for h in league.hard_caps if h.team == team.id and h.season == league.season]
+    rows = [h for h in ours if not h.by_promise]
     causes = [
         {"line": h.line, "cause": h.cause, "date": h.day.isoformat() if h.day else None, "rule": h.rule}
         for h in rows
@@ -134,8 +135,9 @@ def _hard_cap(league: League, team: Team) -> dict:
     ]
     status = "locked" if causes else "not locked" if rows else "unknown"
     line = min((cause["line"] for cause in causes), key=list(LINES).index, default=None)
-    until = last_day(league.season).isoformat() if causes else None
-    return {"status": status, "line": line, "until": until, "causes": causes, "rule": "M4"}
+    by_promise = not causes and len(rows) < len(ours)  # a lock we're sure of is never looser than this one
+    until = last_day(league.season).isoformat() if causes or by_promise else None
+    return {"status": status, "line": line, "until": until, "causes": causes, "rule": "M4", "by_promise": by_promise}
 
 
 def _warnings(season: str, lines: list[dict], hard_cap: dict) -> list[str]:

@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Sequence
 from math import inf
 
-from . import after_season, dates
+from . import after_season, dates, leans
 from .assets import CapException
 from .data import League
 from .facts import FIRST, SECOND
@@ -11,6 +11,11 @@ from .matching import Amount, Doubt, Range
 from .sheet import FACT_NAMES
 
 USED_TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out taking back more", missing=True)
+PROMISED = Doubt(
+    "M4",
+    "whether cash that only goes if a pick stays already locks the team that promised it under the second apron",
+    question="M4-promised-cash",
+)
 # Rule T15.
 MOST_STANDARD, FEWEST_FOR_LONG, FEWEST, MOST_TWO_WAY, MOST_BEFORE_SEASON = 15, 14, 12, 3, 21
 
@@ -29,22 +34,47 @@ def apron(sheet: dict, got: Sequence[Amount], unconfirmed: Sequence[Range] = ())
     return Amount("", total["at_least"], tuple(ranges))
 
 
-def lock_check(before: dict, apron: Amount, amounts: dict) -> dict | None:
-    """A team that is already locked, or sends cash, can't end up over its line (rule M4)."""
+def held_by_promise(league: League, sheet: dict) -> str | Doubt | None:
+    """The line a team can't go over because it promised cash, by our own call. A Doubt while that call isn't used."""
+    if not sheet["hard_cap"]["by_promise"]:
+        return None
+    our_call = leans.settled(league, PROMISED.question)
+    return SECOND if our_call == leans.NOT_LEGAL else None if our_call else PROMISED
+
+
+def under_promise(
+    league: League, sheet: dict, line: str | None, after: Amount, amounts: dict
+) -> tuple[str | None, list]:
+    """The line a signing or claim can't go over, with a promise of cash counted, and what that leaves open."""
+    promise = held_by_promise(league, sheet)
+    if line or promise is None:
+        return line, []
+    if isinstance(promise, Doubt):
+        return None, [promise] if after.high > amounts[SECOND] else []
+    return promise, []
+
+
+def lock_check(league: League, before: dict, apron: Amount, amounts: dict) -> dict | None:
+    """A team that is already locked, or sends or promises cash, can't end up over its line (rule M4)."""
     lock = before["hard_cap"]
     cash = lock.get("sends_cash", False) and lock["status"] != "locked"
     check = {"rule": "M4", "about": "hard cap", "line": lock["line"], "over_by": None, "at_least": False, "unclear": []}
-    check["because_of_cash"] = cash
+    promise = None if cash or lock["line"] else held_by_promise(league, before)
+    check |= {"because_of_cash": cash, "by_promise": bool(promise), "line": SECOND if promise else lock["line"]}
     doubts = [r.doubt for r in apron.ranges]
-    if lock["status"] == "unknown" and apron.high > amounts[FIRST] and not (cash and apron.low > amounts[SECOND]):
+    open_ = [promise] if isinstance(promise, Doubt) and apron.high > amounts[SECOND] else []
+    held = cash or promise == SECOND
+    if lock["status"] == "unknown" and apron.high > amounts[FIRST] and not (held and apron.low > amounts[SECOND]):
         unknown = Doubt("M4", "whether it is already locked under an apron", missing=True)
-        return check | {"result": "unclear", "unclear": [unknown, *doubts]}
-    if lock["status"] != "locked" and not cash:
+        return check | {"result": "unclear", "unclear": [unknown, *open_, *doubts]}
+    if open_:
+        return check | {"result": "unclear", "unclear": [*open_, *doubts]}
+    if lock["status"] != "locked" and not held:
         return None
-    if apron.low > amounts[lock["line"]]:
-        over = int(apron.low) - amounts[lock["line"]]
-        return check | {"result": "broken", "over_by": over, "at_least": bool(doubts)}
-    if apron.high > amounts[lock["line"]]:
+    line = amounts[check["line"]]
+    if apron.low > line:
+        return check | {"result": "broken", "over_by": int(apron.low) - line, "at_least": bool(doubts)}
+    if apron.high > line:
         return check | {"result": "unclear", "unclear": doubts}
     return check | {"result": "pass"}
 

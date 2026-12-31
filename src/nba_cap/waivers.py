@@ -320,6 +320,8 @@ def _try(
         why.append({"why": "barred", "by": None, "line": None})
     held = _hard_cap_line(sheet, tool)
     line = FIRST if FIRST in (lock, held) else lock or held
+    line, by_promise = limits.under_promise(league, sheet, line, after, amounts)
+    doubts += by_promise
     if line and after.low > amounts[line]:
         why.append({"why": "over the line", "by": int(after.low - amounts[line]), "line": line})
     elif line and after.high > amounts[line]:

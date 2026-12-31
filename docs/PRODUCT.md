@@ -67,6 +67,8 @@ Decided by Ishaan. Add a date when something changes.
     unlikely bonuses don't have to fit when cap room or a trade exception pays for him (S16). A claim that needs both is "can't tell".
   - Two on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
     ones (S3). We say not legal: a new offer sheet after the deadline that only fits what an exception had before it shrank (S12).
+  - One on cash, agreed by Ishaan with the ticket (#136, 2026-12-31). We say it holds a team under the second apron: promising cash that only goes if a protected
+    pick stays (M4). Cash that goes for sure does that by the CBA's own words.
   - Built this way in #61, not decided by Ishaan: an unconfirmed amount with no limit below could be any
     amount, down to zero and up without a limit. A disputed exception goes by the figure in our data. If salaries match in a
     surer way, that way is used first.
@@ -89,6 +91,10 @@ Decided by Ishaan. Add a date when something changes.
   has an amount in that total, a trade that ends $500,000 or less from the limit is "likely", and names it. Of two teams, one that sends nothing, or
   only cash under $110,000, makes it "not legal". Less is fine next to something else, and
   the answer says that isn't confirmed. The $500,000 is our choice, from the ticket.
+- Built in #136 (2026-12-31): a protected pick can turn into cash, "2029 first top-4 protected, then $1,000,000". The cash counts in full for both teams on
+  the day of the trade, even if it's never paid. The answer also says the promise locks the sender under the second apron, by our reading. Cash can't
+  wait for anything else, such as a playoff spot. Built this way, not decided by Ishaan: a first given for a pick like that counts as given
+  for cash and a pick, which is "can't tell" (P6), and $1.1 million promised beside a pick that might not go is "can't tell" as a link (T19).
 - Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
   turn out counts. Each pick is judged by its own year: top-12 to top-15 protection is "not legal" on a 2027 to 2029 first, "likely not legal"
   if it is a fallback, because no source says that outright, and "can't tell" on a later one (#80). On a swap, or as a range such as 5-14, it's "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came
@@ -164,7 +170,6 @@ Decided by Ishaan. Add a date when something changes.
 ## Later
 - Sign-and-trades, needed before July 1. Until then the chatbot says these aren't checked. The part of a signing
   bonus that the old team pays then has to count as cash (rule L11).
-- Cash that only goes if a pick doesn't, typed as a fallback. Only cbaguide says how it counts: in full, on the day of the trade.
 - Picks owed "two years after" another pick is sent, instead of in a named year (2026-12-31). We found six trades that
   used it from 2019 to 2023 and none since, mostly on one site, so there may be a few more. Until then the answer says it
   isn't covered. The rest of protected picks is built (#77). This adds which earlier pick it waits on, the latest year it could

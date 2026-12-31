@@ -3,6 +3,7 @@ ended. Every number comes from the answer. Nothing is worked out here."""
 
 from collections.abc import Callable
 
+from .facts import SECOND
 from .pick_trades import ROUNDS
 from .sheet import LINE_NAMES
 from .signing import MINIMUM
@@ -114,6 +115,8 @@ def _bill(sheet: dict) -> str:
 
 def _locked(sheet: dict) -> str:
     lock = sheet["hard_cap"]
+    if lock["by_promise"]:
+        return "we say second, or first" if lock["status"] == "unknown" else f"we say {LINE_NAMES[SECOND]}"
     return {"unknown": "we don't know", "not locked": "no line"}.get(lock["status"]) or LINE_NAMES[lock["line"]]
 
 
