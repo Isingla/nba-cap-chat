@@ -896,8 +896,19 @@ def _league_ban(check: dict) -> str:
     return f"NOT LEGAL: {_barred(check, 'the ' + check['by'], check['name'])} {check['link']}"
 
 
+def _too_many_seasons(check: dict) -> str:
+    """Such as "NOT LEGAL: Ann can't go to the Gulls on a two-way deal ..."."""
+    return (
+        f"{_not_legal(check)}: {check['name']} can't go to the {check['by']} on a two-way deal. That would make "
+        f"{len(check['seasons'])} seasons on two-way deals with them, {_list(check['seasons'])}, and the most is "
+        f"three (rule {check['rule']})."
+    )
+
+
 def _trade_date(check: dict) -> str:
     name, rule = check["name"], f"(rule {check['rule']})"
+    if check["rule"] == "L19":
+        return _too_many_seasons(check)
     if check["rule"] == "L18":
         return _league_ban(check)
     if check["rule"] == "L9":

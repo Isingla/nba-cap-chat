@@ -1,4 +1,4 @@
-"""Waiving a player, and claiming one another team waived. Rules S16, S17, L9, L13, L18 and T16.
+"""Waiving a player, and claiming one another team waived. Rules S16, S17, L9, L13, L18, L19 and T16.
 
 A claim is not a signing: the new team takes over the whole contract, and the old one then owes nothing. So the deal
 itself is never checked, only whether the team can pay for it and whether it is allowed to have him.
@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from math import inf
 
-from . import after_season, bonuses, dates, leans, limits, next_season, standings
+from . import after_season, bonuses, dates, leans, limits, next_season, standings, two_way_seasons
 from .after_trade import judged_again, likely_bonus_change
 from .assets import Bonus, FreeAgent, LetGo, TradeFacts
 from .certainty import Tried, weigh
@@ -189,7 +189,8 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
         }
         senders = senders or sent_his_rights(league, contract, facts)
         facts = replace(facts, traded_away_by=after_waiver(facts.traded_away_by, senders))
-    held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, facts, tuple(left))
+    ends = facts.two_way_ends, facts.two_way_ends_by
+    held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, *ends, facts, tuple(left))
     return replace(
         league,
         salaries=(*(s for s in league.salaries if s not in contract), *left),
@@ -458,6 +459,8 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
     result = limits.how_sure(found.way, rests_on=bool(rests_on), our_call=weighed.is_our_call("way"))
     move = found.move | {"leans": [leans.plain(question) for question in weighed.leans]}
     readings = move["rests_on"]
+    if fact := two_way_seasons.only_if_it_ends(waived, team, player):
+        readings = [*readings, fact.plain()]
     named = [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []
     other = [check["result"] for check in move["checks"]] + [limits.UNCLEAR] * bool(move["unclear"])
     verdict = limits.verdict([result, *other, *[limits.LIKELY] * bool(readings)])
@@ -489,7 +492,7 @@ class _Worked:
 def _work_out(league: League, team: str, held: Waived, clears: date, move: dict, all_ways: bool) -> Tried[_Worked]:
     """move is the answer so far. The league has him on waivers, and his old team owes him nothing."""
     player, amounts = held.contract[0].player, figures(league.season)
-    bans = dates.return_bans(league, team, player)
+    bans = [*dates.return_bans(league, team, player), two_way_seasons.ban(league, team, player)]
     his, rows = _what_he_counts(league, held, team, amounts)
     sheet, two_way = cap_sheet(league, league.teams[team]), rows[0].status == "two-way"
     before = limits.apron(sheet, (), ranges_on(league, team))
@@ -618,6 +621,8 @@ def _won(
     facts = held.facts or TradeFacts(
         minimum_deal=held.minimum_deal,
         likely_bonus=held.likely_bonus,
+        two_way_ends=held.two_way_ends,
+        two_way_ends_by=held.two_way_ends_by,
         unknown=frozenset(["cannot_go_to", "traded_away_by"]),
     )
     facts = replace(facts, combine_from=None if room or not way else dates.combine_from(clears, amounts))

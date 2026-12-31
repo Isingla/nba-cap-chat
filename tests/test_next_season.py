@@ -346,7 +346,7 @@ def test_a_lock_from_after_the_season_needs_a_row_for_next_season_too(words, lea
 
 def claim(ask, league, team_, pay_next, *edits, on="2027-05-05"):
     """Quimby is waived again in May, with $4,200,000 this season."""
-    later = f"LKF,2027-28,9104,active,{pay_next},0,0,,yes,,,,,made up\n"
+    later = f"LKF,2027-28,9104,active,{pay_next},0,0,,yes,,,,,,made up\n"
     path = league.folder / "on_waivers.csv"
     path.write_text(path.read_text() + later)
     free = league.folder / "free_agents.csv"

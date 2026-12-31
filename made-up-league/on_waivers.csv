@@ -1,2 +1,2 @@
-team,season,player_id,status,cap_hit,unlikely_bonus,min_top_up,option,guaranteed,checking,just_changed,minimum_deal,likely_bonus,source
-LKF,2026-27,9104,active,4200000,0,0,,yes,,,no,0,made up
+team,season,player_id,status,cap_hit,unlikely_bonus,min_top_up,option,guaranteed,checking,just_changed,minimum_deal,likely_bonus,two_way_ends,source
+LKF,2026-27,9104,active,4200000,0,0,,yes,,,no,0,,made up

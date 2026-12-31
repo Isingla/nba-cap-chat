@@ -96,6 +96,20 @@ def test_a_two_way_player_can_be_claimed(start):
     assert rows(result, "9017", "trade_facts.csv")[0].endswith(",2027-28,4,yes")
     assert rows(result, "9017") == [f"PNH,{NOW},9017,two-way,,,,,,"]
     assert result.files["exceptions.csv"] == start["exceptions.csv"]
+    assert rows(result, "9017", "two_way_seasons.csv") == [f"9017,HCG,{NOW},", f"9017,PNH,{NOW},"]  # rule L19
+
+
+def test_a_two_way_player_on_waivers_keeps_when_his_deal_ends(start):
+    """His waiver goes in one day and the claim another. In between, a team that could claim him needs the end (L19)."""
+    was = "9017,no,0,0,no,none,,none,no,none,none,,,"
+    start = edited(start, f"{was},,", f"{was}2027-28,4,yes", "trade_facts.csv")
+    day, evidence = claimed("9017", by="PNH", of="HCG")
+    only_waived = evidence | {"log": evidence["log"] | {"lines": evidence["log"]["lines"][:1]}}
+    first = fine(run("2026-12-28", only_waived, start, {}))
+    assert f"HCG,{NOW},9017,two-way,,,,,,,,no,0,2027-28," in first.files["on_waivers.csv"]
+    second = fine(run(day, evidence, start, first.records))
+    assert ",9017," not in second.files["on_waivers.csv"]
+    assert rows(second, "9017", "two_way_seasons.csv") == [f"9017,HCG,{NOW},", f"9017,PNH,{NOW},"]
 
 
 def test_what_paid_for_a_claim_is_being_checked_until_somebody_says(start):
