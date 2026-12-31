@@ -140,6 +140,60 @@ def test_when_several_days_apply_the_last_one_is_given(trade):
     assert move["first_day"]["day"] == "2027-01-15"
 
 
+# He came in a sign-and-trade with a big raise, so sources disagree on December 15 or January 15 (rule T11)
+
+JANUARY = "2027-01-15"
+
+
+def maybe(first, second=JANUARY, player="9053"):
+    return facts(player, tradeable_from=f'"{first}, maybe {second}"', wait_rule="" if first == "none" else "T11")
+
+
+@pytest.mark.parametrize("first", ["none", "2026-12-15"])
+@pytest.mark.parametrize(
+    ("day", "verdict"),
+    [("2026-12-26", "likely legal"), ("2027-01-14", "likely legal"), ("2027-01-15", "legal"), ("2027-02-01", "legal")],
+)
+def test_a_second_day_that_isnt_confirmed_makes_it_likely_until_then(trade, first, day, verdict):
+    move = trade(*SWAP, on=day, edits=[maybe(first)])
+    assert move["verdict"] == verdict and move["first_day"] is None
+    named = [(fact["rule"], fact["missing_fact"]) for side in move["teams"] for fact in side["rests_on"]]
+    assert named == ([("T11", True)] if verdict == "likely legal" else [])
+    assert ("T11" in move["rules"]) is (verdict == "likely legal")
+
+
+def test_the_doubt_in_words(trade, words, league):
+    trade(*SWAP, edits=[maybe("none")])
+    said = words("trade", *SWAP, "--data", league.folder)
+    assert "LIKELY LEGAL, checked as of December 26, 2026" in said
+    assert (
+        "This rests on something that isn't confirmed: that Abner Whitlock, who came in a sign-and-trade with a big "
+        "raise, can be traded before January 15, 2027 (rule T11)." in said
+    )
+    for part in ("For: The CBA says", "Against: The January 15 rule", "No real trade", "wait until January 15."):
+        assert part in said
+    assert said.count("This rests on") == 1
+
+
+def test_until_the_sure_day_he_still_cant_be_traded_and_then_it_is_likely(trade, words, league):
+    move = trade(*SWAP, on="2027-01-04", edits=[maybe("2027-01-05")])
+    assert move["verdict"] == "not legal" and waits(move, "RDG") == {"9053": ("T11", "2027-01-05")}
+    assert (move["first_day"]["day"], move["first_day"]["verdict"]) == ("2027-01-05", "likely legal")
+    said = words("trade", *SWAP, "--on", "2027-01-04", "--data", league.folder)
+    assert "The first day this trade could happen is likely January 5, 2027." in said and "This rests on" not in said
+
+
+def test_the_doubt_doesnt_soften_a_trade_that_is_out_anyway(trade):
+    other = facts("9006", tradeable_from="2027-01-08", wait_rule="T12")
+    move = trade(*SWAP, edits=[maybe("none"), other])
+    assert move["verdict"] == "not legal"
+    assert (move["first_day"]["day"], move["first_day"]["verdict"]) == ("2027-01-08", "likely legal")
+
+
+def test_the_doubt_doesnt_hide_something_we_dont_know(trade):
+    assert trade(*SWAP, edits=[maybe("none"), facts("9006", tradeable_from="")])["verdict"] == "can't tell"
+
+
 # The trade deadline
 
 
@@ -371,7 +425,7 @@ def test_waits_in_words(words, league):
     said = words("trade", *SWAP, "--data", folder)
     assert "NOT LEGAL: Abner Whitlock can't be traded until January 15, 2027 (rule T11)." in said
     assert "The first day this trade could happen is January 15, 2027." in said
-    assert "T11 Waiting time after signing (trade date) https://" in said
+    assert "T11 Waiting time after signing (trade date, not fully confirmed) https://" in said
     said = words("trade", "Gulls", "9010", "Goats", "9053", "--data", folder)  # the money doesn't work either
     assert "The dates allow it from January 15, 2027, but it still wouldn't be legal then." in said
 

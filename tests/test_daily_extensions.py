@@ -108,6 +108,22 @@ def test_a_longer_wait_he_already_had_stays(start):
     assert wait(fine(run(*extended(story=printed, caps=printed), start, {}))) == ["2027-08-01", "T11"]
 
 
+@pytest.mark.parametrize(
+    ("before", "pay", "after"),
+    [
+        ('"none, maybe 2027-08-01",', 20_000_000, '"2027-06-28, maybe 2027-08-01",T12,'),
+        ('"none, maybe 2027-01-15",', 20_000_000, "2027-06-28,T12,"),
+        ('"none, maybe 2027-01-15",', 15_000_000, '"none, maybe 2027-01-15",,'),  # too small a raise for a wait
+        ('"2027-07-01, maybe 2027-08-01",T11', 20_000_000, '"2027-07-01, maybe 2027-08-01",T11,'),
+    ],
+)
+def test_a_trade_day_that_isnt_confirmed_stays_after_an_extension(start, before, pay, after):
+    start = edited(start, "9005,no,0,0,no,none,,", f"9005,no,0,0,no,{before},", "trade_facts.csv")
+    printed = pays(pay)
+    (row,) = rows(fine(run(*extended(story=printed, caps=printed), start, {})), EXPIRING, "trade_facts.csv")
+    assert row.startswith(f"9005,no,0,0,no,{after}")
+
+
 def test_a_rookie_extension_has_no_wait(start):
     printed = pays(40_000_000, 43_200_000)
     result = fine(run(*extended(kind="Rookie Scale", story=printed, caps=printed), start, {}))

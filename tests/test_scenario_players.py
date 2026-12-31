@@ -191,3 +191,46 @@ def test_the_most_we_cannot_tell_is_left_out(plan):
     first, second = plan(("sign", "Miners", "Dovetail"), ("waive", "Gulls", "9014"))["moves"]  # a salary is missing
     assert (first["verdict"], first["counted_as"]) == ("can't tell", None)
     assert second["builds_on"][0]["left_out"] is True
+
+
+# A trade day that isn't confirmed (rule T11). He came in a sign-and-trade with a big raise
+
+
+def doubt(until, sure="none", rule=""):
+    return facts(f'0,0,no,"{sure}, maybe {until}",{rule},none,no,none,none,,,,', "9055")
+
+
+ROOM_FOR_HIM = ("waive", "Gulls", "9014")
+
+
+def to_the_herons(day):
+    return ("trade", "Gulls", "9055", "Herons", "2028 second", "--on", day)
+
+
+def test_the_doubt_about_a_trade_day_stays_after_a_trade(plan):
+    moves = ROOM_FOR_HIM, ("trade", "Goats", "9055", "Gulls", "2027 second"), to_the_herons("2027-01-14")
+    assert verdicts(plan(*moves)) == ["legal"] * 3
+    assert verdicts(plan(*moves, edits=[doubt("2027-01-15")])) == ["legal", "likely legal", "likely legal"]
+
+
+def test_it_stays_after_a_waiver_and_a_claim(plan):
+    """The claim makes him wait until January 28, so a doubt past that is the only one that can still show."""
+    moves = ("waive", "Goats", "9055"), ("claim", "Gulls", "9055"), ROOM_FOR_HIM, to_the_herons("2027-02-01")
+    assert verdicts(plan(*moves)) == ["legal"] * 4
+    answer = plan(*moves, edits=[doubt("2027-02-05")])
+    assert verdicts(answer) == ["legal"] * 3 + ["likely legal"]
+    assert "T11" in answer["moves"][3]["rules"] and "T11" not in answer["moves"][1]["rules"]
+
+
+def test_a_new_deal_ends_it(plan):
+    signed = ("sign", "Gulls", "9055", "minimum", "2", "--on", "2026-12-30")
+    moves = ROOM_FOR_HIM, ("waive", "Goats", "9055"), signed, to_the_herons("2027-05-01")
+    answer = plan(*moves, edits=[doubt("2027-05-30")])
+    assert len(answer["moves"]) == 4 and "T11" not in answer["moves"][3]["rules"]
+
+
+def test_the_doubt_says_nothing_about_when_he_signed(plan, league):
+    waive = ("waive", "Goats", "9055")
+    plain = plan(waive, edits=[facts("0,0,no,2027-01-15,T11,none,no,none,none,,,,", "9055")])
+    league("trade_facts.csv", "9055,no,0,0,no,2027-01-15,T11", '9055,no,0,0,no,"2027-01-15, maybe 2027-02-20",T11')
+    assert plan(waive) == plain

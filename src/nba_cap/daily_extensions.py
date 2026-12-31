@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 
+from .assets import join_wait, split_wait
 from .daily_deals import Deal
 from .dates import in_season, months_after
 from .day import AskOwner, Done, Line, Now, pay_report
@@ -70,9 +71,10 @@ class _Extension(Deal):
         else:
             wait, rule = self._wait(last_pay, seasons, [one.amount for one in judged]), "T12"
             sure = all(one.confirmed for one in judged)
-            if wait == "none" or not row["tradeable_from"] or wait and wait <= row["tradeable_from"] != "none":
+            had, maybe = split_wait(row["tradeable_from"])
+            if wait == "none" or not had or wait and wait <= had != "none":
                 return
-            new = {"tradeable_from": wait, "wait_rule": "T12" if wait else ""}
+            new = {"tradeable_from": join_wait(wait, maybe), "wait_rule": "T12" if wait else ""}
         old = {column: row[column] for column in new if row[column] != new[column]}
         if old:
             change = {"change": {"player_id": self.line.player}, "from": old, "to": {c: new[c] for c in old}}

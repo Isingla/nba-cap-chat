@@ -210,7 +210,7 @@ no row is the same as a row of empty cells.
 | `likely_bonus` | The part of his `cap_hit` that is bonuses he is expected to earn. 0 for none |
 | `trade_bonus` | The percent he is paid if he is traded (rule T9), such as 15. 0 for none, or once it has been used |
 | `rookie_extension` | `yes` if he signed an extension of his rookie deal that hasn't started (rule L12) |
-| `tradeable_from` | The first day he can be traded, or `none` if he has no wait. After a waiver claim, count it the way rule T16 says |
+| `tradeable_from` | The first day he can be traded, or `none` if he has no wait. After a waiver claim, count it the way rule T16 says. For a player who came in a sign-and-trade with a raise above 20% and Bird rights, add the later day that some sources give, such as `none, maybe 2027-01-15` or `2026-12-15, maybe 2027-01-15` (rule T11). In between, the answer is "likely legal". It has to be later than the first day, and it stays after a trade, a claim or an extension. Leave it out for a new deal |
 | `wait_rule` | The rule behind that day: T11, T12, T16 or T17. Empty when there is no day |
 | `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
 | `can_veto` | `yes` if he can block a trade (rule T14) |
@@ -339,7 +339,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends` and `years` say it in the cell itself.
+- In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
