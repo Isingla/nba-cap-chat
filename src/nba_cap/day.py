@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .data import League, Salary
-from .judge import Claim
+from .judge import MINIMUM, Claim, Judged
 
 
 @dataclass(frozen=True)
@@ -19,6 +19,7 @@ class Line:
     team: str
     player: str
     text: str
+    giver: str = ""  # the team that sent him, or the pick. Only a trade has one
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,18 @@ class Payroll:
 
 
 @dataclass(frozen=True)
+class PickSaid:
+    """A pick that a story says one team sent another. team is whose pick it was at first."""
+
+    team: str
+    year: int
+    round: int
+    giver: str
+    taker: str
+    link: str
+
+
+@dataclass(frozen=True)
 class Evidence:
     log_link: str
     lines: tuple[Line, ...]
@@ -62,6 +75,8 @@ class Evidence:
     payrolls: tuple[Payroll, ...]
     years: dict[str, int]
     terms: tuple[Term, ...] = ()
+    picks: tuple[PickSaid, ...] = ()
+    locks: tuple[tuple[str, str, str], ...] = ()  # a site, a team, and the apron the site says it is locked under
 
 
 @dataclass(frozen=True)
@@ -102,3 +117,16 @@ class AskOwner(Exception):
 def rows(files: dict[str, str], name: str, **where: str) -> list[dict[str, str]]:
     found = csv.DictReader(io.StringIO(files[name], newline=""))
     return [row for row in found if where.items() <= row.items()]
+
+
+def pay_report(season: str, was: int | None, judged: Judged) -> dict:
+    """What the report says about one player's pay in one season."""
+    return {
+        "season": season,
+        "was": was,
+        "now": judged.amount,
+        "state": "confirmed" if judged.confirmed else "being checked",
+        "source": judged.source,
+        "at_least": judged.source == MINIMUM,
+        "notes": list(judged.notes),
+    }

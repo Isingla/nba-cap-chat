@@ -1,7 +1,7 @@
 """The daily job's core. It takes a day, what each source said that day and the data so far, and gives back the new data
 and a report. It never goes online and never sends or saves anything. docs/DATA-FORMAT.md describes a saved day.
 
-So far it does one kind of move, a waived player. Every other line in the NBA's log goes to the owner.
+So far it does waived players and trades (daily_trades.py). Every other line in the NBA's log goes to the owner.
 """
 
 import json
@@ -11,14 +11,14 @@ from datetime import date, timedelta
 from functools import partial
 from pathlib import Path
 
-from . import daily_signings
-from .assets import TradeFacts
+from . import daily_signings, daily_trades
+from .assets import LOCKED_UNDER, TradeFacts
 from .data import BadData, League, Salary
-from .day import AskOwner, Done, Evidence, Line, Now, Payroll, Said, rows
+from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Said, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import season_of
-from .judge import MINIMUM, ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
-from .pages import DEAD_MONEY, KINDS, SALARY
+from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
+from .pages import DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TRADE_EXCEPTION
 from .records import build, league_of
 
 PARTS = ("changed", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "unmatched", "not_read", "failed")
@@ -70,13 +70,14 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
             added = records | {line.day: _with(records.get(line.day), done.move)}
             files, records = build(start, added), added
             report["changed"].append(done.about)
-            report["to_check"] += done.to_check
+            report["to_check"] += [f"{line.id}, {line.day}: {one}" for one in done.to_check]
         except AskOwner as why:
             report["needs_owner"].append(f"{line.id}, {line.day}: {line.text} {why}")
         except BadData as error:
             report["failed"] += [f"{line.id}, {line.day}: {line.text} {problem}" for problem in error.problems]
     report["ahead_of_the_log"] = _ahead(league_of(files), seen)
     report["payrolls"] = _payrolls(league_of(files), seen)
+    report["to_check"] += _locks(league_of(files), seen)
     return Outcome(records, files, report)
 
 
@@ -113,7 +114,12 @@ def _links_of(files: dict[str, str], player: str) -> dict[str, list[str]]:
 
 def _move(line: Line, now: Now) -> Done:
     """What to do for each kind of move."""
-    kinds = {"waive": _waiver, "signing": daily_signings.signing, "conversion": daily_signings.signing}
+    kinds = {
+        "waive": _waiver,
+        "trade": daily_trades.traded,
+        "signing": daily_signings.signing,
+        "conversion": daily_signings.signing,
+    }
     if line.kind not in kinds:
         raise AskOwner("The job doesn't handle this kind of move yet")
     return kinds[line.kind](line, now)
@@ -146,7 +152,7 @@ def _waiver(line: Line, now: Now) -> Done:
             if "remove" in fact:  # what the contract says is the other half of why nothing counts
                 fact["sources"] = [*links[season], *(link for link in checked["sources"] if link not in links[season])]
             facts.append(fact)
-            pay.append(_pay_report(season, row, judged))
+            pay.append(pay_report(season, row.cap_hit if row else None, judged))
     if line.player in league.trade_facts:
         gone = {"player_id": line.player}
         facts.append({"file": "trade_facts.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
@@ -253,18 +259,6 @@ def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, ju
     }
 
 
-def _pay_report(season: str, row: Salary | None, judged: Judged) -> dict:
-    return {
-        "season": season,
-        "was": row.cap_hit if row else None,
-        "now": judged.amount,
-        "state": "confirmed" if judged.confirmed else "being checked",
-        "source": judged.source,
-        "at_least": judged.source == MINIMUM,
-        "notes": list(judged.notes),
-    }
-
-
 def _ahead(league: League, seen: Evidence) -> list[str]:
     """Players a site shows as waived by a team that the league still has them on. They stay on that team."""
     playing = {(s.player, s.team) for s in league.salaries if s.season == league.season and s.status != "waived"}
@@ -311,6 +305,21 @@ def _payrolls(league: League, seen: Evidence) -> list[str]:
     return found
 
 
+def _locks(league: League, seen: Evidence) -> list[str]:
+    """Teams a site shows locked under another apron than we do. The log never shows cash, which locks a team."""
+    found = []
+    for source, team, theirs in seen.locks:
+        ours = {cap.line for cap in league.hard_caps if (cap.team, cap.season) == (team, league.season)}
+        if not ours:
+            continue
+        line = next((name for name in LOCKS if LOCKED_UNDER[name] in ours), None)
+        if line != theirs:
+            says = {"none": "not locked under an apron"}
+            has, have = (says.get(one, f"locked under the {one}") for one in (theirs, line))
+            found.append(f"{source} has the {league.teams[team].name} {has}, and we have them {have}")
+    return found
+
+
 # Reading a saved day. A source that changed its page must stop the run, never look like a day with no news.
 
 
@@ -321,9 +330,10 @@ def _read(evidence: dict) -> Evidence:
     lines = _list(log, "lines")
     if not lines:
         raise _Unusable("the NBA's log is empty")
-    said, payrolls = [], []
+    said, payrolls, picks, locks = [], [], [], []
     for story in _list(evidence, "stories"):
         said += _claims(story, STORY, "claims", "claim")
+        picks += _picks(story)
     for page in _list(evidence, "pages"):
         source = page.get("source") if isinstance(page, dict) else None
         if source not in SITES or source == STORY:
@@ -333,12 +343,19 @@ def _read(evidence: dict) -> Evidence:
         if "total" in page:
             if not _whole(page["total"]) or not isinstance(page.get("team"), str):
                 raise _Unusable(f"a {source} total needs a team and a whole amount")
-            payrolls.append(Payroll(source, page["team"], page["total"], tuple(rows)))
+            counted = tuple(row for row in rows if row.what != TRADE_EXCEPTION)
+            payrolls.append(Payroll(source, page["team"], page["total"], counted))
+        if "locked" in page:
+            if page["locked"] not in LOCKS or not isinstance(page.get("team"), str):
+                raise _Unusable(f"a {source} page's locked has to be one of {', '.join(LOCKS)}, with its team")
+            locks.append((source, page["team"], page["locked"]))
     years = evidence.get("experience", {})
     if not isinstance(years, dict) or not all(_whole(count) for count in years.values()):
         raise _Unusable("experience has to be whole years for each player")
     return Evidence(
-        log["link"], tuple(_line(one, n) for n, one in enumerate(lines, 1)), tuple(said), tuple(payrolls), years
+        *(log["link"], tuple(_line(one, n) for n, one in enumerate(lines, 1)), tuple(said), tuple(payrolls), years),
+        picks=tuple(picks),
+        locks=tuple(locks),
     )
 
 
@@ -368,7 +385,10 @@ def _line(one: dict, number: int) -> Line:
         raise _Unusable(f"log line {number}: day is {one['day']!r}")
     if one["kind"] not in KINDS.values():
         raise _Unusable(f"log line {number}: kind is {one['kind']!r}")
-    return Line(*(one[column] for column in columns))
+    giver = one.get("from", "")
+    if not isinstance(giver, str):
+        raise _Unusable(f"log line {number}: from is {giver!r}")
+    return Line(*(one[column] for column in columns), giver)
 
 
 def _claims(holder: dict, source: str, name: str, called: str) -> list[Said]:
@@ -376,12 +396,27 @@ def _claims(holder: dict, source: str, name: str, called: str) -> list[Said]:
         raise _Unusable(f"a {source} has no link")
     found = []
     for number, one in enumerate(_list(holder, name), 1):
+        if source == STORY and isinstance(one, dict) and one.get("what") == PICK:
+            continue
         about = ("player_id", "team", "season")
         good = isinstance(one, dict) and all(isinstance(one.get(column), str) for column in about)
-        good = good and one.get("what") in (DEAD_MONEY, SALARY) and _whole(one.get("amount"))
+        good = good and one.get("what") in (DEAD_MONEY, SALARY, TRADE_EXCEPTION) and _whole(one.get("amount"))
         good = good and _whole(one.get("rounded_to", 0)) and isinstance(one.get("credits", []), list)
         if not good or not all(isinstance(name, str) for name in one.get("credits", [])):
             raise _Unusable(f"{called} {number} needs {', '.join(about)}, what and a whole amount")
         claim = Claim(source, holder["link"], one["amount"], one.get("rounded_to", 0), tuple(one.get("credits", [])))
         found.append(Said(*(one[column] for column in about), one["what"], claim))
+    return found
+
+
+def _picks(story: dict) -> list[PickSaid]:
+    """The picks a story says were traded. _claims has already checked that the story has a link and a list."""
+    found = []
+    for number, one in enumerate(story["claims"], 1):
+        if one["what"] != PICK:
+            continue
+        good = all(isinstance(one.get(column), str) for column in ("team", "from", "to"))
+        if not good or not _whole(one.get("year")) or one.get("round") not in (1, 2):
+            raise _Unusable(f"claim {number} is about a pick, so it needs team, year, round, from and to")
+        found.append(PickSaid(one["team"], one["year"], one["round"], one["from"], one["to"], story["link"]))
     return found

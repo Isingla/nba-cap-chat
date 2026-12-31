@@ -4,6 +4,7 @@ Only the practice copy's folder is ever written to. docs/DATA-FORMAT.md, "The pr
 """
 
 import json
+import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -15,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from . import daily, pages, records
 from .data import BadData, League
-from .facts import season_start
+from .facts import last_day, season_start
 from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
@@ -103,8 +104,8 @@ def collect(
         new = [line for line in log.lines if is_new(line["id"], line["day"])]
         for line in log.lines:
             links.names.setdefault(line["player_id"], line["slug"])  # someone who isn't in our data yet
-            links.teams.setdefault(line["player_id"], set()).add(line["team"])
-        for team in dict.fromkeys(line["team"] for line in new):
+            links.teams.setdefault(line["player_id"], set()).update({line["team"], line.get("from", line["team"])})
+        for team in dict.fromkeys(team for line in new for team in (line["team"], line.get("from", line["team"]))):
             evidence["pages"] += _team_pages(reader, league, team, links, teams[team].balldontlie)
         movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
         for line in movers.values():
@@ -139,7 +140,13 @@ def _team_pages(reader: _Reader, league: League, team: str, links: Links, number
             for name, what, amount in sheet.rows
             if (player := links.player(CAPSHEETS, name, name, team))
         ]
-        found.append({"source": CAPSHEETS, "link": url, "team": team, "total": sheet.total, "rows": rows})
+        rows += [
+            {"player_id": player} | about | {"what": pages.TRADE_EXCEPTION, "amount": amount}
+            for name, ends, amount in sheet.exceptions
+            if (player := _traded(links, name, ends, team, season))
+        ]
+        page = {"source": CAPSHEETS, "link": url, "team": team, "total": sheet.total, "locked": sheet.locked}
+        found.append(page | {"rows": rows})
     url = f"https://{BALLDONTLIE_HOST}/v1/contracts/teams?team_id={number}&season={first}&per_page=100"
     listed = reader.page(
         f"{BALLDONTLIE}'s list for the {full}",
@@ -155,6 +162,16 @@ def _team_pages(reader: _Reader, league: League, team: str, links: Links, number
         ]
         found.append({"source": BALLDONTLIE, "link": url, "rows": rows})
     return found
+
+
+def _traded(links: Links, label: str, ends: str, team: str, season: str) -> str | None:
+    """Whose trade made this exception, from a label like "TPE (Basil Birdsong)". None if it isn't a trade exception."""
+    if not (name := re.fullmatch(r"TPE \((.+)\)", label)):
+        return None
+    if ends > last_day(season).isoformat():  # it lasts a year, so he was traded this season and the log has him there
+        return links.player(CAPSHEETS, name[1], name[1], team)
+    fits = [id_ for ids in exact(name[1], links.names) for id_ in ids]
+    return fits[0] if len(fits) == 1 else None  # he may have left the league since, which is nobody's mistake
 
 
 def _stories(reader: _Reader, line: dict, name: str) -> list[dict]:

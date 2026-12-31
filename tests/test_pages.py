@@ -44,8 +44,9 @@ def test_the_log_gives_a_line_for_each_move_this_season():
 
 
 def test_a_pick_in_a_trade_has_no_player():
-    pick = move("Trade", PLAYER_ID=0.0, PLAYER_SLUG="")
-    assert log_lines(log(pick), TEAMS, "2026-07-01").lines[0]["player_id"] == "0"
+    pick = move("Trade", PLAYER_ID=0.0, PLAYER_SLUG="", Additional_Sort=1610619902.0)
+    (line,) = log_lines(log(pick), TEAMS, "2026-07-01").lines
+    assert (line["player_id"], line["team"], line["from"]) == ("0", "PNH", "LKF")
 
 
 @pytest.mark.parametrize(
@@ -60,6 +61,7 @@ def test_a_pick_in_a_trade_has_no_player():
         log(move(PLAYER_ID=9073.5)),
         log(move(PLAYER_ID=float("nan"))),
         log(move(PLAYER_ID=float("inf"))),
+        log(move("Trade")),  # nobody sent him
         log(move(PLAYER_ID=0.0)),  # only a pick or cash in a trade has no player
         log(move(TRANSACTION_DATE="12/28/2026")),
         log({key: value for key, value in move().items() if key != "GroupSort"}),
@@ -75,19 +77,43 @@ PLAYERS = [("1", "Orson Winterbourne", " $ 3,612,737 "), ("2", "Júlio Brambleto
 WIDE, SPLIT = '<td colspan="2">{}</td><td> {} </td>', "<td></td><td>{}</td><td> {} </td>"
 
 
-def page(players=PLAYERS, dead=(("Montague Saltmarsh", "$ 1,458,254"),), label=WIDE, title="2026/2027", **totals):
+EXCEPTIONS = [("4/11/27", "Bi-Annual", "$ 5,477,000"), ("12/16/27", "TPE (Dexter Coalbrook)", "$ 6,500,000")]
+APRONS = ("First Apron (Hard Capped)", "Second Apron")
+
+
+PICKS = ("Year", "First-Round Picks", "Trade-eligibility")
+
+
+def cells(row):
+    return "".join(f"<td>{cell}</td>" for cell in row)
+
+
+def page(
+    players=PLAYERS,
+    dead=(("Montague Saltmarsh", "$ 1,458,254"),),
+    label=WIDE,
+    title="2026/2027",
+    exceptions=EXCEPTIONS,
+    aprons=APRONS,
+    **totals,
+):
     totals = {"count": "2/15", "payroll": "$ 6,062,158", "owed": "$ 1,458,254", "all": "$ 7,520,412"} | totals
     rows = [label.format(f"Pinewood Herons ({totals['count']} + 1/3)", "Salary")]
-    rows += ["".join(f"<td>{cell}</td>" for cell in player) for player in players]
+    rows += [cells(player) for player in players]
     rows += [label.format("Total Payroll", totals["payroll"])]
     rows += [SPLIT.format(*one) for one in dead]
     rows += [label.format("Dead Money", totals["owed"]), label.format("Total Salaries", totals["all"])]
     rows += [label.format("Luxury Tax Room", "$ (469,322)"), SPLIT.format("Basil Birdsong", "$ 2,449,421")]
+    rows += [label.format(name, "$ (1,469,322)") for name in aprons]
+    # The list of exceptions can start in one table and go on in the next.
+    rows += [cells(row) for row in (("Expiration", "Exceptions", "Value"), *exceptions[:1])]
+    rest = (*exceptions[1:], ("Player", "Waivable Salary", "Protection"))
+    more = "".join(f"<tr>{cells(row)}</tr>" for row in rest)
     table = "".join(f"<tr>{row}</tr>" for row in rows)
     return (
         f"<html><head><title>Pinewood Herons Cap Sheet - {title} Season - Caps</title></head>"
         "<body><script>1 < 2</script>"
-        f'<table class="sgs-table">{table}</table><table class="sgs-table"><tr><td>Exceptions</td></tr></table></body>'
+        f'<table class="sgs-table">{table}</table><table class="sgs-table">{more}</table></body>'
     )
 
 
@@ -106,6 +132,21 @@ def test_a_cap_sheet_gives_players_dead_money_and_the_total(label):
     assert sheet.total == 7_520_412
 
 
+def test_a_cap_sheet_gives_exceptions_and_the_hard_cap():
+    sheet = read_sheet(page())
+    assert sheet.exceptions == [
+        ("Bi-Annual", "2027-04-11", 5_477_000),
+        ("TPE (Dexter Coalbrook)", "2027-12-16", 6_500_000),
+    ]
+    assert sheet.locked == "first apron"
+    assert read_sheet(page(aprons=("First Apron", "Second Apron (Hard Capped)"))).locked == "second apron"
+    none = read_sheet(page(aprons=("First Apron", "Second Apron"), exceptions=[]))
+    assert (none.locked, none.exceptions) == ("none", [])
+    # One team's page has the list of players before the exceptions, so another heading comes after them.
+    moved = page().replace("<td>Player</td><td>Waivable Salary</td><td>Protection</td>", f"{cells(PICKS)}")
+    assert read_sheet(moved).exceptions == sheet.exceptions
+
+
 def test_the_number_of_players_in_the_heading_can_be_wrong():
     assert read_sheet(page(count="3/15")).size == 3  # it is typed by hand, and two real pages had it wrong
 
@@ -122,6 +163,10 @@ def test_a_team_without_dead_money():
         page().replace("sgs-table", "new-table"),
         page().replace("Pinewood Herons (", "Lakeport Foxes ("),
         page(title="2027/2028"),
+        page().replace("Expiration", "Ends"),
+        page(exceptions=[("soon", "Bi-Annual", "$ 5,477,000")]),
+        page(exceptions=[("4/11/27", "Bi-Annual", "a lot")]),
+        page(aprons=("First Apron",)),
         page().replace("Total Payroll", "Payroll"),
         page().replace("Dead Money", "Waived"),
         page().replace("Total Salaries", "Total"),
