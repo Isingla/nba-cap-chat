@@ -6,7 +6,7 @@ folder by itself, because it is inside .claude/rules/. A later pull request fold
 
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from files import ROOT, public_files
@@ -29,10 +29,10 @@ def current_step(root: Path = ROOT) -> int:
 def has_date(text: str) -> bool:
     updated = re.search(r"^Updated: (\d{4}-\d{2}-\d{2})$", text, re.MULTILINE)
     try:
-        date.fromisoformat(updated.group(1) if updated else "")
+        day = date.fromisoformat(updated.group(1) if updated else "")
     except ValueError:
         return False
-    return True
+    return day <= date.today() + timedelta(days=1)  # it can be tomorrow already where it was written
 
 
 def note_problems(root: Path) -> list[str]:
@@ -47,7 +47,7 @@ def note_problems(root: Path) -> list[str]:
         if text.startswith("---"):
             found.append(f"{name} starts with settings, which can stop it from loading. Start with a title")
         if not has_date(text):
-            found.append(f"{name} needs a line like Updated: 2026-12-26")
+            found.append(f"{name} needs a line like Updated: 2026-12-26, not in the future")
         if len(text.splitlines()) > MAX_NOTE_LINES:
             found.append(f"{name} is over {MAX_NOTE_LINES} lines. Cut it")
         if "**Current step:" in text:

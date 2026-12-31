@@ -7,7 +7,7 @@ One set for the whole repo.
 | `CONTEXT.md` | What each cap term means here, and nothing else. No rules, dollar figures or code details |
 | `docs/adr/` | Technical choices that are hard to undo, would surprise a reader, and had real alternatives |
 | `docs/PRODUCT.md` | What Ishaan decided the product does |
-| `STATUS.md` and `.claude/rules/status/` | Where the work is. They win over the others, and the newest status note wins over `STATUS.md` |
+| `STATUS.md` and `.claude/rules/status/` | Where the work is. They win over the others, and between them the later `Updated:` date wins |
 
 The first two don't exist yet. `domain-modeling` creates them when the first term or choice is settled, so carry on
 without them until then.

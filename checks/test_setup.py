@@ -212,6 +212,7 @@ class StatusTest(TempProject):
             "125-too-long.md": GOOD_NOTE + "x\n" * status.MAX_NOTE_LINES,
             "126-only-for-some-files.md": '---\npaths: ["src/**"]\n---\n' + GOOD_NOTE,
             "127-not-markdown.txt": GOOD_NOTE,
+            "129-in-the-future.md": GOOD_NOTE.replace("2026-12-27", "2099-01-01"),
             "128-second-step.md": GOOD_NOTE + "**Current step: 4**\n",
         }.items():
             with self.subTest(name):

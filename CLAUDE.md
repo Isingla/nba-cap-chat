@@ -13,8 +13,8 @@ Where we are right now, loaded into every session:
   finished, what is next, what waits on Ishaan, any decision with its date, and which lines of STATUS.md it makes out
   of date. Leave STATUS.md alone, so open pull requests don't conflict. `docs/WORKFLOW.md` has the note's shape, and
   says when a pull request of its own folds the notes into STATUS.md.
-- Where they disagree, the newest status note wins, then STATUS.md, then any other note. If two notes from one day
-  disagree, look at the files. If STATUS.md disagrees with the files, say so in your status note.
+- Where a status note and STATUS.md disagree, the later `Updated:` date wins, and on the same day the files decide. Both
+  win over any other note. If STATUS.md disagrees with the files, say so in your status note.
 - On Ishaan's Mac, private background is in `../nba-trade-analyzer-private/START-HERE.md`. Open it only when the
   task needs it, and never copy from it into this repo. The old version, `../nba-trade-analyzer`, is read-only.
 
