@@ -106,6 +106,8 @@ def _check(check: dict, move: dict) -> list[str]:
             f"{_day(check['first_day']) if check['first_day'] else ''}",
             "on waivers": f"{name} is on waivers, so other teams can only claim him. "
             f"The first day he could sign is {_day(check['first_day']) if check['first_day'] else ''}",
+            "traded him away": f"the {move['team']['name']} traded {name} to the {check.get('waived_by')}, who waived "
+            f"him, so they can't get him back before {_day(check['first_day']) if check['first_day'] else ''}",
         }[why]
         return [f"NOT LEGAL: {said} {rule}."]
     money = _money(int(check["limit"]))

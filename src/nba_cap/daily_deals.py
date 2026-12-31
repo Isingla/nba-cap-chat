@@ -4,12 +4,13 @@ Signings, waiver claims and extensions build on this.
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 from fractions import Fraction
 
 from .assets import CapException
-from .data import HardCap, League, Player
+from .data import HardCap, League, Player, Salary
 from .day import AskOwner, Done, Line, Now
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
@@ -286,6 +287,30 @@ def end_holds(player: str, now: Now, checked: dict) -> list[dict]:
             none = find | {"player_id": "", "hold": "none"} | blank
             facts.append({"file": "holds.csv", "add": none} | about)
     return facts
+
+
+def off_waivers(player: str, now: Now) -> list[dict]:
+    """The rows of on_waivers.csv that go once he has a team again."""
+    return [
+        {"player_id": player, "team": row["team"], "season": row["season"]}
+        for row in now.rows("on_waivers.csv", player_id=player)
+    ]
+
+
+def waived_after_trade(player: str, team: str, day: str, contract: Sequence[Salary], now: Now) -> dict | None:
+    """Rule L13: what changes on his last trade once the team that got him waives him. The team that traded him away
+    then has to wait to get him back. An option nobody has picked up leaves the last season of his deal unclear."""
+    if not (trades := now.rows("last_trades.csv", player_id=player, traded_to=team, waived="")):
+        return None
+    option = contract[-1].option
+    ends = "" if "option" in option and "picked up" not in option else contract[-1].season
+    if contract[0].status == "two-way":  # the data only has its first season
+        ends = ""
+    return {
+        "change": {"player_id": player, "team": trades[0]["team"], "traded_to": team},
+        "from": {"waived": ""} | ({"deal_ends": ""} if ends else {}),
+        "to": {"waived": day} | ({"deal_ends": ends} if ends else {}),
+    }
 
 
 def traded_away_by(now: Now, line: Line, after: str = "") -> tuple[str, ...]:

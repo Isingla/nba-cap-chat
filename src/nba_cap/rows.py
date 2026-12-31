@@ -58,10 +58,10 @@ class Row:
             self.bad(f"{column} is {self.cells[column]!r}. Write days like 2026-12-26")
             return None
 
-    def season(self) -> str:
-        value = self.cells["season"]
+    def season(self, column: str = "season") -> str:
+        value = self.cells[column]
         if not SEASON.fullmatch(value) or season_of(date(int(value[:4]), 7, 1)) != value:
-            self.bad(f"season is {value!r}. Write it as the two years it covers, like the other rows")
+            self.bad(f"{column} is {value!r}. Write it as the two years it covers, like the other rows")
         return value
 
     def known(self, column: str, ids: Collection[str], file: str) -> str:

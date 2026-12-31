@@ -9,7 +9,7 @@ from datetime import date, datetime, time, timedelta
 
 from .assets import CapException, TradeFacts
 from .data import League, Salary
-from .facts import FIRST, last_day
+from .facts import FIRST, last_day, season_after, season_of, season_start
 from .matching import Doubt
 
 
@@ -192,6 +192,49 @@ def combine_from(day: date, amounts: dict) -> date:
 def a_year_on(day: date) -> date:
     """The last day of a trade exception made that day (rule T3)."""
     return date(day.year + 1, day.month, min(day.day, 28) if day.month == 2 else day.day)
+
+
+def _july_after(season: str) -> date:
+    return season_start(season_after(season))
+
+
+def return_ban(league: League, team: str, player: str) -> dict | Doubt | None:
+    """Rule L13: a team can't sign or claim a player it traded away if the team it sent him to waived him.
+
+    It lasts a year from the trade, or until the July 1 after his deal ends if that is sooner. If a later team waived
+    him instead, nothing stops the first one. The answer is the broken check, a doubt, or None if he can come back.
+    """
+    bans, doubts, name = [], [], league.players[player].name
+    for trade in league.last_trades:
+        if (trade.player, trade.team) != (player, team) or not trade.waived:
+            continue
+        year = a_year_on(trade.day)
+        first = min(year, _july_after(trade.deal_ends or season_of(trade.waived)))
+        if league.day < first:
+            about = {"rule": "L13", "about": "date", "result": "broken", "why": "traded him away"}
+            bans.append(about | {"first_day": first.isoformat(), "waived_by": league.teams[trade.to].name})
+        elif not trade.deal_ends and league.day < year:
+            what = f"when the deal {name} had then ends. The {league.teams[team].name} traded him to the team that "
+            what += "waived him, and have to wait up to a year unless that deal ends sooner"
+            doubts.append(Doubt("L13", what, missing=True))
+    return max(bans, key=lambda check: check["first_day"], default=None) or next(iter(doubts), None)
+
+
+def still_owed(league: League, team: str, player: str) -> tuple[list[Doubt], list[dict]]:
+    """Rule L9: a team that bought a player out, or spread what it owes him, can't get him back for at least a year.
+
+    The data has what it still owes him, not whether it did either. Owing him next season too is a sign that it did, so
+    that is a doubt. Owing him only this season is how any waiver looks, so that is only said.
+    """
+    owed = [s.season for s in league.salaries if (s.team, s.player, s.status) == (team, player, "waived")]
+    if not owed:
+        return [], []
+    names = f"the {league.teams[team].name}", league.players[player].name
+    what = "whether {} bought {} out or spread what they owe him when they let him go. "
+    what = what.format(*names) + "Then they can't sign or claim him for at least a year"
+    if max(owed) > league.season:
+        return [Doubt("L9", what, missing=True)], []
+    return [], [{"rule": "L9", "what": what, "changes": []}]
 
 
 def combine_days(league: League, sent: Sequence[Salary]) -> dict[str, date]:

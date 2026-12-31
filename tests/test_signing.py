@@ -471,13 +471,6 @@ def test_a_player_waived_after_march_1_misses_the_playoffs(sign, waived, plays):
     assert ("no playoffs" not in {note["note"] for note in move["notes"]}) == plays
 
 
-def test_claiming_a_player_under_the_buyout_rule_gives_cant_tell(ask):
-    (move,) = ask("claim", "Goats", "Hartsock")["moves"]
-    assert (move["verdict"], move["rules"]) == ("can't tell", ["S13", "S16"])
-    (move,) = ask("claim", "Goats", "Quimby")["moves"]
-    assert (move["verdict"], move["rules"]) == ("can't tell", ["S16"])
-
-
 # Players, teams and what isn't known
 
 
@@ -571,17 +564,6 @@ def test_a_restricted_free_agent_is_not_checked_yet(sign):
     hold = ("holds.csv", "HCG,2026-27,,none,,,,,made up", "HCG,2026-27,9101,full bird,9000000,8,9500000,,made up")
     move = sign("Herons", "Dovetail", 4_000_000, 2, edits=[hold])
     assert (move["verdict"], doubts(move)) == ("can't tell", {"S14"})
-
-
-def test_a_team_that_traded_him_away_is_not_checked_yet(sign):
-    move = sign(
-        "Herons",
-        "Dovetail",
-        4_000_000,
-        2,
-        edits=[("free_agents.csv", "9101,8,9000000,none,,,none", "9101,8,9000000,none,,,PNH")],
-    )
-    assert (move["verdict"], doubts(move)) == ("can't tell", {"L13"})
 
 
 # The roster (T15), and the team afterwards

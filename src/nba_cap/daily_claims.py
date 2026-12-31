@@ -1,10 +1,9 @@
 """A waiver claim: the new team takes over the whole contract, and the old one owes nothing (rule S16)."""
 
 from dataclasses import replace
-from datetime import date
 
 from .assets import FreeAgent
-from .daily_deals import PAID_BY, Deal
+from .daily_deals import PAID_BY, Deal, off_waivers, waived_after_trade
 from .data import HardCap, League
 from .dates import claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
@@ -12,7 +11,7 @@ from .facts import FIRST
 from .judge import Judged
 from .limits import apron
 from .sheet import cap_sheet
-from .signing import MOST_SEASONS, Offer, claim_doubts, routes
+from .signing import MOST_SEASONS, Offer, routes
 
 
 def claim_of(line: Line, now: Now) -> Line | None:
@@ -65,12 +64,15 @@ class _Claim(Deal):
         self._contract()
         if self.now.rows("free_agents.csv", player_id=self.line.player):
             self._fact("free_agents.csv", "remove", {"player_id": self.line.player}, "S16")
+        for row in off_waivers(self.line.player, self.now):
+            self._fact("on_waivers.csv", "remove", row, "S16")
+        if self.then is self.now.files:  # his waiver is one move with this
+            contract = self.now.contract(self.line.player)
+            if trade := waived_after_trade(self.line.player, self.waived.team, self.waived.day, contract, self.now):
+                self.facts.append({"file": "last_trades.csv", **trade, "state": "confirmed", "rule": "L13"})
+                self.facts[-1] |= self.checked
         used = self._paid_with() if self.contract[0]["status"] == "active" else None
         self._trade_facts(used)
-        if self.contract[0]["status"] == "active":
-            self.to_check += [
-                f"We can't tell {doubt.what}" for doubt in claim_doubts(self._as_waived(), self.line.player)
-            ]
         old = self.league.teams[self.waived.team].name
         return self._finish(f"The {self.team} claimed {self.name} off waivers from the {old}", self.log)
 
@@ -117,12 +119,6 @@ class _Claim(Deal):
         salaries = tuple(s for s in self.league.salaries if s.player != self.line.player)
         free = self.league.free_agents | {self.line.player: FreeAgent(self.line.player)}
         return replace(self.league, salaries=salaries, free_agents=free)
-
-    def _as_waived(self) -> League:
-        """The same, with what rule S13 asks about: the day he was waived and what he was paid."""
-        free = FreeAgent(self.line.player, waived=date.fromisoformat(self.waived.day), unknown=frozenset())
-        free = replace(free, old_salary=int(self.contract[0]["cap_hit"]))
-        return replace(self.league, free_agents=self.league.free_agents | {self.line.player: free})
 
     def _paid_with(self) -> dict[str, bool]:
         """What the new team can have used, and if that is sure: cap room or one exception. A minimum deal of up to two

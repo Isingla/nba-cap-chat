@@ -112,6 +112,16 @@ def test_a_two_team_trade(start):
     assert move["log"] == ["Trade 5"] and {fact["state"] for fact in move["facts"]} == {"confirmed"}
 
 
+def test_the_last_trade_is_the_one_that_brought_him_here(start):
+    start["last_trades.csv"] += f"{FAIRWEATHER},PNH,HCG,2026-02-01,,,made up\n{FAIRWEATHER},LKF,RDG,2026-01-20,"
+    start["last_trades.csv"] += "2026-01-25,2026-27,made up\n"
+    found = rows(run(*saved(*SWAP), start, {}), "last_trades.csv", player_id=FAIRWEATHER)
+    assert [(row["team"], row["traded_to"], row["day"], row["waived"]) for row in found] == [
+        ("LKF", "RDG", "2026-01-20", "2026-01-25"),  # that team waived him, so it still counts
+        ("HCG", "RDG", DAY, ""),
+    ]
+
+
 def test_an_exception_no_site_shows_yet_is_our_estimate(start):
     result = run(*saved(*SWAP), start, {})
     assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"] == ("1000000", "2027-12-28", True)

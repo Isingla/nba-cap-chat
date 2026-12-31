@@ -44,8 +44,9 @@ def _asked(args: argparse.Namespace) -> dict:
         move = {"kind": "sign", "team": args.team, "player": args.player, "salary": args.salary, "seasons": args.years}
         move |= {"unlikely_bonuses": args.unlikely_bonuses, "raise": args.yearly_raise, "day": args.on}
         return {"moves": [move], "all_ways": args.all_ways}
-    if args.command == "claim" and len(args.rest) == 2:
-        return {"moves": [{"kind": "claim", "team": args.rest[0], "player": args.rest[1]}]}
+    if args.command in ("waive", "claim"):
+        move = {"kind": args.command, "team": args.team, "player": args.player, "day": args.on}
+        return {"moves": [move], "all_ways": args.command == "claim" and args.all_ways}
     if args.command != "trade":
         return {"moves": [{"kind": args.command}]}
     sends = []
@@ -79,6 +80,15 @@ def main(argv: list[str] | None = None) -> int:
     sign.add_argument("--raise", dest="yearly_raise", metavar="PERCENT", help="yearly raise. Without it: the same pay")
     sign.add_argument("--all-ways", action="store_true", help="show the other legal ways to sign him too")
     sign.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
+    for kind, about in (("waive", "check waiving a player"), ("claim", "check claiming a player another team waives")):
+        waiver = commands.add_parser(kind, parents=[shared], help=about)
+        waiver.add_argument("team")
+        waiver.add_argument("player")
+        waiver.add_argument(
+            "--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today"
+        )
+        if kind == "claim":
+            waiver.add_argument("--all-ways", action="store_true", help="show the other ways to pay for it too")
     for kind, name in NOT_CHECKED.items():
         commands.add_parser(kind, parents=[shared], help=f"{name}: not checked yet").add_argument("rest", nargs="*")
     args = parser.parse_args(argv)
