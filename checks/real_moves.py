@@ -1,6 +1,6 @@
 """Run the real command line and compare it with answers worked out by hand.
 
-So far that is cap sheets and two-team trades for the made-up league. What it can't check yet is printed, so a pass
+So far that is cap sheets and trades for the made-up league. What it can't check yet is printed, so a pass
 never looks like more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in
 real_teams.py.
 """
@@ -61,7 +61,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "made-up illegal signings, waivers and claims, and the yearly cash limit (#25 to #30)",
+    "made-up illegal signings, waivers and claims, and the yearly cash limit (#26 to #30)",
 ]
 
 
@@ -190,6 +190,31 @@ PICKS = [
 ]
 
 
+# Three or more teams, worked out by hand from the CBA, Article VII 6(j), and cbaguide's list of what counts as a touch:
+# the verdict, and the rules each team breaks or likely breaks.
+SPOKES = ("Gulls", "9006 to Goats", "Goats", "9053 to Gulls, 9055 to Herons", "Herons", "9070 to Goats")
+THREE_TEAMS = [
+    # $12,000,000, $13,000,000 and $12,000,000 go around in a circle
+    (("Gulls", "9006 to Goats", "Goats", "9053 to Herons", "Herons", "9067 to Gulls"), "legal", {}),
+    # The Goats can't take $15,000,000 for $13,000,000
+    (
+        ("Gulls", "9005 to Goats", "Goats", "9053 to Herons", "Herons", "9067 to Gulls"),
+        "not legal",
+        {"RDG": {"T2", "T1", "T3", "T5"}},
+    ),
+    # Nothing moves between the Gulls and the Herons, or not enough
+    (SPOKES, "not legal", {"HCG": {"T19"}, "PNH": {"T19"}}),
+    ((SPOKES[0], "9006 to Goats, $1,099,999 to Herons", *SPOKES[2:]), "not legal", {"HCG": {"T19"}, "PNH": {"T19"}}),
+    ((SPOKES[0], "9006 to Goats, 2028 second to Herons", *SPOKES[2:]), "legal", {}),
+    (
+        (SPOKES[0], "9006 to Goats, 2028 second swap to Herons", *SPOKES[2:]),
+        "likely not legal",
+        {"HCG": {"T19"}, "PNH": {"T19"}},
+    ),
+    ((SPOKES[0], "9006 to Goats, 2028 second top-40 protected to Herons", *SPOKES[2:]), "can't tell", {}),
+]
+
+
 def changed(league: Path, edits: list[tuple[str, str, str]], folder: str) -> Path:
     copy = Path(folder) / "league"
     shutil.copytree(league, copy)
@@ -254,6 +279,16 @@ def wrong_trades(league: Path) -> list[str]:
         checks = [check for team in move["teams"] for check in team["checks"]]
         got = [move["verdict"], {check["rule"] for check in checks if check["result"] == "broken"}]
         if got != expected:
+            found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
+    for sides, *expected in THREE_TEAMS:
+        move = run_trade(sides, league)
+        broken = {
+            team["team"]["id"]: {
+                way["rule"] for c in team["checks"] if "broken" in c["result"] for way in c.get("tried", [c])
+            }
+            for team in move["teams"]
+        }
+        if (got := [move["verdict"], {team: rules for team, rules in broken.items() if rules}]) != expected:
             found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
     for sides, by_hand in WAYS:
         teams = {team["team"]["id"]: team for team in run_trade(sides, league)["teams"]}

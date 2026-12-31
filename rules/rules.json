@@ -1257,14 +1257,19 @@
       "kind": "trade",
       "status": "now",
       "season": "2026-27",
-      "summary": "In a trade with three or more teams, each team has to send something to, or get something from, at least two of the others. A player, draft rights, a pick that is sure to be delivered, or $1,100,000 in cash counts.",
+      "summary": "In a trade with three or more teams, each team has to send something to, or get something from, at least two of the others. A player, draft rights, a pick that is sure to be delivered, or $1,100,000 in cash counts. The right to swap picks likely doesn't count on its own.",
       "details": [
-        "**Cash amount:** cbaguide and Yahoo both say $1.1M."
+        "**Cash amount:** cbaguide and Yahoo both say $1.1M.",
+        "**Swaps:** cbaguide lists swap rights for two-team trades but not for bigger ones. Yahoo says the Clippers added $1.1M to a swap in the 2023 Harden trade because the swap wasn't enough. So a team whose second link is only a swap gets \"likely not legal\"."
       ],
       "must_block": "A trades with B, B trades with C, nothing between A and C",
       "quotes": [
         {
           "text": "When three or more teams are included in a Trade, each team involved in the Trade must touch at least two other teams.",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
+        },
+        {
+          "text": "Must send and/or receive one of the following from two or more Teams: Player Contract; Draft Pick that actually conveys (can’t extinguish); Draft Rights to an NBA Prospect; Cash-in-Trade (must be $1,100,000 cash).",
           "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
@@ -1290,11 +1295,14 @@
       ],
       "not_confirmed": [
         "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
-        "Which protected picks count. Only cbaguide covers it. Answer \"can't tell\" if a team's second link is only a protected pick."
+        "Which protected picks count. cbaguide's list wants a pick that \"actually conveys\", but its own example counts a protected second, and Spotrac counts protected picks. Answer \"can't tell\" if a team's second link is only a protected pick, or a pick the sender may not get.",
+        "Whether a team can only send, or only get. cbaguide says \"send and/or receive\". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer \"can't tell\" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
+        "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-30",
+        "note": "Checked again when the parts on swaps, draft rights and one-way teams were added. It had already seen the main rule, but not those parts"
       }
     },
     {
@@ -1528,11 +1536,13 @@
         }
       ],
       "not_confirmed": [
-        "No source says what counts as \"its equivalent\". For cash and other picks, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that."
+        "No source says what counts as \"its equivalent\". For cash and other picks, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that.",
+        "In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
+        "date": "2026-12-29",
+        "note": "The case with three or more teams was checked 2026-12-30. It found no source either"
       }
     },
     {

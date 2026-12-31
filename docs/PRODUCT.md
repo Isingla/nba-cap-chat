@@ -54,6 +54,10 @@ Decided by Ishaan. Add a date when something changes.
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
   checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
+- Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
+  (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second
+  link is only a protected pick, draft rights or an unknown amount of cash, or a team only sends or only gets, the answer is
+  "can't tell". If it's only a pick swap, it's "likely not legal" (2026-12-30).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
 - If the only thing wrong with a trade is too many players, the answer is legal if the team first waives enough players it

@@ -28,6 +28,7 @@
     "regular_season_ends": "2027-04-11",
     "trade_deadline": "2027-02-11",
     "trade_deadline_time": "15:00",
+    "touch_cash": 1100000,
     "draft_not_before": "2027-06-15",
     "no_new_protection": { "top": [12, 13, 14, 15], "drafts": [2027, 2028, 2029] },
     "sources": [
@@ -43,7 +44,9 @@
       "https://www.nba.com/news/key-dates",
       "https://www.nba.com/news/2026-nba-draft-faq",
       "https://www.nba.com/news/what-nba-had-in-mind-with-draft-lottery-reform",
-      "https://www.hoopsrumors.com/2026/10/key-in-season-nba-dates-deadlines-for-2026-27.html"
+      "https://www.hoopsrumors.com/2026/10/key-in-season-nba-dates-deadlines-for-2026-27.html",
+      "https://cbaguide.com/transactions/trades/traderules/",
+      "https://sports.yahoo.com/why-does-it-seem-like-there-are-more-multi-team-deals-in-the-nba-because-there-are-141158193.html"
     ]
   }
 }

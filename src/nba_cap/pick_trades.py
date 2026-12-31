@@ -13,46 +13,12 @@ from .assets import LinkedFirsts, Pick
 from .data import League
 from .facts import draft_year
 from .matching import Doubt
+from .parcels import Asset, Cash, Deal, Key, Parcel, PickSent, Rights
 
 DRAFTS_AHEAD = 7  # rule P2
 ROUNDS = {1: "first", 2: "second"}
 FIRST_PLACES = (1, 31)  # where each round starts
 NOT_LINKED = Doubt("P5", "how the picks it could still get are linked", missing=True)
-Key = tuple[str, int, int]  # the team whose pick it was at first, the draft and the round
-
-
-@dataclass(frozen=True)
-class PickSent:
-    """A pick, or the right to swap one. of is whose pick it was at first: several if it's whichever one the team gets.
-
-    theirs is what the other team would swap for it: empty if it has none, and None if we can't tell which it is.
-    """
-
-    year: int
-    round: int
-    of: tuple[str, ...]
-    swap: bool = False
-    theirs: tuple[str, ...] | None = ()
-    protected: tuple[int, int] | None = None  # the places where the pick doesn't go
-
-    def keys(self, theirs: bool = False) -> list[Key]:
-        """The picks it's about, or the ones the other team would swap for them. Only a swap has those."""
-        return [(team, self.year, self.round) for team in (self.theirs or () if theirs else self.of)]
-
-
-@dataclass(frozen=True)
-class Cash:
-    amount: int | None  # None if nobody said how much
-
-
-@dataclass(frozen=True)
-class Rights:
-    """The draft rights to a player who was picked but hasn't signed."""
-
-    name: str
-
-
-Asset = PickSent | Cash | Rights
 
 
 @dataclass(frozen=True)
@@ -79,7 +45,7 @@ def draft_may_be_over(day: date, amounts: dict) -> bool:
     return day.isoformat() >= amounts["draft_not_before"]
 
 
-def _and(names: Sequence[str], word: str = "and") -> str:
+def and_(names: Sequence[str], word: str = "and") -> str:
     return f" {word} ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
 
 
@@ -102,7 +68,7 @@ def name_of(league: League, team: str, asset: Asset, for_other: bool = False) ->
     which = ROUNDS[asset.round]
     name = f"the right to swap {asset.year} {which}s" if asset.swap else f"{asset.year} {which}"
     if len(others) > 1:
-        name += f", whichever of the {_and(others, 'or')} picks it gets"
+        name += f", whichever of the {and_(others, 'or')} picks it gets"
     elif for_other or asset.of != (team,):
         name += f" from the {others[0]}"
     if asset.protected:
@@ -139,7 +105,7 @@ def _groups(league: League) -> list[_Group]:
         keys = [(team, year, 1) for team, year in group.picks]
         linked.update(keys)
         open_ = [p for key in keys if (p := find_pick(league, key)) and p.unclear]
-        whose = _and([_whose(league, p) for p in open_] or [""])
+        whose = and_([_whose(league, p) for p in open_] or [""])
         doubt = Doubt("P5", f"who gets the {whose}. {' '.join(p.unclear for p in open_)}".rstrip(". "), missing=True)
         ways = [dict(zip(keys, owners, strict=True)) for owners, _ in group.ways]
         groups.append(
@@ -295,7 +261,7 @@ def _stepien(league: League, groups: list[_Group], team: str, amounts: dict) -> 
                 what = f"whether it could be left with no first in {year} and {year + 1}, because we don't know "
                 doubts += [Doubt("P1", what + doubt.what, missing=True) for doubt in whys]
     if broken:
-        years = _and([f"{one} and {two}" for one, two in broken], "or in")
+        years = and_([f"{one} and {two}" for one, two in broken], "or in")
         what = f"it could be left with no first-round pick in {years}, two drafts in a row"
         return _result("P1", what, "broken") | {"years": broken}
     return _result("P1", unclear=tuple(dict.fromkeys(doubts))) | {"years": []}
@@ -313,7 +279,7 @@ def _owns(league: League, team: str, asset: PickSent, name: str) -> dict:
     ours = [pick for pick in found if team in (pick.owner, *pick.could_go_to)]
     if not ours:
         (pick,) = found
-        to = _and([league.teams[t].name for t in ([pick.owner] if pick.owner else pick.could_go_to)] or [""], "or")
+        to = and_([league.teams[t].name for t in ([pick.owner] if pick.owner else pick.could_go_to)] or [""], "or")
         gone = "the league took it away" if pick.taken_away else f"it goes to the {to}"
         return _result("P5", f"it doesn't have the {name}: {gone}", "broken")
     doubts = [Doubt("P5", f"who owns the {name}. {p.unclear.rstrip('.')}", missing=True) for p in ours if p.unclear]
@@ -392,35 +358,60 @@ def _protection(asset: PickSent, amounts: dict) -> dict:
     return _result("P4", what, "likely broken", rests_on=[Doubt("P4", f"{basis}. This is our reading")])
 
 
-def _sold(ours: Sequence[Asset], gets_players: bool, theirs: Sequence[Asset]) -> dict | None:
+def _sold(gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
     """Rule P6. None if no first is given for money."""
-    firsts = [a for a in ours if isinstance(a, PickSent) and a.round == 1]
-    back = [a for a in theirs if not isinstance(a, Cash)]
-    if not firsts or len(back) == len(theirs):
+    firsts = [(p.taker, a) for p in gives for a in p.assets if isinstance(a, PickSent) and a.round == 1]
+    paid_by = {p.giver for p in takes if any(isinstance(a, Cash) for a in p.assets)}
+    if not firsts or not paid_by:
         return None
-    if gets_players:
-        return _result("P6")
-    if back:
+    if players_from := {p.giver for p in takes if p.players}:
+        if all(taker in players_from for taker, _ in firsts):
+            return _result("P6")
+        what = (
+            "whether a first can go to a team that gives no player for it, when the team sending it gets cash and its "
+        )
+        what += "player comes from another team"
+        return _result("P6", unclear=[Doubt("P6", what, missing=True)])
+    if any(not isinstance(asset, Cash) for p in takes for asset in p.assets):
         what = (
             "whether a first can go for cash and other picks, with no player. One report says it can't, and one past "
         )
         what += "trade seems to go against that"
         return _result("P6", unclear=[Doubt("P6", what, missing=True)])
-    if all(a.swap for a in firsts):
+    if all(asset.swap for _, asset in firsts):
         return _result("P6", unclear=[Doubt("P6", "whether the right to swap a first can be sold for cash", True)])
     return _result("P6", "it gives up a first and only gets cash for it", "broken")
 
 
-def check(
-    league: League, assets: dict[str, Sequence[Asset]], gets_players: dict[str, bool], amounts: dict
-) -> tuple[dict[str, list[dict]], League]:
-    """The pick checks for each of the two teams, and the league with the picks moved."""
-    teams = list(assets)
-    moved = [(t, teams[1 - i], a) for i, t in enumerate(teams) for a in assets[t] if isinstance(a, PickSent)]
+def might_go(league: League, team: str, asset: PickSent) -> bool:
+    """Is this a pick we know the team has, or gets on terms? Not one whose owner is unclear, or that isn't its own."""
+    found = [pick for key in asset.keys() if (pick := find_pick(league, key))]
+    return any(team in (pick.owner, *pick.could_go_to) and not pick.unclear for pick in found)
+
+
+def sure_to_go(league: League, team: str, asset: PickSent) -> bool:
+    """Does this pick change hands whatever happens? A swap or a protected pick might not."""
+    if asset.swap or asset.protected:
+        return False
+    if any(pick.owner == team for key in asset.keys() if (pick := find_pick(league, key))):
+        return True
+    of = {(origin, asset.year) for origin in asset.of}
+    return asset.round == 1 and any(
+        all(
+            any(pick in of and owner == team for pick, owner in zip(group.picks, owners, strict=True))
+            for owners, _ in group.ways
+        )
+        for group in league.linked_firsts
+    )
+
+
+def check(league: League, deal: Deal, amounts: dict) -> tuple[dict[str, list[dict]], League]:
+    """The pick checks for each team, and the league with the picks moved."""
+    moved = [(p.giver, p.taker, a) for p in deal.parcels for a in p.assets if isinstance(a, PickSent)]
     groups = _groups(league)
     for giver, taker, asset in moved:
         _move(groups, asset, giver, taker)
-    checks: dict[str, list[dict]] = {team: [] for team in teams}
+    checks: dict[str, list[dict]] = {team: [] for team in deal.teams}
     for giver, taker, asset in moved:
         found = [_how_far(league, asset, amounts)]
         if found[0]["result"] == "pass":
@@ -434,12 +425,12 @@ def check(
         if asset.year == draft_year(league.season) and draft_may_be_over(league.day, amounts):
             found.append(_result("P5", unclear=[_draft_day(asset.year, "P5")]))
         checks[giver] += found
-    for i, team in enumerate(teams):
+    for team in deal.teams:
         if any(giver == team and asset.round == 1 for giver, _, asset in moved):
             checks[team].append(_stepien(league, groups, team, amounts))
-        if sold := _sold(assets[team], gets_players[team], assets[teams[1 - i]]):
+        if sold := _sold(deal.out_of(team), deal.into(team)):
             checks[team].append(sold)
-        for asset in assets[team]:
+        for asset in (asset for parcel in deal.out_of(team) for asset in parcel.assets):
             if isinstance(asset, Rights):
                 what = (
                     f"whether the {league.teams[team].name} own {name_of(league, team, asset)}. We have no list of them"

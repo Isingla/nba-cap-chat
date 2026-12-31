@@ -35,6 +35,11 @@ _Avoid_: Reference, footnote
 One thing a team does that changes its roster, picks or salary, such as a trade or a signing.
 _Avoid_: Transaction, action
 
+**Touch**:
+Dealing with another team in a trade with three or more: sending it something that counts, or getting it. Each team has to
+touch two others.
+_Avoid_: Link, connection
+
 **Record**:
 One day's official moves as we saved them: each fact they changed, with its sources, its state and the day it was checked.
 _Avoid_: Update, patch, change log

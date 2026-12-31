@@ -290,7 +290,8 @@ def test_cash_after_the_season_says_it_also_counts_next_season(trade):
 def test_draft_rights_give_cant_tell(trade):
     move = trade("Foxes", "draft rights to Ivo Santangelo", "Gulls", "2029 second")
     assert (move["verdict"], open_rules(move, "LKF")) == ("can't tell", {"P5"})
-    assert team(move, "HCG")["gets_assets"] == [{"name": "the draft rights to Ivo Santangelo", "kind": "draft rights"}]
+    (rights,) = team(move, "HCG")["gets_assets"]
+    assert (rights["name"], rights["kind"]) == ("the draft rights to Ivo Santangelo", "draft rights")
 
 
 # What people type
