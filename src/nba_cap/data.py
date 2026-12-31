@@ -76,6 +76,7 @@ class League:
     trade_facts: dict[str, assets.TradeFacts]
     bonuses: tuple[assets.Bonus, ...]
     team_results: dict[tuple[str, str], assets.TeamResult]
+    free_agents: dict[str, assets.FreeAgent]
     postseason: dict[tuple[str, str], assets.Postseason]
 
     @property
@@ -98,7 +99,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 8
+FORMAT = 9
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -237,6 +238,7 @@ def load(folder: Path) -> League:
     now = season_of(as_of) if as_of else ""
     signed = {(s.player, s.season) for _, s in salaries if s.status != "waived"}
     exceptions = assets.exceptions(tables["exceptions.csv"], teams)
+    exceptions = assets.on_january_10(tables["january_10.csv"], exceptions)
     holds = assets.holds(tables["holds.csv"], teams, players, signed)
     picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
     linked = assets.linked_firsts(tables["linked_firsts.csv"], picks)
@@ -246,6 +248,8 @@ def load(folder: Path) -> League:
     counted |= {(player, True): facts.likely_bonus for player, facts in trade_facts.items()}
     bonuses = assets.bonuses(tables["bonuses.csv"], players, now, counted)
     team_results = assets.team_results(tables["team_results.csv"], teams)
+    playing = {player for player, season in signed if season == now}
+    free_agents = assets.free_agents(tables["free_agents.csv"], teams, players, playing)
     two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
     postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
     if problems:
@@ -260,5 +264,6 @@ def load(folder: Path) -> League:
         trade_facts=trade_facts,
         bonuses=bonuses,
         team_results=team_results,
+        free_agents=free_agents,
         postseason=postseason,
     )

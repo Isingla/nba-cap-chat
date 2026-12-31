@@ -68,7 +68,7 @@ def test_a_question_lists_the_choices(words):
 
 def test_a_long_list_of_choices_is_cut_and_says_so(words, league):
     with (league.folder / "players.csv").open("a") as file:
-        file.writelines(f"{number},Number{number} Applewhite\n" for number in range(9101, 9111))
+        file.writelines(f"{number},Number{number} Applewhite\n" for number in range(9201, 9211))
     said = words("player", "Applewhite", "--data", league.folder, code=1)
     assert said.count("Applewhite") == 11  # the question and ten choices
     assert "and 3 more. Type more of the name." in said
