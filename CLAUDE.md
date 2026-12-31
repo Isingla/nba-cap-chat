@@ -1,4 +1,4 @@
-# NBA cap chat (working name)
+# AskGM
 
 A public website where people ask about NBA teams, trades and signings in plain English. Our own rules and
 value code works out and words the answers. An AI only reads the question. Personal project owned by Ishaan. This repo is public.
