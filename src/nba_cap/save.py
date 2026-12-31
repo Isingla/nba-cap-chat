@@ -22,7 +22,7 @@ SETTINGS = "daily.json"
 PRACTICE, APPROVAL, REAL = "practice", "approval", "real"  # the one setting: where a run is saved
 WHERE = {PRACTICE: "practice copy", APPROVAL: "waits for your approval", REAL: "real data"}
 MAIN, WAITING = "main", "daily-update"  # a change that waits for approval is on a branch of its own
-OURS = ("saved-days/", TOLD, LINKS)  # what the job keeps for itself. It isn't a change to the league
+OURS = ("saved-days/", TOLD)  # what the job keeps for itself. It isn't a change to the league
 CODE = Path(__file__).resolve().parents[2]
 MINUTES = 30
 LONGEST = 600  # letters of why something failed
@@ -67,14 +67,15 @@ def daily(repo: Path, now: datetime, ask: Callable[[Path, str, str], str]) -> st
         for last_try in (False, True):
             with _newest(repo) as copy:
                 where = setting(copy)
+                if where == APPROVAL:
+                    _what_was_told(copy)
                 report = _report(copy)
                 sections = [(title, lines) for title, lines in report["news"]]
                 if not _git(copy, "status", "--porcelain"):  # only a run that stopped at once leaves nothing
                     return in_words(day, "nothing was saved", sections)
                 _check(copy)
                 _git(copy, "add", "-A")
-                changed = _git(copy, "diff", "--cached", "--name-only", "-z").split("\0")
-                waits = where == APPROVAL and any(name and not name.startswith(OURS) for name in changed)
+                waits = where == APPROVAL and _changes_the_league(copy)
                 text = in_words(day, WHERE[where], sections)
                 _commit(copy, f"Daily update {day}", text.replace("**", ""))
                 if waits:
@@ -82,6 +83,7 @@ def daily(repo: Path, now: datetime, ask: Callable[[Path, str, str], str]) -> st
                     link = ask(copy, f"Daily update {day}", text)
                     return in_words(day, WHERE[where], sections, f"Nothing is saved until you merge this: {link}")
                 if _pushed(copy, last_try):
+                    _nothing_waits(copy)
                     return text if sections or where == PRACTICE else None
     except Failed as error:
         return in_words(day, "nothing was saved", [(WRONG, [str(error)])])
@@ -146,6 +148,30 @@ def _newest(repo: Path) -> Iterator[Path]:
             yield copy
         finally:
             _git(repo, "worktree", "remove", "--force", str(copy))
+
+
+def _what_was_told(copy: Path) -> None:
+    """The last message went out even if its change still waits. So nothing is said twice, and the days count on."""
+    if _git(copy, "ls-remote", "origin", f"refs/heads/{WAITING}"):
+        _git(copy, "fetch", "-q", "origin", WAITING)
+        if _git(copy, "ls-tree", "--name-only", "FETCH_HEAD", TOLD):
+            _git(copy, "checkout", "-q", "FETCH_HEAD", "--", TOLD)
+
+
+def _changes_the_league(copy: Path) -> bool:
+    """Is there something in this run to approve? Links alone aren't saved, because the next run makes them again."""
+    changed = [name for name in _git(copy, "diff", "--cached", "--name-only", "-z").split("\0") if name]
+    changed = [name for name in changed if not name.startswith(OURS)]
+    if changed == [LINKS]:
+        _git(copy, "checkout", "-q", "HEAD", "--", LINKS)
+        return False
+    return bool(changed)
+
+
+def _nothing_waits(copy: Path) -> None:
+    """An older change that still waits is out of date by now. GitHub closes its request once nothing is left in it."""
+    if _git(copy, "ls-remote", "origin", f"refs/heads/{WAITING}"):
+        _git(copy, "push", "-q", "--force", "origin", f"HEAD:refs/heads/{WAITING}")
 
 
 def _pushed(copy: Path, last_try: bool) -> bool:

@@ -106,3 +106,20 @@ def test_a_record_by_hand_that_names_a_row_by_a_few_columns_is_listed(start):  #
     )
     (one,) = result.report["open"]
     assert one["facts"] == ["The taxpayer mid-level exception of the Goats"]
+
+
+def test_the_right_amount_can_be_what_he_was_paid_before(start):  # noqa: F811
+    old = "PNH,2026-27,9073,active,2449421,0,0,,no"
+    start = start | {"salaries.csv": start["salaries.csv"].replace(old, old[:-2] + "yes")}  # noqa: F811
+    first = run(*saved("2026-12-29", WAIVED, caps=ODD), start, {})
+    result = later(first, start, story=2_449_421, caps=2_449_421)
+    assert rows(result.files) == [PAID.format(2_449_421, "")] and result.report["open"] == []
+
+
+def test_years_that_were_missing_can_come_in_later(start):  # noqa: F811
+    first = run(*saved("2026-12-29", WAIVED, years=None), start, {})
+    assert rows(first.files) == [PAID.format(1_013_554, "minimum")]
+    result = later(first, start, story=OWED, caps=OWED, years=9)
+    assert rows(result.files) == [PAID.format(OWED, "")] and "\n9073,9,," in result.files["free_agents.csv"]
+    back = later(first, start, story=OWED, caps=OWED, years=None)
+    assert rows(back.files) == [PAID.format(OWED, "")]

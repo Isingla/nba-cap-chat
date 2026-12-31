@@ -598,3 +598,12 @@ def test_the_end_of_a_10_day_deal_that_was_undone_stays_out(start):
     left = {day: text for day, text in ended.records.items() if day != "2027-01-07"}
     again = run(*day, start, left, dict.fromkeys(names_of(move), "2027-01-08"))
     assert again.records == left and again.report["failed"] == again.report["needs_owner"] == []
+
+
+def test_a_season_nobody_can_price_is_still_open(start):
+    """The total doesn't fit the first season, so the later ones have no amount at all."""
+    said = [says(amount=1_800_000), says("total", amount=30_000_000, seasons=3)]
+    result = fine(run(*day_of(signed("Contract"), story=said, caps=said, years=2), start, {}))
+    blank = [row for row in rows(result) if row.split(",")[4] == ""]
+    told = [fact for fact in result.report["open"][0]["facts"] if "no amount yet" in fact]
+    assert len(told) == len(blank) > 0

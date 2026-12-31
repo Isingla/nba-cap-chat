@@ -26,7 +26,17 @@ from .pages import DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_E
 from .records import build, league_of
 
 PARTS = (
-    *("changed", "looked_again", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "unmatched", "not_read"),
+    *(
+        "changed",
+        "looked_again",
+        "to_check",
+        "needs_owner",
+        "ahead_of_the_log",
+        "payrolls",
+        "locks",
+        "unmatched",
+        "not_read",
+    ),
     *("failed", "open"),
 )
 ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
@@ -107,7 +117,7 @@ def run(
             report["failed"] += [f"{line.id}, {line.day}: {line.text} {problem}" for problem in error.problems]
     report["ahead_of_the_log"] = _ahead(league_of(files), seen)
     report["payrolls"] = _payrolls(league_of(files), seen)
-    report["to_check"] += _locks(league_of(files), seen)
+    report["locks"] = _locks(league_of(files), seen)
     league = league_of(files)
     for one in daily_again.still_open(files, records):
         facts, picks = daily_again.in_words(one, files, league)

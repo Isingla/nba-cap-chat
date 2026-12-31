@@ -24,6 +24,11 @@ if "crash" in job:
 if job.get("move"):
     (where / "moves").mkdir(parents=True, exist_ok=True)
     (where / "moves" / f"{job['day']}.json").write_text(job["move"])
+if "links" in job:
+    (where / "player_links.csv").write_text(job["links"])
+where.mkdir(exist_ok=True)
+told = where / "told.json"
+told.write_text((told.read_text() if told.is_file() else "") + job["day"])
 run = where / "saved-days" / job["day"] / job.get("time", "070000")
 run.mkdir(parents=True)
 (run / "report.json").write_text("{}")
@@ -137,9 +142,29 @@ def test_a_change_waits_for_approval(job):
     assert commits(job, "daily-update") == ["Isingla Daily update 2027-01-06", *commits(job)]
 
 
+def test_what_a_waiting_message_said_is_remembered(job):
+    job(0, "approval", **MOVE)
+    job(1, **MOVE)
+    assert git(job.saved, "show", "daily-update:told.json") == "2027-01-052027-01-06"
+
+
+def test_a_new_player_link_is_not_saved_without_approval(job):
+    job.edit({"player_links.csv": "old"})
+    assert job(0, "approval", links="new") is None and job.asked == []
+    assert git(job.saved, "show", "main:player_links.csv") == "old"
+    job(1, links="new", **MOVE)
+    assert git(job.saved, "show", "daily-update:player_links.csv") == "new"
+
+
 def test_a_quiet_day_has_nothing_to_approve(job):
     assert job(0, "approval") is None
     assert job.asked == [] and commits(job)[0] == "Isingla Daily update 2027-01-05"
+
+
+def test_a_change_that_is_out_of_date_does_not_keep_waiting(job):
+    job(0, "approval", **MOVE)
+    job(1)  # the move is gone from the log, or someone put it in by hand
+    assert commits(job, "daily-update") == commits(job)
 
 
 @pytest.mark.parametrize("text", [json.dumps(OWNER | {"saves_to": "everywhere"}), "{}", "real"])
@@ -216,3 +241,28 @@ def test_approval_is_asked_once_and_then_brought_up_to_date(job, tmp_path, monke
     answer.write_text('[{"number": 7}]')
     save.ask_on_github(job.repo, "Title", "More")
     assert "-X PATCH repos/someone/data/pulls/7 -f title=Title -f body=More" in asked.read_text()
+
+
+def test_the_command(job, capsys, monkeypatch):
+    """What the scheduled task and GitHub see."""
+    assert save.main(job.repo, ["missed"]) == 1 and "missed run" in capsys.readouterr().out
+    monkeypatch.setattr(save, "today", lambda now: "2027-01-05")
+    assert job(**MOVE) and save.main(job.repo, ["missed"]) == 0
+    assert save.main(job.repo, ["undo", "2027-01-05"]) == 0 and "is undone" in capsys.readouterr().out
+    monkeypatch.setattr(save, "daily", lambda *_: None)
+    assert save.main(job.repo, []) == 0 and capsys.readouterr().out == "NOTHING TO SAY\n"
+    assert save.main(job.repo, ["undo"]) == 2
+
+
+def test_a_save_that_arrived_without_an_answer_is_not_done_twice(job, monkeypatch):
+    real = save._git
+
+    def lost(where, *args):
+        said = real(where, *args)
+        if args[0] == "push":
+            raise save.Failed("the connection was lost")
+        return said
+
+    monkeypatch.setattr(save, "_git", lost)
+    assert "The Gulls waived him" in job(**MOVE)
+    assert commits(job) == ["Isingla Daily update 2027-01-05", "Me Start"]

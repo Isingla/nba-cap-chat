@@ -377,7 +377,7 @@ def test_an_open_amount_is_read_again_and_settled(job):
     report = job(NOW.replace(day=30))  # Capsheets has the amount the rules give by now
     assert job.asked == [LOG, SHEET, LIST, NEWS] and pay(job) == [["waived", str(OWED)]]
     assert said(report) == {
-        "What changed": ["Settled: The Herons waived Montague Saltmarsh. 2026-27 pay $1,458,254, confirmed"]
+        "What changed": ["Now confirmed: The Herons waived Montague Saltmarsh. 2026-27 pay $1,458,254, confirmed"]
     }
     job.asked.clear()
     assert job(NOW.replace(day=31))["news"] == [] and job.asked == [LOG]
@@ -394,7 +394,7 @@ def test_a_disagreement_reaches_the_owner_on_the_third_day_and_only_once(job):
     news = [job(NOW + timedelta(days=days), sheet=owed(ODD))["news"] for days in range(6)]
     assert [len(one) for one in news] == [1, 0, 0, 1, 0, 0]
     ((title, (asked,)),) = news[3]
-    assert title == "Needs you" and asked.startswith("Still not settled after 3 days: The Herons waived Montague")
+    assert title == "Needs you" and asked.startswith("Still being checked after 3 days: The Herons waived Montague")
     assert "$1,500,000 from Capsheets" in asked
 
 
@@ -439,3 +439,38 @@ def test_a_day_that_later_ones_rest_on_is_not_undone(job):
         with pytest.raises(BadData):
             undo(job.practice, day, "2026-12-30", job.start)
     assert {path: path.read_text() for path in job.practice.rglob("*") if path.is_file()} == before
+
+
+def test_a_new_player_whose_move_did_not_go_in_leaves_no_link(job):
+    camp = move(9, "2026-12-28", 9099, "orson-quill", "Signing")
+    camp["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Orson Quill to an Exhibit 10 Contract."
+    more = {"https://www.hoopsrumors.com/players/orson-quill": NotRead("it answered 503")}
+    report = job(log=log(camp), sheet=herons(Orson_Quill=1_000_000), more=more)
+    assert report["needs_owner"] and ",9099," not in (job.practice / "player_links.csv").read_text()
+
+
+def test_undoing_a_new_players_signing_takes_his_link_out(job):
+    signing = move(9, "2026-12-28", 9099, "orson-quill", "Signing")
+    signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Orson Quill to a 10-Day Contract."
+    more = {"https://www.hoopsrumors.com/players/orson-quill": NotRead("it answered 503")}
+    job(log=log(signing), sheet=herons(Orson_Quill=140_771), more=more)
+    assert ",9099," in (job.practice / "player_links.csv").read_text()
+    undo(job.practice, "2026-12-28", "2026-12-29", job.start)
+    assert ",9099," not in (job.practice / "player_links.csv").read_text()
+
+
+def test_a_payroll_that_differs_gets_three_days_and_is_said_once(job):
+    """The page's total moves by a dollar amount each day, and it's still the same question. Saltmarsh stays open, so
+    the page is read every day."""
+    news = []
+    for days in range(5):
+        page = owed(ODD).replace("$ 3,612,737", f"$ {3_712_737 + 1000 * days:,}")
+        total = re.search(r"Total Payroll</td><td>\$ ([\d,]+)", page)[1]
+        whole = int(total.replace(",", ""))
+        more = 100_000 + 1000 * days
+        page = page.replace(f"$ {total}", f"$ {whole + more:,}").replace(
+            f"$ {whole + ODD:,}", f"$ {whole + more + ODD:,}"
+        )
+        news.append(said(job(NOW + timedelta(days=days), sheet=page)).get("Needs you", []))
+    assert [len(one) for one in news] == [0, 0, 0, 2, 0]
+    assert "$103,000 more than ours" in news[3][1]

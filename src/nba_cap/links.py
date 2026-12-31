@@ -62,6 +62,11 @@ class Links:
         self.unmatched.append(f"{source} has {name} on {team}, and that {why}. Add him to {FILE} by hand as {theirs}")
         return None
 
+    def keep_only(self, players: str) -> None:
+        """Forget the links the job made to someone who isn't in players.csv, such as when his move didn't go in."""
+        ids = {row["player_id"] for row in csv.DictReader(io.StringIO(players, newline=""))}
+        self.rows = {key: value for key, value in self.rows.items() if value[0] in ids or value[1] == BY_HAND}
+
     def text(self) -> str:
         out = io.StringIO()
         writer = csv.writer(out, lineterminator="\n")

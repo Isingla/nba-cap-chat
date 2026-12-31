@@ -62,7 +62,9 @@ def _row(fact: dict, files: dict[str, str]) -> dict[str, str] | None:
     columns, flag = ROWS[fact["file"]]
     cells = _written(fact)
     fits = rows(files, fact["file"], **{column: cells[column] for column in columns if column in cells})
-    return next((row for row in fits if row[flag] and cells.get(flag, "") in row[flag]), None)
+    # Pay that nobody knows has no source, so an empty amount says it isn't settled.
+    blank = [row for row in fits if row.get("cap_hit") == "" and row["status"] != "two-way"]
+    return next((row for row in fits if row[flag] and cells.get(flag, "") in row[flag]), (blank or [None])[0])
 
 
 def in_words(one: Open, files: dict[str, str], league: League) -> tuple[list[str], int]:
@@ -111,32 +113,53 @@ def _text(moves: list[dict]) -> str:
 
 def _better(old: dict, new: dict) -> bool:
     ours, theirs = ([_changes(fact) for fact in move["facts"]] for move in (old, new))
-    states = [fact["state"] for fact in new["facts"]]
-    if theirs == ours and states == [fact["state"] for fact in old["facts"]]:
+    if ours == theirs and [fact["state"] for fact in old["facts"]] == [fact["state"] for fact in new["facts"]]:
         return False
-    sure = [facts for facts, state in zip(theirs, states, strict=True) if state != CHECKING]
+    sure, unsure = ([fact for fact in new["facts"] if (fact["state"] == CHECKING) == open_] for open_ in (False, True))
     for fact in old["facts"]:
         if fact["state"] != CHECKING:
-            if _changes(fact) not in sure:
-                return False
-        elif fact["file"] == "salaries.csv" and not any(_as_good(fact, other) for other in new["facts"]):
+            good = any(_same_or_filled(fact, other) for other in sure)
+        elif fact["file"] == "salaries.csv":
+            good = any(_as_good(fact, other) for other in new["facts"])
+        elif "add" in fact:  # an exception from a trade
+            good = any(other["file"] == fact["file"] and "add" in other for other in new["facts"])
+        else:
+            good = True
+        if not good:
             return False
-    return True
+    # Outside pay we can't tell which of two unsure versions is weaker, so nothing unsure may be new.
+    return all(_changes(fact) in ours for fact in unsure if fact["file"] != "salaries.csv")
 
 
 def _changes(fact: dict) -> dict:
     """What a fact does to the data, with every value as text."""
-    return json.loads(json.dumps({k: v for k, v in fact.items() if k not in ABOUT_THE_CHECK}), parse_int=str)
+    return {
+        part: {column: str(value) for column, value in cells.items()} if isinstance(cells, dict) else cells
+        for part, cells in fact.items()
+        if part not in ABOUT_THE_CHECK
+    }
+
+
+def _same_or_filled(old: dict, new: dict) -> bool:
+    """Does the new fact do the same, apart from cells that were empty and aren't any more?"""
+    was, now = _changes(old), _changes(new)
+    for part in ("add", "to"):
+        if part in was and part in now:
+            now[part] |= {column: "" for column, value in was[part].items() if value == "" and column in now[part]}
+    return was == now
 
 
 def _as_good(old: dict, new: dict) -> bool:
     """Is it the same season of his pay, with nothing left out and no weaker source?"""
-    if new["file"] != old["file"]:
+    if new["file"] != old["file"] or "remove" in new:
         return False
-    was, now = _written(old), _written(new)
+    # A change only has the columns that aren't what they were, so the rest are what the old one started from.
+    was, now = _written(old), _changes(old).get("from", {}) | _written(new)
     if any(was.get(column) != now.get(column) for column in ("player_id", "season", "team")):
         return False
     if any(value and not now.get(column) for column, value in was.items() if column != "checking"):
         return False
     source = {"": -1} | {name: place for place, name in enumerate(SOURCES)}
+    if not was.get("cap_hit"):  # any number is better than none
+        return True
     return source[now.get("checking", "")] <= source[was.get("checking", "")]

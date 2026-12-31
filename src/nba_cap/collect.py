@@ -1,6 +1,7 @@
 """The daily job from start to finish: read the sources, save what each one said, and run the day on a practice copy.
 
-Only the practice copy's folder is ever written to. docs/DATA-FORMAT.md, "The practice copy", says what is in it.
+It only writes in the folder it is given: the practice copy, or the real data once a run saves there.
+docs/DATA-FORMAT.md, "The practice copy", says what is in it.
 """
 
 import json
@@ -290,7 +291,8 @@ def update(
     _write(folder / "evidence.json", _json({"read_at": now.isoformat(timespec="seconds")} | found.evidence))
 
     result = daily.run(day, found.evidence, start, known, undone)
-    say, told = message.news(result.report, told)
+    teams_read = {league.teams[page["team"]].name for page in found.evidence["pages"] if "total" in page}
+    say, told = message.news(result.report, told, teams_read)
     _write(folder / "report.json", _json(result.report))
     # A new copy's records appear all at once. With half of them there, the next run would do the others again.
     moves = practice / "moves"
@@ -303,6 +305,7 @@ def update(
     filling.rename(moves)
     for name, text in (result.files or {}).items():
         _write(practice / name, text)
+    linked.keep_only(start["players.csv"] + (result.files or files)["players.csv"])
     _write(practice / LINKS, linked.text())
     _write(practice / TOLD, _json(told))
     return result.report | {"news": say}
@@ -321,6 +324,9 @@ def undo(practice: Path, day: str, today: str, start: dict[str, str]) -> list[st
     for name, text in files.items():
         _write(practice / name, text)
     _write(practice / UNDONE, _json(undone))
+    linked = Links((practice / LINKS).read_text(encoding="utf-8"), {}, {})
+    linked.keep_only(start["players.csv"] + files["players.csv"])
+    _write(practice / LINKS, linked.text())
     return [move["what"] for move in moves]
 
 
