@@ -104,6 +104,13 @@
       "commands": [["python3", "checks/real_years.py"]]
     },
     {
+      "id": "real-two-way",
+      "step": 3,
+      "what": "Through the real command line: every real move of a two-way player to a regular deal this season comes out legal, with the real pay and the real way to pay for it, and no other team can sign one",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_two_way.py"]]
+    },
+    {
       "id": "daily-updates",
       "step": 3,
       "what": "A saved day goes through the daily job and gives the data, cap sheet and report worked out by hand. The same day again changes nothing",

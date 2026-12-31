@@ -31,7 +31,7 @@ def test_the_new_team_takes_over_the_contract(start):
     assert rows(result, MINIMUM_PLAYER) == [f"HCG,{NOW},9073,active,2449421,0,0,,yes,"]
     # Day 30 is January 28, so he can be traded the day after (T16), and combined from two months on (T13)
     assert rows(result, MINIMUM_PLAYER, "trade_facts.csv") == [
-        "9073,yes,0,0,no,2027-01-29,T16,2027-03-01,no,none,none,,,,"
+        "9073,yes,0,0,no,2027-01-29,T16,2027-03-01,no,none,none,,,,,"
     ]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls claimed Montague Saltmarsh off waivers from the Herons"
@@ -91,9 +91,9 @@ def test_every_season_moves_with_him(start):
 def test_a_two_way_player_can_be_claimed(start):
     """It is still the same deal, so it ends when it did, and his years in the league go with him."""
     was = "9017,no,0,0,no,none,,none,no,none,none,,,"
-    start = edited(start, f"{was},", f"{was}2027-28,4", "trade_facts.csv")
+    start = edited(start, f"{was},,", f"{was}2027-28,4,yes", "trade_facts.csv")
     result = fine(run(*claimed("9017", by="PNH", of="HCG"), start, {}))
-    assert rows(result, "9017", "trade_facts.csv")[0].endswith(",2027-28,4")
+    assert rows(result, "9017", "trade_facts.csv")[0].endswith(",2027-28,4,yes")
     assert rows(result, "9017") == [f"PNH,{NOW},9017,two-way,,,,,,"]
     assert result.files["exceptions.csv"] == start["exceptions.csv"]
 
@@ -324,5 +324,5 @@ def test_new_years_day_can_be_a_holiday_in_december():
 
 def test_a_claimed_player_keeps_the_years_only_the_day_knew(start):
     result = fine(run(*claimed(years=5), start, {}))
-    assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[-1] == "5"
+    assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[-2] == "5"
     assert not result.report["to_check"]
