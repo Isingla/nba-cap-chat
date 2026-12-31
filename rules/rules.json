@@ -2464,12 +2464,17 @@
       "kind": "extension",
       "status": "later",
       "season": "2026-27",
-      "summary": "Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap.",
+      "summary": "Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap, and only in the off-season.",
       "why": "A separate feature from trades and signings",
       "figures": "The estimated average is $15,163,000, and 140% of it is $21,228,200",
       "quotes": [
         {
           "text": "one hundred forty percent (140%) of the Regular Salary in the last Salary Cap Year covered by the original term of the Contract",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "Designated Veteran Player Extensions may only be negotiated and entered into during the off-season",
+          "about": "when a supermax can be signed",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -2692,12 +2697,27 @@
       "kind": "roster",
       "status": "later",
       "season": "2026-27",
-      "summary": "Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from January 5, two per player. Neither changes the cap picture much.",
+      "summary": "Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from January 5, or any time with a hardship spot, two per player. It lasts ten days, or until the team has played three games if that is longer. It then ends without waivers, and what it paid still counts. Neither changes the cap picture much.",
       "why": "Two-way players already count as $0 in M2",
       "quotes": [
         {
           "text": "No Team may sign a player to a Two-Way Contract after March 4 of any Season",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "a Team may enter into a Player Contract (other than a Two-Way Contract) with a player for the longer of (i) ten (10) days, or (ii) a period encompassing three (3) games played by such Team",
+          "about": "how long a 10-day deal lasts",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "The Salary provided for by a 10-Day Contract shall be the Minimum Player Salary",
+          "about": "what a 10-day deal pays",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "10-Day Contracts do not go through the Waiver Process and are terminated immediately",
+          "about": "how a 10-day deal ends",
+          "url": "https://cbaguide.com/transactions/waivers/"
         }
       ],
       "sources": [
@@ -2710,12 +2730,24 @@
         {
           "name": "Hoops Rumors, 2026-27 figures",
           "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
+        },
+        {
+          "name": "CBA Guide, waivers",
+          "url": "https://cbaguide.com/transactions/waivers/"
+        },
+        {
+          "name": "Hoops Rumors, 10-day contracts",
+          "url": "https://www.hoopsrumors.com/2024/01/hoops-rumors-glossary-10-day-contract.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "details": [
+        "**What a 10-day deal pays:** his minimum times the days it covers, out of the days in the season. The team counts no more than two years' minimum, and for the tax and aprons a free agent with under two years counts as if he had two (M8).",
+        "**Not confirmed:** that an ended one still counts for the aprons. The CBA's general wording says so, and cap sites say it for the cap and the tax."
+      ]
     },
     {
       "id": "L15",

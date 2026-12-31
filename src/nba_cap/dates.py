@@ -3,6 +3,7 @@
 The data holds each player's own days (docs/DATA-FORMAT.md). The league's days come from the figures for the season.
 """
 
+from calendar import monthrange
 from collections.abc import Iterable, Sequence
 from datetime import date, datetime, time, timedelta
 
@@ -63,6 +64,43 @@ def next_open_day(now: datetime, amounts: dict | None) -> date:
     closes = amounts and closes_at(now.date(), amounts)
     late = closes and now.time() >= time.fromisoformat(closes)
     return now.date() + timedelta(days=1) if late else now.date()
+
+
+def months_after(day: date, months: int) -> date:
+    """The same day of a later month, or its last day if it's shorter: three months from November 30 is February 28."""
+    year, month = divmod(day.year * 12 + day.month - 1 + months, 12)
+    return date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
+
+
+def signing_wait(day: date, big_raise: bool = False) -> date:
+    """Rules T11 and T17: three months, or December 15 if that is later. It's January 15 after a raise of more than 20%
+    with Bird rights."""
+    fall = day.year if day.month >= 7 else day.year - 1
+    return max(months_after(day, 3), date(fall + 1, 1, 15) if big_raise else date(fall, 12, 15))
+
+
+def _holidays(year: int) -> set[date]:
+    """The federal holidays, which the league's text calls legal holidays. One on a Sunday moves to Monday, and one on a
+    Saturday to Friday."""
+
+    def monday(month: int, count: int) -> date:
+        first = date(year, month, 1)
+        return first + timedelta(days=-first.weekday() % 7 + 7 * (count - 1))
+
+    fixed = [date(year, *day) for day in ((1, 1), (6, 19), (7, 4), (11, 11), (12, 25))]
+    moved = {day + timedelta(days={5: -1, 6: 1}.get(day.weekday(), 0)) for day in fixed}
+    thanksgiving = date(year, 11, 22 + (3 - date(year, 11, 22).weekday()) % 7)
+    memorial = monday(6, 1) - timedelta(days=7)
+    return moved | {monday(1, 3), monday(2, 3), memorial, monday(9, 1), monday(10, 2), thanksgiving}
+
+
+def claim_wait(day: date, amounts: dict) -> date:
+    """Rule T16: the first day a claimed player can be traded. It isn't settled, and this is the later, safe reading."""
+    opens = date.fromisoformat(amounts["regular_season_starts"])
+    last = day + timedelta(days=30) if day >= opens else opens + timedelta(days=29)
+    while last.weekday() >= 5 or last in _holidays(last.year) | _holidays(last.year + 1):  # it can start a day early
+        last += timedelta(days=1)
+    return last + timedelta(days=1)
 
 
 def league_checks(day: date, amounts: dict) -> list[dict]:

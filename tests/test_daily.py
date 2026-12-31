@@ -301,11 +301,10 @@ def test_a_second_deal_with_the_same_team_goes_to_the_owner(start):
     assert result.report["ahead_of_the_log"] == []
 
 
-def test_a_player_another_team_claimed_goes_to_the_owner(start):
+def test_a_player_another_team_claimed_leaves_no_dead_money(start):
     claimed = line("AwardOnWaivers 9", "2026-12-29", "claim", team="HCG", text="Gulls claimed him.")
     result = run(*saved("2026-12-29", WAIVED, claimed), start, {})
-    assert result.files == start
-    assert "Another team claimed him" in result.report["needs_owner"][0]
+    assert rows(result.files) == ["HCG,2026-27,9073,active,2449421,0,0,,no,"]
 
 
 def test_a_record_made_before_he_clears_waivers_says_so(start):
@@ -349,7 +348,7 @@ def test_a_move_it_cannot_do_yet_goes_to_the_owner(start):
     result = run(*saved("2026-12-29", signed, nobody, elsewhere), start, {})
     assert (result.files, result.records) == (start, {})
     assert result.report["needs_owner"] == [
-        "Signing 9, 2026-12-28: Gulls signed him. The job doesn't handle this kind of move yet",
+        "Signing 9, 2026-12-28: Gulls signed him. The job doesn't handle this kind of deal yet",
         "Waive 8, 2026-12-28: Gulls waived a stranger. He isn't in players.csv",
         "Waive 9, 2026-12-28: Gulls waived Saltmarsh. He isn't on that team in our data",
     ]

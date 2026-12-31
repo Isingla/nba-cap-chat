@@ -1,0 +1,154 @@
+{
+  "log": {
+    "link": "https://log.example/moves",
+    "lines": [
+      {
+        "id": "Signing 11",
+        "day": "2026-12-28",
+        "kind": "signing",
+        "team": "RDG",
+        "player_id": "9105",
+        "text": "Ridgemont Goats signed guard Augustin Pemberley to a 10-Day Contract."
+      },
+      {
+        "id": "Signing 12",
+        "day": "2026-12-31",
+        "kind": "signing",
+        "team": "PNH",
+        "player_id": "9100",
+        "text": "Pinewood Herons signed forward Nolan Ashgrove to a Two-Way Contract."
+      },
+      {
+        "id": "Signing 13",
+        "day": "2026-12-31",
+        "kind": "signing",
+        "team": "RDG",
+        "player_id": "9102",
+        "text": "Ridgemont Goats signed guard Corwin Applegate to a Rest-of-Season Contract."
+      },
+      {
+        "id": "Signing 14",
+        "day": "2026-12-31",
+        "kind": "signing",
+        "team": "HCG",
+        "player_id": "9005",
+        "text": "Harbor City Gulls signed forward Cormac Thistlewood to a Veteran Extension."
+      },
+      {
+        "id": "Signing 15",
+        "day": "2027-01-04",
+        "kind": "signing",
+        "team": "HCM",
+        "player_id": "9104",
+        "text": "Harbor City Miners signed forward Fergus Quimby to a Contract."
+      },
+      {
+        "id": "Signing 16",
+        "day": "2027-01-04",
+        "kind": "signing",
+        "team": "PNH",
+        "player_id": "9103",
+        "text": "Pinewood Herons signed center Roderick Hartsock to a Rest-of-Season Contract."
+      },
+      {
+        "id": "ConvertedSigning 17",
+        "day": "2027-01-04",
+        "kind": "conversion",
+        "team": "HCG",
+        "player_id": "9017",
+        "text": "Harbor City Gulls converted the contract of forward Ignatius Birdsong to an NBA Contract."
+      },
+      {
+        "id": "Waive 18",
+        "day": "2027-01-04",
+        "kind": "waive",
+        "team": "PNH",
+        "player_id": "9073",
+        "text": "Pinewood Herons waived Montague Saltmarsh."
+      },
+      {
+        "id": "AwardOnWaivers 19",
+        "day": "2027-01-06",
+        "kind": "claim",
+        "team": "HCM",
+        "player_id": "9073",
+        "text": "Harbor City Miners claimed Montague Saltmarsh off waivers."
+      }
+    ]
+  },
+  "stories": [
+    {
+      "link": "https://news.example/signings",
+      "claims": [
+        {
+          "player_id": "9102",
+          "team": "RDG",
+          "season": "2026-27",
+          "what": "salary",
+          "amount": 1280930
+        },
+        {
+          "player_id": "9103",
+          "team": "PNH",
+          "season": "2026-27",
+          "what": "salary",
+          "amount": 1379559
+        },
+        {
+          "player_id": "9005",
+          "team": "HCG",
+          "season": "2027-28",
+          "what": "total",
+          "amount": 48600000,
+          "seasons": 3
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "source": "Capsheets",
+      "link": "https://caps.example/goats",
+      "rows": [
+        {
+          "player_id": "9102",
+          "team": "RDG",
+          "season": "2026-27",
+          "what": "salary",
+          "amount": 1280930
+        }
+      ]
+    },
+    {
+      "source": "Capsheets",
+      "link": "https://caps.example/herons",
+      "rows": [
+        {
+          "player_id": "9103",
+          "team": "PNH",
+          "season": "2026-27",
+          "what": "salary",
+          "amount": 1379559
+        }
+      ]
+    },
+    {
+      "source": "Capsheets",
+      "link": "https://caps.example/gulls",
+      "rows": [
+        {
+          "player_id": "9005",
+          "team": "HCG",
+          "season": "2027-28",
+          "what": "total",
+          "amount": 48600000,
+          "seasons": 3
+        }
+      ]
+    }
+  ],
+  "experience": {
+    "9017": 1,
+    "9105": 9
+  }
+}

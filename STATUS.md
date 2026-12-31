@@ -20,8 +20,9 @@ Updated: 2026-12-31
 ## Done
 - Audit of the old analyzer: keep its ideas, wins formula and 2026-27 cap figures. Rebuild the data, rules and grade.
 - CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-30: 53 to build now, 16 later, 13
-  skipped. In [rules/](rules/README.md). All 82 have a blind second answer, except T15's newest part. Every quote is matched to a saved
-  copy in the private folder's `sources/`. What isn't confirmed is at the top of the list.
+  skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the 13 skipped ones. All
+  82 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
+  confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
@@ -70,9 +71,8 @@ Updated: 2026-12-31
 
 ## Next
 - Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #26, #28 and #77 are done.
-  Next: #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can offer). Then #75 (cash limit), #76 (draft rights), #80
-  (one-way teams, 2030+ protection) and #81 (adding protection to a pick). #61 adds "we say legal", agreed 2026-12-30. By 2027-04-12 build L1 and fill in
-  `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
+  Next: #61 (with "we say legal", agreed 2026-12-30), #27 (waive and claim) and #29 (own free agents), then #30 (the most a team can offer), #75 (cash limit),
+  #76 (draft rights), #80 (one-way teams, 2030+ protection) and #81 (protection added to a pick). By 2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
@@ -81,10 +81,11 @@ Updated: 2026-12-31
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
-- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `src/nba_cap/daily.py` does waived
-  players, and #27 has to use the same `dead_money.py`. `python3 run_day.py` in the private repo reads the live sources and changes only `practice/`. Since
-  #56 (2026-12-31) `daily_trades.py` does trades. This season's four, done again, gave every amount in our file. Until #54 (parked) reads stories, trade
-  bonuses stay unconfirmed and every pick a team could have sent is unclear until someone looks. Next: #55. The trial (#59) has to start by about 2027-01-27.
+- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `python3 run_day.py` in the private
+  repo reads the live sources and changes only `practice/`. It does waivers (`daily.py`; #27 has to use the same `dead_money.py`), trades (#56) and, since
+  #55 (2026-12-31), signings, 10-day and two-way deals, extensions and claims. This season's 4 trades and 42 other moves, done again, match our file within $2.
+  No claim or two-way conversion has happened yet, so those rest on made-up tests. Until #54 (parked) reads stories, most new pay, bonuses, exceptions and
+  picks wait for a second source or a person. Next: #57, #58 and #54. The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money separately. Publish no letter
   grade until it passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check
   ageing (keep players who left the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
@@ -96,5 +97,4 @@ Updated: 2026-12-31
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.
 - The exact rule for contender, middle and rebuilding teams.
-- A few open items in the private data, such as eight draft picks and whether pay from a waived player's new team lowers
-  his old team's tax total. Each one has a note there saying why.
+- A few open items in the private data, such as eight draft picks. Each one has a note there saying why, and so has whether a waived player's new pay lowers his old team's tax total.

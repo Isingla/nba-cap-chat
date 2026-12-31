@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from nba_cap.pages import Changed, cap_sheet, contracts, log_lines, stories
+from nba_cap.pages import Changed, cap_sheet, contracts, deal_terms, later_pay, log_lines, stories
 
 TEAMS = {"1610619901": "PNH", "1610619902": "LKF"}
 
@@ -271,3 +271,61 @@ def test_a_news_page_gives_each_story_with_its_text():
 def test_a_news_page_that_changed_is_an_error(text):
     with pytest.raises(Changed):
         stories(text, "news.example")
+
+
+# BALLDONTLIE's pages about one player
+
+
+def his_pay(*seasons, team="PNH"):
+    rows = [{"season": year, "cap_hit": pay, "team": {"abbreviation": team}} for year, pay in seasons]
+    return json.dumps({"data": rows})
+
+
+def test_later_pay_leaves_out_this_season_and_other_teams():
+    text = his_pay((2028, 5), (2027, 4), (2026, 3), (2029, None))
+    assert later_pay(text, "PNH", "2026-27") == [("2027-28", 4), ("2028-29", 5)]
+    assert later_pay(text, "HCG", "2026-27") == []
+    with pytest.raises(Changed):
+        later_pay(his_pay((2027, "4")), "PNH", "2026-27")
+
+
+def his_deal(*notes, kind="rest-of-season", used="Minimum", starts=2026, team="PNH"):
+    deal = {"contract_type": kind, "start_year": starts, "signed_using": used, "contract_notes": list(notes) or None}
+    return deal | {"team": {"abbreviation": team}}
+
+
+def terms(*deals, extension=False):
+    return deal_terms(json.dumps({"data": list(deals)}), "PNH", "2026-27", extension)
+
+
+@pytest.mark.parametrize(
+    ("note", "said"),
+    [
+        ("2026-27: Non-guaranteed, fully guaranteed 1/10/27", [("2026-27", "guaranteed", "no, until 2027-01-10")]),
+        ("Non-guaranteed, fully guaranteed 1/10/27", [("2026-27", "guaranteed", "no, until 2027-01-10")]),
+        (
+            "2027-28: Club Option/non-guaranteed (deadline 6/29/27), fully guaranteed 1/10/28",
+            [("2027-28", "option", "team option"), ("2027-28", "guaranteed", "no, until 2028-01-10")],
+        ),
+        ("2027-28: Player Option (deadline 6/29/27)", [("2027-28", "option", "player option")]),
+        ("2027-28: Player Option (deadline 6/29/27, declined 12/24/26 as part of extension)", []),
+        ("2027-28: Mutual Option", [("2027-28", "option", "mutual option")]),
+        (
+            "2026-27: $500,000 guaranteed, fully guaranteed 1/10/27",
+            [("2026-27", "guaranteed", "partly, $500,000, until 2027-01-10")],
+        ),
+        ("2026-27: $500,000 guaranteed, $900,000 guaranteed Opening Night, fully guaranteed 1/10/27", []),
+        ("Trade Bonus: 15%", []),
+        ("2026-27: ULTBE: $250,000", []),
+    ],
+)
+def test_a_note_about_a_deal(note, said):
+    assert terms(his_deal(note, used=None)) == said
+
+
+def test_only_the_deal_he_just_signed_is_read():
+    old, two_way = his_deal(used="Bird Rights", starts=2023), his_deal(kind="two-way", used=None)
+    more = his_deal(kind="Veteran Extension", used="Bird Rights", starts=2027)
+    assert terms(his_deal(used="Bi-Annual"), old, two_way, more) == [("2026-27", "exception", "bi-annual")]
+    assert terms(his_deal(), more, extension=True) == []  # an extension uses no exception
+    assert terms(his_deal(), his_deal()) == terms(his_deal(team="HCG")) == terms(his_deal(used="Hardship")) == []

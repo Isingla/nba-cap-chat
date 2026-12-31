@@ -41,6 +41,7 @@ def test_the_signing_figures_match_their_rules():
         ("S6", "room_mid_level"),
         ("S7", "bi_annual"),
         ("S8", "highest_minimum"),
+        ("L8", "estimated_average_salary"),
     ]:
         assert RULES[id_]["season"] == max(FIGURES) and f"${figures[name]:,}" in RULES[id_]["figures"], (id_, name)
     for id_, name in [

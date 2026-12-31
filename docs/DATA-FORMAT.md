@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 8. It goes up when this page changes in a way old data can't follow |
+| `format` | 9. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -108,7 +108,7 @@ here, `cap sign` says it can't tell.
 | `waived` | The day he was last waived this season, or `none`. Empty means we don't know |
 | `free_from` | The day he clears waivers. Empty when he wasn't waived this season |
 | `old_salary` | What the deal he was let go from counted for a full season, or `two-way`. Rule S13 needs it for someone waived after opening night |
-| `traded_away_by` | The teams that traded him since July 1, with spaces between them, or `none`. Empty means we don't know |
+| `traded_away_by` | The teams that traded him since July 1, with spaces between them, or `none`. A waiver doesn't take a team off, because it can still be banned from signing him. Empty means we don't know |
 | `source` | Never empty |
 
 ## holds.csv
@@ -175,7 +175,7 @@ no row is the same as a row of empty cells.
 | `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
 | `can_veto` | `yes` if he can block a trade (rule T14) |
 | `cannot_go_to` | The team whose offer his own team matched within the last year. More than one goes with spaces between them. He can't be traded there even if he agrees (rule T14). `none` for everyone else. There is no column for the day the year ends, so if that is before June 30, leave this and `can_veto` empty |
-| `traded_away_by` | The teams that traded him away since July 1, with spaces between them, or `none` (rule L13) |
+| `traded_away_by` | The teams that traded him away since the day after the last Finals game and since he was last waived, with spaces between them, or `none` (rule L13, by-law 4.05(b)) |
 | `max_percent` | For a player with a trade bonus, the percent of the cap that sets his maximum: 25, 30 or 35 by years in the league, or anything from 25 to 35 if his deal has a higher maximum (rule T9). Only matters near the maximum |
 | `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9). Only matters near the maximum |
 | `source` | Never empty |
@@ -252,7 +252,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
 starting point's files and the records so far. It gives back the records, the league files and a report, and it never goes
-online. `made-up-days/` has an example, and the real ones are in the private repo, in `saved-days/`.
+online. `made-up-days/` has examples, and the real ones are in the private repo, in `saved-days/`.
 
 | Name | What it holds |
 |---|---|
@@ -264,6 +264,30 @@ online. `made-up-days/` has an example, and the real ones are in the private rep
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
 playing there. `trade exception` is what a team has left of one, and `player_id` is then the player it traded to get it. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says
 it got the amount from. If anything is missing or can't be read, or the log is empty, the run changes nothing and says why.
+
+`salary` is pay in the season named, this one or a later one. `total` is a whole deal, from `season` on, and needs
+`seasons`, how many it covers. A deal's terms have `says` in place of `amount`:
+
+| `what` | `says` |
+|---|---|
+| `exception` | What the team paid him with: `minimum`, `full mid-level`, `taxpayer mid-level`, `room mid-level`, `bi-annual`, `disabled player`, `trade`, `cap room` or `bird rights` |
+| `option` | `none`, `player option`, `team option` or `mutual option`, for that season |
+| `guaranteed` | `yes`, `no` or `partly, $1,000,000`, and it can end with `, until 2027-01-10` |
+
+What the job does with each kind of move:
+
+| Move | What changes |
+|---|---|
+| Waiver | His pay becomes dead money. If he was claimed by the time the job runs, the claim covers both |
+| Trade | Players, bonuses, exceptions, hard caps and dates. Picks a team could have sent are marked unclear |
+| Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
+| Two-way deal | The roster, and no team salary |
+| 10-day deal | 10 days of the minimum. The log has no line for its end, so the job ends it after ten days and what it paid still counts. One can last a few days longer, until the team has played three games, and we don't have the schedule |
+| Two-way turned into a regular deal | Like a signing. The tax top-up is 0 if his team held his draft rights, which the log doesn't say, so that is in `to_check` |
+| Claim | Every season of his deal moves to the new team, and his old team owes nothing |
+| Extension | This season stays as it is. If only the total is printed, the split with 8% raises is our estimate and still being checked. Raises over 8% are never confirmed, here or for a signing |
+
+These go to the owner: rookie scale and substitute deals, a regular deal turned into a two-way one, and anything signed after the regular season.
 
 A story's claim about a pick has `what` as `pick`, then `team` (whose pick it was at first), `year`, `round`, `from` and `to`.
 

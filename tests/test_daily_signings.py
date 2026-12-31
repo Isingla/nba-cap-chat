@@ -1,0 +1,591 @@
+"""Signings, extensions and claims go through the daily job, and the new data and the report come out.
+
+Expected dollars are worked out by hand from the season's figures: 174 days from October 20 to April 11, and minimums of
+$1,357,763, $2,185,116 and $2,449,421 for 0, 1 and 2 years in the league, then $3,524,115 for 9. From December 28 there
+are 105 days left. The 10-day amounts, $140,771 and $125,581 with a $15,190 top-up, are ten of the 174 days.
+"""
+
+import json
+
+import pytest
+from conftest import LEAGUE
+
+from nba_cap.daily import run
+
+LOG, NEWS, CAPS, BDL = (f"https://{site}.example/x" for site in ("log", "news", "caps", "bdl"))
+FREE, NEW = "9074", "9100"  # Dexter Coalbrook has no team. The other isn't in our data yet
+GULL_TWO_WAY = "9017"
+NOW = "2026-27"
+REST = 1_478_099  # 105 / 174 of $2,449,421
+
+
+@pytest.fixture
+def start():
+    return {path.name: path.read_text(encoding="utf-8") for path in LEAGUE.iterdir()}
+
+
+def edited(files, old, new, name="salaries.csv"):
+    assert files[name].count(old) == 1
+    return files | {name: files[name].replace(old, new)}
+
+
+def signed(deal, day="2026-12-28", player=FREE, team="PNH", id_="Signing 9", name="Dexter Coalbrook", **more):
+    text = f"Pinewood Herons signed guard {name} to a {deal}."
+    return {"id": id_, "day": day, "kind": "signing", "team": team, "player_id": player, "text": text} | more
+
+
+def says(what="salary", season=NOW, player=FREE, team="PNH", **more):
+    """One claim or row. A number is an amount, and a text is what the source says."""
+    return {"player_id": player, "team": team, "season": season, "what": what} | more
+
+
+def day_of(*lines, story=(), caps=(), bdl=(), years=None, today="2026-12-29", credits=()):
+    pages = [("Capsheets", CAPS, caps), ("BALLDONTLIE", BDL, bdl)]
+    evidence = {
+        "log": {"link": LOG, "lines": list(lines)},
+        "stories": [{"link": NEWS, "claims": [one | {"credits": list(credits)} for one in story]}] if story else [],
+        "pages": [{"source": source, "link": link, "rows": list(rows)} for source, link, rows in pages if rows],
+        "experience": {} if years is None else {line["player_id"]: years for line in lines},
+    }
+    return today, evidence
+
+
+def rows(result, player=FREE, name="salaries.csv"):
+    """His rows in a file, without the source."""
+    return [
+        line.rsplit(",", 1)[0]
+        for line in result.files[name].splitlines()[1:]
+        if player in line.split(",")[: 3 if name == "salaries.csv" else 1]
+    ]
+
+
+def facts(result, day="2026-12-28"):
+    return [fact for move in json.loads(result.records[day])["moves"] for fact in move["facts"]]
+
+
+def fine(result):
+    """Nothing went wrong and nobody has to do anything."""
+    assert result.report["failed"] == result.report["needs_owner"] == []
+    return result
+
+
+def test_a_two_way_deal_changes_the_roster_and_no_team_salary(start):
+    result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
+    assert rows(result) == [f"PNH,{NOW},9074,two-way,,0,0,,,"]
+    # 30 days after he signs (rule T11)
+    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,"]
+    (changed,) = result.report["changed"]
+    assert changed["what"] == "The Herons signed Dexter Coalbrook to a two-way deal"
+    assert changed["pay"] == [] and all(fact["state"] == "confirmed" for fact in facts(result))
+
+
+def test_a_player_we_do_not_have_yet_is_added(start):
+    line = signed("Two-Way Contract", player=NEW, name="Rupert Ellery Jr.")
+    result = fine(run(*day_of(line), start, {}))
+    assert result.files["players.csv"].endswith("9100,Rupert Ellery Jr.\n")
+    assert rows(result, NEW) == [f"PNH,{NOW},9100,two-way,,0,0,,,"]
+
+
+def test_the_same_signing_twice_changes_nothing_the_second_time(start):
+    day = day_of(signed("Two-Way Contract"))
+    first = run(*day, start, {})
+    second = run(*day, start, first.records)
+    assert (second.records, second.files) == (first.records, first.files)
+    assert not any(second.report[part] for part in second.report if part != "day")
+
+
+def test_a_10_day_deal_counts_for_ten_days(start):
+    result = fine(run(*day_of(signed("10-Day Contract"), caps=[says(amount=140_771)], years=4), start, {}))
+    assert rows(result) == [f"PNH,{NOW},9074,active,140771,0,0,,yes,"]
+    assert result.report["changed"][0]["what"] == "The Herons signed Dexter Coalbrook to a 10-day deal"
+    (pay,) = result.report["changed"][0]["pay"]
+    assert (pay["was"], pay["now"], pay["state"]) == (None, 140_771, "confirmed")
+
+
+def test_a_free_agent_with_one_year_in_the_league_counts_more_for_the_tax(start):
+    result = fine(run(*day_of(signed("10-Day Contract"), caps=[says(amount=125_581)], years=1), start, {}))
+    assert rows(result) == [f"PNH,{NOW},9074,active,125581,0,15190,,yes,"]
+    result = fine(run(*day_of(signed("Rest-of-Season Contract"), caps=[says(amount=1_318_604)], years=1), start, {}))
+    assert rows(result) == [f"PNH,{NOW},9074,active,1318604,0,159495,,not reported,"]
+
+
+@pytest.mark.parametrize(
+    ("years", "claims", "pay", "state", "source"),
+    [
+        (9, {"caps": REST}, REST, "confirmed", ""),  # his team is charged the two-year minimum on a one-year deal
+        (9, {"story": 2_126_621}, 2_126_621, "confirmed", ""),  # and his own on a deal of two seasons
+        (9, {"caps": 2_000_000}, 2_000_000, "being checked", "Capsheets"),
+        (9, {"caps": 2_000_000, "story": 2_000_000}, 2_000_000, "confirmed", ""),
+        (9, {"caps": 1_000_000, "story": 1_000_000}, 1_000_000, "being checked", "news story"),  # under the minimum
+        (9, {"bdl": REST}, REST, "being checked", "BALLDONTLIE"),
+        (9, {}, REST, "being checked", "minimum"),
+        (0, {}, 819_340, "being checked", "minimum"),
+        (None, {}, 819_340, "being checked", "minimum"),  # the least anyone can count
+        (None, {"caps": REST}, REST, "being checked", "Capsheets"),  # nothing says what his minimum is
+    ],
+)
+def test_a_deal_for_the_rest_of_the_season(start, years, claims, pay, state, source):
+    claims = {kind: [says(amount=amount)] for kind, amount in claims.items()}
+    result = fine(run(*day_of(signed("Rest-of-Season Contract"), years=years, **claims), start, {}))
+    (row,) = rows(result)
+    assert row.split(",")[3:5] == ["active", str(pay)] and row.split(",")[-1] == source
+    (fact,) = result.report["changed"][0]["pay"]
+    assert (fact["now"], fact["state"], fact["at_least"]) == (pay, state, source == "minimum")
+    assert ",2027-03-28,T11,none," in rows(result, name="trade_facts.csv")[0]
+
+
+# A two-way player moved to a regular deal
+
+
+def converted(day="2026-12-28"):
+    text = "Harbor City Gulls converted the contract of forward Ignatius Birdsong to an NBA Contract."
+    return {"id": "ContractConverted 4", "day": day, "kind": "conversion", "team": "HCG", "player_id": "9017"} | {
+        "text": text
+    }
+
+
+@pytest.mark.parametrize("line", [converted(), signed("Rest-of-Season Contract", player="9017", team="HCG")])
+def test_a_two_way_player_moved_to_a_regular_deal(start, line):
+    """By the team's option, or by signing a new deal. Both wait like a new signing (rule T17)."""
+    claim = says(player="9017", team="HCG", amount=819_340)
+    result = fine(run(*day_of(line, caps=[claim], years=0), start, {}))
+    # $1,478,099 for two years in the league less his $819,340 also counts for the tax
+    assert rows(result, "9017") == [f"HCG,{NOW},9017,active,819340,0,658759,,not reported,"]
+    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,"]
+    (changed,) = result.report["changed"]
+    assert changed["what"] == "The Gulls moved Ignatius Birdsong from a two-way deal to a regular one"
+    assert changed["pay"][0]["was"] is None
+    assert "draft rights" in result.report["to_check"][0]  # then he adds nothing for the tax (rule M8)
+
+
+# 10-day deals end without a line in the log
+
+
+def test_a_10_day_deal_that_is_over_stays_as_dead_money(start):
+    ten = day_of(signed("10-Day Contract"), caps=[says(amount=140_771)], years=4)
+    first = fine(run(*ten, start, {}))
+    later = ("2027-01-07", ten[1])
+    result = fine(run(*later, start, first.records))  # December 28 to January 6 are ten days
+    assert rows(result) == [f"PNH,{NOW},9074,waived,140771,0,0,,yes,"]
+    assert rows(result, name="trade_facts.csv") == [] and list(result.records) == ["2026-12-28", "2027-01-07"]
+    assert result.report["changed"][0]["what"] == "Dexter Coalbrook's 10-day deal with the Herons ended"
+    assert run("2027-01-06", ten[1], start, first.records).report["changed"] == []
+    assert run("2027-01-08", ten[1], start, result.records).report["changed"] == []
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (None, "9074,4,,none,,,none"),
+        (
+            ("Waive", "HCG"),
+            "9074,4,,2026-12-26,2026-12-28,two-way,none",
+        ),  # no team owes him anything, so it was a two-way
+    ],
+)
+def test_after_a_10_day_deal_he_can_be_signed_again(start, before, after):
+    lines = [signed("10-Day Contract")]
+    if before:
+        old = {"id": "Waive 2", "day": "2026-12-26", "kind": "waive", "team": "HCG", "player_id": FREE}
+        lines.insert(0, old | {"text": "Harbor City Gulls waived guard Dexter Coalbrook."})
+        known = {"what": "A two-way player was waived", "log": ["Waive 2"], "official": [LOG], "facts": []}
+        records = {"2026-12-26": json.dumps({"moves": [known]})}
+    result = fine(run(*day_of(*lines, years=4, today="2027-01-08"), start, records if before else {}))
+    assert rows(result, name="free_agents.csv") == [after]
+
+
+@pytest.mark.parametrize("day", ["2027-01-05", "2027-01-07"])
+def test_two_10_day_deals_in_a_row_both_count(start, day):
+    lines = [signed("10-Day Contract"), signed("10-Day Contract", day, id_="Signing 12")]
+    result = fine(run(*day_of(*lines, years=4, caps=[says(amount=140_771)], today="2027-02-01"), start, {}))
+    assert rows(result) == [f"PNH,{NOW},9074,waived,140771,0,0,,yes,"] * 2
+
+
+def test_a_10_day_player_who_stays_for_the_season_has_both_deals(start):
+    lines = [signed("10-Day Contract"), signed("Rest-of-Season Contract", "2027-01-07", id_="Signing 12")]
+    result = fine(run(*day_of(*lines, years=4, today="2027-01-08"), start, {}))
+    # January 7 to April 11 is 95 days: 95 / 174 of $2,449,421
+    assert [row.split(",")[3:5] for row in rows(result)] == [["waived", "140771"], ["active", "1337328"]]
+
+
+def test_a_10_day_player_who_is_waived_goes_to_the_owner(start):
+    gone = {"id": "Waive 11", "day": "2026-12-30", "kind": "waive", "text": "Pinewood Herons waived him."}
+    lines = [signed("10-Day Contract"), gone | {"team": "PNH", "player_id": FREE}]
+    result = run(*day_of(*lines, years=4, today="2026-12-30"), start, {})
+    assert "10-day deal" in result.report["needs_owner"][0] and len(result.report["changed"]) == 1
+
+
+# Deals of more than one season
+
+
+def test_later_seasons_get_their_own_rows(start):
+    later = [says(season="2027-28", amount=3_219_451)]
+    terms = [
+        says("option", "2027-28", says="team option"),
+        says("guaranteed", says="no, until 2027-01-10"),
+        says("exception", says="minimum"),
+    ]
+    # Only BALLDONTLIE has the guarantee. It isn't written down, because a waiver would count on it.
+    day = day_of(
+        signed("Rest-of-Season Contract"), caps=[says(amount=2_126_621)], bdl=[*later, *terms], story=later, years=9
+    )
+    result = fine(run(*day, start, {}))
+    assert rows(result) == [
+        f"PNH,{NOW},9074,active,2126621,0,0,,not reported,",
+        "PNH,2027-28,9074,active,3219451,,,team option,not reported,news story",
+    ]
+    assert result.files["exceptions.csv"] == start["exceptions.csv"]
+    assert "BALLDONTLIE says no, until 2027-01-10 (guaranteed)" in " ".join(
+        fact.get("note", "") for fact in facts(result)
+    )
+
+
+def test_a_season_nobody_mentions_still_gets_a_row(start):
+    later = [says(season="2028-29", amount=3_000_000)]
+    result = fine(run(*day_of(signed("Contract"), bdl=later, years=9), start, {}))
+    assert "PNH,2027-28,9074,active,,,,,not reported," in rows(result)
+
+
+# Holds
+
+
+def held(files, team):
+    """The same league where this team still had rights to Coalbrook."""
+    old = f"{team},{NOW},,none,,,,,made up"
+    return edited(files, old, f"{team},{NOW},9074,non-bird,5000000,9,0,,made up", "holds.csv")
+
+
+@pytest.mark.parametrize("team", ["PNH", "RDG"])  # his new team and another one
+def test_signing_ends_the_hold_on_him(start, team):
+    result = fine(run(*day_of(signed("Two-Way Contract")), held(start, team), {}))
+    assert "9074" not in result.files["holds.csv"]
+    assert f"{team},{NOW},,none,,,,," in result.files["holds.csv"]  # it is known to have none left
+
+
+# The exception a team used, and the lock that comes with it
+
+
+def exception(files, team, kind):
+    """The row of one exception: status, amount and why it isn't clear."""
+    (row,) = [line for line in files["exceptions.csv"].splitlines() if line.startswith(f"{team},{NOW},{kind},")]
+    cells = row.split(",")
+    return cells[3], cells[4], cells[8]
+
+
+def deal(amount, team, *sources, kind=None, **more):
+    """A deal at that amount in two sources, and what the named ones say paid for it."""
+    said = {"story": [says(team=team, amount=amount)], "caps": [says(team=team, amount=amount)]}
+    for source in sources:
+        said.setdefault(source, []).append(says("exception", team=team, says=kind))
+    return day_of(signed("Contract", team=team), years=9, **said, **more)
+
+
+def test_two_sources_name_the_exception(start):
+    result = fine(run(*deal(2_500_000, "PNH", "story", "caps", kind="full mid-level"), start, {}))
+    assert exception(result.files, "PNH", "full mid-level") == ("available", "500000", "")
+    locks = [line for line in result.files["hard_caps.csv"].splitlines() if line.startswith("PNH")]
+    text = "Used the full mid-level to sign Dexter Coalbrook"
+    assert [lock.rsplit(",", 1)[0] for lock in locks] == [f"PNH,{NOW},first apron,S4,{text},2026-12-28"]
+
+
+def test_an_exception_that_is_all_used_is_used_up(start):
+    result = fine(run(*deal(3_000_000, "PNH", "story", "caps", kind="full mid-level"), start, {}))
+    assert exception(result.files, "PNH", "full mid-level") == ("used up", "0", "")
+
+
+def test_one_source_is_enough_when_no_other_exception_could_pay(start):
+    """The Gulls are over the cap, hold no rights to him, and only have the bi-annual left."""
+    result = fine(run(*deal(4_000_000, "HCG", "story", kind="bi-annual"), start, {}))
+    assert exception(result.files, "HCG", "bi-annual") == ("available", "1477000", "")
+    assert (
+        f"HCG,{NOW},first apron,S7,Used the bi-annual to sign Dexter Coalbrook,2026-12-28,"
+        in (result.files["hard_caps.csv"])
+    )
+
+
+@pytest.mark.parametrize(("day", "was"), [("2027-01-09", []), ("2027-01-10", [f"HCG,{NOW},bi-annual,5477000"])])
+def test_what_an_exception_was_on_january_10_is_kept_when_a_signing_uses_it(start, day, was):
+    """From that day it shrinks by what was unused then (rule S12), so $1,477,000 left isn't enough to go by."""
+    said = {"story": [says(team="HCG", amount=4_000_000), says("exception", team="HCG", says="bi-annual")]}
+    said |= {"caps": [says(team="HCG", amount=4_000_000)], "today": "2027-01-12"}
+    result = fine(run(*day_of(signed("Rest-of-Season Contract", day, team="HCG"), **said), start, {}))
+    assert exception(result.files, "HCG", "bi-annual") == ("available", "1477000", "")
+    kept = result.files["january_10.csv"].splitlines()[1:]
+    assert [line.rsplit(",", 1)[0] for line in kept if line.startswith("HCG")] == was
+
+
+@pytest.mark.parametrize("sources", [["story"], []])
+def test_an_exception_one_source_names_or_we_worked_out_is_being_checked(start, sources):
+    """One source for a team with two that fit, or no source and only one that fits."""
+    team, kind, left = ("PNH", "full mid-level", "2100000") if sources else ("HCG", "bi-annual", "1477000")
+    amount = 900_000 if sources else 4_000_000
+    result = fine(run(*deal(amount, team, *sources, kind=kind), start, {})) if not sources else None
+    if sources:
+        result = fine(run(*deal(1_600_000, team, *sources, kind=kind), held(start, "PNH"), {}))
+        left = "1400000"
+    status, amount, unclear = exception(result.files, team, kind)
+    assert (status, amount) == ("available", left) and "Dexter Coalbrook" in unclear
+    # A lock can't be marked as unsure, so the Herons only stop showing as having none.
+    gone = "PNH,2026-27,none,,,,made up\n" if team == "PNH" else ""
+    assert result.files["hard_caps.csv"] == start["hard_caps.csv"].replace(gone, "")
+    assert "locked under the first apron" in result.report["to_check"][-1]
+
+
+def test_an_exception_nobody_names_is_being_checked(start):
+    """The Herons could have used either one, so both say so and neither gets smaller."""
+    start = edited(
+        start, "PNH,2026-27,bi-annual,available,1000001", "PNH,2026-27,bi-annual,available,4000000", "exceptions.csv"
+    )
+    result = fine(run(*deal(2_500_000, "PNH"), start, {}))
+    for kind, amount in (("full mid-level", "3000000"), ("bi-annual", "4000000")):
+        status, left, unclear = exception(result.files, "PNH", kind)
+        assert (status, left) == ("available", amount) and "Dexter Coalbrook" in unclear
+    assert result.files["hard_caps.csv"] == start["hard_caps.csv"].replace("PNH,2026-27,none,,,,made up\n", "")
+    assert "could be locked under an apron" in result.report["to_check"][0]
+
+
+def test_a_veteran_whose_pay_nobody_printed_can_be_on_the_minimum(start):
+    """After five years his own minimum is more than the least a deal can count. The Goats can pay nobody more."""
+    result = fine(run(*day_of(signed("Contract", team="RDG"), years=5), start, {}))
+    assert result.report["to_check"] == []
+    assert result.files["exceptions.csv"] == start["exceptions.csv"]
+
+
+def test_an_exception_of_a_size_nobody_is_sure_of_stays_as_it_was(start):
+    old = f"PNH,{NOW},full mid-level,available,3000000,2027-04-11,,,"
+    start = edited(start, old, f"{old}Two reports differ", "exceptions.csv")
+    result = fine(run(*deal(2_500_000, "PNH", "story", "caps", kind="full mid-level"), start, {}))
+    assert exception(result.files, "PNH", "full mid-level") == ("available", "3000000", "Two reports differ")
+    assert f"PNH,{NOW},first apron,S4,Used the full mid-level to sign" in result.files["hard_caps.csv"]
+
+
+def test_a_minimum_deal_uses_no_exception_and_locks_nobody(start):
+    result = fine(run(*day_of(signed("Rest-of-Season Contract"), caps=[says(amount=REST)], years=9), start, {}))
+    for name in ("exceptions.csv", "hard_caps.csv"):
+        assert result.files[name] == start[name]
+
+
+def test_an_exception_that_cannot_have_paid_for_it_is_not_changed(start):
+    result = fine(run(*deal(4_000_000, "PNH", "story", "caps", kind="full mid-level"), start, {}))
+    status, left, unclear = exception(result.files, "PNH", "full mid-level")
+    assert (status, left) == ("available", "3000000") and unclear
+    assert result.report["to_check"]
+
+
+# Rule S13: a player who was waived this season from a bigger deal than the full mid-level
+
+
+def from_the_miners(team, pay=REST):
+    """The Miners waive one of their best paid players, and another team signs him for the minimum."""
+    gone = {"id": "Waive 7", "day": "2026-12-27", "kind": "waive", "text": "Harbor City Miners waived him."}
+    back = signed("Rest-of-Season Contract", player="9021", team=team)
+    said = [says(player="9021", team=team, amount=pay)] if pay else []
+    return day_of(gone | {"team": "HCM", "player_id": "9021"}, back, caps=said, years=9)
+
+
+@pytest.mark.parametrize(("pay", "locked"), [(15_200_000, True), (15_044_000, False)])
+def test_signing_a_player_waived_from_a_big_deal_locks_the_team(start, pay, locked):
+    start = edited(start, "HCM,2026-27,9021,active,18000000", f"HCM,2026-27,9021,active,{pay}")
+    result = fine(run(*from_the_miners("PNH"), start, {}))
+    lock = f"PNH,{NOW},first apron,S13,Signed "
+    assert (lock in result.files["hard_caps.csv"]) == locked
+    assert (f"PNH,{NOW},none" in result.files["hard_caps.csv"]) != locked
+    assert not result.report["to_check"]
+
+
+def test_that_lock_does_not_wait_for_what_he_is_paid(start):
+    result = fine(run(*from_the_miners("PNH", pay=None), start, {}))
+    assert f"PNH,{NOW},first apron,S13,Signed " in result.files["hard_caps.csv"]
+    assert "being checked" in exception(result.files, "PNH", "full mid-level")[2]
+
+
+def test_a_signing_our_rules_would_not_allow_is_pointed_out(start):
+    result = fine(run(*from_the_miners("RDG"), start, {}))  # the Goats are above the first apron
+    (check,) = result.report["to_check"]
+    assert "The Goats signed" in check and "our rules say they couldn't" in check
+    assert result.files["hard_caps.csv"] == start["hard_caps.csv"]
+
+
+def test_who_traded_him_away_comes_from_the_log(start):
+    trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "RDG", "player_id": FREE}
+    trade |= {"text": "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes."}
+    result = fine(run(*day_of(trade, signed("Two-Way Contract")), start, {}))
+    assert rows(result, name="trade_facts.csv")[0].split(",")[10] == "LKF"
+
+
+def test_a_waiver_ends_the_ban_on_trading_for_him_but_not_the_one_on_signing_him(start):
+    """By-law 4.05(b) lets the team that traded him away trade for him again once he has been through waivers. 4.05(c)
+    still stops it from signing him, so the list of free agents keeps that team."""
+    trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "RDG", "player_id": FREE}
+    trade |= {"text": "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes."}
+    waived = {
+        "id": "Waive 4",
+        "day": "2026-08-01",
+        "kind": "waive",
+        "team": "RDG",
+        "player_id": FREE,
+        "text": "Waived.",
+    }
+    ten_days = signed("10-Day Contract", "2027-01-06")
+    playing = fine(run(*day_of(trade, waived, ten_days, today="2027-01-07"), start, {}))
+    assert rows(playing, name="trade_facts.csv")[0].split(",")[10] == "none"
+    over = fine(run(*day_of(trade, waived, ten_days, today="2027-01-20"), start, playing.records))
+    assert rows(over, name="free_agents.csv")[0].split(",")[6] == "LKF"
+
+
+def test_a_waiver_only_our_list_knows_about_ends_the_trade_ban_too(start):
+    listed = "9104,5,4000000,2026-12-26,2026-12-28,4200000,none,"
+    files = edited(start, listed, listed.replace("none", "LKF"), "free_agents.csv")
+    result = fine(run(*day_of(signed("Two-Way Contract", player="9104")), files, {}))
+    assert rows(result, "9104", "trade_facts.csv")[0].split(",")[10] == "none"
+
+
+@pytest.mark.parametrize(
+    ("line", "why"),
+    [
+        (signed("Rookie Scale Contract"), "kind of deal"),
+        (signed("Rest-of-Season Contract", player="9071"), "already plays for the Herons"),
+        (signed("Two-Way Contract", player="9017"), "already plays for the Gulls"),
+        (signed("Two-Way Contract", player=NEW, text="A new player to a Two-Way Contract."), "kind of deal"),
+    ],
+)
+def test_what_the_job_cannot_work_out_goes_to_the_owner(start, line, why):
+    result = run(*day_of(line), start, {})
+    assert why in result.report["needs_owner"][0] and result.files == start
+
+
+def test_a_signing_after_the_season_goes_to_the_owner(start):
+    line = signed("Contract", "2027-04-12")
+    result = run(*day_of(line, today="2027-04-12"), start, {})
+    assert "regular season is over" in result.report["needs_owner"][0]
+
+
+# Rare cases
+
+
+def cell(files, name, start):
+    """The one row of a file that starts this way."""
+    (row,) = [line for line in files[name].splitlines() if line.startswith(start)]
+    return row
+
+
+@pytest.mark.parametrize("deal", ["10-Day Contract", "Rest-of-Season Contract"])
+def test_a_new_player_can_sign_any_deal(start, deal):
+    result = fine(run(*day_of(signed(deal, player=NEW, name="Rupert Ellery Jr.")), start, {}))
+    assert result.files["players.csv"].endswith("9100,Rupert Ellery Jr.\n") and len(rows(result, NEW)) == 1
+
+
+def test_a_two_way_player_can_be_paid_with_an_exception(start):
+    """The Gulls have $5,477,000 of their bi-annual, and he costs $4,000,000 of it."""
+    said = [says(player="9017", team="HCG", amount=4_000_000)]
+    said += [says("exception", player="9017", team="HCG", says="bi-annual")]
+    line = signed("Contract", player="9017", team="HCG")
+    result = fine(run(*day_of(line, story=said, caps=said, years=2), start, {}))
+    assert exception(result.files, "HCG", "bi-annual") == ("available", "1477000", "")
+    unnamed = fine(run(*day_of(line, story=said[:1], caps=said[:1], years=2), start, {}))
+    assert "being checked" in exception(unnamed.files, "HCG", "bi-annual")[2]
+
+
+def test_signing_again_after_a_10_day_deal_is_not_a_failure_later(start):
+    ten, again = signed("10-Day Contract"), signed("Rest-of-Season Contract", day="2027-01-10", id_="Signing 10")
+    _, evidence = day_of(ten, again, years=4)
+    first = fine(run("2027-01-08", evidence, start, {}))
+    second = fine(run("2027-01-10", evidence, start, first.records))
+    third = fine(run("2027-01-12", evidence, start, second.records))
+    assert third.records == second.records
+    assert [row.split(",")[3] for row in rows(second)] == ["waived", "active"]
+
+
+def test_a_team_that_lost_its_mid_level_can_use_the_room_one(start):
+    old = f"PNH,{NOW},full mid-level,available,3000000,2027-04-11,,,,"
+    start = edited(start, old, f"PNH,{NOW},full mid-level,not available,,,,Lost to cap room,,", "exceptions.csv")
+    start = edited(start, f"PNH,{NOW},bi-annual,available,1000001,2027-04-11,,,,made up\n", "", "exceptions.csv")
+    big = "PNH,2026-27,9069,active,6000000"
+    start = edited(start, big, big.replace("6000000", "9900000"))  # so there's little room left
+    said = [says(amount=3_000_000), says("exception", says="room mid-level")]
+    result = fine(run(*day_of(signed("Contract"), story=said, caps=said, years=9), start, {}))
+    assert cell(
+        result.files, "exceptions.csv", f"PNH,{NOW},room mid-level,available,6366000"
+    )  # $9,366,000 less his pay
+
+
+def test_balldontlie_alone_never_settles_a_hard_cap(start):
+    said = [says(season="2027-28", amount=3_619_451), says("exception", says="full mid-level")]
+    day = day_of(signed("Contract"), caps=[says(amount=2_126_621)], bdl=said, years=9)
+    result = fine(run(*day, start, {}))
+    assert "being checked" in exception(result.files, "PNH", "full mid-level")[2]
+    assert "first apron" not in "".join(line for line in result.files["hard_caps.csv"].splitlines() if "PNH" in line)
+
+
+def test_sources_that_differ_on_an_option_are_pointed_out(start):
+    pay = [says(amount=2_126_621), says(season="2027-28", amount=3_619_451)]
+    one, other = (says("option", "2027-28", says=f"{who} option") for who in ("player", "team"))
+    result = fine(run(*day_of(signed("Contract"), story=[*pay, one], caps=[*pay, other], years=9), start, {}))
+    assert "Capsheets says team option" in " ".join(result.report["to_check"])
+
+
+def test_a_day_that_does_not_exist_stops_the_run(start):
+    said = [says("guaranteed", says="no, until 2027-02-30")]
+    result = run(*day_of(signed("Contract"), bdl=said, years=9), start, {})
+    assert result.records == {} and "2027-02-30" in result.report["failed"][0]
+
+
+def test_his_years_and_last_pay_come_back_after_a_10_day_deal(start):
+    """The day it ends has no line in the log, so that day's evidence has nothing about him."""
+    _, evidence = day_of(signed("10-Day Contract", player="9102", team="RDG"))
+    first = fine(run("2026-12-29", evidence, start, {}))
+    result = fine(run("2027-01-07", evidence, start, first.records))
+    assert cell(result.files, "free_agents.csv", "9102,").startswith("9102,1,1357763,none,")
+
+
+def test_a_waived_player_keeps_what_he_was_paid_last_season(start):
+    start = edited(
+        start,
+        "9073,yes,0,0,no,none,,none,no,none,none,,,",
+        "9073,yes,0,0,no,none,,none,no,none,none,,2000000,",
+        "trade_facts.csv",
+    )
+    waived = {"id": "Waive 8", "day": "2026-12-28", "kind": "waive", "team": "PNH", "player_id": "9073", "text": "x"}
+    result = fine(run(*day_of(waived, years=5), start, {}))
+    assert cell(result.files, "free_agents.csv", "9073,").startswith("9073,5,2000000,")
+
+
+def test_raises_that_are_not_allowed_are_never_confirmed(start):
+    """From $2,000,000 for 105 of 174 days, which is $3,314,286 for a whole season, to $9,000,000."""
+    pay = [says(amount=2_000_000), says(season="2027-28", amount=9_000_000)]
+    result = fine(run(*day_of(signed("Contract"), story=pay, caps=pay, years=2), start, {}))
+    assert {row.rsplit(",", 1)[1] for row in rows(result)} == {"news story"}
+    assert any("8%" in one for one in result.report["to_check"])
+
+
+def test_a_total_nobody_split_gives_our_estimate(start):
+    """105 of 174 days of S and then 1.08 of S come to $5,200,000, so S is $3,088,898."""
+    said = [says("total", amount=5_200_000, seasons=2)]
+    result = fine(run(*day_of(signed("Contract"), story=said, caps=said, years=2), start, {}))
+    pay = [int(row.split(",")[4]) for row in rows(result)]
+    assert sum(pay) == 5_200_000 and abs(pay[1] - 3_336_010) <= 2
+    assert all(row.endswith("our estimate") for row in rows(result))
+
+
+def test_a_total_and_the_first_season_give_the_rest(start):
+    """$1,800,000 for 105 of 174 days is $2,982,857 for a whole season. Raises of 5% of that give the total."""
+    said = [says(amount=1_800_000), says("total", amount=8_213_143, seasons=3)]
+    result = fine(run(*day_of(signed("Contract"), story=said, caps=said, years=2), start, {}))
+    assert [row.split(",")[4] for row in rows(result)] == ["1800000", "3132000", "3281143"]
+
+
+def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
+    """Signed in October, so three months is over by then. He made $1,000,000 last season."""
+    start = held(start, "PNH")
+    start = edited(start, '"as_of": "2026-12-26"', '"as_of": "2026-10-01"', "league.json")
+    for name in ("hard_caps.csv", "trade_facts.csv"):
+        kept = [line for line in start[name].splitlines(keepends=True) if "2026-1" not in line]
+        start = start | {name: "".join(kept)}
+    start = edited(start, "9106,12,", "9074,9,1000000,none,,,none,made up\n9106,12,", "free_agents.csv")
+    said = [says(amount=4_000_000), says("exception", says="bird rights")]
+    line = signed("Contract", day="2026-10-02")
+    result = fine(run(*day_of(line, story=said, caps=said, years=9, today="2026-10-03"), start, {}))
+    assert rows(result, name="trade_facts.csv")[0].split(",")[5:7] == ["2027-01-15", "T11"]
+    result = fine(run(*day_of(line, story=said[:1], caps=said[:1], years=9, today="2026-10-03"), start, {}))
+    assert rows(result, name="trade_facts.csv")[0].split(",")[5:7] == ["", ""]
+    assert any("20%" in one for one in result.report["to_check"])

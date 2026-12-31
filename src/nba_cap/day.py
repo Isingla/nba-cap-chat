@@ -2,7 +2,7 @@
 
 import csv
 import io
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 
 from .data import League, Salary
@@ -31,6 +31,7 @@ class Said:
     season: str
     what: str
     claim: Claim
+    seasons: int = 1  # how many the amount covers, from season on. Only a total covers more than one
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,7 @@ class Now:
     seen: Evidence
     today: str
     before: Callable[[str], dict[str, str] | None]  # the files without the record of a move, by its name in the log
+    recorded: Collection[str]  # the log's names for the moves that are in the records by now
 
     def rows(self, name: str, **where: str) -> list[dict[str, str]]:
         """The rows of a file that have these values."""

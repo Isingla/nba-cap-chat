@@ -499,6 +499,8 @@ def _after_use(e: CapException, way: _Way, deal: _Deal, league: League, amounts:
     """What the exception holds now. Rule S12 goes on taking days off what it held on January 10."""
     kind = next((name for name, rule in MID_LEVELS.items() if rule == way.tool.rule), e.kind)
     size = e.amount
+    if way.tool.limit == inf:  # we don't know how much is left of it
+        return e
     if kind != e.kind:  # a full mid-level used as the taxpayer one, or the other way round
         gap = amounts["full_mid_level"] - amounts["taxpayer_mid_level"]
         size += gap if way.tool.rule == "S4" else -gap
@@ -659,6 +661,22 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         "apron_salary": after["apron_salary"],
     }
     return move | {"verdict": limits.verdict(unclear=bool(unclear))}, signed
+
+
+def routes(league: League, offer: Offer) -> list[tuple[str, str, League]]:
+    """How a deal that is already official can have been paid for: each tool's rule, its result and the league after it.
+
+    A tool that can't have is left out. If we don't know his years, only the top-up in the league after it needs them.
+    """
+    amounts, free = figures(league.season), league.free_agents.get(offer.player) or FreeAgent(offer.player)
+    free = replace(free, years=2 if free.years is None else free.years)
+    deal, sheet = _read(league, offer, free, amounts), cap_sheet(league, league.teams[offer.team])
+    before = _without_offer(limits.apron(sheet, ()), sheet, offer.player)
+    taxpayer, buyout = limits.used_taxpayer(league, sheet), _buyout(league, free, amounts)
+    tools = _tools(league, sheet, offer, amounts)
+    ways = [_try(sheet, tool, deal, buyout, before, amounts, taxpayer) for tool in tools]
+    ways = sorted((way for way in ways if way.result != "broken"), key=lambda way: _limits_least(league, way))
+    return [(way.tool.rule, way.result, _signed(league, offer, deal, way, amounts)) for way in ways]
 
 
 def claim_doubts(league: League, player: str) -> list[Doubt]:

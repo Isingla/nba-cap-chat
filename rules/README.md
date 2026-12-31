@@ -854,12 +854,13 @@ If a team declines a rookie option, it can only offer the player the option amou
 
 ### L8. Extensions
 
-Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap.
+Veterans: up to 140% of the last salary or of the league’s estimated average, 8% raises. Rookie extensions: up to the maximum, 5 new years. Supermax: up to 35% of the cap, and only in the off-season.
 
 - **Kind:** extension. **Season:** 2026-27
 - **Why later:** A separate feature from trades and signings
 - **Numbers for 2026-27:** The estimated average is $15,163,000, and 140% of it is $21,228,200
 - **Quote:** "one hundred forty percent (140%) of the Regular Salary in the last Salary Cap Year covered by the original term of the Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (when a supermax can be signed):** "Designated Veteran Player Extensions may only be negotiated and entered into during the off-season" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 7(a), 7(b)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-26
@@ -936,14 +937,19 @@ A team cannot trade for a player it traded away this season, or sign him if the 
 
 ### L14. Two-way and 10-day contracts
 
-Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from January 5, two per player. Neither changes the cap picture much.
+Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from January 5, or any time with a hardship spot, two per player. It lasts ten days, or until the team has played three games if that is longer. It then ends without waivers, and what it paid still counts. Neither changes the cap picture much.
 
 - **Kind:** roster. **Season:** 2026-27
 - **Why later:** Two-way players already count as $0 in M2
+- **What a 10-day deal pays:** his minimum times the days it covers, out of the days in the season. The team counts no more than two years' minimum, and for the tax and aprons a free agent with under two years counts as if he had two (M8).
+- **Not confirmed:** that an ended one still counts for the aprons. The CBA's general wording says so, and cap sites say it for the cap and the tax.
 - **Quote:** "No Team may sign a player to a Two-Way Contract after March 4 of any Season" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote (how long a 10-day deal lasts):** "a Team may enter into a Player Contract (other than a Two-Way Contract) with a player for the longer of (i) ten (10) days, or (ii) a period encompassing three (3) games played by such Team" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote (what a 10-day deal pays):** "The Salary provided for by a 10-Day Contract shall be the Minimum Player Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote (how a 10-day deal ends):** "10-Day Contracts do not go through the Waiver Process and are terminated immediately" ([source](https://cbaguide.com/transactions/waivers/))
 - **Source:** [CBA Article II 9, 11](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html)
-- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
-- **Blind second answer:** agrees. 2026-12-26
+- **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html); [CBA Guide, waivers](https://cbaguide.com/transactions/waivers/); [Hoops Rumors, 10-day contracts](https://www.hoopsrumors.com/2024/01/hoops-rumors-glossary-10-day-contract.html)
+- **Blind second answer:** agrees. 2026-12-31
 
 ### L15. Injured player exception
 

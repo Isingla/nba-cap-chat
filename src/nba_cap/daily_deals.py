@@ -1,0 +1,332 @@
+"""What every new deal has in common: what the sources say it pays, what the team used, and the lock that comes with it.
+
+Signings, waiver claims and extensions build on this.
+"""
+
+import re
+from dataclasses import replace
+from datetime import date
+from fractions import Fraction
+
+from .assets import CapException
+from .data import HardCap, League, Player
+from .day import AskOwner, Done, Line, Now
+from .facts import FIRST, figures, season_of
+from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
+from .pages import SALARY, TOTAL
+
+TOOLS = {  # the rule behind each way to pay a player, and what the data calls it
+    "S4": "full mid-level",
+    "S5": "taxpayer mid-level",
+    "S6": "room mid-level",
+    "S7": "bi-annual",
+    "L15": "disabled player",
+    "S1": "cap room",
+    "S8": "minimum",
+    "T3": "trade",
+}
+RAISE = Fraction(8, 100)  # rule S10: the most a season can go up or down, as a share of the first one
+PAID_BY = {name: rule for rule, name in TOOLS.items()}
+
+
+class Deal:
+    """One new deal from the log. verb and past are what the team did, for a reason or a report."""
+
+    verb, past = "sign", "signed"
+
+    def __init__(self, line: Line, now: Now, name: str = "") -> None:
+        self.line, self.now = line, now
+        self.season, self.day = now.league.season, date.fromisoformat(line.day)
+        if season_of(self.day) != self.season:
+            raise AskOwner("It's from another season than our data")
+        self.league = replace(now.league, day=self.day)
+        self.amounts = figures(self.season)
+        if not self.amounts:
+            raise AskOwner(f"We don't have the pay scale for {self.season}")
+        known = now.league.players.get(line.player)
+        self.name, self.new = known.name if known else name, known is None
+        if self.new:
+            self.league = replace(self.league, players=self.league.players | {line.player: Player(line.player, name)})
+        self.team = now.league.teams[line.team].name
+        self.checked = {"sources": [now.seen.log_link], "checked": now.today}
+        self.facts, self.pay, self.to_check = [], [], []
+
+    def _finish(self, what: str, log: list[str]) -> Done:
+        move = {"what": what, "log": log, "official": [self.now.seen.log_link], "facts": self.facts}
+        about = {"what": what, "day": self.line.day, "team": self.line.team, "player": self.line.player}
+        return Done(move, about | {"pay": self.pay}, self.to_check)
+
+    def _fact(self, file: str, action: str, row: dict, rule: str, confirmed: bool = True) -> None:
+        state = "confirmed" if confirmed else "being checked"
+        self.facts.append({"file": file, action: row, "state": state, "rule": rule} | self.checked)
+
+    def _claims(self, season: str) -> list[Claim]:
+        about = (self.line.player, self.line.team, season, SALARY)
+        return [one.claim for one in self.now.seen.said if (one.player, one.team, one.season, one.what) == about]
+
+    def _who(self) -> tuple[str, str]:
+        return self.line.player, self.line.team
+
+    def _term(self, what: str, season: str) -> Settled | None:
+        about = (*self._who(), season, what)
+        terms = self.now.seen.terms
+        return settle([(t.says, t.claim) for t in terms if (t.player, t.team, t.season, t.what) == about])
+
+    def _printed_total(self, seasons: list[str]) -> Claim | None:
+        """The best source for what all these seasons pay together."""
+        about = (*self._who(), seasons[0], len(seasons), TOTAL)
+        said = self.now.seen.said
+        claims = [one.claim for one in said if (one.player, one.team, one.season, one.seasons, one.what) == about]
+        found = judge(claims, Limits())
+        return next((claim for claim in claims if claim.amount == found.amount), claims[0] if claims else None)
+
+    def _split(self, seasons: list[str], judged: list[Judged], share: Fraction = Fraction(1)) -> list[Judged]:
+        """What each season pays, with the total to check it or to fill it in. share is the part of the first season
+        that the deal pays for. If only the total is printed, or the total and the first season, the split is ours."""
+        total = self._printed_total(seasons)
+        if not total:
+            return judged
+        about = f"The {total.named} says ${total.amount:,} over {len(seasons)} seasons"
+        amounts = [one.amount for one in judged]
+        if None not in amounts:
+            if abs(sum(amounts) - total.amount) <= total.rounded_to / 2 + len(
+                seasons
+            ):  # each can round to its own dollar
+                return judged
+            note = f"{about}, but the seasons add up to ${sum(amounts):,}"
+            return [replace(one, confirmed=False, by_rule=False, notes=(*one.notes, note)) for one in judged]
+        if any(amount is not None for amount in amounts[1:]):
+            return judged
+        ours = _with_raises(total.amount, len(seasons), share, amounts[0])
+        if not ours:
+            note = f"{about}, and that doesn't fit the first season"
+            return [replace(one, notes=(*one.notes, note)) for one in judged]
+        note = f"{about}, and nobody printed each season"
+        split = [Judged(amount, False, OURS, (total.link,), notes=(note,)) for amount in ours]
+        return split if amounts[0] is None else [judged[0], *split[1:]]
+
+    def _fair_raises(self, seasons: list[str], judged: list[Judged], share: Fraction = Fraction(1)) -> list[Judged]:
+        """Rule S10: no season can be more than 8% of the first one away from the season before it."""
+        amounts = [one.amount for one in judged]
+        if amounts[0] is None:
+            return judged
+        first = amounts[0] / share
+        steps = zip([first, *amounts[1:]], amounts[1:], strict=False)
+        slack = 2 * ROUNDING / share
+        if all(None in (a, b) or abs(b - a) <= RAISE * first + slack for a, b in steps):
+            return judged
+        note = "A season is more than 8% of the first one away from the season before it"
+        self.to_check.append(f"What {self.name} is paid from {seasons[0]} to {seasons[-1]}. {note} (rule S10)")
+        return [replace(one, confirmed=False, by_rule=False, notes=(*one.notes, note)) for one in judged]
+
+    def _pay_cells(self, season: str, judged: Judged) -> dict:
+        """A guarantee that one source gives isn't written down, because a waiver would count on it."""
+        option, guaranteed = self._term("option", season), self._term("guaranteed", season)
+        return {
+            "cap_hit": "" if judged.amount is None else judged.amount,
+            "option": "" if not option or option.says == "none" else option.says,
+            "guaranteed": guaranteed.says if guaranteed and guaranteed.confirmed else "not reported",
+            "checking": "" if judged.confirmed else judged.source,
+        }
+
+    def _pay_fact(self, season: str, judged: Judged, rule: str) -> dict:
+        """What the pay rests on, and the option and the guarantee with it."""
+        fact, notes = judged_fact(judged, rule, self.checked), []
+        for what in ("option", "guaranteed"):
+            term = self._term(what, season)
+            if term and term.confirmed:
+                fact["sources"] = list(dict.fromkeys([*fact["sources"], *term.links]))
+            elif term:
+                notes += [f"{term.source} says {term.says} ({what})", *term.notes]
+            if term and term.disputed:
+                self.to_check.append(
+                    f"The {what} in {self.name}'s {season}. {'. '.join(notes[-1 - len(term.notes) :])}"
+                )
+        if notes:
+            fact["note"] = ". ".join(filter(None, [fact.get("note"), *notes]))
+        return fact
+
+    def _sure(self, named: Settled | None, only: bool) -> bool:
+        """Is it settled what the team used? Two sources say so, or one does and nothing else could have paid for it."""
+        if not named:
+            return False
+        return named.confirmed or (only and named.source != BALLDONTLIE and not named.disputed)
+
+    def _not_allowed(self) -> None:
+        self.to_check.append(f"The {self.team} {self.past} {self.name}, and our rules say they couldn't have")
+
+    def _why(self) -> str:
+        return f"What the {self.team} used to {self.verb} {self.name} on {self.line.day} is still being checked"
+
+    def _use(self, rule: str, after: League, sure: bool, links: list[str]) -> None:
+        """Write down how the league after the signing differs in its exceptions and locks."""
+        unclear = {} if sure else {"unclear": self._why()}
+        about = {"state": "confirmed" if sure else "being checked", "rule": rule}
+        about |= self.checked | {"sources": links or self.checked["sources"]}
+        before, ours = self.league.exceptions, self.now.rows("exceptions.csv")
+        changed = dict(enumerate(after.exceptions))
+        for i, new in enumerate(after.exceptions[len(before) :], len(before)):
+            for j, old in enumerate(before):  # a team has one row for its mid-level, whichever one it is
+                same = (old.team, old.season) == (new.team, new.season)
+                if same and new.kind.endswith("mid-level") and old.kind.endswith("mid-level"):
+                    changed[j] = changed.pop(i)
+        for i, new in changed.items():
+            if i < len(before) and new == before[i]:
+                continue
+            cells = _exception_cells(new) | unclear
+            if i >= len(before):
+                cells = {"team": new.team, "season": new.season, "locks_under": "", "unclear": ""} | cells
+                self.facts.append({"file": "exceptions.csv", "add": cells} | about)
+            else:
+                old = {column: ours[i][column] for column in cells if str(cells[column]) != ours[i][column]}
+                find = {column: value for column, value in ours[i].items() if column != "source"}
+                change = {"change": find, "from": old, "to": {column: cells[column] for column in old}}
+                self.facts.append({"file": "exceptions.csv"} | change | about)
+            self._on_january_10(before[i] if i < len(before) else None, new, about)
+        if gone := [h.player for h in self.league.holds if h not in after.holds and h.player != self.line.player]:
+            names = " and ".join(self.league.players[player].name for player in gone if player)
+            self.to_check.append(f"The {self.team} had to give up its rights to {names} to {self.verb} {self.name}")
+        new = [lock for lock in after.hard_caps if lock not in self.league.hard_caps and lock.line]
+        always = [lock for lock in new if lock.rule == "S13"]  # it comes with him, however he was paid for
+        if sure or always:
+            self._lock(new if sure else always, about if sure else self.checked, rule)
+        elif new:
+            self._maybe_locked(about)
+            line = new[0].line.replace("_", " ")
+            what = f"used the {tool_name(rule)} to {self.verb} {self.name}, and are then locked under the {line}"
+            self.to_check.append(f"The {self.team} probably {what}. It isn't in our data until someone checks")
+
+    def _maybe_locked(self, about: dict) -> None:
+        """hard_caps.csv can't say that a lock isn't sure. So the team only stops showing as having none."""
+        if any(fact["file"] == "hard_caps.csv" for fact in self.facts):
+            return
+        for row in self.now.rows("hard_caps.csv", team=self.line.team, season=self.season, hard_cap="none"):
+            find = {column: value for column, value in row.items() if column != "source"}
+            fact = {"file": "hard_caps.csv", "remove": find} | about
+            self.facts.append(fact | {"state": "being checked", "rule": "M4"})
+
+    def _lock(self, new: list[HardCap], about: dict, rule: str = "") -> None:
+        """Rule M4: the line this signing holds the team under, in place of the row that says it has none."""
+        if not new:
+            return
+        for row in self.now.rows("hard_caps.csv", team=self.line.team, season=self.season, hard_cap="none"):
+            find = {column: value for column, value in row.items() if column != "source"}
+            self.facts.append({"file": "hard_caps.csv", "remove": find} | {"state": "confirmed", "rule": "M4"} | about)
+        for lock in new:
+            if lock.rule != "S13":
+                cause = f"Used the {tool_name(rule)} to {self.verb} {self.name}"
+            else:
+                cause = f"Signed {self.name} after he was waived this season from a deal above the full mid-level"
+            row = {"team": lock.team, "season": lock.season, "hard_cap": lock.line.replace("_", " ")}
+            row |= {"rule_id": lock.rule, "cause": cause, "date": self.line.day}
+            self.facts.append(
+                {"file": "hard_caps.csv", "add": row}
+                | about
+                | {"state": about.get("state", "confirmed"), "rule": lock.rule}
+            )
+
+    def _on_january_10(self, old: CapException | None, new: CapException, about: dict) -> None:
+        """Rule S12 needs what was left that day, once some of it is used later."""
+        find = {"team": new.team, "season": new.season, "exception": (old or new).kind}
+        if old and old.on_january_10 is not None and old.on_january_10 != new.on_january_10:
+            self.facts.append({"file": "january_10.csv", "remove": find} | about)
+        if new.on_january_10 is not None and (not old or old.on_january_10 != new.on_january_10):
+            row = find | {"exception": new.kind, "amount": new.on_january_10}
+            self.facts.append({"file": "january_10.csv", "add": row} | about)
+
+    def _unknown(self, rules: set[str | None], trade_from: int = 0) -> None:
+        """Every exception that could have paid for it shows as being checked, and none gets smaller.
+
+        trade_from is the least a trade exception has to hold.
+        """
+        kinds = {TOOLS[rule] for rule in rules if rule in TOOLS}
+        kinds |= {"full mid-level", "taxpayer mid-level"} if kinds & {"full mid-level", "taxpayer mid-level"} else set()
+        marked = []
+        for row in self.now.rows("exceptions.csv", team=self.line.team, season=self.season, status="available"):
+            fits = row["exception"] != "trade" or int(row["amount"] or 0) >= trade_from
+            if row["exception"] in kinds and fits:
+                find = {column: value for column, value in row.items() if column != "source"}
+                old = row["unclear"]
+                change = {"change": find, "from": {"unclear": old}}
+                change |= {"to": {"unclear": f"{old}. {self._why()}" if old else self._why()}}
+                self.facts.append({"file": "exceptions.csv"} | change | {"state": "being checked"} | self.checked)
+                marked.append(row["exception"])
+        marked = list(dict.fromkeys("trade exception" if kind == "trade" else kind for kind in marked))
+        locked = any((h.team, h.season, h.line) == (self.line.team, self.season, FIRST) for h in self.league.hard_caps)
+        if not locked and (not rules or rules - {"S8", "S1"}):
+            could = f"It could be the {' or the '.join(marked)}" if marked else "None that we know of fits"
+            what = f"What the {self.team} used to {self.verb} {self.name}"
+            self.to_check.append(f"{what}. {could}, so the team could be locked under an apron")
+            self._maybe_locked(self.checked)
+
+
+def tool_name(rule: str) -> str:
+    return "trade exception" if rule == "T3" else TOOLS[rule]
+
+
+def _exception_cells(e: CapException) -> dict:
+    return {
+        "exception": e.kind,
+        "status": e.status,
+        "amount": "" if e.amount is None else e.amount,
+        "expires": e.expires.isoformat() if e.expires else "",
+        "detail": e.detail,
+    }
+
+
+def end_holds(player: str, now: Now, checked: dict) -> list[dict]:
+    """Rule M5: once he signs, no team holds him any more. One with no other hold is then known to have none."""
+    season, facts = now.league.season, []
+    about = {"state": "confirmed", "rule": "M5"} | checked
+    for row in now.rows("holds.csv", season=season, player_id=player):
+        find = {"team": row["team"], "season": season, "player_id": player}
+        facts.append({"file": "holds.csv", "remove": find} | about)
+        if len(now.rows("holds.csv", season=season, team=row["team"])) == 1:
+            blank = dict.fromkeys(("pay", "years", "offer", "declined_rookie_option"), "")
+            none = find | {"player_id": "", "hold": "none"} | blank
+            facts.append({"file": "holds.csv", "add": none} | about)
+    return facts
+
+
+def traded_away_by(now: Now, line: Line, after: str = "") -> tuple[str, ...]:
+    """Rule L13: the teams that traded him away since July 1, or after a later day, from the log's own words."""
+    names = {team.full_name: team.id for team in now.league.teams.values()}
+    from_ = [
+        found[1]
+        for one in now.seen.lines
+        if (one.player, one.kind) == (line.player, "trade")
+        and season_of(date.fromisoformat(one.day)) == now.league.season
+        and after < one.day <= line.day
+        and (found := re.search(r" from (?:the )?(.+?)\.?$", one.text))
+    ]
+    return tuple(dict.fromkeys(names[name] for name in from_ if name in names))
+
+
+def last_waived(now: Now, line: Line) -> str:
+    """The day the log last has him waived this season, or nothing."""
+    past = [one for one in now.seen.lines if (one.player, one.kind) == (line.player, "waive") and one.day <= line.day]
+    return max((one.day for one in past if season_of(date.fromisoformat(one.day)) == now.league.season), default="")
+
+
+def _with_raises(total: int, seasons: int, share: Fraction, first: int | None) -> list[int]:
+    """The total split with the biggest raises, or with the raises that fit what the first season pays. Empty if no
+    raise that is allowed fits. The last season takes what rounding leaves."""
+    steps = Fraction(seasons * (seasons - 1), 2)
+    if first is None:
+        full, raises = total / (share + seasons - 1 + RAISE * steps), RAISE
+    elif not first or seasons == 1:
+        return []
+    else:
+        full = first / share
+        raises = ((total - first) / full - (seasons - 1)) / steps
+        if abs(raises) > RAISE:
+            return []
+    amounts = [round(full * share), *(round(full * (1 + raises * i)) for i in range(1, seasons))]
+    return [*amounts[:-1], total - sum(amounts[:-1])]
+
+
+def judged_fact(judged: Judged, rule: str, checked: dict) -> dict:
+    fact = {"state": "confirmed" if judged.confirmed else "being checked"} | checked
+    fact |= {"sources": list(judged.links)} if judged.links else {}
+    fact |= {"rule": rule} if judged.by_rule else {}
+    return fact | ({"note": ". ".join(judged.notes)} if judged.notes else {})

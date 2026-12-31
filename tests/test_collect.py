@@ -101,11 +101,8 @@ def job(tmp_path):
     start["salaries.csv"] = start["salaries.csv"].replace(row + "yes", row + "no")
 
     def run(now=NOW, links=NO_LINKS, real=None, more=(), **sites):
-        pages = (
-            SITES
-            | dict(more)
-            | {{"log": LOG, "sheet": SHEET, "list": LIST, "news": NEWS}[k]: v for k, v in sites.items()}
-        )
+        links_to = {"log": LOG, "sheet": SHEET, "list": LIST, "news": NEWS}
+        pages = SITES | dict(more) | {links_to[name]: text for name, text in sites.items()}
 
         def read(url):
             run.asked.append(url)
@@ -298,6 +295,43 @@ def test_every_team_has_two_ids_of_its_own():
     assert len(TEAMS) == 30
     assert {ids[1] for ids in TEAMS.values()} == {str(number) for number in range(1, 31)}
     assert {ids[0] for ids in TEAMS.values()} == {str(1610612737 + number) for number in range(30)}
+
+
+def test_a_new_deals_later_seasons_and_terms_are_read(job):
+    """Dexter Coalbrook signs for two seasons. $2,126,621 is 105 / 174 of $3,524,115, the minimum for nine years."""
+    signing = move(9, "2026-12-28", 9074, "dexter-coalbrook", "Signing")
+    signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Dexter Coalbrook to a Rest-of-Season Contract."
+    site, team = "https://api.balldontlie.io/v1/contracts/players", {"team": {"abbreviation": "PNH"}}
+    years, deal = f"{site}?player_id=502&per_page=100", f"{site}/aggregate?player_id=502"
+    about = {"contract_type": "rest-of-season", "start_year": 2026, "signed_using": "Minimum"}
+    more = {
+        years: json.dumps({"data": [{"season": 2027, "cap_hit": 3_700_000} | team]}),
+        deal: json.dumps({"data": [about | team | {"contract_notes": ["2027-28: Club Option (deadline 6/29/27)"]}]}),
+        "https://www.hoopsrumors.com/players/dexter-coalbrook": NotRead("it answered 503"),
+    }
+    report = job(
+        log=log(signing),
+        sheet=herons(Dexter_Coalbrook=2_126_621),
+        list=json.dumps({"data": [contract(502, "Dexter", "Coalbrook", 2_126_621)]}),
+        more=more,
+    )
+    assert [one["what"] for one in report["changed"]] == [
+        "The Herons signed Dexter Coalbrook for the rest of the season"
+    ]
+    rows = [row for row in (job.practice / "salaries.csv").read_text().splitlines() if ",9074," in row]
+    assert [row.rsplit(",", 1)[0] for row in rows] == [
+        "PNH,2026-27,9074,active,2126621,0,0,,not reported,Capsheets",  # nobody says how many years he has
+        "PNH,2027-28,9074,active,3700000,,,team option,not reported,BALLDONTLIE",
+    ]
+    assert job.asked[3:5] == [years, deal]
+
+
+def test_nothing_more_is_read_for_a_two_way_deal(job):
+    signing = move(9, "2026-12-28", 9074, "dexter-coalbrook", "Signing")
+    signing["TRANSACTION_DESCRIPTION"] = "Pinewood Herons signed guard Dexter Coalbrook to a Two-Way Contract."
+    more = {"https://www.hoopsrumors.com/players/dexter-coalbrook": NotRead("it answered 503")}
+    report = job(log=log(signing), more=more)
+    assert len(report["changed"]) == 1 and len(job.asked) == 4
 
 
 def test_a_trade_reads_the_pages_of_both_teams(job):
