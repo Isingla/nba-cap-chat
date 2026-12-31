@@ -176,6 +176,8 @@ PICKS = [
     (("Goats", "9053, HCG 2027 first lottery protected", "Gulls", "9006"), "not legal", {"P4"}),
     (("Gulls", "9006, own 2027 first", "Goats", "9053"), "not legal", {"P5"}),
     (("Goats", "HCG 2027 first", "Gulls", "$5,000,000", "--on", "2027-01-20"), "not legal", {"P6"}),
+    # The league bans top-12 to top-15 and says nothing about ranges. This one is our reading
+    (("Goats", "9053, HCG 2027 first protected 5-14", "Gulls", "9006"), "likely not legal", set()),
     # The Goats have two firsts in 2027
     (("Goats", "9053, HCG 2027 first", "Gulls", "9006, 2028 second"), "legal", set()),
     # The Goats are $1 over the second apron. Without cash it's fine

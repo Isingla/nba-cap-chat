@@ -1421,7 +1421,7 @@
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges such as 5-14. Answer \"can't tell\" for those. That older deals keep their protections comes from ESPN."
+        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer \"can't tell\". That older deals keep their protections comes from ESPN."
       ],
       "second_check": {
         "result": "agrees",
@@ -1439,7 +1439,8 @@
         "**Already traded:** it can't trade the pick again.",
         "**Traded with protection, or someone can swap it:** it can promise only what is left.",
         "**Taken away by the league:** the pick no longer exists. Check whose original pick it was, not only which team lost it.",
-        "**Frozen (P3):** it can't trade the pick, even with conditions."
+        "**Frozen (P3):** it can't trade the pick, even with conditions.",
+        "**Adding protection:** it can protect another team's pick only if it owns that pick outright."
       ],
       "quotes": [
         {
@@ -1468,6 +1469,10 @@
           "url": "https://hoopsrumors.com/2024/05/hoops-rumors-glossary-ted-stepien-rule-5.html"
         },
         {
+          "name": "Basketball Insiders, on adding protection, from the league's 2016 memo to teams",
+          "url": "https://www.basketballinsiders.com/news/nba-adjusted-multiple-trade-rules-in-july/"
+        },
+        {
           "name": "RealGM, picks held from other teams",
           "url": "https://basketball.realgm.com/analysis/249279/CBA-Encyclopedia-Stepien-Rule"
         }
@@ -1476,7 +1481,7 @@
         "No official text we read, including the June 2024 by-laws, says outright that a team must own a pick to trade it. The league's texts only imply it.",
         "What a team can still promise when a pick is already protected or owed in a swap. This comes from practice and cap sites.",
         "Whether a freeze reaches a first that came from another team. Answer \"can't tell\".",
-        "Whether a team can add protection of its own to a pick it only gets on terms. cbaguide says no, with an exception. Answer \"can't tell\"."
+        "That a team can add more protection to another team's pick if it once owned that pick outright and put the terms on it itself. Only cbaguide says so. Our picks list doesn't show how a team got its terms, so protecting any pick of another team that it only gets on terms is \"likely not legal\"."
       ],
       "second_check": {
         "result": "agrees",
@@ -1492,6 +1497,7 @@
       "summary": "A team can’t give up a first-round pick and get only money for it. Second-round picks can be sold, inside the yearly cash limit (L11). The team that pays is hard-capped at the second apron (M4).",
       "figures": "Covers every first, this year’s and future ones",
       "details": [
+        "**With a player:** A first for cash and a real player is allowed. The Raptors did it for Kawhi Leonard in 2018, and the Bucks for George Hill that December.",
         "**Players already drafted:** Selling the rights to one for cash looks allowed, because the by-laws list draft rights apart from picks. That is our reading."
       ],
       "must_block": "On January 20, 2027 a team sends its 2029 first for $5,000,000 and nothing else",
@@ -1511,10 +1517,18 @@
         {
           "name": "Sportico, June 26, 2026",
           "url": "https://sports.yahoo.com/articles/cash-considerations-ruled-nba-draft-130000380.html"
+        },
+        {
+          "name": "Hoops Rumors, the Raptors' 2018 trade",
+          "url": "https://www.hoopsrumors.com/2018/06/2018-nba-offseason-trades.html"
+        },
+        {
+          "name": "The Bucks' release on their December 2018 trade",
+          "url": "https://www.nba.com/bucks/release/bucks-acquire-george-hill-and-jason-smith-three-team-deal-cleveland-and-washington"
         }
       ],
       "not_confirmed": [
-        "No source says what counts as \"its equivalent\", or if a small extra makes the deal legal. Answer \"can't tell\" for those."
+        "No source says what counts as \"its equivalent\". For cash and other picks, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that."
       ],
       "second_check": {
         "result": "agrees",
