@@ -9,7 +9,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import assets, league_bans
+from . import assets, league_bans, standings
 from .facts import FIRST, LOCKS, LOCKS_NEXT_SEASON, draft_year, figures, season_after, season_of
 from .judge import SOURCES
 from .rows import Row, read_rows, unique
@@ -125,6 +125,7 @@ class League:
     cash: tuple[assets.CashPaid, ...]
     bans: tuple[league_bans.LeagueBan, ...]
     draft_rights: dict[str, assets.DraftRights]
+    results: standings.Results = standings.Results()  # this season's games, for who comes first on a claim (S16)
     reported: tuple["Reported", ...] = ()  # trades in the news that aren't official yet
     reported_signings: tuple["ReportedSigning", ...] = ()  # and signings
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
@@ -155,7 +156,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 20
+FORMAT = 21
 # In guaranteed, for what a team owes someone it waived, until he has cleared waivers. A claim makes it $0 (rule S16).
 UNLESS_CLAIMED = "yes unless he was claimed"  # and nothing else about the amount is in doubt
 UNSURE_UNLESS_CLAIMED = f"{UNLESS_CLAIMED}. The amount isn't sure either"
@@ -172,6 +173,7 @@ COLUMNS = {
         *["option", "guaranteed", "checking", "just_changed", "source"],
     ],
     "hard_caps.csv": ["team", "season", "hard_cap", "rule_id", "cause", "date", "source"],
+    standings.FILE: standings.COLUMNS,
     **assets.COLUMNS,
 }
 
@@ -377,6 +379,7 @@ def load(folder: Path) -> League:
     counted |= {(player, True): facts.likely_bonus for player, facts in trade_facts.items()}
     bonuses = assets.bonuses(tables["bonuses.csv"], players, now, counted)
     team_results = assets.team_results(tables["team_results.csv"], teams)
+    results = standings.read(tables[standings.FILE], teams)
     playing = {player for player, season in signed if season == now}
     free_agents = assets.free_agents(tables["free_agents.csv"], players, playing)
     on_waivers = _on_waivers(tables["on_waivers.csv"], teams, players, free_agents, now)
@@ -413,6 +416,7 @@ def load(folder: Path) -> League:
         cash=paid,
         bans=bans,
         draft_rights=rights,
+        results=results,
     )
     from . import reported  # it reads trades as a person types them, and that needs a league
 

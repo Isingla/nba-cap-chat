@@ -17,12 +17,13 @@ from pathlib import Path
 from .collect import TOLD, today
 from .links import FILE as LINKS
 from .message import NEEDS_YOU, WRONG, in_words
+from .standings import FILE as GAMES
 
 SETTINGS = "daily.json"
 PRACTICE, APPROVAL, REAL = "practice", "approval", "real"  # the one setting: where a run is saved
 WHERE = {PRACTICE: "practice copy", APPROVAL: "waits for your approval", REAL: "real data"}
 MAIN, WAITING = "main", "daily-update"  # a change that waits for approval is on a branch of its own
-OURS = ("saved-days/", TOLD)  # what the job keeps for itself. It isn't a change to the league
+OURS = ("saved-days/", TOLD, GAMES)  # what the job keeps for itself. It isn't a change to anyone's contract
 CODE = Path(__file__).resolve().parents[2]
 MINUTES = 30
 LONGEST = 600  # letters of why something failed

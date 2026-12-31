@@ -24,6 +24,8 @@ if "crash" in job:
 if job.get("move"):
     (where / "moves").mkdir(parents=True, exist_ok=True)
     (where / "moves" / f"{job['day']}.json").write_text(job["move"])
+if "games" in job:
+    (where / "games.csv").write_text(job["games"])
 if "links" in job:
     (where / "player_links.csv").write_text(job["links"])
 where.mkdir(exist_ok=True)
@@ -161,6 +163,12 @@ def test_a_new_player_link_is_not_saved_without_approval(job):
 def test_a_quiet_day_has_nothing_to_approve(job):
     assert job(0, "approval") is None
     assert job.asked == [] and commits(job)[0] == "Isingla Daily update 2027-01-05"
+
+
+def test_new_game_results_have_nothing_to_approve(job):
+    job.edit({"games.csv": "old"})
+    assert job(0, "approval", games="new") is None and job.asked == []
+    assert git(job.saved, "show", "main:games.csv") == "new"
 
 
 def test_a_change_that_is_out_of_date_does_not_keep_waiting(job):
