@@ -5,8 +5,8 @@ from dataclasses import replace
 from datetime import date, datetime
 
 from .data import League
-from .dates import day_in_words, next_open_day
-from .facts import cite, figures, last_day
+from .dates import next_open_day
+from .facts import cite, day_in_words, figures, last_day
 from .names import find
 from .sheet import being_checked, by_pay, cap_sheet, rules_used
 from .signing import rules_in as signing_rules

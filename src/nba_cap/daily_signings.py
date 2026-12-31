@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
 
-from .assets import FreeAgent
+from .assets import FreeAgent, in_a_cell
 from .daily_deals import PAID_BY, Deal, end_holds, last_waived, off_waivers, traded_away_by
 from .data import League
 from .dates import signing_wait
@@ -381,19 +381,17 @@ class _Signing(Deal):
             away = known.traded_away_by
         if last is None and known:
             last = known.pay_last_season
-        waived = last_waived(self.now, self.line)
-        if self.free.waived:
-            waived = max(waived, self.free.waived.isoformat())
-        if waived:  # that ends the ban on trading for him, for every trade before it (rule L13, by-law 4.05(b))
-            away = ()
-        away = tuple(dict.fromkeys([*away, *traded_away_by(self.now, self.line, waived)]))
+        let_go = self.free.waived.isoformat() if self.free.waived else ""
+        from_log = traded_away_by(self.now, self.line, let_go)
+        if from_log or let_go or last_waived(self.now, self.line):  # a waiver ends or changes every ban before it
+            away = from_log
         row = {"player_id": self.line.player, "minimum_deal": minimum, "likely_bonus": likely}
         row |= {"trade_bonus": likely, "rookie_extension": "no"}
         row |= {"tradeable_from": free.isoformat() if free else "", "wait_rule": rule if free else ""}
         row |= {"combine_from": "none"}
         again = "re-signed" in self.line.text  # then he may have a veto, or his team may have matched an offer (T14)
         row |= {"can_veto": "" if again else "no", "cannot_go_to": "" if again else "none"}
-        row |= {"traded_away_by": " ".join(away) or "none", "max_percent": ""}
+        row |= {"traded_away_by": in_a_cell(away), "max_percent": ""}
         self._fact("trade_facts.csv", "add", row | {"pay_last_season": "" if last is None else last}, rule, confirmed)
 
     def _paid_with(self, judged: Judged, seasons: int, by_scale: bool) -> None:

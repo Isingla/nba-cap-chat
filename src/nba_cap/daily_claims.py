@@ -4,8 +4,8 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from .assets import FreeAgent
-from .daily_deals import PAID_BY, Deal, off_waivers, waived_after_trade
+from .assets import FreeAgent, from_a_cell, in_a_cell
+from .daily_deals import PAID_BY, Deal, after_waiver, off_waivers, traded_away_by, waived_after_trade
 from .data import HardCap, League
 from .dates import claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
@@ -131,7 +131,9 @@ class _Claim(Deal):
         combine = combine_from(self.day, self.amounts).isoformat()
         if used and "S1" in used:
             combine = "none" if used["S1"] else ""
-        row |= {"combine_from": combine, "traded_away_by": "none"}  # waivers end that ban (rule L13, by-law 4.05(b))
+        known = row["traded_away_by"]
+        away = in_a_cell(after_waiver(from_a_cell(known)) if known else traded_away_by(self.now, self.line))
+        row |= {"combine_from": combine, "traded_away_by": away}
         self._fact("trade_facts.csv", "add", row, "T16", confirmed=False)
 
     def _free(self) -> League:

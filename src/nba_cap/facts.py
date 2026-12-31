@@ -17,6 +17,10 @@ LOCKS = {
 RULES = Path(__file__).resolve().parents[2] / "rules"
 
 
+def day_in_words(day: date) -> str:
+    return f"{day:%B} {day.day}, {day.year}"
+
+
 @cache
 def _figures() -> dict:
     return json.loads((RULES / "figures.json").read_text(encoding="utf-8"))

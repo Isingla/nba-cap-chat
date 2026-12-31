@@ -214,7 +214,7 @@ no row is the same as a row of empty cells.
 | `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
 | `can_veto` | `yes` if he can block a trade (rule T14) |
 | `cannot_go_to` | The team whose offer his own team matched within the last year. More than one goes with spaces between them. He can't be traded there even if he agrees (rule T14). `none` for everyone else. There is no column for the day the year ends, so if that is before June 30, leave this and `can_veto` empty |
-| `traded_away_by` | The teams that traded him away since the day after the last Finals game and since he was last waived, with spaces between them, or `none` (rule L13, by-law 4.05(b)) |
+| `traded_away_by` | The teams that traded him away since the day after the last Finals game, or `none` (rule L13, by-law 4.05(b)). Write each with the day of the trade, such as `LAL:2026-07-10`, with spaces between them and the last trade last. A team that did it twice is there once, with its last trade. Without the day the answer can't name it. Once he is waived, take out the team that traded him to the one that waived him, and put `:waived` after any others, such as `LAL:2026-07-10:waived`. If only his draft rights were traded, before he signed, put `:rights` after it. Both give "likely legal" |
 | `max_percent` | For a player with a trade bonus, the percent of the cap that sets his maximum: 25, 30 or 35 by years in the league, or anything from 25 to 35 if his deal has a higher maximum (rule T9). Only matters near the maximum |
 | `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9). Only matters near the maximum |
 | `source` | Never empty |

@@ -2,10 +2,11 @@
 
 from datetime import date
 
-from .dates import day_in_words
+from .facts import day_in_words
 from .judge import MINIMUM, OURS, STORY
 from .pick_trades import ROUNDS
 from .sheet import FACT_NAMES, LINE_NAMES
+from .trade_back import THIS
 
 MOST_CHOICES = 10
 TOTAL_NAMES = {"team_salary": "Team salary", "tax_salary": "Tax salary", "apron_salary": "Apron salary"}
@@ -671,6 +672,8 @@ def _when(move: dict) -> list[str]:
     if first["rule"] == "T21":
         teams = _list([f"the {team['name']}" for team in first["because"]])
         said.append(f"It has to wait until {teams} are knocked out, and nobody can say when that is (rule T21).")
+    elif first["rule"] == "L13":
+        said.append(f"The first day would be the one after {THIS} last Finals game, which isn't known yet (rule L13).")
     elif first["because"]:
         names = _list([f"{p['name']}'s" for p in first["because"]])
         deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
@@ -716,6 +719,10 @@ def _trade_date(check: dict) -> str:
         return (
             f"{_not_legal(check)}: {_let_go(check)} They can't trade for him before {_day(check['first_day'])} {rule}."
         )
+    if check["rule"] == "L13":
+        when = f"on {_day(check['traded_on'])}" if check["traded_on"] else "earlier this season"
+        until = _day(check["first_day"]) if check["first_day"] else f"the day after {check['until']} last Finals game"
+        return f"NOT LEGAL: The {check['by']} traded {name} away {when}. They can't get him back until {until} {rule}."
     if check["why"] == "has to wait":
         return f"NOT LEGAL: {name} can't be traded until {_day(check['first_day'])} {rule}."
     if check["why"] == "still in the playoffs":

@@ -1,4 +1,5 @@
-"""Who can be traded on a day, and the first day a trade could happen. Rules L9, T10 to T14, T16, T17 and L17.
+"""Who can be traded on a day, and the first day a trade could happen. Rules L9, L13, T10 to T14, T16, T17 and
+L17.
 
 The data holds each player's own days (docs/DATA-FORMAT.md). The league's days come from the figures for the season.
 """
@@ -8,15 +9,12 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
+from . import trade_back
 from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
 from .facts import FIRST, last_day, season_after, season_of, season_start
 from .matching import Doubt
 from .unconfirmed import Fact, let_go_fact, unused_option_fact
-
-
-def day_in_words(day: date) -> str:
-    return f"{day:%B} {day.day}, {day.year}"
 
 
 def trade_facts_of(league: League, player: str) -> TradeFacts:
@@ -157,13 +155,13 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
         if to in own.cannot_go_to:
             team = league.teams[to].name
             found.append(check | {"rule": "T14", "why": "offer sheet", "first_day": None, "offer_from": team})
-        if isinstance(ban := getting_back(league, to, salary.player, trade=True), dict):
-            found.append(ban)
+        bans = getting_back(league, to, salary.player, trade=True), trade_back.ban(league, to, salary.player, amounts)
+        found += [ban for ban in bans if isinstance(ban, dict)]
     return found
 
 
 def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict) -> list[Doubt]:
-    """What we don't know about who can be traded, and rule L13, which isn't checked yet."""
+    """What we don't know about who can be traded."""
     doubts = []
     for salary in sent:
         own, name = trade_facts_of(league, salary.player), league.players[salary.player].name
@@ -179,11 +177,8 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
         if "traded_away_by" in own.unknown:
             what = f"whether the {league.teams[to].name} already traded {name} away this season"
             doubts.append(Doubt("L13", what, missing=True))
-        elif to in own.traded_away_by:
-            what = f"the {league.teams[to].name} traded {name} away this season and may not be able to get him back"
-            doubts.append(Doubt("L13", what))
-        if isinstance(ban := getting_back(league, to, salary.player, trade=True), Doubt):
-            doubts.append(ban)
+        bans = getting_back(league, to, salary.player, trade=True), trade_back.ban(league, to, salary.player, amounts)
+        doubts += [ban for ban in bans if isinstance(ban, Doubt)]
     return doubts
 
 
@@ -364,23 +359,28 @@ def first_day(league: League, checks: Sequence[dict], sent: Iterable[Salary], am
     """The first day that all the broken date rules allow, or None if no date rule is broken.
 
     checks are the broken ones, each with a first_day. If no day up to June 30 would do, day is None, and because lists
-    the players whose deals could end this season. rule is T10 if that, or the weeks without trades, decided it. If
+    the players whose deals could end this season. rule is T10 if that, or the weeks without trades, decided it. It's
+    L13 if it's only waiting for the season's last Finals game, whose day isn't known yet. If
     it's only waiting for teams to be knocked out of the playoffs, day is None, rule is T21 and because lists them.
     """
     if not checks:
         return None
     nothing = {"day": None, "verdict": None, "because": [], "rule": None, "conditions": []}
     ends = [{"player": s.player, "name": league.players[s.player].name} for s in sent if could_end(league, s.player)]
-    if any(check["first_day"] is None and check["rule"] not in ("T10", "T21") for check in checks):
+    open_finals = [c for c in checks if c["rule"] == "L13" and not c["first_day"] and c["until"] == trade_back.THIS]
+    never = [c for c in checks if c["first_day"] is None and c["rule"] not in ("T10", "T21") and c not in open_finals]
+    if never:
         return nothing
     day = max((date.fromisoformat(check["first_day"]) for check in checks if check["first_day"]), default=None)
     playing = {c["team"]: c["team_name"] for c in checks if c["rule"] == "T21"}
-    if ends and (day is None or day > deadline(amounts)):
+    if ends and (day is None or open_finals or day > deadline(amounts)):
         return nothing | {"because": ends, "rule": "T10"}
     if day and day > last_day(league.season):
         return nothing
     if playing:
         return nothing | {"because": [{"team": id_, "name": name} for id_, name in playing.items()], "rule": "T21"}
+    if open_finals:
+        return nothing | {"rule": "L13"}
     if moved := _closed(day, amounts):
         day = reopens(amounts)
     return nothing | {"day": day.isoformat(), "rule": "T10" if moved else None}

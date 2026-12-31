@@ -646,7 +646,7 @@ def test_who_traded_him_away_comes_from_the_log(start):
     trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "RDG", "player_id": FREE}
     trade |= {"text": "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes."}
     result = fine(run(*day_of(trade, signed("Two-Way Contract")), start, {}))
-    assert rows(result, name="trade_facts.csv")[0].split(",")[10] == "LKF"
+    assert rows(result, name="trade_facts.csv")[0].split(",")[10] == "LKF:2026-08-01"
 
 
 def test_a_waiver_ends_the_ban_on_trading_for_him(start):
@@ -665,6 +665,34 @@ def test_a_waiver_ends_the_ban_on_trading_for_him(start):
     ten_days = signed("10-Day Contract", "2027-01-06")
     playing = fine(run(*day_of(trade, waived, ten_days, today="2027-01-07"), start, {}))
     assert rows(playing, name="trade_facts.csv")[0].split(",")[10] == "none"
+
+
+def moved(kind, team, day, text="Waived."):
+    return {"id": f"{kind} {day}", "day": day, "kind": kind, "team": team, "player_id": FREE, "text": text}
+
+
+GOATS_GOT = moved("trade", "RDG", "2026-08-01", "Ridgemont Goats received guard Dexter Coalbrook from Lakeport Foxes.")
+GULLS_GOT = moved(
+    "trade", "HCG", "2026-09-01", "Harbor City Gulls received guard Dexter Coalbrook from Ridgemont Goats."
+)
+
+
+@pytest.mark.parametrize(
+    ("lines", "cell"),
+    [
+        ([GOATS_GOT, GULLS_GOT], "LKF:2026-08-01 RDG:2026-09-01"),
+        ([GULLS_GOT | {"day": "2026-08-01"}, GOATS_GOT], "LKF:2026-08-01 RDG:2026-08-01"),
+        # The Goats sent him to the team that waived him, so they are free. For the Foxes the by-law isn't clear
+        ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-10-01")], "LKF:2026-08-01:waived"),
+        ([GOATS_GOT, GULLS_GOT, moved("waive", "HCG", "2026-09-01")], "LKF:2026-08-01:waived"),
+        ([GOATS_GOT, moved("waive", "RDG", "2026-08-02"), GULLS_GOT], "RDG:2026-09-01"),
+        ([GOATS_GOT | {"day": "2026-06-14"}], "LKF:2026-06-14"),  # the day after last season's last Finals game
+        ([GOATS_GOT | {"day": "2026-06-13"}], "none"),
+    ],
+)
+def test_who_may_not_trade_for_him_again(start, lines, cell):
+    result = fine(run(*day_of(*lines, signed("Two-Way Contract")), start, {}))
+    assert rows(result, name="trade_facts.csv")[0].split(",")[10] == cell
 
 
 def test_a_waiver_only_our_list_knows_about_ends_the_trade_ban_too(start):

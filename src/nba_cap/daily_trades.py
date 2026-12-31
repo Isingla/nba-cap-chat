@@ -13,8 +13,9 @@ from itertools import groupby
 from math import inf
 
 from . import dates
-from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapException, Pick
+from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapException, Pick, in_a_cell
 from .bonuses import Arrival, arrives
+from .daily_deals import traded_away
 from .data import League, Salary
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_of
@@ -298,12 +299,12 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
     if facts.trade_bonus != 0:
         old = "" if facts.trade_bonus is None else _percent(facts.trade_bonus)
         _change(move, "trade_facts.csv", about, {"trade_bonus": old}, {"trade_bonus": 0}, True, "T9")
-    old = " ".join(facts.traded_away_by) or "none"
+    old = in_a_cell(facts.traded_away_by)
     if "traded_away_by" in facts.unknown:  # one team would look like all of them
         giver = move.team(parcel.giver)
         move.to_check.append(f"The {giver} traded {move.name(player)} away, and we don't know who else did this season")
-    elif parcel.giver not in facts.traded_away_by:
-        new = " ".join((*facts.traded_away_by, parcel.giver))
+    else:
+        new = in_a_cell(traded_away(facts.traded_away_by, parcel.giver, move.day))
         _change(move, "trade_facts.csv", about, {"traded_away_by": old}, {"traded_away_by": new}, True, "L13")
     if pay.arrival.changes and facts.likely_bonus is not None:
         more = sum(-b.amount if b.counts else b.amount for b in pay.arrival.changes)
