@@ -59,6 +59,10 @@ Use the same branch name in both, and open the pull request here first. GitHub t
 code, so it can be green before this one is merged. Its result says which commit it used. If this half changes later, run the
 data half's check again. Merge this half first.
 
+A ticket that changes the data format gives the change a name (`docs/DATA-FORMAT.md`, "Changing the format"). It doesn't have to wait for another ticket
+that does, and its two halves can be merged hours apart: until the data has the change, answers say that what it adds isn't known. Only a change marked
+`both_halves` needs its data half merged right after this one.
+
 ### What a pull request says
 In plain sentences: what changes for a person using it, the ticket it closes, what was run and what it showed, and
 what could go wrong if it's merged. If it can't be easily undone, say that first.
