@@ -8,7 +8,7 @@ Decided by Ishaan. Add a date when something changes.
 - Visitors see the chat first. Answers link to team pages.
 - The site leads with two strengths: checking several moves in a row, and the exact rule with a link (2026-12-29).
 - Our own design and code.
-- What the chat page does is in [CHAT-PAGE.md](CHAT-PAGE.md) (2026-12-31).
+- What the chat page does is in [CHAT-PAGE.md](CHAT-PAGE.md), and how its AI works is in [CHAT-AI.md](CHAT-AI.md) (2026-12-31).
 
 ## Trades and signings
 - Trades come before signings in each step.
