@@ -383,6 +383,12 @@ def _sold(gives: Sequence[Parcel], takes: Sequence[Parcel]) -> dict | None:
     return _result("P6", "it gives up a first and only gets cash for it", "broken")
 
 
+def might_go(league: League, team: str, asset: PickSent) -> bool:
+    """Is this a pick we know the team has, or gets on terms? Not one whose owner is unclear, or that isn't its own."""
+    found = [pick for key in asset.keys() if (pick := find_pick(league, key))]
+    return any(team in (pick.owner, *pick.could_go_to) and not pick.unclear for pick in found)
+
+
 def sure_to_go(league: League, team: str, asset: PickSent) -> bool:
     """Does this pick change hands whatever happens? A swap or a protected pick might not."""
     if asset.swap or asset.protected:

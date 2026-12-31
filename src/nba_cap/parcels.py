@@ -63,6 +63,11 @@ class Deal:
         object.__setattr__(self, "teams", tuple(sorted(self.teams)))
         object.__setattr__(self, "parcels", tuple(sorted(self.parcels, key=lambda p: (p.giver, p.taker))))
 
+    @property
+    def is_multi_team(self) -> bool:
+        """Three or more teams. Rules T18 and T19 are only about these."""
+        return len(self.teams) > 2
+
     def out_of(self, team: str) -> tuple[Parcel, ...]:
         return tuple(p for p in self.parcels if p.giver == team)
 

@@ -131,6 +131,12 @@ def test_what_counts_as_dealing_with_a_team(trade, thing, result, verdict):
     assert "T19" in move["rules"]
 
 
+@pytest.mark.parametrize("pick", ["2033 second", "own 2027 first"])  # not in the data, and already the Goats'
+def test_a_pick_it_may_not_have_says_so(trade, pick):
+    (doubt,) = [d["what"] for d in team(linked(trade, pick), HERONS)["unclear"] if d["rule"] == "T19"]
+    assert "it isn't clear that the team sending it has it" in doubt
+
+
 def test_getting_something_counts_as_much_as_sending_it(trade):
     assert linked(trade, "2028 second", "Herons", "Gulls")["verdict"] == "legal"
 

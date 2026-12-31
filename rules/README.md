@@ -457,7 +457,7 @@ In a trade with three or more teams, each team has to send something to, or get 
 - **Not confirmed:** Which protected picks count. cbaguide's list wants a pick that "actually conveys", but its own example counts a protected second, and Spotrac counts protected picks. Answer "can't tell" if a team's second link is only a protected pick, or a pick the sender may not get.
 - **Not confirmed:** Whether a team can only send, or only get. cbaguide says "send and/or receive". [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) says each team has to do both. Answer "can't tell" if a team sends or gets nothing that counts. A protected pick is enough for this: in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.
 - **Not confirmed:** Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer "can't tell".
-- **Blind second answer:** agrees. 2026-12-28
+- **Blind second answer:** agrees. 2026-12-30. Checked again when the parts on swaps, draft rights and one-way teams were added. It had already seen the main rule, but not those parts
 
 ### P1. Stepien rule
 
@@ -538,7 +538,7 @@ A team can’t give up a first-round pick and get only money for it. Second-roun
 - **Second source:** [Sportico, June 26, 2026](https://sports.yahoo.com/articles/cash-considerations-ruled-nba-draft-130000380.html); [Hoops Rumors, the Raptors' 2018 trade](https://www.hoopsrumors.com/2018/06/2018-nba-offseason-trades.html); [The Bucks' release on their December 2018 trade](https://www.nba.com/bucks/release/bucks-acquire-george-hill-and-jason-smith-three-team-deal-cleveland-and-washington)
 - **Not confirmed:** No source says what counts as "its equivalent". For cash and other picks, with no player, answer "can't tell": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that.
 - **Not confirmed:** In a trade with three or more teams, whether a first can go to a team that gives no player for it, when the team sending it gets cash and its player comes from another team. No source we found says. Answer "can't tell".
-- **Blind second answer:** agrees. 2026-12-29
+- **Blind second answer:** agrees. 2026-12-29. The case with three or more teams was checked 2026-12-30. It found no source either
 
 ### S1. Cap room
 

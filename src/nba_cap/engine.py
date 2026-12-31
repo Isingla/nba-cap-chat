@@ -69,6 +69,8 @@ def answer(
         league = replace(league, day=day)
         if move["kind"] != "trade":
             checked.append(_not_checked(league, move, day > now))
+        elif len(move["sends"]) < 2:
+            raise ValueError("a trade needs at least two teams")
         elif deal := read_trade(league, move["sends"], pick, questions, team_names, player_names):
             result, league = trade(league, deal, all_ways)
             checked.append(result | {"assumes_todays_rosters": day > now, "rules": sorted(rules_in(result))})

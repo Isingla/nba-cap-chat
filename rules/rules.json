@@ -1301,7 +1301,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-28"
+        "date": "2026-12-30",
+        "note": "Checked again when the parts on swaps, draft rights and one-way teams were added. It had already seen the main rule, but not those parts"
       }
     },
     {
@@ -1540,7 +1541,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
+        "date": "2026-12-29",
+        "note": "The case with three or more teams was checked 2026-12-30. It found no source either"
       }
     },
     {

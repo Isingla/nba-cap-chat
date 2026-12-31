@@ -7,7 +7,7 @@ to go, draft rights to a player picked not too long ago, or enough cash.
 from .data import League
 from .matching import Doubt
 from .parcels import Cash, Deal, Parcel, PickSent, Rights
-from .pick_trades import and_, sure_to_go
+from .pick_trades import and_, might_go, sure_to_go
 
 ONLY_ON_CAP_SITES = {
     "rule": "T19",
@@ -20,12 +20,12 @@ SWAP_BASIS = (
 
 
 def notes(deal: Deal) -> list[dict]:
-    return [ONLY_ON_CAP_SITES] if len(deal.teams) > 2 else []
+    return [ONLY_ON_CAP_SITES] if deal.is_multi_team else []
 
 
 def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
     """One check for each team, or none at all in a trade between two."""
-    if len(deal.teams) == 2:
+    if not deal.is_multi_team:
         return {team: [] for team in deal.teams}
     return {team: [_check(league, deal, team, amounts["touch_cash"])] for team in deal.teams}
 
@@ -38,7 +38,9 @@ def _counts(league: League, parcel: Parcel, least_cash: int) -> tuple[str, str]:
         return "sure", ""
     if any(sure_to_go(league, parcel.giver, pick) for pick in picks):
         return "sure", ""
-    if any(not pick.swap for pick in picks):
+    if whole := [pick for pick in picks if not pick.swap]:
+        if not any(might_go(league, parcel.giver, pick) for pick in whole):
+            return "maybe", "a pick, and it isn't clear that the team sending it has it"
         return "maybe", "a pick that might not go. Cap sites disagree on whether that counts"
     if any(isinstance(asset, Rights) for asset in parcel.assets):
         return "maybe", "draft rights, which only count if the player was picked not too long ago"
