@@ -2169,7 +2169,7 @@
             "date": "2026-12-31",
             "note": "It said the rule likely doesn't cover a claim"
           },
-          "agreed": null
+          "agreed": "2026-12-31"
         }
       ]
     },
@@ -2367,7 +2367,7 @@
             "date": "2026-12-31",
             "note": "It leaned legal, more surely for a trade exception than for cap room"
           },
-          "agreed": null
+          "agreed": "2026-12-31"
         }
       ]
     },
