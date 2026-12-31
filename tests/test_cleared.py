@@ -16,6 +16,7 @@ def story(text, title="Montague Saltmarsh Notes", published="2026-12-31T09:00:00
         "Montague Saltmarsh has cleared waivers and is now an unrestricted free agent.",
         "Saltmarsh officially cleared waivers today, a source says.",
         "The veteran forward Saltmarsh went unclaimed.",
+        "Saltmarsh cleared waivers on Wednesday, a source tells the paper.",
     ],
 )
 def test_a_plain_sentence_counts(text):
@@ -39,6 +40,10 @@ def test_a_headline_counts():
         "Basil Saltmarsh cleared waivers on Wednesday.",
         "Birdsong cleared waivers on Wednesday.",
         "Reports that Saltmarsh cleared waivers are wrong.",
+        "Had Montague Saltmarsh cleared waivers, he would have been free to sign.",
+        "Neither Birdsong nor Saltmarsh cleared waivers.",
+        "The forward Saltmarsh cleared waivers and signed with the Herons in November.",
+        "Saltmarsh cleared waivers, but the league says that was wrong.",
     ],
 )
 def test_anything_less_does_not(text):

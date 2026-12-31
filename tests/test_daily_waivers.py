@@ -7,7 +7,7 @@ waivers end on December 30.
 import json
 
 import pytest
-from test_daily import CAPS, NEWS, OWED, SALTMARSH, WAIVED, edited, line, rows, run, saved, start  # noqa: F401
+from test_daily import CAPS, FREE, NEWS, OWED, SALTMARSH, WAIVED, edited, line, rows, run, saved, start  # noqa: F401
 from test_daily_again import ODD, later
 
 from nba_cap.data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, load
@@ -107,7 +107,7 @@ def test_it_stays_settled_when_only_one_of_the_two_sources_is_read_again(start):
     result = later(same, start, "2026-12-31", caps=ODD)
     assert rows(result.files) == [CLEARED.replace(str(OWED), str(ODD))]
     (fact,) = [one for one in json.loads(result.records["2026-12-28"])["moves"][0]["facts"] if "from" in one]
-    assert (fact["state"], fact["sources"]) == ("confirmed", [NEWS, CAPS]) and "note" not in fact
+    assert (fact["state"], fact["sources"]) == ("confirmed", [NEWS, CAPS, FREE]) and "note" not in fact
     assert result.report["looked_again"][0]["pay"][0]["state"] == "confirmed" and result.report["open"] == []
 
 
@@ -146,3 +146,71 @@ def test_nothing_is_always_tried_and_more_only_if_the_amount_is_unsure(waiting, 
     (dead,) = [one for one in league.salaries if one.player == SALTMARSH]
     (found,) = salary_ranges(league, dead)
     assert (found.down, found.up) == (down, up)
+
+
+# Once he has cleared, he never stays waiting, whatever the sources still say
+
+FULL = ("PNH,2026-27,9073,active,2449421,0,0,,no", "PNH,2026-27,9073,active,2449421,0,0,,yes")
+OTHER = 1_600_000
+
+
+@pytest.mark.parametrize(
+    ("first", "then", "left"),
+    [
+        ({"story": ODD, "caps": ODD}, {"caps": OTHER}, f"{ODD},0,0,,yes,"),
+        ({"story": ODD, "caps": ODD}, {}, f"{ODD},0,0,,yes,"),
+        ({"caps": ODD}, {}, f"{ODD},0,0,,yes,Capsheets"),
+        ({"caps": ODD}, {"caps": OTHER}, f"{OTHER},0,0,,yes,Capsheets"),
+    ],
+)
+def test_he_stops_waiting_when_the_sources_say_less_or_something_else(start, first, then, left):  # noqa: F811
+    start = edited(start, *FULL)
+    before = run(*saved("2026-12-29", WAIVED, **first, cleared=False), start, {})
+    result = later(before, start, "2027-01-05", **then)
+    assert rows(result.files) == [f"PNH,2026-27,9073,waived,{left}"] and result.report["failed"] == []
+    (fact,) = [one for one in json.loads(result.records["2026-12-28"])["moves"][0]["facts"] if "from" in one]
+    assert NOT_CLEARED not in fact.get("note", "") and FREE in fact["sources"] or then.get("caps") and "caps" in first
+    (looked,) = result.report["looked_again"]
+    assert looked["pay"][0]["now"] == int(left.split(",")[0]) and looked["settled"] == left.endswith(",")
+
+
+def test_pay_that_was_unsure_before_he_was_waived_can_be_confirmed(start):  # noqa: F811
+    """The row had this source before, so the waiver's record doesn't change that cell."""
+    checked = "PNH,2026-27,9073,active,2449421,0,0,,no,Capsheets"
+    start = edited(start, "PNH,2026-27,9073,active,2449421,0,0,,no,", checked)
+    before = run(*saved("2026-12-29", WAIVED, caps=OWED, cleared=False), start, {})
+    assert rows(before.files) == [WAITING.replace("news story", "Capsheets")]
+    result = later(before, start, "2027-01-01", cleared=False)
+    assert rows(result.files) == [CLEARED] and result.report["failed"] == result.report["open"] == []
+
+
+def test_a_better_amount_goes_in_while_he_waits_even_for_a_new_deal(start):  # noqa: F811
+    mark = "PNH,2026-27,9073,active,2449421,0,0,,no,Capsheets,new deal"
+    start = edited(start, "PNH,2026-27,9073,active,2449421,0,0,,no,,", mark)
+    before = run(*saved("2026-12-29", WAIVED, caps=ODD, cleared=False), start, {})
+    result = later(before, start, "2026-12-30", story=OWED, caps=OWED, cleared=False)
+    assert rows(result.files) == [WAITING]
+
+
+@pytest.mark.parametrize(("then", "told"), [({"caps": ODD}, False), ({"story": OWED, "caps": OWED}, True)])
+def test_the_message_leaves_out_an_amount_that_is_as_unsure_as_it_was(start, then, told):  # noqa: F811
+    before = run(*saved("2026-12-29", WAIVED, caps=ODD, cleared=False), start, {})
+    result = later(before, start, "2026-12-31", **then)
+    assert [one["only_cleared"] for one in result.report["looked_again"]] == [not told]
+    assert any(title == "What changed" for title, _ in news(result.report, {})[0]) == told
+
+
+def test_a_later_season_that_gets_confirmed_is_still_told(start):  # noqa: F811
+    report = {"looked_again": [{"what": "He was waived", "pay": [], "settled": False, "only_cleared": False}]}
+    whole = run(*saved("2026-12-29", WAIVED, caps=ODD, cleared=False), start, {}).report
+    ((title, (first, *_)), *_), _ = news(whole | report | {"changed": []}, {})
+    assert title == "What changed" and first.startswith("New number")
+
+
+def test_a_top_up_that_goes_with_a_claim_opens_no_cap_room(waiting, tmp_path):
+    text = waiting.files["salaries.csv"].replace(WAITING, WAITING.replace(f"{OWED},0,0", f"{OWED},0,500000"))
+    for name, held in (waiting.files | {"salaries.csv": text}).items():
+        (tmp_path / name).write_text(held)
+    league = load(tmp_path)
+    (found,) = salary_ranges(league, next(one for one in league.salaries if one.player == SALTMARSH))
+    assert (found.down, found.room) == (OWED + 500_000, OWED)

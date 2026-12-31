@@ -396,7 +396,7 @@ def _traded(links: Links, label: str, ends: str, team: str, season: str) -> str 
 
 
 def _stories(reader: _Reader, line: dict, name: str) -> list[dict]:
-    """The stories about him since a month before his move. Nobody reads the amounts out of them, so claims is empty."""
+    """The stories about him since a month before his move. claims is empty: nobody reads the amounts out of them."""
     what = f"Hoops Rumors' page for {name}"
     news = reader.page(
         what,

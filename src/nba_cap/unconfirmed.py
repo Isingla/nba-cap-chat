@@ -213,7 +213,8 @@ def salary_ranges(league: League, s: Salary) -> tuple[Range, ...]:
     if s.can_be_claimed:  # his top-up goes with him
         most = printed_off_by(league, s)
         up = 0 if s.guaranteed == UNLESS_CLAIMED else inf if most is None else most
-        return (Range(salary_doubt(league, s), down=s.cap_hit + (s.min_top_up or 0), up=up),)
+        extra = s.min_top_up or 0
+        return (Range(salary_doubt(league, s), down=s.cap_hit + extra, up=up, top_up=extra),)
     most = off_by(league, s)
     if most is None:
         return (Range(salary_doubt(league, s), down=0 if s.checking == MINIMUM else s.cap_hit, up=inf),)

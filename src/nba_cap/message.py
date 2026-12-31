@@ -35,7 +35,7 @@ def news(report: dict, told: dict, teams: Collection[str] = ()) -> tuple[Section
     changed += [
         f"{'Now confirmed' if one['settled'] else 'New number'}: {_changed(one)}"
         for one in report["looked_again"]
-        if one["settled"] or not one.get("same_pay")  # he cleared waivers, and the amount is as open as it was
+        if one["settled"] or not one.get("only_cleared")  # the amount is as open as it was
     ]
     sections = [(CHANGED, changed), (NEEDS_YOU, asked + late), (WRONG, wrong)]
     return [(title, lines) for title, lines in sections if lines], {

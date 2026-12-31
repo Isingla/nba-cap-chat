@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from . import league_days
 from .data import UNLESS_CLAIMED, BadData, League, Salary
 from .day import Done, rows
+from .dead_money import NOT_CLEARED
 from .judge import SOURCES
 from .records import build
 from .unconfirmed import printed_off_by
@@ -108,7 +109,7 @@ def look_again(
     if done is not None:
         _keep_cash(one.move, done.move)
         _keep_let_go(one.move, done.move)
-        _keep_settled(one.move, done)
+        _keep_waiting(one.move, done, build(start, before))
     if done is None or not _better(one.move, done.move):
         return None
     done.move["log"] = one.log
@@ -156,33 +157,82 @@ def _keep_let_go(old: dict, new: dict) -> None:
                 new["facts"][i] = by_hand
 
 
-def _keep_settled(old: dict, new: Done) -> None:
-    """What he is owed can have been sure but for a claim. It stays that way if a source we had is gone by now, such as
-    a story only a person reads, and it's confirmed once he has cleared. A source with another amount undoes nothing."""
-    settled = {}
-    for fact in old["facts"]:
-        cells = _written(fact)
-        if fact["file"] == "salaries.csv" and cells.get("guaranteed") == UNLESS_CLAIMED:
-            settled[cells["season"]] = fact
-    for i, fact in enumerate(new.move["facts"]):
-        cells = _changes(fact).get("from", {}) | _written(fact)
-        was = settled.get(cells.get("season")) if fact["file"] == "salaries.csv" and "remove" not in fact else None
-        if not was or fact["state"] != CHECKING or cells.get("cap_hit") != _written(was)["cap_hit"]:
+def _waits(fact: dict) -> bool:
+    """Is it what a team owes a player who hadn't cleared waivers?"""
+    return fact["file"] == "salaries.csv" and _written(fact).get("guaranteed", "").startswith(UNLESS_CLAIMED)
+
+
+def _keep_waiting(old: dict, new: Done, files: dict[str, str]) -> None:
+    """What he is owed while he hadn't cleared waivers. Today's sources can have less to say than the ones we had, such
+    as a story that only a person reads. Then the amount we had stays, and it stops waiting once he has cleared.
+    files are from before the move."""
+    facts = new.move["facts"]
+    for was in filter(_waits, old["facts"]):
+        cells = _written(was)
+        at = next((i for i, one in enumerate(facts) if _same_season(was, one)), None)
+        now = None if at is None else facts[at]
+        sure_but_for_a_claim = cells["guaranteed"] == UNLESS_CLAIMED
+        if now and ("remove" in now or now["state"] != CHECKING or _written(now).get("guaranteed") == UNLESS_CLAIMED):
             continue
-        if cells.get("guaranteed", "yes").startswith(UNLESS_CLAIMED):  # still waiting
-            new.move["facts"][i] = was
+        if now and not sure_but_for_a_claim and _as_good(was, now):
             continue
-        done = {part: held for part, held in was.items() if part != "note"} | {"state": "confirmed"}
-        done["checked"] = fact["checked"]
-        part = "add" if "add" in was else "to"
-        cells = was[part] | {"checking": "", "just_changed": "", "guaranteed": "yes"}
-        if part == "to":
-            cells = {column: value for column, value in cells.items() if value != was["from"].get(column, "")}
-            done["from"] = {column: was["from"][column] for column in cells}
-        new.move["facts"][i] = done | {part: cells}
+        kept = was if new.cleared is None else _once_cleared(was, files, sure_but_for_a_claim, new)
+        if now:
+            facts[at] = kept
+        else:
+            facts.append(kept)
+        said = {
+            "season": cells["season"],
+            "now": int(cells["cap_hit"]),
+            "state": kept["state"],
+            "source": _written(was).get("checking") or _row_before(was, files)["checking"],
+            "notes": [kept["note"]] if kept.get("note") else [],
+        }
         for pay in new.about["pay"]:
-            if pay["season"] == _written(was)["season"]:
-                pay |= {"state": "confirmed", "notes": []}
+            if pay["season"] == cells["season"]:
+                pay |= said
+
+
+def _same_season(was: dict, now: dict) -> bool:
+    if now["file"] != "salaries.csv":
+        return False
+    cells = _changes(now).get("remove") or _changes(now).get("from", {}) | _written(now)
+    return all(_written(was)[column] == cells.get(column) for column in ("team", "season", "player_id"))
+
+
+def _row_before(fact: dict, files: dict[str, str]) -> dict[str, str]:
+    """The row that a change started from."""
+    (row,) = rows(files, "salaries.csv", **{column: str(value) for column, value in fact["change"].items()})
+    return row
+
+
+def _once_cleared(was: dict, files: dict[str, str], sure: bool, new: Done) -> dict:
+    """The same amount without the claim that could have made it $0."""
+    note = ". ".join(filter(None, was.get("note", "").replace(NOT_CLEARED, "").split(". ")))
+    fact = {part: held for part, held in was.items() if part != "note"} | ({"note": note} if note else {})
+    fact["checked"] = new.move["facts"][0]["checked"]
+    fact["sources"] = list(dict.fromkeys([*was.get("sources", []), *new.cleared]))
+    says = {"guaranteed": "yes"}
+    if sure:
+        fact["state"], says = "confirmed", says | {"checking": "", "just_changed": ""}
+    if "add" in was:
+        return fact | {"add": was["add"] | says}
+    row = _row_before(was, files)
+    cells = {column: value for column, value in (was["to"] | says).items() if str(value) != row[column]}
+    return fact | {"from": {column: was["from"].get(column, row[column]) for column in cells}, "to": cells}
+
+
+def only_cleared(old: dict, new: dict) -> bool:
+    """Is all that's new that he cleared waivers, with the amount as unsure as it was?"""
+
+    def rest(fact: dict) -> tuple:
+        changes = _changes(fact)
+        for part in ("add", "from", "to"):
+            changes.get(part, {}).pop("guaranteed", None)
+        return fact["state"], changes
+
+    waited = any(map(_waits, old["facts"])) and not any(map(_waits, new["facts"]))
+    return waited and [rest(fact) for fact in old["facts"]] == [rest(fact) for fact in new["facts"]]
 
 
 def keep_misses(old: dict, new: dict) -> None:
@@ -282,10 +332,11 @@ def _as_good(old: dict, new: dict) -> bool:
     if new["file"] != old["file"] or "remove" in new:
         return False
     # A change only has the columns that aren't what they were, so the rest are what the old one started from.
-    was, now = _written(old), _changes(old).get("from", {}) | _written(new)
+    was, now = _changes(new).get("from", {}) | _written(old), _changes(old).get("from", {}) | _written(new)
     if any(was.get(column) != now.get(column) for column in ("player_id", "season", "team")):
         return False
-    leaves = ("checking",) if now.get("checking") else ("checking", "just_changed")  # the mark goes once it's confirmed
+    sure = not now.get("checking") or now.get("guaranteed") == UNLESS_CLAIMED
+    leaves = ("checking", "just_changed") if sure else ("checking",)  # the mark goes once it's confirmed
     if any(value and not now.get(column) for column, value in was.items() if column not in leaves):
         return False
     source = {"": -1} | {name: place for place, name in enumerate(SOURCES)}

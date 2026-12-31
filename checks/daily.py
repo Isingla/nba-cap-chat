@@ -20,6 +20,7 @@ from nba_cap import daily, records
 DAY = "2026-12-30"
 # Two Foxes were waived. Birdsong was owed $3,000,000. A story and Capsheets both print a buyout at $2,000,000, which is
 # more than the 74 of 174 days he had been paid for. Underbough is owed all $2,449,421, but only BALLDONTLIE prints it.
+# Neither has cleared waivers, and a claim would make it $0, so nothing is confirmed yet (#159, agreed 2026-12-31).
 SHEET = {  # so the Foxes drop by $1,000,000 from the sheet in real_moves.py
     "dead_money": 4_449_421,
     "team_salary": 208_015_000,
@@ -28,7 +29,7 @@ SHEET = {  # so the Foxes drop by $1,000,000 from the sheet in real_moves.py
 }
 REPORT = {
     "changed": [
-        ("The Foxes waived Basil Birdsong", [(3_000_000, 2_000_000, "confirmed", "news story")]),
+        ("The Foxes waived Basil Birdsong", [(3_000_000, 2_000_000, "being checked", "news story")]),
         ("The Foxes waived Dov Underbough", [(2_449_421, 2_449_421, "being checked", "BALLDONTLIE")]),
     ],
     "needs_owner": [
@@ -36,6 +37,15 @@ REPORT = {
     ],
     "ahead_of_the_log": ["Capsheets shows dead money for Magnus Oakenfold on the Miners"],
     "failed": [],
+}
+# With no claim in the log two days after his waivers end, Birdsong's amount is confirmed. Underbough's isn't: he has
+# cleared too, but there is still one source.
+CLEARED_DAY = "2027-01-04"
+CLEARED = {
+    "salaries.csv": [
+        "LKF,2026-27,9042,waived,2000000,0,0,,yes,,",
+        "LKF,2026-27,9046,waived,2449421,0,0,,yes,BALLDONTLIE,",
+    ]
 }
 
 TRADE_DAY = "2026-12-31"
@@ -247,7 +257,12 @@ def made_up_day() -> list[str]:
     second = daily.run(DAY, evidence, start, first.records)
     if (second.files, second.records) != (first.files, first.records) or second.report["changed"]:
         found.append("the same day twice changed something the second time")
-    return found
+    waiting = [row for row in first.files["salaries.csv"].splitlines() if "unless he was claimed" in row]
+    if len(waiting) != 2:
+        found.append(f"two amounts wait for a player to clear waivers, and {len(waiting)} say so")
+    again = [id_ for one in first.report["open"] for id_ in one["log"]]
+    later = daily.run(CLEARED_DAY, evidence | {"again": again}, start, first.records)
+    return found + (_missing(CLEARED, later.files) if later.files else later.report["failed"])
 
 
 def real_days(folder: Path) -> list[str]:

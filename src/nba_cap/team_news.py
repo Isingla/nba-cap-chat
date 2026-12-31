@@ -157,7 +157,7 @@ def _opening(sentence: str, team: Sequence[str]) -> re.Match | None:
     return re.search(rf"\broster\b.*? by (?:{_VERBS})\b", sentence, re.I)
 
 
-def _sentences(paragraph: str) -> list[str]:
+def sentences(paragraph: str) -> list[str]:
     text = re.sub(r"\s*\([^)]*\)", "", " ".join(paragraph.split()))  # how to say his name, his height, the day
     text = re.sub(r"\b(Jr|Sr)\.\s+(?=[A-Z])", r"\1.. ", text)  # a new sentence, because no name goes on after it
     return [one.replace("..", ".") for one in _SENTENCE.split(text)]
@@ -171,7 +171,7 @@ def said(title: str, paragraphs: Iterable[str], team: Sequence[str], published: 
     if is_reported(title):
         return []
     found = []
-    for sentence in (one for paragraph in paragraphs for one in _sentences(paragraph)):
+    for sentence in (one for paragraph in paragraphs for one in sentences(paragraph)):
         start = _opening(sentence, team)
         if not start or re.search(r"\breport(?:s|ed|edly)?\b|\bsources?\b", sentence, re.I):
             continue
@@ -377,7 +377,7 @@ def made_official(story: Mapping[str, str], teams: Mapping[str, str], names: Map
     if re.search(r"\b(?:trade[sd]?|acquire[sd]?|extension)\b", title, re.I):
         return []
     team = re.compile("|".join(rf"\b{re.escape(name)}\b" for name in (*teams.values(), "team", "official")))
-    every = [one for line in text.split("\n") for one in _sentences(line)]
+    every = [one for line in text.split("\n") for one in sentences(line)]
     if not any(_OFFICIAL.search(one) and team.search(one) and not _NOT_YET.search(one) for one in every):
         return []
     people = {name: id_ for id_, name, *_ in _who(text, _by_name(names)) if id_}

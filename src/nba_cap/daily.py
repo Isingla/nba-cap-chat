@@ -59,7 +59,7 @@ PARTS = (
 )
 ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 # Without a claim in the log this many days after his waivers end, he counts as cleared. Hoops Rumors' lists have 55
-# claims from 2018-19 to 2026-12-31, and the log has them all, on the same day. A late waiver ends a day later: 3 of the
+# claims from October 2018 to 2026-12-31, and the log has them all, on the same day. A late waiver ends a day later: 3 of the
 # log's 73 claims since 2015. How late a claim can show up isn't known. Ishaan agreed to it on 2026-12-31 (#159).
 QUIET_DAYS = 2
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
@@ -285,9 +285,8 @@ def _look_again(
         names = {player: before.players[player].name for player, _ in misses}
         report["to_check"] += [f"{names[player]}'s {season} pay: {why}" for (player, season), why in misses.items()]
     settled = not any((o.day, o.number) == (one.day, one.number) for o in daily_again.still_open(files, records))
-    had = {(s.player, s.team, s.season, s.cap_hit) for s in before.salaries}
-    same = {(s.player, s.team, s.season, s.cap_hit) for s in league_of(files).salaries} == had
-    report["looked_again"].append(done.about | {"settled": settled, "same_pay": same})
+    only_cleared = daily_again.only_cleared(one.move, done.move)
+    report["looked_again"].append(done.about | {"settled": settled, "only_cleared": only_cleared})
     report["to_check"] += [f"{one.log[-1]}, {one.day}: {what}" for what in done.to_check]
     return files, records
 
@@ -444,19 +443,22 @@ def _waiver(line: Line, now: Now) -> Done | None:
         raise AskOwner("It's from another season than our data")
     if any(s.player == line.player and s.team == line.team and s.status == "waived" for s in league.salaries):
         raise AskOwner("They already have dead money for him, and a site can't show which deal a number is for")
-    facts, pay = [], []
+    facts, pay, cleared = [], [], None
     checked = {"sources": [seen.log_link], "checked": today}
     if contract[0].status == "two-way":
         for row in contract:
             gone = {"team": line.team, "season": row.season, "player_id": line.player, "status": "two-way"}
             facts.append({"file": "salaries.csv", "remove": gone, "state": "confirmed", "rule": "M2"} | checked)
     else:
-        cleared = _cleared(line, now)
+        cleared = _cleared(line, now)  # a two-way player has nothing to wait for
         for season, row, judged in _judged(line, contract, now):
-            settled = judged.confirmed
-            if not cleared and judged.amount:
+            guaranteed = "yes"
+            if cleared is None and judged.amount:
+                guaranteed = UNLESS_CLAIMED if judged.confirmed else UNSURE_UNLESS_CLAIMED
                 judged = replace(judged, confirmed=False, notes=(*judged.notes, NOT_CLEARED))
-            fact = _pay_fact(line, season, row, _top_up(row, judged, league), judged, checked, settled)
+            fact = _pay_fact(line, season, row, _top_up(row, judged, league), judged, checked, guaranteed)
+            if cleared and judged.amount and judged.confirmed:
+                fact["sources"] = list(dict.fromkeys([*fact["sources"], *cleared]))
             if "remove" in fact:  # what the contract says is the other half of why nothing counts
                 fact["sources"] = [*links[season], *(link for link in checked["sources"] if link not in links[season])]
             facts.append(fact)
@@ -494,19 +496,21 @@ def _waiver(line: Line, now: Now) -> Done | None:
     if pay and today <= clears:
         move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
-    return Done(move, about, to_check)
+    return Done(move, about, to_check, cleared)
 
 
-def _cleared(line: Line, now: Now) -> bool:
-    """Do we know that nobody claimed him? A source says so, he signs as a free agent, or the log stays quiet."""
+def _cleared(line: Line, now: Now) -> tuple[str, ...] | None:
+    """The links that show nobody claimed him, or None if we don't know that yet. A source says so, he signs as a free
+    agent, or the log stays quiet."""
     for one in now.seen.terms:
         if (one.player, one.team, one.what, one.says) == (line.player, line.team, CLEARED, line.day):
-            return True
+            return (one.claim.link,)
     quiet = date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS + QUIET_DAYS)
     if now.today >= quiet.isoformat():  # _waiver has looked for a claim
-        return True
+        return (now.seen.log_link,)
     after = [one for one in now.seen.lines if one.player == line.player and one.id != line.id]
-    return any(one.kind == "signing" and line.day < one.day <= now.today for one in after)
+    signed = any(one.kind == "signing" and line.day < one.day <= now.today for one in after)
+    return (now.seen.log_link,) if signed else None
 
 
 def _can_be_signed(line: Line, now: Now, row: Salary, clears: str) -> dict:
@@ -594,9 +598,8 @@ def _top_up(row: Salary | None, judged: Judged, league: League) -> int | str:
 
 
 def _pay_fact(
-    line: Line, season: str, row: Salary | None, top_up: int | str, judged: Judged, checked: dict, settled: bool
+    line: Line, season: str, row: Salary | None, top_up: int | str, judged: Judged, checked: dict, guaranteed: str
 ) -> dict:
-    """settled is whether the amount is sure if nobody claimed him. If judged then isn't, we wait for him to clear."""
     about = {"team": line.team, "season": season, "player_id": line.player}
     fact = {"file": "salaries.csv", "state": "confirmed" if judged.confirmed else "being checked"} | checked
     fact |= {"sources": list(judged.links)} if judged.links else {}
@@ -604,9 +607,6 @@ def _pay_fact(
     fact |= {"note": ". ".join(judged.notes)} if judged.notes else {}
     amount = "" if judged.amount is None else judged.amount
     checking = "" if judged.confirmed else judged.source
-    guaranteed = "yes"
-    if NOT_CLEARED in judged.notes:
-        guaranteed = UNLESS_CLAIMED if settled else UNSURE_UNLESS_CLAIMED
     if row is None:
         blank = {"unlikely_bonus": "", "min_top_up": "", "option": "", "guaranteed": guaranteed, "just_changed": ""}
         return fact | {"add": about | {"status": "waived", "cap_hit": amount} | blank | {"checking": checking}}
@@ -630,7 +630,7 @@ def _pay_fact(
         "option": "",
         "guaranteed": guaranteed,
         "checking": checking,
-        "just_changed": why_far_off(row) if checking and not settled else "",
+        "just_changed": why_far_off(row) if checking and guaranteed != UNLESS_CLAIMED else "",
     }
     changed = [column for column in new if new[column] != old[column]]
     return fact | {

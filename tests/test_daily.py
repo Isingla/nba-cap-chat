@@ -79,7 +79,7 @@ def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
     assert json.loads(result.files["league.json"])["as_of"] == "2026-12-28"
     (move,) = json.loads(result.records["2026-12-28"])["moves"]
     assert (move["log"], move["official"]) == (["Waive 7"], [LOG])
-    assert move["facts"][0]["sources"] == [NEWS, CAPS] and move["facts"][0]["checked"] == "2026-12-29"
+    assert move["facts"][0]["sources"] == [NEWS, CAPS, FREE] and move["facts"][0]["checked"] == "2026-12-29"
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Herons waived Montague Saltmarsh"
     assert changed["pay"] == [

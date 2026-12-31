@@ -416,7 +416,7 @@ that day, the job takes the guarantee back and works out the move first.
 
 Until rule T16 is confirmed, `to_check` also says when a claimed player is traded before the first day we allow.
 
-The report has `changed`, `looked_again` (recorded moves that got a better number, and if they're `settled` now), `open` (every
+The report has `changed`, `looked_again` (recorded moves that got a better number, if they're `settled` now, and if all that's new is that he cleared waivers, `only_cleared`), `open` (every
 move that is still being checked, with what is open and how many picks), `to_check` (moves that went in with something only a person can settle, such as which pick moved), `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
 doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `locks` (teams a site has under another apron), `rosters` (players a site has somewhere else than we do), `announcements` (moves a team announced that the log doesn't have), `unmatched` (names that fit
 no player or more than one), `not_read` (sources that were down, changed or much smaller than last time) and `failed`.
@@ -464,7 +464,7 @@ its link and a finished line for `announced.csv`. It only reports: a person chec
 - Not every move is on these pages, and some reach back only a week. The 76ers and Nets post few stories there. So this finds more, but not all.
 - Whole pages aren't saved, only titles, links, days and the sentences used. What nba.com's terms say is in `docs/research/nba-com-terms.md`.
 
-Nobody reads the amounts out of the stories yet, so their `claims` are empty until #54.
+Nobody reads the amounts out of the stories yet, so until #54 their `claims` can only say `cleared waivers`.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and
