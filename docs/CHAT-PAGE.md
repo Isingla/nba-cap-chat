@@ -84,7 +84,7 @@ We haven't decided if the site launches with this. The page works with or withou
 
 ## The AI
 - It only fills in a fixed form that says what was asked. Our code checks the form, works out the answer and draws it. The AI never writes a verdict or a number of
-  its own.
+  its own. See "The same picture every time".
 - Any company's model is fine, and so is a local one. Accuracy decides. We test about 200 questions, three times each, cheapest first, and take the first that passes. One wrong verdict or number fails it.
 
 ## Limits, privacy and hosting
@@ -104,17 +104,48 @@ We haven't decided if the site launches with this. The page works with or withou
 4. The answer shows within about 5 seconds.
 5. The daily question limit and the monthly spending cap hold, and team pages still work when chat is off.
 6. It works with only a keyboard, with a screen reader and with animations off.
-7. Five people who don't follow the cap can say what the verdict was and why.
+7. The shape check and the saved pictures pass (added 2026-12-31).
+8. Five people who don't follow the cap can say what the verdict was and why.
 
-## What the page needs from the rules engine
-Found while drawing it. These aren't tickets yet, and some may already be built.
-- The most salary a team can take in by any rule, not only by the rule the trade used, and never above its own hard limit.
-- Every way to pay for a signing: the amount it can use, why the others don't work, the longest deal, what blocks it and the tax bill change.
-- For a team: the most it can offer, its trade credits, which firsts it can send and how many, and the status of every pick.
-- Payroll split into player money, dead money, top-ups and holds.
-- Cap distance and apron distance as separate numbers, because each counts different money.
-- When a traded player can be combined with another salary again (T13).
-- Limits rounded down, never up.
+## The same picture every time
+Agreed by Ishaan 2026-12-31. The AI never draws anything. The same data always gives the same picture, because our code draws it.
+
+1. The AI fills in the form: which kind of answer, and which teams, players, picks and pay.
+2. The rules engine works it out and returns data, the same data as `--json` on the command line.
+3. The page hands that data to one fixed picture for that kind of answer. If the AI adds a line of text, it can't hold a verdict or a number that isn't in the data.
+
+What keeps it from breaking:
+- **One fixed shape for each kind of answer:** trade, signing, waive, claim, team, player, cap rule, league, compare, not checked, and "which one did you mean". The shape lists
+  every field the page uses, what kind of value it is and if it can be empty. It's written once, and both the engine and the page use it.
+- **A check on every pull request.** It runs each command on the made-up league and compares the result with its shape. A field that is renamed, removed or
+  changes kind fails before it can merge. A new field is fine. It covers every verdict, two teams and more, and answers with empty fields.
+- **Saved pictures.** A picture of each kind of answer, from the made-up league, at phone and computer size with animations off. If one changes, the check fails until
+  someone has looked at it and saved the new one.
+- **Data the page can't read** shows one plain line, never half a picture.
+
+The shapes and their check come first. They don't need the page, so they can be built before step 6. The pictures come with the page. A misread question,
+such as the wrong player, isn't caught by any of this. The 200 test questions are for that.
+
+## What the engine doesn't return yet
+Compared on 2026-12-31: what `--json` gives for the made-up league, against what the mockup shows. These aren't tickets yet.
+
+| Answer | What's missing |
+|---|---|
+| Trade | The most a team can take in by any rule, held to its own hard limit. Today each rule has its own number, and one of them can be over that limit |
+| Trade | When a player it just got can be combined with another salary again (T13). The date only comes when that rule blocks this trade |
+| Trade | A fix that names players or picks. Today it's only how much less to take or more to send |
+| Trade | The reason in a few words. The data says which check failed and by how much, and the page would have to word it |
+| Player | If he can be traded, from which day, if he can say no, if he can be combined and what he counts for. Today it's only his contract |
+| Team | Which firsts it can send, how many at once, and which it has to keep. Today each pick has an owner and terms, and the Stepien rule is only checked in a trade |
+| Cap rule | The plain summary, the figures, and what a team can and can't do. Today it's the name, kind, link and what isn't confirmed. The summary and figures are in `rules/rules.json` |
+| League | All 30 teams in one answer from the command line. The code behind it already takes a list of teams |
+| Unclear name | Which match is likeliest. Today it lists the matches and stops |
+| Step 4 | Wins with their range, who gets more, what a player is playing like, his rank, and the odds for a pick |
+
+Already there: the ways to pay for a signing and why the others fail (ones already used are on the cap sheet), the longest deal, the tax bill before and after, dead money, top-ups and holds on their own, how far each
+team is from every line, new trade credits, new locks, roster spots, the cash left this season, and reported trades.
+
+The page also rounds limits down, never up.
 
 ## For the build
 - Something at rest has to show that players can be moved. On a phone a tap moves one, a short hold picks him up, and a swipe scrolls.
