@@ -277,7 +277,7 @@ def test_sending_cash_keeps_a_team_under_the_second_apron(trade, over, result):
 
 def test_sending_cash_locks_only_the_team_that_sends_it_and_the_limit_is_not_checked(trade):
     move = trade("Herons", "Fennimore, $1,000,000", "Goats", "Abner Whitlock")
-    assert team(move, "PNH")["cash_lock"] == {"line": "second_apron", "rule": "M4", "new": True}
+    assert team(move, "PNH")["cash_lock"] == {"line": "second_apron", "rule": "M4", "new": True, "next_season": False}
     assert team(move, "RDG")["cash_lock"] is None
     assert open_rules(move, "PNH") == {"L11"} and move["verdict"] == "can't tell"
 
