@@ -2,7 +2,7 @@
 
 from .sheet import LINE_NAMES
 from .signing_words import TOOLS, _legal_if
-from .words import _after, _day, _doubt, _is_legal, _list, _money
+from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money
 
 WAYS = TOOLS | {"T3": "a trade exception"}
 
@@ -12,7 +12,10 @@ def _head(move: dict, legal_if: str = "") -> list[str]:
     if move["assumes_todays_rosters"]:
         said.append("  This assumes today's rosters and contracts stay as they are until then.")
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
-    return [*said, *(f"  This rests on: {doubt['what']} (rule {doubt['rule']})." for doubt in move["rests_on"]), ""]
+    for part in move["rests_on"]:
+        reading = f"This rests on: {part['what']} (rule {part['rule']})."
+        said.append(f"  {_basis(part) if part['figure'] else reading}")
+    return [*said, ""]
 
 
 def _left_out(move: dict) -> str:
@@ -187,8 +190,8 @@ def claiming(move: dict) -> list[str]:
                 f"{more} more way{'s' * (more > 1)} would work. --all-ways shows {'them' if more > 1 else 'it'}."
             )
     elif not move["two_way"]:
-        no_way = move["verdict"] == "not legal" and all(way["result"] == "broken" for way in move["tried"])
-        nothing = "NOT LEGAL: the team has nothing that can take his salary (rule S16)."
+        no_way = "not legal" in move["verdict"] and all(way["result"] == "broken" for way in move["tried"])
+        nothing = f"{move['verdict'].upper()}: the team has nothing that can take his salary (rule S16)."
         lines.append(nothing if no_way else "Nothing surely works.")
         lines += map(_tried, move["tried"])
     if not broken and (way or move["two_way"]):

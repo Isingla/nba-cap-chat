@@ -31,6 +31,12 @@ def figures(season: str) -> dict | None:
     return _figures().get(season)
 
 
+@cache
+def questions() -> dict:
+    """The unclear rules we have a lean on, by the name the code uses. leans.py says which are switched on."""
+    return {q["id"]: q | {"rule": id_} for id_, rule in _rules().items() for q in rule.get("leans", [])}
+
+
 def is_rule(rule_id: object) -> bool:
     return isinstance(rule_id, str) and rule_id in _rules()
 

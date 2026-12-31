@@ -138,9 +138,10 @@ def _on_the_team(league: League, team: str, typed: str, pick, questions: list[di
 def _not_checked(league: League, move: dict, later: bool) -> dict:
     """A kind of move the engine doesn't know yet. It says so, and never guesses."""
     what = f"we don't check {NOT_CHECKED.get(move['kind'], 'this kind of move')} yet"
-    unclear = [{"rule": None, "what": what, "missing_fact": False, "link": None}]
+    unclear = [{"rule": None, "what": what, "missing_fact": False, "link": None, "question": None, "figure": None}]
     about = {"kind": move["kind"], "day": league.day.isoformat(), "verdict": "can't tell"}
-    about |= {"teams": [], "unclear": unclear, "rules": [], "conditions": [], "checks": [], "first_day": None}
+    about |= {"teams": [], "leans": [], "unclear": unclear, "rules": [], "conditions": [], "checks": []}
+    about |= {"first_day": None}
     return about | {"closes_at": None, "notes": [], "assumes_todays_rosters": later}
 
 

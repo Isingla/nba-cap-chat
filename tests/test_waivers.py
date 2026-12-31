@@ -373,11 +373,11 @@ NO_HERONS_EXCEPTIONS = (
 )
 
 
-def test_a_trade_exception_of_a_disputed_size_is_a_doubt(move):
+def test_a_trade_exception_of_a_disputed_size_is_named(move):
     """The Gulls' other one is $1,200,000, and two reports differ. Take the $6,500,000 one away and only it is left."""
     gone = ("exceptions.csv", "HCG,2026-27,trade,available,6500000", "HCG,2026-27,trade,available,1")
     said = move("claim", "Gulls", "Quimby", edits=[quimby(5_600_000), gone])
-    assert said["verdict"] == "can't tell" and said["unclear"][0]["rule"] == "T3"
+    assert (said["verdict"], [part["rule"] for part in said["rests_on"]]) == ("likely not legal", ["T3"])
 
 
 def test_unlikely_bonuses_that_fit_are_not_counted_twice(move):
@@ -458,3 +458,33 @@ def test_a_two_way_player_needs_only_a_two_way_spot(move):
 
 def test_it_says_that_league_bans_are_not_checked(move):
     assert "league has barred" in str(move("claim", "Gulls", "Quimby")["not_counted_yet"])
+
+
+# Amounts that aren't confirmed
+
+
+def rests_on(said):
+    return [part["what"] for part in said["rests_on"]]
+
+
+def test_a_claim_near_an_apron_names_the_pay_it_rests_on(move, words, league):
+    """The Herons are locked at the first apron, so any one of them being paid more could stop it."""
+    sure = move("claim", "Herons", "Quimby", edits=[quimby(3_000_000), HERONS_LOCK])
+    assert (sure["verdict"], rests_on(sure)) == ("legal", [])
+    row = next(
+        line
+        for line in (league.folder / "salaries.csv").read_text().splitlines()
+        if line.startswith("PNH,2026-27,") and ",active," in line
+    )
+    cells = row.split(",")
+    cells[9] = "BALLDONTLIE"
+    said = move("claim", "Herons", "Quimby", edits=[("salaries.csv", row, ",".join(cells))])
+    assert said["verdict"] == "likely legal" and any(what.endswith("salary is right") for what in rests_on(said))
+    assert "We have $" in words("claim", "Herons", "Quimby", "--data", league.folder)
+
+
+def test_his_own_pay_can_be_what_a_claim_rests_on(move):
+    """$4,200,000 fits the Gulls' $6,500,000 trade exception, but more might not."""
+    unsure = ("on_waivers.csv", QUIMBY, QUIMBY.replace(",yes,,no", ",yes,BALLDONTLIE,no"))
+    said = move("claim", "Gulls", "Quimby", edits=[unsure])
+    assert (said["verdict"], rests_on(said)) == ("likely legal", ["whether Fergus Quimby's salary is right"])

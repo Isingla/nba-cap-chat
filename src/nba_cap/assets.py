@@ -50,6 +50,7 @@ class CapException:
     detail: str = ""
     unclear: str = ""
     on_january_10: int | None = None  # what was unused that day, if some was used since. Rule S12 needs it
+    source: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,7 +155,16 @@ def _exception(row: Row, teams: Collection[str]) -> CapException:
     elif status == "available" and amount == 0:
         row.bad("nothing is left, so status has to be used up")
     return CapException(
-        team, season, name, status, amount, expires, locks_under, row.cells["detail"], row.cells["unclear"]
+        team,
+        season,
+        name,
+        status,
+        amount,
+        expires,
+        locks_under,
+        row.cells["detail"],
+        row.cells["unclear"],
+        source=row.cells["source"],
     )
 
 
@@ -507,6 +517,7 @@ class Bonus:
     team_part: tuple[str, ...] | None
     all_known: bool
     condition: str
+    source: str = ""
 
 
 @dataclass(frozen=True)
@@ -536,6 +547,7 @@ def _bonus(row: Row, players: Collection[str]) -> Bonus:
         team_part=parts if typed else None,
         all_known=YES_NO.get(row.one_of("all_known", YES_NO), False),
         condition=row.cells["condition"],
+        source=row.cells["source"],
     )
 
 

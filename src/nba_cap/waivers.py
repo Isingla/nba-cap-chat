@@ -11,6 +11,7 @@ from math import inf
 
 from . import after_season, bonuses, dates, limits
 from .assets import FreeAgent, TradeFacts
+from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
 from .facts import FIRST, SECOND, figures, seasons_before
@@ -18,19 +19,17 @@ from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
 from .signing import MOST_SEASONS, _hard_cap_line, _Tool, after_claim, claim_tools, let_go_from_a_big_deal
+from .unconfirmed import exception_can_be_used, exception_is_open, facts_for, ranges_on, salary_ranges
 
 FIRST_CHOICES = ("S8", "T3", "S1", "S6", "S7", "S4", "L15")  # when two ways limit the team as much as each other
 UP_TO = {rule: MOST_SEASONS[rule] for rule in ("S4", "S6", "S7", "L15")}  # seasons left on his deal, this one included
 COUNTS_BONUSES = ("S4", "S6", "S7")  # the others only look at his salary
 EXTRA = "that the extra ${:,} allowed in a trade also counts for a claim"
-BONUSES_LEFT_OUT = Doubt(
-    "S16", "that his unlikely bonuses don't have to fit too when this pays for him", best_figure=True
-)
+BONUSES_LEFT_OUT = Doubt("S16", "that his unlikely bonuses don't have to fit too when this pays for him")
 NOT_A_SIGNING = Doubt(
     "S13",
     "that the buyout rule stops a team over the first apron from signing him, not from claiming him. The CBA says "
     '"signs" there and "signs or acquires" elsewhere, but no source says it outright, and we found no real case',
-    best_figure=True,
 )
 LEAGUE_BAN = {"rule": "S16", "what": "whether the league has barred this team from getting him", "changes": []}
 LAST_SEASON_COUNTS_UNTIL = 11, 30  # by-laws 5.05
@@ -41,7 +40,7 @@ def _blank(kind: str, league: League, team: str, player: str) -> dict:
     move |= {"conditions": [], "checks": [], "first_day": None, "closes_at": None, "notes": []}
     move |= {"team": _team(league, team), "player": {"id": player, "name": league.players[player].name}}
     move |= dict.fromkeys(("after", "lock", "way", "claim_until"))
-    return move | {"other_ways": [], "tried": [], "rests_on": [], "not_counted_yet": [DISPUTED_PAY]}
+    return move | {"other_ways": [], "tried": [], "rests_on": [], "leans": [], "not_counted_yet": [DISPUTED_PAY]}
 
 
 def _team(league: League, team: str) -> dict:
@@ -106,7 +105,7 @@ def waive(league: League, team: str, player: str) -> tuple[dict, League]:
     clears = _clears(league.day)
     later = _waived(league, contract, owed)
     before, after = (cap_sheet(one, league.teams[team]) for one in (league, later))
-    move |= {"verdict": limits.verdict(), "after": _after(after), "claim_until": clears.isoformat()}
+    move |= {"verdict": limits.verdict([]), "after": _after(after), "claim_until": clears.isoformat()}
     move["two_way"] = two_way
     rows = {row.season: row for row in contract}
     move["dead_money"] = [
@@ -227,14 +226,14 @@ def _trade_exceptions(league: League, team: str, sheet: dict, amounts: dict) -> 
         return [_Tool("T3", inf, doubts=(Doubt("T3", "which exceptions it has left", missing=True),))]
     tools, taxpayer = [], limits.used_taxpayer(league, sheet)
     for key, e in limits.current_exceptions(league, team):
-        if (e.kind, e.status) != ("trade", "available"):
+        if e.kind != "trade" or not exception_can_be_used(league, e):
             continue
         first, doubts = dates.lock_of(e, league.day, amounts) == FIRST, []
-        if e.amount is None or e.unclear:
+        if unsure := exception_is_open(league, e):
             doubts.append(Doubt("T3", f"how much is left of its trade exception ({e.detail})", missing=True))
         if first and isinstance(taxpayer, Doubt):
             doubts.append(taxpayer)
-        limit = inf if e.amount is None or e.unclear else e.amount
+        limit = inf if unsure else e.amount
         barred = "S5" if first and taxpayer is True else None
         tools.append(_Tool("T3", limit, key, doubts=tuple(doubts), barred_by=barred))
     return tools
@@ -267,7 +266,7 @@ def _try(league: League, sheet: dict, tool: _Tool, his: _Claimed, before: Amount
         elif counted.high > limit + extra:
             doubts += [r.doubt for r in counted.ranges]
         elif counted.high > limit:
-            rests_on.append(Doubt("S16", EXTRA.format(extra), best_figure=True))
+            rests_on.append(Doubt("S16", EXTRA.format(extra)))
             doubts += [r.doubt for r in after.ranges] if over else []
         if not why and rule not in COUNTS_BONUSES and with_bonuses.high > limit + extra:
             rests_on.append(BONUSES_LEFT_OUT)
@@ -287,12 +286,12 @@ def _try(league: League, sheet: dict, tool: _Tool, his: _Claimed, before: Amount
         doubts += [r.doubt for r in after.ranges]
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))
-    rests_on += [doubt for doubt in doubts if doubt.best_figure]
-    doubts = [doubt for doubt in dict.fromkeys(doubts) if not doubt.best_figure]
     loses = sum(league.exceptions[i].amount or 0 for i in tool.gives_up)
     result = "broken" if why else "unclear" if doubts else "works"
     new = lock is not None and (held is None or (held == SECOND and lock == FIRST))
-    return _Way(tool, result, tuple(why), tuple(doubts), tuple(rests_on), lock, new, counted.usual, loses)
+    return _Way(
+        tool, result, tuple(why), tuple(dict.fromkeys(doubts)), tuple(rests_on), lock, new, counted.usual, loses
+    )
 
 
 def _said(league: League, way: _Way) -> dict:
@@ -373,7 +372,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
     if isinstance(closed, Doubt):
         return move | {"unclear": limits.plain([closed])}, league
     if closed:
-        return move | {"checks": [closed], "verdict": limits.verdict(broken=True)}, league
+        return move | {"checks": [closed], "verdict": limits.verdict([limits.BROKEN])}, league
 
     if contract := _contract(league, player):  # as if his team waived him today
         move["if_waived"] = True
@@ -382,84 +381,118 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         waived = league
     held, free = waived.on_waivers[player], waived.free_agents[player]
     old_team, clears = held.contract[0].team, free.free_from or _clears(free.waived)
-    ban = dates.return_ban(waived, team, player)
-    his, rows = _what_he_counts(waived, held, team, amounts)
     seasons = {row.season for row in held.contract}
     others = tuple(  # his old team no longer owes him anything
         s
         for s in waived.salaries
         if not (s.player == player and s.team == old_team and s.status == "waived" and s.season in seasons)
     )
-    waived = replace(waived, salaries=others)
-    sheet, two_way = cap_sheet(waived, league.teams[team]), rows[0].status == "two-way"
-    before = limits.apron(sheet, ())
+    waived, his_rows = replace(waived, salaries=others), tuple(replace(row, team=team) for row in held.contract)
     move |= {
         "from_team": _team(league, old_team),
         "claim_until": clears.isoformat(),
+        "who_first": _who_first(league, team, old_team, free.waived),
+        "tradeable_from": dates.claim_wait(clears, amounts).isoformat(),
+    }
+    facts = facts_for(replace(waived, salaries=(*others, *his_rows)), [team], [player])
+    weighed = weigh(waived, facts, lambda one: _work_out(one, team, held, clears, move, all_ways))
+    # If there is a way that only depends on the unconfirmed amounts we name, show that one
+    surest, rests_on = weighed.surest("way"), weighed.rests_on["way"]
+    found = surest if surest.way == "pass" and surest.move["way"] else weighed.best
+    result = limits.how_sure(found.way, rests_on=bool(rests_on), our_call=False)
+    move, readings = found.move, found.move["rests_on"]
+    named = [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []
+    other = [check["result"] for check in move["checks"]] + [limits.UNCLEAR] * bool(move["unclear"])
+    verdict = limits.verdict([result, *other, *[limits.LIKELY] * bool(readings)])
+    if "not legal" in verdict:
+        named = [] if verdict == "not legal" else named
+        move |= {"verdict": verdict, "rests_on": named, "after": None, "combine_from": None, "conditions": []}
+        return move, league
+    move |= {"verdict": verdict, "rests_on": [*readings, *named]}
+    if not found.after:
+        return move, league
+    return move, replace(found.after, trusted=league.trusted, leaning=league.leaning)
+
+
+@dataclass(frozen=True)
+class _Worked:
+    """The claim worked out one way. way is how paying for him came out, and after is the league once it is won."""
+
+    move: dict
+    way: str
+    after: League | None
+
+
+def _work_out(league: League, team: str, held: Waived, clears: date, move: dict, all_ways: bool) -> Tried[_Worked]:
+    """move is the answer so far. The league has him on waivers, and his old team owes him nothing."""
+    player, amounts = held.contract[0].player, figures(league.season)
+    ban = dates.return_ban(league, team, player)
+    his, rows = _what_he_counts(league, held, team, amounts)
+    sheet, two_way = cap_sheet(league, league.teams[team]), rows[0].status == "two-way"
+    before = limits.apron(sheet, (), ranges_on(league, team))
+    move = move | {
         "two_way": two_way,
         "contract": [
             {"season": s.season, "salary": s.cap_hit, "option": s.option or None, "guaranteed": s.guaranteed or None}
             for s in rows
         ],
         "counts": None if two_way else {"salary": rows[0].cap_hit, "unlikely_bonuses": rows[0].unlikely_bonus},
-        "who_first": _who_first(league, team, old_team, free.waived),
-        "tradeable_from": dates.claim_wait(clears, amounts).isoformat(),
     }
-
     ways = []
     if not two_way:
-        tools = claim_tools(waived, sheet, team, player, amounts)
-        tools += _trade_exceptions(waived, team, sheet, amounts)
-        ways = sorted((_try(waived, sheet, tool, his, before, amounts) for tool in tools), key=lambda way: way.order)
+        tools = claim_tools(league, sheet, team, player, amounts)
+        tools += _trade_exceptions(league, team, sheet, amounts)
+        ways = sorted((_try(league, sheet, tool, his, before, amounts) for tool in tools), key=lambda way: way.order)
     works = [way for way in ways if way.result == "works"]
     best = works[0] if works else None
-    new = _won(waived, team, rows, held, best, his, clears, amounts)
+    new = _won(league, team, rows, held, best, his, clears, amounts)
     after = cap_sheet(new, league.teams[team])
-    roster = limits.roster_check(waived, sheet, after, amounts)
+    roster = limits.roster_check(league, sheet, after, amounts)
 
     checks, unclear, rests_on = [ban] if isinstance(ban, dict) else [], [*roster["unclear"]], []
     unclear += [ban] if isinstance(ban, Doubt) else []
-    owed, said = dates.still_owed(waived, team, player)
+    owed, said = dates.still_owed(league, team, player)
     unclear += owed
-    move["not_counted_yet"] = [*said, LEAGUE_BAN, DISPUTED_PAY]
     maybe = [doubt for way in ways if way.result == "unclear" for doubt in way.doubts]
     unclear += maybe if not works else []
     if best:
         rests_on += best.rests_on
-        unclear += after_season.next_season_doubts(waived, team, best.lock, sure=True, moves_players=True, cash=False)
+        unclear += after_season.next_season_doubts(league, team, best.lock, sure=True, moves_players=True, cash=False)
         if not dates.after_season(league.day, amounts):
             unclear = [doubt for doubt in unclear if doubt.rule != "L1"]
-    if not two_way and let_go_from_a_big_deal(waived, player, amounts):
-        total = before.high + his.salary.high + (his.unlikely or 0) + his.top_up
-        if total > amounts[FIRST] or limits.used_taxpayer(waived, sheet) is not False:
+    notes = [*move["notes"]]
+    if not two_way and let_go_from_a_big_deal(league, player, amounts):
+        still_open = replace(league, trusted=frozenset())  # any unconfirmed pay could put it over the first apron
+        most = limits.apron(sheet, (), ranges_on(still_open, team)).high
+        total = most + his.salary.high + (his.unlikely or 0) + his.top_up
+        if total > amounts[FIRST] or limits.used_taxpayer(league, sheet) is not False:
             rests_on.append(NOT_A_SIGNING)
         elif FIRST not in (sheet["hard_cap"]["line"], best and best.lock):
-            move["notes"].append({"rule": "S13", "note": "likely no lock"})
+            notes.append({"rule": "S13", "note": "likely no lock"})
     checks.append(roster | {"unclear": limits.plain(roster["unclear"])})
-    no_way = not two_way and not works and not maybe
-    broken = no_way or any(check["result"] == "broken" for check in checks)
+    way = "pass" if works or two_way else limits.UNCLEAR if maybe else limits.BROKEN
     move |= {
         "checks": checks,
         "unclear": limits.plain(unclear),
-        "rests_on": [] if broken else limits.plain(rests_on),
-        "way": _said(waived, best) if best else None,
-        "other_ways": [_said(waived, way) for way in works[1:]] if all_ways else [],
+        "notes": notes,
+        "not_counted_yet": [*said, LEAGUE_BAN, DISPUTED_PAY],
+        "rests_on": limits.plain(rests_on),
+        "way": _said(league, best) if best else None,
+        "other_ways": [_said(league, way) for way in works[1:]] if all_ways else [],
         "more_ways": 0 if all_ways else len(works[1:]),
-        "tried": [_said(waived, way) for way in ways if way.result != "works"],
+        "tried": [_said(league, way) for way in ways if way.result != "works"],
     }
     if best and best.new_lock:
         move["lock"] = {"line": best.lock, "rule": best.tool.rule}
-    if broken:
-        return move | {"verdict": limits.verdict(broken=True)}, league
     if roster["result"] == "waive first":
         about = {"rule": "T15", "team": team, "name": league.teams[team].name, "what": "first waives a player"}
         move["conditions"] = [about | {"players": roster["too_many"], "two_way": roster["too_many_two_way"]}]
-    if not best and not two_way:
-        return move, league
-    combine = new.trade_facts[player].combine_from
-    move |= {"after": _after(after), "combine_from": combine.isoformat() if combine else None}
-    verdict = limits.verdict(unclear=bool(unclear), rests_on=bool(rests_on))
-    return move | {"verdict": verdict}, new
+    won = bool(best) or two_way
+    if won:
+        combine = new.trade_facts[player].combine_from
+        move |= {"after": _after(after), "combine_from": combine.isoformat() if combine else None}
+    results = [way, *(check["result"] for check in checks), *[limits.UNCLEAR] * bool(unclear)]
+    return Tried(_Worked(move, way, new if won else None), limits.verdict(results), {"way": way})
 
 
 def _what_he_counts(league: League, held: Waived, team: str, amounts: dict) -> tuple[_Claimed, tuple[Salary, ...]]:
@@ -470,7 +503,7 @@ def _what_he_counts(league: League, held: Waived, team: str, amounts: dict) -> t
     with_him = tuple(s for s in league.salaries if s.player != now.player)
     on_him = replace(league, salaries=(*with_him, *held.contract), trade_facts=league.trade_facts | {now.player: facts})
     arrival = bonuses.arrives(on_him, now.player, team, amounts)
-    row, ranges = arrival.rows[0], [*arrival.ranges]
+    row, ranges = arrival.rows[0], [*arrival.ranges, *salary_ranges(league, now)]
     if now.status == "two-way":
         return _Claimed(Amount(now.player, 0), 0, 0, 1, None), arrival.rows
     if row.cap_hit is None:

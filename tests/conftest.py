@@ -71,3 +71,63 @@ def trade(ask, league):
         return move
 
     return run
+
+
+@pytest.fixture
+def one_side(ask, league):
+    """The Goats' result when they start at a set apron salary and swap players paid these amounts with the Herons.
+
+    checking has the players whose pay isn't confirmed. The Goats' are 9048 and up, and the Herons' 9063 and up.
+    no_combining has players who came too recently to be combined.
+    others is what the rest of the Herons are paid. The whole answer is in one_side.move.
+    """
+
+    def run(
+        before,
+        sends,
+        gets,
+        *,
+        players=14,
+        lock="none,,,",
+        extra_players=0,
+        checking=(),
+        no_combining=(),
+        exception=None,
+        others=100_000_000,
+    ):
+        def rows(team, first, pays):
+            return [
+                f"{team},2026-27,{first + i},active,{pay},0,0,,yes,{'Capsheets' * (first + i in checking)},made up\n"
+                for i, pay in enumerate([*pays, *[0] * extra_players * (team == "PNH")])
+            ]
+
+        rest = players - len(sends) - 1
+        goats = rows("RDG", 9048, [*sends, before - sum(sends), *[0] * rest])
+        herons = rows("PNH", 9063, [*gets, others])
+        path = league.folder / "salaries.csv"
+        kept = [row for row in path.open() if not row.startswith(("RDG", "PNH"))]
+        path.write_text("".join([*kept, *goats, *herons]))
+        facts = league.folder / "trade_facts.csv"
+        lines = [row for row in facts.open() if not "9048" <= row[:4] <= "9074"]
+        later = {id_: "2027-02-20" for id_ in no_combining}
+        lines += [
+            f"{id_},no,0,0,no,none,,{later.get(id_, 'none')},no,none,none,,,made up\n" for id_ in range(9048, 9075)
+        ]
+        facts.write_text("".join(lines))
+        spent = league.folder / "exceptions.csv"
+        spent.write_text("".join(row for row in spent.open() if not row.startswith("RDG")))
+        with spent.open("a") as file:
+            file.write("RDG,2026-27,bi-annual,not available,,,,Used last season,,made up\n")
+            file.write(f"RDG,2026-27,{exception},,,,made up\n" if exception else "")
+        caps = league.folder / "hard_caps.csv"
+        caps.write_text(caps.read_text().replace("RDG,2026-27,none,,,", f"RDG,2026-27,{lock}"))
+        out = ",".join(str(9048 + i) for i in range(len(sends)))
+        into = ",".join(str(9063 + i) for i in range(len(gets)))
+        if extra_players:
+            into += "," + ",".join(str(9063 + len(gets) + 1 + i) for i in range(extra_players))
+        run.sides = "Goats", out, "Herons", into
+        (move,) = ask("trade", *run.sides, "--data", league.folder)["moves"]
+        run.move = move
+        return next(team for team in move["teams"] if team["team"]["id"] == "RDG")
+
+    return run
