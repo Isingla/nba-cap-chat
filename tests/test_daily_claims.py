@@ -170,6 +170,10 @@ def drafted(start, cell, *lines):
 TO_THE_FOXES = moved("trade", "LKF", "2026-08-01", "9017", "Trade 2") | {
     "text": "Lakeport Foxes received Ignatius Birdsong from Harbor City Gulls."
 }
+THERE_AND_BACK = [
+    moved("trade", to, f"2026-{month}-01", "9017", f"Trade {month}") | {"text": "Traded.", "from": giver}
+    for giver, to, month in (("RDG", "HCG", "08"), ("HCG", "LKF", "09"), ("LKF", "HCG", "10"))
+]
 RIGHTS_TWICE = rights(("RDG", "LKF", "2026-06-24"), player="9017")  # and the Foxes sent them on to the Gulls
 
 
@@ -181,12 +185,15 @@ RIGHTS_TWICE = rights(("RDG", "LKF", "2026-06-24"), player="9017")  # and the Fo
         ("RDG:2026-06-24:rights LKF:2026-06-24:rights", RIGHTS_TWICE, [], "HCG", "RDG:2026-06-24:waived"),
         # The Gulls signed him and traded him to the Foxes, who waived him. So the Gulls are free and the Goats aren't
         ("RDG:2026-06-24:rights HCG:2026-08-01", {}, [TO_THE_FOXES], "LKF", "RDG:2026-06-24:waived"),
+        # The Goats sent him to the Gulls, who traded him, got him back and waived him. It's the by-law's "assignee"
+        # that has to waive him, so the Goats are free. The Foxes sent him to the Gulls as well
+        ("RDG:2026-08-01 HCG:2026-09-01 LKF:2026-10-01", {}, THERE_AND_BACK, "HCG", "HCG:2026-09-01:waived"),
         ("", {}, [], "HCG", ""),  # nobody has looked, and one waiver doesn't make it none
     ],
 )
 def test_who_is_free_to_trade_for_a_draftee_after_a_waiver(start, before, more, since, waived_by, after, next_deal):
     """By-law 4.05(b). A claim and a new deal after the same waiver say the same."""
-    if since:  # he plays for the Foxes by now
+    if waived_by == "LKF":  # he plays for the Foxes by now
         start = edited(start, "HCG,2026-27,9017,", "LKF,2026-27,9017,")
         start["last_trades.csv"] += "9017,HCG,LKF,2026-08-01,,,made up\n"
     begin, lines = drafted(start, before, *since, moved("waive", waived_by, "2026-12-28", "9017", "Waive 11"))
