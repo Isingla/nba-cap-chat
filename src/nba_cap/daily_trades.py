@@ -719,6 +719,12 @@ def _look_at(move: _Move, deal: Deal, considered: Sequence[tuple[str, str]], res
         "with the team that sent it locked under the second apron in hard_caps.csv (rule M4)"
     )
 
+    move.to_check.append(
+        "If the draft rights to anyone moved. The log never shows those either. His row in draft_rights.csv needs the "
+        "new team, the day in since, and the team that sent them at the end of traded_away_by (rules P5 and L13). A "
+        "first-round pick's hold in holds.csv moves too (rule M6)"
+    )
+
     def broken(check: dict) -> bool:
         return _is_broken(check) and check["about"] in CHECKED_BY_US
 

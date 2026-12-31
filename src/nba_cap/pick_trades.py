@@ -11,6 +11,7 @@ from itertools import product
 
 from .assets import LinkedFirsts, Pick
 from .data import League
+from .draft_rights import drafted
 from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
@@ -66,7 +67,7 @@ def name_of(league: League, team: str, asset: Asset, for_other: bool = False) ->
     if isinstance(asset, Cash):
         return "cash" if asset.amount is None else f"${asset.amount:,} in cash"
     if isinstance(asset, Rights):
-        return f"the draft rights to {asset.name}" if asset.name else "draft rights"
+        return f"the draft rights to {asset.name}"
     others = [league.teams[t].name for t in asset.of]
     which = ROUNDS[asset.round]
     name = f"the right to swap {asset.year} {which}s" if asset.swap else f"{asset.year} {which}"
@@ -99,7 +100,8 @@ def shown(league: League, team: str, asset: Asset, for_other: bool = False) -> d
     if isinstance(asset, Cash):
         return about | {"kind": "cash", "amount": asset.amount}
     if isinstance(asset, Rights):
-        return about | {"kind": "draft rights"}
+        his = league.draft_rights.get(asset.player)
+        return about | {"kind": "draft rights", "player": asset.player, "drafted": drafted(his) if his else None}
     found = [pick for key in asset.keys() if (pick := find_pick(league, key))]
     return about | {
         "kind": "swap" if asset.swap else "pick",
@@ -550,10 +552,4 @@ def check(league: League, deal: Deal, amounts: dict) -> tuple[dict[str, list[dic
             checks[team].append(_stepien(league, groups, team, amounts))
         if sold := _sold(league, deal.out_of(team), deal.into(team)):
             checks[team].append(sold)
-        for asset in (asset for parcel in deal.out_of(team) for asset in parcel.assets):
-            if isinstance(asset, Rights):
-                what = (
-                    f"whether the {league.teams[team].name} own {name_of(league, team, asset)}. We have no list of them"
-                )
-                checks[team].append(_result("P5", unclear=[Doubt("P5", what, missing=True)]))
     return checks, _settle(league, groups, moved)

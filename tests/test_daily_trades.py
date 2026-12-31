@@ -621,3 +621,8 @@ def test_a_real_trade_our_unconfirmed_figure_rules_out_says_which_figure_to_chec
     result = run(*saved(got(FOX, "LKF", "RDG"), got(WHITLOCK, "RDG", "LKF")), files, {})
     (said,) = [one for one in result.report["to_check"] if "couldn't do it (matching)" in one]
     assert "Look first at whether" in said and "'s salary is right" in said
+
+
+def test_a_person_is_asked_to_add_draft_rights_that_moved(start):
+    result = run(*saved(*SWAP, caps=LEFT), start, {})
+    assert any("draft rights" in one and "draft_rights.csv" in one for one in result.report["to_check"])

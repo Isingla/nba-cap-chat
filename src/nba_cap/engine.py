@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from functools import partial
 
-from . import reported
+from . import draft_rights, reported
 from .data import League
 from .dates import next_open_day
 from .facts import cite, day_in_words, figures, last_day
@@ -74,7 +74,12 @@ def answer(
             return fits
         options = [{"id": id_, "name": names[id_][0]} for id_ in fits or close]
         if about == "player":
-            options = [option | {"team": _team_of(league, option["id"])} for option in options]
+            options = [
+                draft_rights.option(league, option["id"])
+                if option["id"] in league.draft_rights
+                else option | {"team": _team_of(league, option["id"])}
+                for option in options
+            ]
         problem = "fits several" if fits else "not found"
         questions.append({"asked": typed, "about": about, "problem": problem, "options": options})
         return []
@@ -266,8 +271,11 @@ def _team_of(league: League, player: str) -> str | None:
 
 def _contracts(league: League, player: str) -> dict:
     rows = by_pay([s for s in league.salaries if s.player == player and s.season >= league.season], league)
+    his = league.draft_rights.get(player)
+    held_by = {"id": his.team, "name": league.teams[his.team].full_name} if his else None
     return {
         "player": {"id": player, "name": league.players[player].name},
+        "draft_rights": draft_rights.plain(league, his) | {"team": held_by} if his else None,
         "contracts": [
             {
                 "season": s.season,
