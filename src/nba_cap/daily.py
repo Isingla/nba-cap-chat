@@ -4,24 +4,24 @@ and a report. It never goes online and never sends or saves anything. docs/DATA-
 So far it does one kind of move, a waived player. Every other line in the NBA's log goes to the owner.
 """
 
-import csv
-import io
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import partial
 from pathlib import Path
 
+from . import daily_signings
 from .assets import TradeFacts
 from .data import BadData, League, Salary
-from .day import AskOwner, Evidence, Line, Payroll, Said
+from .day import AskOwner, Done, Evidence, Line, Now, Payroll, Said, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import season_of
 from .judge import MINIMUM, ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import DEAD_MONEY, KINDS, SALARY
 from .records import build, league_of
 
-PARTS = ("changed", "needs_owner", "ahead_of_the_log", "payrolls", "unmatched", "not_read", "failed")
+PARTS = ("changed", "to_check", "needs_owner", "ahead_of_the_log", "payrolls", "unmatched", "not_read", "failed")
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
 
@@ -66,10 +66,11 @@ def run(day: str, evidence: dict, start: dict[str, str], records: dict[str, str]
     new = {line.id: line for line in reversed(seen.lines) if is_new(line.id, line.day)}
     for line in sorted(new.values(), key=lambda line: (line.day, line.id)):
         try:
-            move, changed = _move(line, league_of(files), _links_of(files, line.player), seen, day)
-            added = records | {line.day: _with(records.get(line.day), move)}
+            done = _move(line, Now(files, league_of(files), seen, day, partial(_without, start, records)))
+            added = records | {line.day: _with(records.get(line.day), done.move)}
             files, records = build(start, added), added
-            report["changed"].append(changed)
+            report["changed"].append(done.about)
+            report["to_check"] += done.to_check
         except AskOwner as why:
             report["needs_owner"].append(f"{line.id}, {line.day}: {line.text} {why}")
         except BadData as error:
@@ -86,35 +87,43 @@ def new_since(start: dict[str, str], records: dict[str, str], today: str) -> Cal
     return lambda id_, day: begins <= day <= today and id_ not in known
 
 
+def _without(start: dict[str, str], records: dict[str, str], id_: str) -> dict[str, str] | None:
+    """The files as they'd be without the record of one move. None if it's in no record, or later ones rest on it."""
+    for day, text in records.items():
+        moves = json.loads(text)["moves"]
+        kept = [move for move in moves if id_ not in move.get("log", [])]
+        if len(kept) < len(moves):
+            try:
+                return build(start, records | {day: json.dumps({"moves": kept})})
+            except BadData:
+                return None
+    return None
+
+
 def _with(record: str | None, move: dict) -> str:
     moves = json.loads(record)["moves"] if record else []
     return json.dumps({"moves": [*moves, move]}, indent=2, ensure_ascii=False) + "\n"
 
 
-def _contract(league: League, player: str) -> list[Salary]:
-    """His rows from the team he plays for now, this season's first."""
-    rows = [s for s in league.salaries if s.player == player and s.season >= league.season and s.status != "waived"]
-    return sorted(rows, key=lambda s: s.season)
-
-
 def _links_of(files: dict[str, str], player: str) -> dict[str, list[str]]:
     """Where the pay in each season of his contract comes from."""
-    rows = csv.DictReader(io.StringIO(files["salaries.csv"], newline=""))
-    mine = [row for row in rows if row["player_id"] == player and row["status"] == "active"]
+    mine = rows(files, "salaries.csv", player_id=player, status="active")
     return {row["season"]: [link for link in row["source"].split() if site(link)] for row in mine}
 
 
-def _move(line: Line, league: League, links: dict[str, list[str]], seen: Evidence, today: str) -> tuple[dict, dict]:
-    """The move for the record, and what the report says about it."""
-    if line.kind == "waive":
-        return _waiver(line, league, links, seen, today)
-    raise AskOwner("The job doesn't handle this kind of move yet")
+def _move(line: Line, now: Now) -> Done:
+    """What to do for each kind of move."""
+    kinds = {"waive": _waiver, "signing": daily_signings.signing, "conversion": daily_signings.signing}
+    if line.kind not in kinds:
+        raise AskOwner("The job doesn't handle this kind of move yet")
+    return kinds[line.kind](line, now)
 
 
-def _waiver(line: Line, league: League, links: dict[str, list[str]], seen: Evidence, today: str) -> tuple[dict, dict]:
+def _waiver(line: Line, now: Now) -> Done:
+    league, seen, today, links = now.league, now.seen, now.today, _links_of(now.files, line.player)
     if line.player not in league.players:
         raise AskOwner("He isn't in players.csv")
-    contract = _contract(league, line.player)
+    contract = now.contract(line.player)
     if not contract or contract[0].team != line.team:
         raise AskOwner("He isn't on that team in our data")
     if season_of(date.fromisoformat(line.day)) != league.season:
@@ -150,7 +159,7 @@ def _waiver(line: Line, league: League, links: dict[str, list[str]], seen: Evide
     if pay and today <= clears:
         move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
-    return move, about
+    return Done(move, about)
 
 
 def _judged(line: Line, contract: list[Salary], league: League, seen: Evidence) -> list[tuple]:
