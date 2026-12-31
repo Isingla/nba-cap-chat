@@ -4,6 +4,7 @@ import re
 from collections.abc import Collection
 from datetime import date, timedelta
 
+from .dead_money import NOT_CLEARED
 from .judge import MINIMUM, OURS, STORY
 
 DAYS = 3  # how long a fact can be checked before it goes to the owner
@@ -32,7 +33,9 @@ def news(report: dict, told: dict, teams: Collection[str] = ()) -> tuple[Section
     said["not_read"] = down  # a site that comes back and goes down again is news
     changed = _together([_changed(one) for one in report["changed"]])
     changed += [
-        f"{'Now confirmed' if one['settled'] else 'New number'}: {_changed(one)}" for one in report["looked_again"]
+        f"{'Now confirmed' if one['settled'] else 'New number'}: {_changed(one)}"
+        for one in report["looked_again"]
+        if one["settled"] or not one.get("same_pay")  # he cleared waivers, and the amount is as open as it was
     ]
     sections = [(CHANGED, changed), (NEEDS_YOU, asked + late), (WRONG, wrong)]
     return [(title, lines) for title, lines in sections if lines], {
@@ -116,7 +119,8 @@ def _amount(part: dict) -> str:
     amount = f"{'at least ' if part['at_least'] else ''}${part['now']:,}"
     if part["state"] == "confirmed":
         return f"{amount}, confirmed"
-    return f"{amount}, still being checked, from {SAID_BY.get(part['source'], part['source'])}"
+    waits = f". {NOT_CLEARED}" if NOT_CLEARED in part["notes"] else ""
+    return f"{amount}, still being checked, from {SAID_BY.get(part['source'], part['source'])}{waits}"
 
 
 def _part(part: dict) -> str:

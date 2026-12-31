@@ -29,7 +29,7 @@ from . import (
 from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts
 from .daily_again import as_record
 from .daily_deals import off_waivers, waived_after_trade
-from .data import BadData, League, Salary, why_far_off
+from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
 from .day import (
     AskOwner,
@@ -46,10 +46,10 @@ from .day import (
     pay_report,
     rows,
 )
-from .dead_money import DAYS_ON_WAIVERS, dead_money
+from .dead_money import DAYS_ON_WAIVERS, NOT_CLEARED, dead_money
 from .facts import figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
-from .pages import DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
+from .pages import CLEARED, DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
 from .ten_days import Length, is_ten_day, length, noted
 
@@ -58,6 +58,10 @@ PARTS = (
     *("announcements", "unmatched", "not_read", "failed", "open"),
 )
 ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
+# Without a claim in the log this many days after his waivers end, he counts as cleared. Hoops Rumors' lists have 55
+# claims from 2018-19 to 2026-12-31, and the log has them all, on the same day. A late waiver ends a day later: 3 of the
+# log's 73 claims since 2015. How late a claim can show up isn't known. Ishaan agreed to it on 2026-12-31 (#159).
+QUIET_DAYS = 2
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
 
@@ -281,7 +285,9 @@ def _look_again(
         names = {player: before.players[player].name for player, _ in misses}
         report["to_check"] += [f"{names[player]}'s {season} pay: {why}" for (player, season), why in misses.items()]
     settled = not any((o.day, o.number) == (one.day, one.number) for o in daily_again.still_open(files, records))
-    report["looked_again"].append(done.about | {"settled": settled})
+    had = {(s.player, s.team, s.season, s.cap_hit) for s in before.salaries}
+    same = {(s.player, s.team, s.season, s.cap_hit) for s in league_of(files).salaries} == had
+    report["looked_again"].append(done.about | {"settled": settled, "same_pay": same})
     report["to_check"] += [f"{one.log[-1]}, {one.day}: {what}" for what in done.to_check]
     return files, records
 
@@ -445,8 +451,12 @@ def _waiver(line: Line, now: Now) -> Done | None:
             gone = {"team": line.team, "season": row.season, "player_id": line.player, "status": "two-way"}
             facts.append({"file": "salaries.csv", "remove": gone, "state": "confirmed", "rule": "M2"} | checked)
     else:
+        cleared = _cleared(line, now)
         for season, row, judged in _judged(line, contract, now):
-            fact = _pay_fact(line, season, row, _top_up(row, judged, league), judged, checked)
+            settled = judged.confirmed
+            if not cleared and judged.amount:
+                judged = replace(judged, confirmed=False, notes=(*judged.notes, NOT_CLEARED))
+            fact = _pay_fact(line, season, row, _top_up(row, judged, league), judged, checked, settled)
             if "remove" in fact:  # what the contract says is the other half of why nothing counts
                 fact["sources"] = [*links[season], *(link for link in checked["sources"] if link not in links[season])]
             facts.append(fact)
@@ -485,6 +495,18 @@ def _waiver(line: Line, now: Now) -> Done | None:
         move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
     return Done(move, about, to_check)
+
+
+def _cleared(line: Line, now: Now) -> bool:
+    """Do we know that nobody claimed him? A source says so, he signs as a free agent, or the log stays quiet."""
+    for one in now.seen.terms:
+        if (one.player, one.team, one.what, one.says) == (line.player, line.team, CLEARED, line.day):
+            return True
+    quiet = date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS + QUIET_DAYS)
+    if now.today >= quiet.isoformat():  # _waiver has looked for a claim
+        return True
+    after = [one for one in now.seen.lines if one.player == line.player and one.id != line.id]
+    return any(one.kind == "signing" and line.day < one.day <= now.today for one in after)
 
 
 def _can_be_signed(line: Line, now: Now, row: Salary, clears: str) -> dict:
@@ -571,7 +593,10 @@ def _top_up(row: Salary | None, judged: Judged, league: League) -> int | str:
     return round(row.min_top_up * judged.amount / whole)
 
 
-def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, judged: Judged, checked: dict) -> dict:
+def _pay_fact(
+    line: Line, season: str, row: Salary | None, top_up: int | str, judged: Judged, checked: dict, settled: bool
+) -> dict:
+    """settled is whether the amount is sure if nobody claimed him. If judged then isn't, we wait for him to clear."""
     about = {"team": line.team, "season": season, "player_id": line.player}
     fact = {"file": "salaries.csv", "state": "confirmed" if judged.confirmed else "being checked"} | checked
     fact |= {"sources": list(judged.links)} if judged.links else {}
@@ -579,8 +604,11 @@ def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, ju
     fact |= {"note": ". ".join(judged.notes)} if judged.notes else {}
     amount = "" if judged.amount is None else judged.amount
     checking = "" if judged.confirmed else judged.source
+    guaranteed = "yes"
+    if NOT_CLEARED in judged.notes:
+        guaranteed = UNLESS_CLAIMED if settled else UNSURE_UNLESS_CLAIMED
     if row is None:
-        blank = {"unlikely_bonus": "", "min_top_up": "", "option": "", "guaranteed": "yes", "just_changed": ""}
+        blank = {"unlikely_bonus": "", "min_top_up": "", "option": "", "guaranteed": guaranteed, "just_changed": ""}
         return fact | {"add": about | {"status": "waived", "cap_hit": amount} | blank | {"checking": checking}}
     if judged.amount == 0 and judged.confirmed and judged.by_rule and not judged.links:
         return fact | {"remove": about | {"status": "active"}}
@@ -600,9 +628,9 @@ def _pay_fact(line: Line, season: str, row: Salary | None, top_up: int | str, ju
         "unlikely_bonus": 0 if row.unlikely_bonus else old["unlikely_bonus"],
         "min_top_up": top_up,
         "option": "",
-        "guaranteed": "yes",
+        "guaranteed": guaranteed,
         "checking": checking,
-        "just_changed": why_far_off(row) if checking else "",
+        "just_changed": why_far_off(row) if checking and not settled else "",
     }
     changed = [column for column in new if new[column] != old[column]]
     return fact | {

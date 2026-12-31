@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from math import inf
 
 from .assets import CapException, FreeAgent, LetGo
-from .data import League, Salary
+from .data import UNLESS_CLAIMED, League, Salary
 from .facts import both_sides, day_in_words, figures, season_after, season_of
 from .judge import MINIMUM, SITES, site
 from .matching import Doubt, Range
@@ -181,7 +181,8 @@ def _whose(league: League, s: Salary) -> str:
 
 
 def _salary_is_right(league: League, s: Salary) -> str:
-    return f"whether {_whose(league, s)} is right"
+    claimed = ", and not $0 because another team claimed him" if s.can_be_claimed else ""
+    return f"whether {_whose(league, s)} is right{claimed}"
 
 
 def salary_doubt(league: League, s: Salary) -> Doubt:
@@ -192,8 +193,13 @@ def off_by(league: League, s: Salary) -> int | None:
     """The most an unconfirmed salary can be off, or None for one that could be any amount.
 
     Only this season's printed pay was tested well enough for a limit. The season is the one the data is from, because
-    asking about a later day doesn't make later pay any surer.
+    asking about a later day doesn't make later pay any surer. Until he clears waivers, what he is owed can be $0.
     """
+    return None if s.can_be_claimed else printed_off_by(league, s)
+
+
+def printed_off_by(league: League, s: Salary) -> int | None:
+    """The same for what a source printed, if nobody claims him."""
     if s.checking not in SITES or s.just_changed or s.season != season_of(league.as_of):
         return None
     return max(OFF_BY_AT_LEAST, s.cap_hit * OFF_BY_PERCENT // 100)
@@ -204,6 +210,10 @@ def salary_ranges(league: League, s: Salary) -> tuple[Range, ...]:
     nobody has reported his pay."""
     if not salary_is_open(league, s):
         return ()
+    if s.can_be_claimed:  # his top-up goes with him
+        most = printed_off_by(league, s)
+        up = 0 if s.guaranteed == UNLESS_CLAIMED else inf if most is None else most
+        return (Range(salary_doubt(league, s), down=s.cap_hit + (s.min_top_up or 0), up=up),)
     most = off_by(league, s)
     if most is None:
         return (Range(salary_doubt(league, s), down=0 if s.checking == MINIMUM else s.cap_hit, up=inf),)

@@ -11,11 +11,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import league_days
-from .data import BadData, League, Salary
+from .data import UNLESS_CLAIMED, BadData, League, Salary
 from .day import Done, rows
 from .judge import SOURCES
 from .records import build
-from .unconfirmed import off_by
+from .unconfirmed import printed_off_by
 
 CHECKING = "being checked"
 # A fact's row, and the column that says it isn't sure. Only these files can say so.
@@ -107,6 +107,8 @@ def look_again(
     done = redo(before)
     if done is not None:
         _keep_cash(one.move, done.move)
+        _keep_let_go(one.move, done.move)
+        _keep_settled(one.move, done)
     if done is None or not _better(one.move, done.move):
         return None
     done.move["log"] = one.log
@@ -141,6 +143,48 @@ def _keep_cash(old: dict, new: dict) -> None:
             new["facts"].append(fact)
 
 
+def _keep_let_go(old: dict, new: dict) -> None:
+    """Carry over what a person filled in about a buyout or a stretch in the job's own record. No source says it."""
+
+    def row(fact: dict) -> dict:
+        return fact.get("add", {}) if fact["file"] == "let_go.csv" else {}
+
+    said = {tuple(row(fact)[c] for c in ("team", "player_id", "ended")): fact for fact in old["facts"] if row(fact)}
+    for i, fact in enumerate(new["facts"]):
+        if row(fact) and (by_hand := said.get(tuple(row(fact)[c] for c in ("team", "player_id", "ended")))):
+            if row(by_hand).get("bought_out") or row(by_hand).get("stretched"):
+                new["facts"][i] = by_hand
+
+
+def _keep_settled(old: dict, new: Done) -> None:
+    """What he is owed can have been sure but for a claim. It stays that way if a source we had is gone by now, such as
+    a story only a person reads, and it's confirmed once he has cleared. A source with another amount undoes nothing."""
+    settled = {}
+    for fact in old["facts"]:
+        cells = _written(fact)
+        if fact["file"] == "salaries.csv" and cells.get("guaranteed") == UNLESS_CLAIMED:
+            settled[cells["season"]] = fact
+    for i, fact in enumerate(new.move["facts"]):
+        cells = _changes(fact).get("from", {}) | _written(fact)
+        was = settled.get(cells.get("season")) if fact["file"] == "salaries.csv" and "remove" not in fact else None
+        if not was or fact["state"] != CHECKING or cells.get("cap_hit") != _written(was)["cap_hit"]:
+            continue
+        if cells.get("guaranteed", "yes").startswith(UNLESS_CLAIMED):  # still waiting
+            new.move["facts"][i] = was
+            continue
+        done = {part: held for part, held in was.items() if part != "note"} | {"state": "confirmed"}
+        done["checked"] = fact["checked"]
+        part = "add" if "add" in was else "to"
+        cells = was[part] | {"checking": "", "just_changed": "", "guaranteed": "yes"}
+        if part == "to":
+            cells = {column: value for column, value in cells.items() if value != was["from"].get(column, "")}
+            done["from"] = {column: was["from"][column] for column in cells}
+        new.move["facts"][i] = done | {part: cells}
+        for pay in new.about["pay"]:
+            if pay["season"] == _written(was)["season"]:
+                pay |= {"state": "confirmed", "notes": []}
+
+
 def keep_misses(old: dict, new: dict) -> None:
     """Carry over what with_notes wrote. The pay is confirmed by now, so nothing would write it again."""
 
@@ -169,7 +213,7 @@ def too_far_off(before: League, after: League) -> dict[tuple[str, str], str]:
         if len(deals) > 1 or len(was[key]) != 1:
             continue  # several short deals with one team, and nothing says which is which
         (old,), (now,) = was[key], deals
-        if now.checking or None in (old.cap_hit, now.cap_hit) or (most := off_by(before, old)) is None:
+        if now.checking or None in (old.cap_hit, now.cap_hit) or (most := printed_off_by(before, old)) is None:
             continue
         if abs(now.cap_hit - old.cap_hit) > most:
             found[now.player, now.season] = (
