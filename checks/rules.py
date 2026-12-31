@@ -74,11 +74,26 @@ def is_day(text: str) -> bool:
 def lean_problems(rule_id: str, lean: dict) -> list[str]:
     """Our own call on an unclear rule. It needs both sides, and a second check that didn't see ours and leans the same
     way."""
-    found = [f"{field} is missing" for field in ("question", "would_settle") if not str(lean.get(field) or "").strip()]
+    found = side_problems(rule_id, lean, "leans")
+    if "agreed" not in lean or (lean["agreed"] is not None and not is_day(str(lean["agreed"]))):
+        found.append("agreed must be the day Ishaan agreed to it, or null while it's switched off")
+    return [f"lean {lean.get('id')}: {problem}" for problem in found]
+
+
+def likely_problems(rule_id: str, likely: dict) -> list[str]:
+    """A reading that a source backs outright, with something against it. The answer is then "likely legal"."""
+    found = side_problems(rule_id, likely, "likely")
+    found += [] if str(likely.get("sure_way") or "").strip() else ["sure_way is missing"]
+    return [f"likely {likely.get('id')}: {problem}" for problem in found]
+
+
+def side_problems(rule_id: str, lean: dict, field: str) -> list[str]:
+    """What is wrong with either kind. field is where it says which way it goes."""
+    found = [f"{part} is missing" for part in ("question", "would_settle") if not str(lean.get(part) or "").strip()]
     if not re.fullmatch(rf"{re.escape(rule_id)}(-[a-z]+)+", str(lean.get("id"))):
         found.append(f"id must look like {rule_id}-two-groups")
-    if lean.get("leans") not in LEANS:
-        found.append(f"leans must be one of: {', '.join(sorted(LEANS))}")
+    if lean.get(field) not in LEANS:
+        found.append(f"{field} must be one of: {', '.join(sorted(LEANS))}")
     for side in ("for", "against"):
         said = lean.get(side) or []
         if not said or not all(str(one.get("text") or "").strip() for one in said):
@@ -86,13 +101,11 @@ def lean_problems(rule_id: str, lean: dict) -> list[str]:
         if not all(LEAN_LINK.fullmatch(one["url"]) for one in said if "url" in one):
             found.append(f"a link in {side} isn't one")
     second = lean.get("second_check") or {}
-    if second.get("leans") not in LEANS or second["leans"] != lean.get("leans"):
+    if second.get(field) not in LEANS or second[field] != lean.get(field):
         found.append("the second check doesn't lean the same way, so it has to stay can't tell. Take the lean out")
     elif not is_day(second.get("date") or ""):
         found.append("its second_check needs a date")
-    if "agreed" not in lean or (lean["agreed"] is not None and not is_day(str(lean["agreed"]))):
-        found.append("agreed must be the day Ishaan agreed to it, or null while it's switched off")
-    return [f"lean {lean.get('id')}: {problem}" for problem in found]
+    return found
 
 
 def scorecard_problems(card: dict) -> list[str]:
@@ -152,6 +165,8 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str], copied: set[str]
 
     for lean in rule.get("leans", []):
         found += lean_problems(str(rule.get("id")), lean)
+    for likely in rule.get("likely", []):
+        found += likely_problems(str(rule.get("id")), likely)
     mentioned = set(RULE_ID.findall(re.sub(r"https?://[^\s)]+", "", json.dumps({**rule, "quotes": [], "sources": []}))))
     found += [f"mentions {other}, which isn't on the list" for other in sorted(mentioned - ids)]
     return [f"{rule.get('id') or rule.get('name') or 'a rule'}: {problem}" for problem in found]
@@ -209,12 +224,19 @@ def render_lean(lean: dict) -> list[str]:
     def said(side: str) -> str:
         return "; ".join(f"{o['text']} ([source]({o['url']}))" if "url" in o else o["text"] for o in lean[side])
 
-    second, off = lean["second_check"], "" if lean["agreed"] else " Switched off: Ishaan hasn't agreed to it yet"
+    second, sure = lean["second_check"], []
+    if "likely" in lean:
+        first = f"- **Not confirmed: likely {lean['likely']}.** {lean['question']}"
+        sure = [f"  - **The sure way:** {lean['sure_way']}"]
+    else:
+        off = "" if lean["agreed"] else " Switched off: Ishaan hasn't agreed to it yet"
+        first = f"- **Our own call, not confirmed: we say {lean['leans']}.** {lean['question']}{off}"
     return [
-        f"- **Our own call, not confirmed: we say {lean['leans']}.** {lean['question']}{off}",
+        first,
         f"  - **For:** {said('for')}",
         f"  - **Against:** {said('against')}",
         f"  - **What would settle it:** {lean['would_settle']}",
+        *sure,
         f"  - **Blind second check:** leans the same way. {second['date']}. {second['note']}",
     ]
 
@@ -241,7 +263,7 @@ def render_rule(rule: dict) -> str:
     if rule.get("second_sources"):
         lines.append(f"- **Second source:** {links(rule['second_sources'])}")
     lines += [f"- **Not confirmed:** {text}" for text in rule.get("not_confirmed") or []]
-    lines += [line for lean in rule.get("leans", []) for line in render_lean(lean)]
+    lines += [line for lean in (*rule.get("leans", []), *rule.get("likely", [])) for line in render_lean(lean)]
     second = rule["second_check"]
     parts = [second["result"], second.get("date"), second.get("note")]
     lines.append(f"- **Blind second answer:** {'. '.join(p for p in parts if p)}")

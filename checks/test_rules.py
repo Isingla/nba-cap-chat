@@ -159,6 +159,31 @@ class RulesTest(unittest.TestCase):
             with self.subTest(message):
                 self.assertIn(message, self.problems_after(lean(**change)))
 
+    def test_a_likely_reading_needs_both_sides_and_the_sure_way(self):
+        good = {
+            "id": "T1-two-groups",
+            "question": "Can it be done twice?",
+            "likely": "legal",
+            "for": [{"text": "A site says so", "url": URL}],
+            "against": [{"text": "Another line can be read against it"}],
+            "would_settle": "A real trade",
+            "sure_way": "do it once",
+            "second_check": {"likely": "legal", "date": "2026-12-31", "note": "Probably"},
+        }
+
+        def likely(**change):
+            return lambda listed: listed[0].update(likely=[good | change])
+
+        self.assertNotIn("likely T1", self.problems_after(likely()))
+        for change, message in [
+            ({"second_check": {"likely": "not legal", "date": "2026-12-31"}}, "doesn't lean the same way"),
+            ({"against": []}, "against is missing"),
+            ({"sure_way": ""}, "sure_way is missing"),
+            ({"likely": "yes"}, "likely must be"),
+        ]:
+            with self.subTest(message):
+                self.assertIn(message, self.problems_after(likely(**change)))
+
     def test_the_scorecard_starts_empty_and_every_call_in_it_is_whole(self):
         good = {
             "question": "Can it be done twice?",

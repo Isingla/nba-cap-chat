@@ -66,15 +66,20 @@ class Parcel:
     assets: tuple[Asset, ...] = ()
 
 
+PICKED_UP, TURNED_DOWN = "picks up", "turns down"
+
+
 @dataclass(frozen=True)
 class Deal:
     """A whole trade. The teams and parcels are kept in one order, so it doesn't matter how the trade was typed.
 
-    teams has every team in the trade, even one that sends or gets nothing.
+    teams has every team in the trade, even one that sends or gets nothing. options has the players whose option is
+    PICKED_UP or TURNED_DOWN as part of the trade.
     """
 
     teams: tuple[str, ...]
     parcels: tuple[Parcel, ...]
+    options: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "teams", tuple(sorted(self.teams)))
