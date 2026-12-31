@@ -8,7 +8,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, replace
 from math import inf
 
-from .assets import CapException
+from .assets import CapException, LetGo
 from .data import League, Salary
 from .judge import MINIMUM, site
 from .matching import Doubt, Range
@@ -16,12 +16,12 @@ from .matching import Doubt, Range
 
 @dataclass(frozen=True)
 class Fact:
-    """key names it in League.trusted. amount is our number, and source says whose it is."""
+    """key names it in League.trusted. amount is our number, or None for a fact without one. source says whose it is."""
 
     key: tuple[str, ...]
     rule: str
     what: str
-    amount: int
+    amount: int | None
     source: str
     links: tuple[str, ...]
 
@@ -41,6 +41,19 @@ def _sites(source: str) -> str:
 
 def _salary_key(s: Salary) -> tuple[str, ...]:
     return "salary", s.player, s.season, s.team if s.status == "waived" else ""
+
+
+def let_go_fact(league: League, one: LetGo, did: str) -> Fact:
+    """That a team bought a player out or stretched him, when that isn't confirmed. did is which, in words."""
+    what = f"that the {league.teams[one.team].name} {did}"
+    return Fact(("let go", one.team, one.player), "L9", what, None, one.going_by, _links(one.source))
+
+
+def unused_option_fact(league: League, one: LetGo) -> Fact:
+    """That the CBA's "any Option Year" also means one nobody picked up. No second source says so (rule L9)."""
+    what = "that an option year nobody used counts as the last season of the deal "
+    what += f"{league.players[one.player].name} had with the {league.teams[one.team].name}"
+    return Fact(("unused option", one.team, one.player), "L9", what, None, "our own reading of the CBA", ())
 
 
 def _exception_key(e: CapException) -> tuple[str, ...]:

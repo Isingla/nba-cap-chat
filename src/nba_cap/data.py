@@ -92,6 +92,7 @@ class League:
     free_agents: dict[str, assets.FreeAgent]
     on_waivers: dict[str, Waived]
     last_trades: tuple[assets.LastTrade, ...]
+    let_go: tuple[assets.LetGo, ...]
     postseason: dict[tuple[str, str], assets.Postseason]
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
     trusted: frozenset[tuple[str, ...]] = frozenset()
@@ -117,7 +118,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 11
+FORMAT = 12
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -302,6 +303,7 @@ def load(folder: Path) -> League:
     free_agents = assets.free_agents(tables["free_agents.csv"], players, playing)
     on_waivers = _on_waivers(tables["on_waivers.csv"], teams, players, free_agents, now)
     last_trades = assets.last_trades(tables["last_trades.csv"], teams, players)
+    let_go = assets.let_go(tables["let_go.csv"], teams, players)
     two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
     postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
     if problems:
@@ -319,5 +321,6 @@ def load(folder: Path) -> League:
         free_agents=free_agents,
         on_waivers=on_waivers,
         last_trades=last_trades,
+        let_go=let_go,
         postseason=postseason,
     )

@@ -6,10 +6,9 @@ from datetime import date, timedelta
 
 from .assets import TradeFacts
 from .data import Salary
-from .facts import figures
+from .facts import DAYS_ON_WAIVERS, figures
 from .judge import Limits
 
-DAYS_ON_WAIVERS = 2  # by-laws 5.04: other teams have 48 hours to claim him
 PART = re.compile(r"partly, \$([\d,]+)")
 UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 

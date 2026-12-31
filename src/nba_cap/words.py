@@ -486,6 +486,8 @@ def _basis(fact: dict) -> str:
     figure = fact["figure"]
     said = f"This rests on a fact that isn't confirmed: {fact['what']} (rule {fact['rule']})."
     links = f" ({' '.join(figure['links'])})" if figure["links"] else ""
+    if figure["amount"] is None:
+        return f"{said} That is only from {figure['source']}{links}."
     source = "the league's minimum, because nobody has reported it" if figure["source"] == MINIMUM else figure["source"]
     return f"{said} We have {_money(figure['amount'])}, from {source}{links}."
 
@@ -672,9 +674,10 @@ def _when(move: dict) -> list[str]:
     elif first["because"]:
         names = _list([f"{p['name']}'s" for p in first["because"]])
         deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
-        said.append(f"It can't happen this season, because {names} {deals} with it (rule {first['rule']}).")
+        cannot = "likely can't" if _rests_on_one_source(move) else "can't"
+        said.append(f"It {cannot} happen this season, because {names} {deals} with it (rule {first['rule']}).")
     elif not first["day"]:
-        said.append("No day this season would do.")
+        said.append(f"{'Likely no' if _rests_on_one_source(move) else 'No'} day this season would do.")
     elif _is_legal(first["verdict"]):
         needs = [condition for condition in first["conditions"] if condition["rule"] != "T14"]
         legal_if = f", if {_condition(needs)}" if needs else ""
@@ -690,8 +693,29 @@ def _when(move: dict) -> list[str]:
     return said
 
 
+def _rests_on_one_source(move: dict) -> bool:
+    """Whether the longest wait comes from a date rule that a fact which isn't confirmed breaks (rule L9)."""
+    checks = [check for team in move["teams"] for check in team["checks"] if "first_day" in check]
+    waits = {
+        result: [c["first_day"] or "never" for c in checks if c["result"] == result]
+        for result in ("broken", "likely broken")
+    }
+    return max(waits["likely broken"], default="") > max(waits["broken"], default="")
+
+
+def _let_go(check: dict) -> str:
+    """How the team let him go, such as "the Gulls bought Ann out, and that deal ended on July 1, 2026."."""
+    name, ended = check["name"], _day(check["ended"])
+    did = f"bought {name} out" if check["why"] == "bought him out" else f"stretched what they owe {name}"
+    return f"the {check['by']} {did}, and that deal ended when he cleared waivers on {ended}."
+
+
 def _trade_date(check: dict) -> str:
     name, rule = check["name"], f"(rule {check['rule']})"
+    if check["rule"] == "L9":
+        return (
+            f"{_not_legal(check)}: {_let_go(check)} They can't trade for him before {_day(check['first_day'])} {rule}."
+        )
     if check["why"] == "has to wait":
         return f"NOT LEGAL: {name} can't be traded until {_day(check['first_day'])} {rule}."
     if check["why"] == "still in the playoffs":

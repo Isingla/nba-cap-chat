@@ -207,6 +207,10 @@ def _apply_fact(tables: Tables, fact: object, day: str) -> str:
     says_pay = "cap_hit" in fact.get("to", asked)
     if fact["state"] == "being checked" and says_pay and row.get("cap_hit") and row["checking"] == "":
         raise _Wrong("is being checked, so checking has to say where the amount comes from")
+    if name == "let_go.csv" and (fact["state"] == "being checked") != bool(row["going_by"]):
+        raise _Wrong(
+            "is being checked, so going_by has to say whose word it is, and has to be empty once it's confirmed"
+        )
     if fact["state"] == "confirmed" and says_pay and row.get("checking"):
         raise _Wrong("is confirmed, so checking has to be empty")
     return name

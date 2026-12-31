@@ -16,10 +16,11 @@ from pathlib import Path
 from types import MappingProxyType
 
 from . import announced, daily_again, daily_claims, daily_extensions, daily_signings, daily_trades, league_days, rosters
-from .assets import LOCKED_UNDER, TradeFacts
+from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts
 from .daily_again import as_record
 from .daily_deals import off_waivers, waived_after_trade
 from .data import BadData, League, Salary
+from .dates import deal_ends
 from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Rosters, Said, Term, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import season_of
@@ -329,16 +330,39 @@ def _known(records: dict[str, str]) -> set[str]:
 
 
 def _without(start: dict[str, str], records: dict[str, str], id_: str) -> dict[str, str] | None:
-    """The files as they'd be without the record of one move. None if it's in no record, or later ones rest on it."""
+    """The files as they'd be without the record of one move. None if it's in no record, or later ones rest on it.
+
+    What a person said since about how that team let him go rests on it too, and goes with it (rule L9).
+    """
     for day, text in records.items():
         moves = json.loads(text)["moves"]
         kept = [move for move in moves if id_ not in move.get("log", [])]
         if len(kept) < len(moves):
+            gone = [fact["add"] for move in moves if move not in kept for fact in move["facts"] if _adds_let_go(fact)]
+            left = records | {day: json.dumps({"moves": kept})}
             try:
-                return build(start, records | {day: json.dumps({"moves": kept})})
+                return build(start, {name: _no_answers(text, gone) for name, text in left.items()} if gone else left)
             except BadData:
                 return None
     return None
+
+
+def _adds_let_go(fact: dict) -> bool:
+    return fact["file"] == "let_go.csv" and "add" in fact
+
+
+def _no_answers(record: str, gone: list[dict]) -> str:
+    """A record without the changes to these let_go.csv rows."""
+    moves = json.loads(record)["moves"]
+    for move in moves:
+        move["facts"] = [
+            fact
+            for fact in move["facts"]
+            if fact["file"] != "let_go.csv"
+            or "change" not in fact
+            or not any(fact["change"].items() <= row.items() for row in gone)
+        ]
+    return json.dumps({"moves": moves})
 
 
 def _with(record: str | None, move: dict) -> str:
@@ -414,6 +438,16 @@ def _waiver(line: Line, now: Now) -> Done | None:
     if change := waived_after_trade(line.player, line.team, line.day, contract, now):
         facts.append({"file": "last_trades.csv", **change, "state": "confirmed", "rule": "L13"} | checked)
     to_check = []
+    if contract[0].status == "active":  # a two-way deal has nothing to buy out or stretch
+        last = {"team": line.team, "player_id": line.player, "ended": clears}
+        last["deal_ends"] = deal_ends(contract) or contract[-1].season + UNUSED_OPTION
+        last |= dict.fromkeys(("stretched", "bought_out", "going_by"), "")
+        facts.append({"file": "let_go.csv", "add": last} | about)
+        ask = (
+            f"Did the {league.teams[line.team].name} buy {league.players[line.player].name} out, or stretch what they "
+        )
+        ask += "owe him? Until let_go.csv says so, we can't tell if they can get him back (rule L9)"
+        to_check.append(ask)
     if "traded_away_by" in league.trade_facts.get(line.player, TradeFacts()).unknown:
         to_check.append("whether the team that traded him away has to wait to get him back (rule L13)")
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"

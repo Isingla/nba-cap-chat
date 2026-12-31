@@ -157,7 +157,8 @@ def test_a_waived_player_comes_through_from_the_pages(job):
     assert [one["what"] for one in report["changed"]] == ["The Herons waived Montague Saltmarsh"]
     assert report["changed"][0]["pay"][0]["state"] == "confirmed"
     assert pay(job) == [["waived", str(OWED)]]
-    assert not any(report[part] for part in report if part not in ("day", "changed", "news"))
+    assert ["L9" in one for one in report["to_check"]] == [True]  # was he bought out or stretched?
+    assert not any(report[part] for part in report if part not in ("day", "changed", "news", "to_check"))
     assert job.asked == [LOG, SHEET, LIST, NEWS, EVERYONE]  # and no page about anyone else
     assert load(job.practice).day.isoformat() == "2026-12-28"  # the practice copy works like the real data
 
@@ -303,7 +304,7 @@ def test_a_news_page_about_someone_else_is_not_used(job):
 
 
 def test_broken_data_reads_nothing(job):
-    job.start["league.json"] = job.start["league.json"].replace('"format": 11', '"format": 1')
+    job.start["league.json"] = job.start["league.json"].replace('"format": 12', '"format": 1')
     assert job()["failed"] and job.asked == [] and not job.practice.exists()
 
 
@@ -411,7 +412,8 @@ def test_a_page_that_is_down_never_makes_an_open_amount_worse(job):
 
 def test_a_disagreement_reaches_the_owner_on_the_third_day_and_only_once(job):
     news = [job(NOW + timedelta(days=days), sheet=owed(ODD))["news"] for days in range(6)]
-    assert [len(one) for one in news] == [1, 0, 0, 1, 0, 0]
+    assert [[title for title, _ in one] for one in news[:3]] == [["What changed", "Needs you"], [], []]
+    assert news[4:] == [[], []] and "L9" in news[0][1][1][0]  # that is asked once too
     ((title, (asked,)),) = news[3]
     assert title == "Needs you" and asked.startswith("Still being checked after 3 days: The Herons waived Montague")
     assert "$1,500,000 from Capsheets" in asked
@@ -492,7 +494,7 @@ def test_a_payroll_that_differs_gets_three_days_and_is_said_once(job):
             f"$ {whole + ODD:,}", f"$ {whole + more + ODD:,}"
         )
         news.append(said(job(NOW + timedelta(days=days), sheet=page)).get("Needs you", []))
-    assert [len(one) for one in news] == [0, 0, 0, 2, 0]
+    assert [len(one) for one in news] == [1, 0, 0, 2, 0]
     assert "$103,000 more than ours" in news[3][1]
 
 

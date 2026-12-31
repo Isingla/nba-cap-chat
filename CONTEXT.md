@@ -93,6 +93,13 @@ _Avoid_: Payroll, books, outlook
 Salary that still counts for a team after it waived the player.
 _Avoid_: Dead cap, buried money
 
+**Bought out**:
+Let go after agreeing to give up some of the pay he was still owed. A player who is simply waived gives up nothing.
+_Avoid_: Buyout for any waived player
+
+**Stretched**:
+Waived by a team that then spread what it still owes him over more seasons. A player can be both bought out and stretched.
+
 **Cap room**:
 What a team can spend without an exception, once holds and unused exceptions are counted. Being under the cap isn't enough.
 _Avoid_: Cap space
