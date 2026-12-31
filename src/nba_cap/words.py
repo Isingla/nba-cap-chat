@@ -746,7 +746,7 @@ def _when(move: dict) -> list[str]:
     elif first["because"]:
         names = _list([f"{p['name']}'s" for p in first["because"]])
         deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
-        cannot = "likely can't" if _rests_on_one_source(move) else "can't"
+        cannot = "likely can't" if first.get("likely") or _rests_on_one_source(move) else "can't"
         unless = (
             f" unless {'those options are' if len(first['because']) > 1 else 'his option is'} picked up"
             if all(p["can_use_option"] for p in first["because"])
@@ -813,7 +813,8 @@ def _trade_date(check: dict) -> str:
     if check["why"] == "still in the playoffs":
         return f"NOT LEGAL: {name} can't be traded while the {check['team_name']} are still in the playoffs {rule}."
     if check["why"] == "deal could end":
-        said = f"NOT LEGAL: {name}'s deal ends this season or could, so he can't be traded after the deadline {rule}."
+        ends = f"{name}'s deal ends this season or could"
+        said = f"{_not_legal(check)}: {ends}, so he can't be traded after the deadline {rule}."
         if check["turned_down"]:
             return f"{said} Turning down his option in the trade doesn't help, because his deal then ends."
         if check["can_use_option"]:

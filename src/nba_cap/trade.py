@@ -40,6 +40,7 @@ from .unconfirmed import (
     facts_for,
     ranges_on,
     salary_ranges,
+    trusting,
 )
 from .ways import Room
 
@@ -722,11 +723,11 @@ class _Worked:
 
 
 def _keyed(team: dict) -> list[tuple[Hashable, dict]]:
-    """A name for each check that stays the same however the amounts turn out."""
+    """A name for each check that stays the same however the amounts and the other players' checks turn out."""
     id_, seen, found = team["team"]["id"], Counter(), []
     for check in team["checks"]:
-        about = check["about"], check.get("rule")
-        found.append(((id_, *about, seen[about]), check))
+        about = check["about"], check.get("rule"), check.get("player")
+        found.append(((id_, *about[:2], (about[2], seen[about]) if about[2] else seen[about]), check))
         seen[about] += 1
     return found
 
@@ -882,7 +883,9 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     if move["verdict"] != CANT_TELL:
         _say_what_was_tried(teams, league, facts)
     if "not legal" in move["verdict"]:
-        first = dates.first_day(options.apply(league, deal, amounts), _date_checks(move), sent, amounts)
+        rests_on = [fact for part in weighed.rests_on.values() for fact in part]
+        known = trusting(options.apply(league, deal, amounts), rests_on)
+        first = dates.first_day(known, _date_checks(move), sent, amounts)
         if first and first["day"]:
             then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), deal)
             first |= {

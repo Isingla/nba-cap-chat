@@ -218,7 +218,7 @@ no row is the same as a row of empty cells.
 | `traded_away_by` | The teams that traded him away since the day after the last Finals game, or `none` (rule L13, by-law 4.05(b)). Write each with the day of the trade, such as `LAL:2026-07-10`, with spaces between them and the last trade last. A team that did it twice is there once, with its last trade. Without the day the answer can't name it. Once he is waived, take out the team that traded him to the one that waived him, and put `:waived` after any others, such as `LAL:2026-07-10:waived`. If only his draft rights were traded, before he signed, put `:rights` after it. Both give "likely legal" |
 | `max_percent` | For a player with a trade bonus, the percent of the cap that sets his maximum: 25, 30 or 35 by years in the league, or anything from 25 to 35 if his deal has a higher maximum (rule T9). Only matters near the maximum |
 | `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9). Only matters near the maximum |
-| `two_way_ends` | The last season of his two-way deal: this one or the next, such as `2026-27`. After the regular season one that ends this season can't be traded (rule T10). Empty if we don't know, and for everyone who isn't on a two-way deal |
+| `two_way_ends` | The last season of his two-way deal: this one or the next, such as `2026-27`. After the regular season one that ends this season can't be traded (rule T10). While only one source has it, write whose word it is too, such as `2026-27, only BALLDONTLIE`: the answer is then "likely". Sources that copy each other count as one. Empty if nobody says, and for everyone who isn't on a two-way deal |
 | `source` | Never empty |
 
 ## bonuses.csv
@@ -291,7 +291,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   is then "likely legal" or "likely not legal". How far off it can be depends on `checking`, `just_changed` and the season
   (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
-- In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal".
+- In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends` in `trade_facts.csv` says it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the

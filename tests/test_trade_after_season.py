@@ -366,7 +366,54 @@ def test_not_knowing_when_his_deal_ends_is_cant_tell(after, row):
     assert open_["T10"]["missing_fact"] and "T21" not in open_
 
 
-@pytest.mark.parametrize("season", ["", "2026-27", "2027-28"])
+@pytest.mark.parametrize("day", [DAY_AFTER, "2027-06-30"])
+def test_one_source_saying_his_deal_ends_this_season_is_likely_not_legal(after, words, day):
+    move = after(*VANTERPOOL, on=day, edits=[ends('"2026-27, only BALLDONTLIE"')])
+    assert move["verdict"] == "likely not legal" and "T10" in move["rules"]
+    (broken_,) = [c for c in team(move, "RDG")["checks"] if "broken" in c["result"]]
+    assert (broken_["rule"], broken_["result"], broken_["first_day"]) == ("T10", "likely broken", None)
+    assert [(fact["rule"], fact["figure"]["source"]) for fact in broken_["rests_on"]] == [("T10", "BALLDONTLIE")]
+    assert move["first_day"]["because"] == [{"player": "9062", "name": "Lionel Vanterpool", "can_use_option": False}]
+    said = words(*after.args)
+    assert "LIKELY NOT LEGAL: Lionel Vanterpool's deal ends this season" in said and "only from BALLDONTLIE" in said
+    assert "It likely can't happen this season" in said and "NOT LEGAL: L" not in said.replace("LIKELY NOT LEGAL", "")
+
+
+def test_one_source_doesnt_soften_a_trade_that_is_out_anyway(after, pay):
+    """Fairweather's own deal ends this season, which is confirmed."""
+    pay("9006", 12 * M, None)
+    move = after("Gulls", "9006", "Goats", "9062", on=MAY, edits=[ends('"2026-27, only BALLDONTLIE"')])
+    assert move["verdict"] == "not legal"
+
+
+@pytest.mark.parametrize("sent", ["9062, 9053", "9053, 9062"])
+def test_one_source_only_makes_his_own_line_likely(after, pay, sent):
+    """Whitlock's deal ends this season too, and that is confirmed."""
+    pay("9053", 12 * M, None)
+    move = after("Gulls", "9006", "Goats", sent, on=MAY, edits=[ends('"2026-27, only BALLDONTLIE"')])
+    found = {
+        c["player"]: (c["result"], len(c["rests_on"])) for c in team(move, "RDG")["checks"] if c.get("rule") == "T10"
+    }
+    assert found == {"9062": ("likely broken", 1), "9053": ("broken", 0)}
+    assert "likely" not in move["first_day"]
+
+
+def test_a_wait_past_the_deadline_doesnt_make_one_source_sure(after, words):
+    """He has to wait until February 20. Only one source says that his deal ends this season."""
+    waits = '9062,no,0,0,no,2027-02-20,T11,none,no,none,none,,,"2026-27, only BALLDONTLIE",'
+    move = after(*VANTERPOOL, on="2027-02-01", playoffs="", edits=[("trade_facts.csv", ENDS_UNKNOWN, waits)])
+    assert move["verdict"] == "not legal" and move["first_day"]["likely"]
+    assert "It likely can't happen this season, because Lionel Vanterpool's" in words(*after.args)
+
+
+def test_one_source_saying_his_deal_covers_next_season_is_likely_legal(after, words):
+    move = after(*VANTERPOOL, on=MAY, edits=[ends('"2027-28, only BALLDONTLIE"')])
+    assert move["verdict"] == "likely legal"
+    assert [fact["figure"]["source"] for fact in team(move, "RDG")["rests_on"]] == ["BALLDONTLIE"]
+    assert "that Lionel Vanterpool's two-way deal ends with the 2027-28 season" in words(*after.args)
+
+
+@pytest.mark.parametrize("season", ["", "2026-27", "2027-28", '"2026-27, only BALLDONTLIE"'])
 def test_before_the_deadline_it_doesnt_matter_when_his_deal_ends(after, season):
     move = after(*VANTERPOOL, on="2027-02-11", playoffs="", edits=[ends(season)])
     assert move["verdict"] == "legal"
