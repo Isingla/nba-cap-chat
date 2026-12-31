@@ -369,6 +369,60 @@ def schedule(text: str, team: str, season: str) -> Schedule:
     return Schedule(sorted(found), len(data["data"]))
 
 
+@dataclass(frozen=True)
+class GameSaid:
+    """One game on BALLDONTLIE's list. winner is empty until it's over."""
+
+    id: str
+    day: str
+    home: str
+    away: str
+    winner: str
+    stage: str  # of the NBA Cup
+    put_off: bool
+
+
+@dataclass(frozen=True)
+class Games:
+    games: list[GameSaid]
+    next: str
+
+
+def games(text: str, season: str, teams: Collection[str]) -> Games:
+    """Part of BALLDONTLIE's list of the season's games. A game's date is the day in the United States."""
+    data, found = _json(text), []
+    try:
+        for game in data["data"]:
+            home, away = game["home_team"]["abbreviation"], game["visitor_team"]["abbreviation"]
+            points, theirs = game["home_team_score"], game["visitor_team_score"]
+            if game["season"] != int(season[:4]) or game["postseason"]:
+                raise Changed("it has games from another season or the playoffs")
+            if odd := {home, away} - set(teams):
+                raise Changed(f"a new team, {sorted(odd)[0]}")
+            over = game["status_state"] == "final" and not game["postponed"]
+            if over and points == theirs:
+                raise Changed(f"{away} at {home} is over at {theirs} to {points}")
+            winner = "" if not over else home if points > theirs else away
+            day, stage = date.fromisoformat(game["date"]).isoformat(), game["ist_stage"] or ""
+            found.append(GameSaid(_id(game["id"]), day, home, away, winner, stage, bool(game["postponed"])))
+        after = (data.get("meta") or {}).get("next_cursor")
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise Changed(f"a game isn't written the way it was: {error}") from None
+    return Games(found, "" if after is None else _id(after))
+
+
+def standings(text: str, season: str, teams: Collection[str]) -> dict[str, tuple[int, int]]:
+    """Each team's wins and losses, as BALLDONTLIE has them now."""
+    try:
+        rows = [row for row in _json(text)["data"] if row["season"] == int(season[:4])]
+        found = {row["team"]["abbreviation"]: (int(row["wins"]), int(row["losses"])) for row in rows}
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise Changed(f"a team isn't written the way it was: {error}") from None
+    if found.keys() != set(teams):
+        raise Changed(f"it has {len(found)} teams, and not our {len(teams)}")
+    return found
+
+
 def later_pay(text: str, team: str, season: str) -> list[tuple[str, int]]:
     """BALLDONTLIE's pay for one player with that team in the seasons after this one."""
     try:

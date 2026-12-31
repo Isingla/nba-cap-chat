@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with twenty files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with twenty-one files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 18. It goes up when this page changes in a way old data can't follow |
+| `format` | 21. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -243,6 +243,20 @@ with bonuses but no row here is one whose bonuses we know nothing about.
 `team`, `season`, `wins`, `reached` (`missed`, `round 1`, `round 2`, `round 3`, `finals` or `champion`) and `source`. Only
 last season matters. A team with no row is one we don't know, and then a team bonus can't be judged there.
 
+## games.csv
+The regular season's finished games, one row for each. If several teams claim a player, the one with the worst record on the day he was waived
+gets him (rule S16), so the records are added up from here. Without rows the answer says we can't tell who comes first. Nothing else reads it.
+
+| Column | What it holds |
+|---|---|
+| `day` | The day in the United States |
+| `home`, `away`, `winner` | The teams' ids. Leave out the NBA Cup final, which isn't a regular-season game. The other Cup games are in |
+| `source` | Never empty |
+
+One row has `none` for all three teams. Its `day` is the last day the results are complete, also if nobody played then. No game can be after it.
+
+The daily job writes this file, not the records of moves: it isn't built from the starting point, and undoing a day leaves it alone.
+
 ## postseason.csv
 Which teams are still playing once the regular season is over (rule T21), and how many players each can have (rule T15).
 One row for each team. It has no rows before that. A team with no row is one we don't know, and then a trade that sends its
@@ -308,7 +322,7 @@ Cash that only goes if a pick stays counts in full too, so it gets a row. The lo
 | `source` | Never empty |
 
 ## Records of moves
-The twenty files are built from a starting point plus one record for each day with official moves, so nothing is typed over and
+All of the files but `games.csv` are built from a starting point plus one record for each day with official moves, so nothing is typed over and
 any day can be taken out again. `build` in `src/nba_cap/records.py` does it. `made-up-records/` has two example days that go
 with the made-up league. The real records are in the private repo, in `moves/`.
 
@@ -325,7 +339,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 
 | In a fact | What it holds |
 |---|---|
-| `file` | Which of the twenty csv files it's in |
+| `file` | Which of the csv files it's in. Not `games.csv` |
 | `add` | A new row, with every column. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
@@ -362,6 +376,7 @@ online. `made-up-days/` has examples, and the real ones are in the private repo,
 | `rosters` | Can be left out. Where a site has every player: `source`, `link`, `rows` (`player_id`, or empty if his name fits nobody, `name` and `team`), `before` (who was already different the last time, by id or name) and `stories` (the newest one about each of them). The live job adds `different`, who is now |
 | `schedules` | Can be left out. One for each team with a 10-day deal: `source`, `link`, `team` and `games`, the days it plays, by the date in the United States. A game that was put off and has no new day isn't in it |
 | `team_news` | Can be left out. What teams announced: `stories` from their own pages (`team`, `title`, `link`, `published`, `changed`, `said`, the sentences used, and `moves`), `elsewhere`, Hoops Rumors' stories that say a team announced a move, and `before`, the moves that already weren't in the log on an earlier day. The live job adds `missing`, which ones aren't today |
+| `results` | Can be left out, and the job's core doesn't use it. What changed in `games.csv`: `source`, `link`, `through`, and the games that are `new`, `corrected` or `gone` |
 | `experience` | Years in the league, by player id, for someone whose `years` are empty in our own files or rest on one source. Only put in a number that two sources agree on, because it is saved as confirmed. The live job does not fill this in, and asks a person instead. Without either, a waived player on a minimum deal shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
@@ -443,6 +458,11 @@ of every player and compares all rosters. A new difference is looked at again th
 log can be a day behind. Someone the log moved in the last three days is left out. A difference never changes a roster. `src/nba_cap/pages.py` has a reader for each
 source, and `src/nba_cap/web.py` lists the only five sites it may ask, follows robots.txt and waits 3 seconds between pages.
 
+**Results:** every run reads BALLDONTLIE's list of the season's games up to today and writes `games.csv` again (`src/nba_cap/results.py`), so no game is in twice and
+a corrected score replaces the old one. Games that were put off or aren't over don't count. The results are complete through yesterday, or the day before if one of yesterday's
+games isn't over. First the games have to add up to the site's own standings for every team. If they don't, the file stays as it was and `not_read` says which teams. The pages
+themselves aren't saved. Once the last day of the regular season is in, nothing more is read.
+
 **Announcements the log missed:** every run reads the news page of all 30 teams (`news` in `src/nba_cap/team_ids.json`, because
 there is no single address), then each story of the last ten days whose title could be about a move. A story is read once, unless it
 changed. `src/nba_cap/team_news.py` takes a move only from a sentence in which the team itself says it did it, so a report, a plan, a game
@@ -483,7 +503,7 @@ commits, and `saves_to`, the one setting:
 | `saves_to` | What happens |
 |---|---|
 | `practice` | It works in `practice/` and saves that. There is a message every day |
-| `approval` | It works on the real files. A change to the league goes to the branch `daily-update` with a pull request, and nothing is saved until that is merged. The next run starts over from the saved data, so there is only ever one waiting. A quiet day saves only what was read |
+| `approval` | It works on the real files. A change to the league, other than its results, goes to the branch `daily-update` with a pull request, and nothing is saved until that is merged. The next run starts over from the saved data, so there is only ever one waiting. A quiet day saves only what was read |
 | `real` | It works on the real files and saves them |
 
 `src/nba_cap/message.py` makes the message. What needs a person is said once. A move that is still open, or a site with another payroll or

@@ -306,25 +306,7 @@ def test_without_his_contract_we_cannot_tell(move):
     assert (said["verdict"], {d["rule"] for d in said["unclear"]}) == ("can't tell", {"S16"})
 
 
-# Who comes first, and the wait
-
-
-def test_it_says_who_comes_first_when_several_teams_claim_him(move, words):
-    said = move("claim", "Gulls", "Quimby")
-    assert said["who_first"] == {"rule": "S16", "standings": "this season", "worse": [], "same": [], "unknown": []}
-    assert "worst record" in words("claim", "Gulls", "Quimby")
-
-
-def test_until_the_end_of_november_last_season_decides(move, league):
-    edits = [
-        ("league.json", "2026-12-26", "2026-11-30"),
-        ("free_agents.csv", "2026-12-22,2026-12-24,20000000", "none,,"),
-        ("free_agents.csv", "2026-12-26,2026-12-28", "2026-11-30,2026-12-02"),
-        ("hard_caps.csv", "2026-12-15", "2026-11-15"),
-    ]
-    said = move("claim", "Gulls", "Quimby", edits=edits)  # 50 wins. Goats 47, Herons 24. The Foxes waived him
-    assert said["who_first"]["standings"] == "last season"
-    assert [team["id"] for team in said["who_first"]["worse"]] == ["PNH", "RDG"]
+# The wait. Who comes first is in test_who_first.py
 
 
 def test_a_claimed_player_cannot_be_traded_for_thirty_days(move):
