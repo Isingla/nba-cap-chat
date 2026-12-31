@@ -504,14 +504,26 @@ def test_a_claim_near_an_apron_names_the_pay_it_rests_on(move, words, league):
         if line.startswith("PNH,2026-27,") and ",active," in line
     )
     cells = row.split(",")
-    cells[9] = "BALLDONTLIE"
+    cells[9] = "our estimate"
     said = move("claim", "Herons", "Quimby", edits=[("salaries.csv", row, ",".join(cells))])
     assert said["verdict"] == "likely legal" and any(what.endswith("salary is right") for what in rests_on(said))
     assert "We have $" in words("claim", "Herons", "Quimby", "--data", league.folder)
 
 
+@pytest.mark.parametrize(("pay", "verdict"), [(5_909_091, "legal"), (5_909_092, "likely legal")])
+def test_pay_one_source_prints_can_only_be_a_little_off_in_a_claim(move, words, league, pay, verdict):
+    """The Gulls' trade exception is $6,500,000, and with $250,000 more a claim is "likely" anyway."""
+    contract = quimby(pay)
+    unsure = (*contract[:2], contract[2].replace(",yes,,no", ",yes,BALLDONTLIE,no"))
+    said = move("claim", "Gulls", "Quimby", edits=[unsure])
+    assert said["verdict"] == verdict
+    text = words("claim", "Gulls", "Quimby", "--data", league.folder)
+    if verdict == "legal":
+        assert "off by more than $590,909 to change the verdict (rule M2)." in text
+
+
 def test_his_own_pay_can_be_what_a_claim_rests_on(move):
     """$4,200,000 fits the Gulls' $6,500,000 trade exception, but more might not."""
-    unsure = ("on_waivers.csv", QUIMBY, QUIMBY.replace(",yes,,no", ",yes,BALLDONTLIE,no"))
+    unsure = ("on_waivers.csv", QUIMBY, QUIMBY.replace(",yes,,no", ",yes,our estimate,no"))
     said = move("claim", "Gulls", "Quimby", edits=[unsure])
     assert (said["verdict"], rests_on(said)) == ("likely legal", ["whether Fergus Quimby's salary is right"])

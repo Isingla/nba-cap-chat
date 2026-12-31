@@ -19,7 +19,7 @@ from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
 from .signing import MOST_SEASONS, _hard_cap_line, _Tool, after_claim, claim_tools, let_go_from_a_big_deal
-from .unconfirmed import exception_can_be_used, exception_is_open, facts_for, ranges_on, salary_ranges
+from .unconfirmed import also_unconfirmed, exception_can_be_used, exception_is_open, facts_for, ranges_on, salary_ranges
 
 FIRST_CHOICES = ("S8", "T3", "S1", "S6", "S7", "S4", "L15")  # when two ways limit the team as much as each other
 UP_TO = {rule: MOST_SEASONS[rule] for rule in ("S4", "S6", "S7", "L15")}  # seasons left on his deal, this one included
@@ -40,8 +40,15 @@ def _blank(kind: str, league: League, team: str, player: str) -> dict:
     move = {"kind": kind, "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
     move |= {"conditions": [], "checks": [], "first_day": None, "closes_at": None, "notes": []}
     move |= {"team": _team(league, team), "player": {"id": player, "name": league.players[player].name}}
-    move |= dict.fromkeys(("after", "lock", "way", "claim_until"))
-    return move | {"other_ways": [], "tried": [], "rests_on": [], "leans": [], "not_counted_yet": [DISPUTED_PAY]}
+    move |= dict.fromkeys(("after", "lock", "lock_if_off", "way_if_off", "way", "claim_until"))
+    return move | {
+        "other_ways": [],
+        "tried": [],
+        "rests_on": [],
+        "also_unconfirmed": [],
+        "leans": [],
+        "not_counted_yet": [DISPUTED_PAY],
+    }
 
 
 def _team(league: League, team: str) -> dict:
@@ -436,6 +443,10 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
     named = [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []
     other = [check["result"] for check in move["checks"]] + [limits.UNCLEAR] * bool(move["unclear"])
     verdict = limits.verdict([result, *other, *[limits.LIKELY] * bool(readings)])
+    if move["way"]:
+        move |= limits.if_pay_is_off(move, weighed.if_off("way").move)
+    if verdict != limits.CANT_TELL:
+        move["also_unconfirmed"] = also_unconfirmed(facts, rests_on)
     if "not legal" in verdict:
         named = [] if verdict == "not legal" else named
         named += [fact for check in move["checks"] for fact in check.get("rests_on", ())]
@@ -521,7 +532,8 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
     results = [way, *(check["result"] for check in checks), *[limits.UNCLEAR] * bool(unclear)]
     questions = tuple(doubt.question for doubt in unclear if doubt.question)
     cost = best.lock_size if best else 0
-    return Tried(_Worked(move, way, new if won else None), limits.verdict(results), {"way": way}, questions, cost)
+    outcome = way, bool(best and best.rests_on)  # more pay can mean that it only fits with the extra (S16)
+    return Tried(_Worked(move, way, new if won else None), limits.verdict(results), {"way": outcome}, questions, cost)
 
 
 def _what_he_counts(league: League, held: Waived, team: str, amounts: dict) -> tuple[_Claimed, tuple[Salary, ...]]:

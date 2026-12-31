@@ -1,7 +1,21 @@
 """Turn a signing's answer into words. Every number comes from the answer. Nothing is worked out here."""
 
 from .sheet import LINE_NAMES
-from .words import _after, _barred, _basis, _day, _doubt, _is_legal, _let_go, _list, _money, _not_legal, _our_calls
+from .words import (
+    _after,
+    _also_unconfirmed,
+    _barred,
+    _basis,
+    _day,
+    _doubt,
+    _is_legal,
+    _let_go,
+    _list,
+    _lock_if_off,
+    _money,
+    _not_legal,
+    _our_calls,
+)
 
 TOOLS = {
     "S1": "cap room",
@@ -70,6 +84,13 @@ def _way(way: dict) -> str:
     if way["renounces"]:
         said += f". First it has to give up its rights to {_list([p['name'] for p in way['renounces']])} (rule M5)"
     return said
+
+
+def _way_if_off(way: dict | None) -> list[str]:
+    if not way:
+        return []
+    # What it has left there depends on that pay, so leave the amounts out
+    return [f"If pay that isn't confirmed is a little off, it may take another way: {_way(way | {'most': None})}."]
 
 
 def _lock(way: dict, avoided_by: list[str] = (), depends_on: dict | None = None) -> str:
@@ -202,10 +223,13 @@ def _match(match: dict) -> list[str]:
         "not sure": lambda: " ".join(["We can't tell if they have a way to pay it.", *map(_doubt, match["unclear"])]),
     }[match["can"]]()
     lines = [f"{said} (rule {match['rule']}).", f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
+    lines += [f"  {line}" for line in _also_unconfirmed(match["also_unconfirmed"], "that")]
     if match["one_source"]:
         lines.append("  Only the CBA's own text says a bi-annual exception can be used to match (rule S14).")
     if match["way"] and match["way"]["new_lock"]:
         lines.append(f"  {_lock(match['way'])}")
+    more = _way_if_off(match["way_if_off"]) + _lock_if_off(match["lock_if_off"])
+    lines += [f"  {line}" for line in more]
     if match["waives_first"]:
         lines.append("  They would first have to waive a player (rule T15).")
     if match["not_shrunk"]:
@@ -221,7 +245,8 @@ def signing(move: dict) -> list[str]:
     if move["assumes_todays_rosters"]:
         said.append("  This assumes today's rosters and contracts stay as they are until then.")
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
-    said += [f"  {line}" for line in [*map(_basis, move["rests_on"]), *_our_calls(move)]] + [""]
+    said += [f"  {_basis(fact)}" for fact in move["rests_on"]]
+    said += [f"  {line}" for line in [*_also_unconfirmed(move["also_unconfirmed"]), *_our_calls(move)]] + [""]
     if not move["deal"]:
         barred = [f"  {line}" for check in move["checks"] for line in _check(check, move)]
         return [*said, *barred, *[""] * bool(barred)]
@@ -234,6 +259,7 @@ def signing(move: dict) -> list[str]:
     if way and not broken:
         lines.append(f"{'It works' if legal else 'The money works'} {_way(way)}.")
         lines += [_lock(way, move["lock"]["may_be_avoided_by"], move["lock"]["depends_on"])] if move["lock"] else []
+        lines += _way_if_off(move["way_if_off"]) + _lock_if_off(move["lock_if_off"])
         for other in move["other_ways"]:
             lines.append(f"Another way: {_way(other)}.")
             lines += [f"  {_lock(other)}"] if other["new_lock"] else []

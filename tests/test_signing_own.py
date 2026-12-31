@@ -298,6 +298,23 @@ def test_his_old_team_cannot_match_past_its_hard_cap(sign, words, league):
     assert "As things stand they can't" in words("sign", "Herons", "Dovetail", 7_923_343, 2, "--data", league.folder)
 
 
+@pytest.mark.parametrize(
+    ("offer", "can", "sure"), [(7_423_342, "yes", True), (7_423_343, "yes", False), (8_423_343, "no", True)]
+)
+def test_how_far_off_a_salary_can_be_counts_for_matching_too(sign, words, league, offer, can, sure):
+    """The same, with one Gull paid $2,449,421 whose pay isn't confirmed. That can be $500,000 off."""
+    gull = "HCG,2026-27,9012,active,2449421,0,0,,yes,"
+    edits = [
+        RESTRICTED,
+        ("salaries.csv", "PNH,2026-27,9063,active,45000000", "PNH,2026-27,9063,active,35000000"),
+        ("salaries.csv", gull + ",", gull + "Capsheets,"),
+    ]
+    match = sign("Herons", "Dovetail", offer, 2, edits=edits)["match"]
+    assert (match["can"], not match["rests_on"], bool(match["also_unconfirmed"])) == (can, sure, sure)
+    said = words("sign", "Herons", "Dovetail", offer, 2, "--data", league.folder)
+    assert ("have to be off by more than $500,000 to change that" in said) == sure
+
+
 def test_rights_do_not_shrink_for_matching(sign):
     """120% of his full minimum is $4,207,991. On February 12 a signing could only use $3,385,740 of it."""
     edits = [
