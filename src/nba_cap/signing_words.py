@@ -64,11 +64,29 @@ def _offer(move: dict) -> list[str]:
             else "stays the same"
         )
         lines.append(f"  After that his pay {up} (rule S10).")
+    lines += _guaranteed(move)
     if None not in (deal["counts"], deal["pays"]) and deal["counts"] < deal["pays"]:
         lines.append(f"  He counts for {_money(deal['counts'])}. The league pays the rest (rule S8).")
     if deal["top_up"]:
         lines.append(f"  He counts for {_money(deal['top_up'])} more in the tax and apron totals (rule M3).")
     return _with_two_way(lines, move)
+
+
+def _guaranteed(move: dict) -> list[str]:
+    """What was typed about how much is guaranteed. It only matters once he is waived, or traded after the season."""
+    if not (about := move["deal"]["guaranteed"]):
+        return []
+    how = {"yes": lambda part: "all", "no": lambda part: "none", "partly": lambda part: _money(part["amount"])}
+    typed = [f"{how[part['guaranteed']](part)} of {part['season']}" for part in about["typed"]]
+    said = f"  Guaranteed, as typed: {_list(typed)}."
+    if about["not_said"]:
+        said += f" Nothing was typed for {_list(about['not_said'])}, so this counts all of it as guaranteed."
+    if about["all_counts_from"]:
+        said += (
+            f" From {_day(about['all_counts_from'])}, waiving him leaves all of this season's pay whatever was typed"
+        )
+        said += " (rule S17)."
+    return [said]
 
 
 def _maybe_top_up(move: dict) -> list[str]:
