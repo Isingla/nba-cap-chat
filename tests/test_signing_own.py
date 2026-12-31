@@ -95,9 +95,51 @@ def test_early_bird_rights_can_be_given_up_for_non_bird_ones(sign, words, league
     assert sign("Goats", "Dovetail", 10_800_000, 1, "--raise", 0)["way"]["most_seasons"] == 4
 
 
-def test_whether_a_restricted_players_early_rights_can_be_stepped_down_is_not_clear(sign):
+STEP_DOWN, FULL_AMOUNT = "S3-step-down-while-restricted", "S12-full-amount-for-an-offer-sheet"
+
+
+@pytest.fixture
+def our_calls(change_leans):
+    """Switch our calls on signings on or off, or turn them the other way."""
+
+    def run(agreed="2026-12-31", turned=False):
+        def change(lean):
+            if lean["id"] in (STEP_DOWN, FULL_AMOUNT):
+                lean["agreed"] = agreed
+                if turned:
+                    other = "legal" if lean["leans"] == "not legal" else "not legal"
+                    lean["leans"] = lean["second_check"]["leans"] = other
+
+        change_leans(change)
+
+    return run
+
+
+def called(move):
+    return [call["id"] for call in move["leans"]]
+
+
+def test_giving_up_a_restricted_players_early_rights_is_our_own_call(sign, words, league):
     move = sign("Goats", "Dovetail", 10_000_000, 1, edits=[hold("RDG", "early bird", offer=5_000_000)])
-    assert (move["verdict"], doubts(move)) == ("can't tell", {"S3"})
+    assert (result(move), rights(move), called(move)) == (("we say legal", "S3"), "non-bird", [STEP_DOWN])
+    said = words("sign", "Goats", "Dovetail", 10_000_000, 1, "--data", league.folder)
+    assert "Our own call, not confirmed" in said and "First it has to give up its early Bird rights" in said
+    move = sign("Goats", "Dovetail", 10_800_001, 1)  # 120% of $9,000,000 is the most
+    assert (move["verdict"], called(move), move["fix"]) == ("not legal", [], None)  # $10,800,000 is only our own call
+    move = sign("Goats", "Dovetail", 10_000_000, 2)  # his early Bird rights are enough for two seasons
+    assert (result(move), rights(move), called(move)) == (("legal", "S3"), "early bird", [])
+
+
+def test_without_our_call_a_step_down_is_open(sign, our_calls):
+    our_calls(agreed=None)
+    move = sign("Goats", "Dovetail", 10_000_000, 1, edits=[hold("RDG", "early bird", offer=5_000_000)])
+    assert (move["verdict"], doubts(move), called(move)) == ("can't tell", {"S3"}, [])
+
+
+def test_with_the_other_call_a_step_down_is_not_legal(sign, our_calls):
+    our_calls(turned=True)
+    edits = [hold("RDG", "early bird", offer=5_000_000)]
+    assert sign("Goats", "Dovetail", 10_000_000, 1, edits=edits)["verdict"] == "we say not legal"
 
 
 def test_an_option_needs_a_season_before_it(sign):
@@ -287,6 +329,48 @@ def test_an_offer_sheet_paid_with_the_minimum_exception_is_not_clear(sign):
     assert result(sign("Herons", "Dovetail", "minimum", 2)) == ("legal", "S1")
 
 
+OVER_THE_FIRST_APRON = [RESTRICTED, goats_at(210_000_000)]
+
+
+def test_an_offer_sheet_that_needs_the_whole_exception_after_the_deadline_is_our_own_call(sign, words, league):
+    """140/174 of the Goats' $6,064,000 is $4,879,080 on February 12. Nothing says a new offer sheet gets it all."""
+    move = sign("Goats", "Dovetail", 6_064_000, 2, "--on", "2027-02-11", edits=OVER_THE_FIRST_APRON)
+    assert (result(move), called(move)) == (("legal", "S5"), [])
+    move = sign("Goats", "Dovetail", 4_879_080, 2, "--on", "2027-02-12")
+    assert (result(move), called(move)) == (("legal", "S5"), [])
+    move = sign("Goats", "Dovetail", 4_879_081, 2, "--on", "2027-02-12")
+    assert (move["verdict"], called(move), move["fix"]["less"]) == ("we say not legal", [FULL_AMOUNT], 1)
+    assert "S12" in move["rules"]
+    said = words("sign", "Goats", "Dovetail", 4_879_081, 2, "--on", "2027-02-12", "--data", league.folder)
+    assert "WE SAY NOT LEGAL" in said and "Our own call, not confirmed" in said
+    move = sign("Goats", "Dovetail", 6_064_001, 2, "--on", "2027-02-12")
+    assert (move["verdict"], called(move)) == ("not legal", [])
+
+
+def test_more_than_the_whole_of_a_disputed_exception_is_plainly_not_legal(sign):
+    row = "RDG,2026-27,taxpayer mid-level,available,6064000,2027-04-11,,,"
+    edits = [*OVER_THE_FIRST_APRON, ("exceptions.csv", row, f"{row}Two reports differ")]
+    move = sign("Goats", "Dovetail", 6_064_001, 2, "--on", "2027-02-12", edits=edits)
+    assert (move["verdict"], move["rests_on"], called(move)) == ("not legal", [], [])
+
+
+def test_the_whole_exception_is_never_in_doubt_for_a_player_who_is_not_restricted(sign):
+    move = sign("Goats", "Dovetail", 4_879_081, 2, "--on", "2027-02-12", edits=[goats_at(210_000_000)])
+    assert (move["verdict"], called(move)) == ("not legal", [])
+
+
+def test_without_our_call_the_whole_exception_is_open(sign, our_calls):
+    our_calls(agreed=None)
+    move = sign("Goats", "Dovetail", 6_064_000, 2, "--on", "2027-02-12", edits=OVER_THE_FIRST_APRON)
+    assert (move["verdict"], doubts(move), called(move)) == ("can't tell", {"S12"}, [])
+
+
+def test_with_the_other_call_an_offer_sheet_gets_the_whole_exception(sign, our_calls):
+    our_calls(turned=True)
+    move = sign("Goats", "Dovetail", 6_064_000, 2, "--on", "2027-02-12", edits=OVER_THE_FIRST_APRON)
+    assert (result(move), called(move), move["way"]["most"]) == (("we say legal", "S5"), [FULL_AMOUNT], 6_064_000)
+
+
 def test_offer_sheets_end_on_march_1(sign):
     move = sign("Herons", "Dovetail", 3_000_000, 2, "--on", "2027-03-01", edits=[RESTRICTED])
     assert move["verdict"] == "legal"
@@ -358,14 +442,23 @@ def test_matching_can_need_a_waiver(sign, words, league):
     assert "They would first have to waive a player (rule T15)." in said
 
 
-def test_matching_with_a_mid_level_is_not_sure(sign, words, league):
-    """The CBA's meaning of "Room" allows it, and no second source does. Only $6,064,000 fits, not 120%."""
+def test_his_old_team_can_match_with_a_mid_level(sign, words, league):
+    """The CBA's "Room" includes it (Article I), and Hoops Rumors says so. Only $6,064,000 fits, not 120%."""
     edits = [hold("RDG", "non-bird", pay=3_000_000, offer=3_600_000), ROOM_FOR_16M, goats_at(210_000_000)]
-    move = sign("Herons", "Dovetail", 6_000_000, 2, edits=edits)
-    assert (move["verdict"], move["match"]["can"]) == ("legal", "not sure")
-    assert {doubt["rule"] for doubt in move["match"]["unclear"]} == {"S14"}
-    said = words("sign", "Herons", "Dovetail", 6_000_000, 2, "--data", league.folder)
-    assert "We can't tell if they have a way to pay it." in said
+    move = sign("Herons", "Dovetail", 6_064_000, 2, edits=edits)
+    assert (move["verdict"], move["match"]["can"], move["match"]["way"]["rule"]) == ("legal", "yes", "S5")
+    said = words("sign", "Herons", "Dovetail", 6_064_000, 2, "--data", league.folder)
+    assert "They could match it with its taxpayer mid-level exception (rule S5)" in said
+    assert "Only the CBA's own text" not in said
+    assert sign("Herons", "Dovetail", 6_064_001, 2)["match"]["can"] == "no"
+
+
+def test_matching_with_the_bi_annual_says_it_has_one_source(sign, words, league):
+    edits = [hold("HCG", "non-bird", pay=3_000_000, offer=3_600_000), ROOM_FOR_16M]
+    match = sign("Herons", "Dovetail", 5_477_000, 2, edits=edits)["match"]
+    assert (match["can"], match["way"]["rule"], match["one_source"]) == ("yes", "S7", True)
+    said = words("sign", "Herons", "Dovetail", 5_477_000, 2, "--data", league.folder)
+    assert "Only the CBA's own text says a bi-annual exception can be used to match (rule S14)." in said
 
 
 def test_an_old_team_is_not_ruled_out_when_his_years_are_not_known(sign):

@@ -29,7 +29,14 @@ SIZES = {"S4": "full_mid_level", "S5": "taxpayer_mid_level", "S6": "room_mid_lev
 LOCKED_BY = {"S4": FIRST, "S5": SECOND, "S7": FIRST}
 FIRST_CHOICES = ("S8", "S3", "S1", "S6", "S4", "S7", "S5", "L15")  # when two ways limit the team as much as each other
 MOST_UNLIKELY = 15  # rule S11: percent of his salary
+MATCHES_BY_TEXT_ONLY = "S7"  # rule S14: only the CBA's own text says a team can match with it
 TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out its first-apron tools", missing=True)
+FULL_AMOUNT = Doubt(
+    "S12",
+    "whether an exception that has shrunk still has its full amount for a new offer sheet",
+    missing=True,
+    question="S12-full-amount-for-an-offer-sheet",
+)
 NO_EXCEPTIONS_KNOWN = Doubt("S4", "which exceptions it has left", missing=True)
 
 
@@ -81,6 +88,7 @@ class _Tool:
     doubts: tuple[Doubt, ...] = ()
     barred_by: str | None = None
     shrunk: bool = False  # rule S12 has taken something off it
+    maybe_in_full: float = 0  # what it held before that, while it's open whether an offer sheet can still use it all
     whole: float = inf  # the most it could ever hold, when we don't know how much is left
     rights: str | None = None  # rule S3: which Bird rights it uses
     steps_down: bool = False  # and whether the team first gives up early Bird rights for them
@@ -258,9 +266,26 @@ def _tools(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     return [replace(t, doubts=(*t.doubts, TAXPAYER)) if taxpayer and t.lock == FIRST else t for t in tools]
 
 
+def _in_full(tools: list[_Tool], league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_Tool]:
+    """Rule S12: the tools for an offer sheet, if one can use what an exception held before it shrank."""
+    our_call = leans.settled(league, FULL_AMOUNT.question)
+    if our_call == leans.NOT_LEGAL or not any(tool.shrunk for tool in tools):
+        return tools
+    deadline = replace(league, day=date.fromisoformat(amounts["trade_deadline"]))
+    held = {(t.rule, t.key, t.renounces): t.limit for t in _tools(deadline, sheet, offer, amounts)}
+    found = []
+    for tool in tools:
+        if tool.shrunk and tool.limit != inf:
+            full = held.get((tool.rule, tool.key, tool.renounces), tool.limit)
+            tool = replace(tool, limit=full, shrunk=False) if our_call else replace(tool, maybe_in_full=full)
+        found.append(tool)
+    return found
+
+
 def _with_rights(
     tools: list[_Tool],
     league: League,
+    sheet: dict,
     offer: Offer,
     standing: Standing,
     years: int,
@@ -275,6 +300,7 @@ def _with_rights(
     raises when it pays him from cap room, and its rights are one more tool.
     """
     if standing.restricted_by:
+        tools = _in_full(tools, league, sheet, offer, amounts)
         doubt = Doubt("S14", "whether an offer sheet can be paid with the minimum exception", missing=True)
         return [replace(tool, doubts=(*tool.doubts, doubt)) if tool.rule == "S8" else tool for tool in tools]
     if not standing.hold and not standing.maybe:
@@ -282,12 +308,6 @@ def _with_rights(
     if standing.drafted:
         doubt = own.rookie_scale(league, offer.team, offer.player)
         tools = [replace(tool, doubts=(*tool.doubts, doubt)) for tool in tools]
-    if matching and years > own.FEW_YEARS:
-        doubt = Doubt(
-            "S14", "whether a team can match an offer sheet with a mid-level or bi-annual exception", missing=True
-        )
-        used = ("S4", "S5", "S6", "S7")
-        tools = [replace(tool, doubts=(*tool.doubts, doubt)) if tool.rule in used else tool for tool in tools]
     ways = own.bird_ways(
         league, standing, offer.team, offer.player, years, offer.unlikely, most, amounts, matching=matching
     )
@@ -350,7 +370,10 @@ def _try(
     after = replace(before, usual=before.usual + deal.uses + deal.top_up)
     most = min(tool.limit, tool.whole)
     if deal.uses > most:
-        why.append({"why": "too much", "by": int(deal.uses - most), "line": None})
+        if deal.uses <= tool.maybe_in_full:
+            doubts.append(FULL_AMOUNT)
+        else:
+            why.append({"why": "too much", "by": int(deal.uses - most), "line": None})
     if deal.seasons > tool.most_seasons:
         why.append({"why": "too long", "by": deal.seasons - tool.most_seasons, "line": None})
     if deal.sure_seasons < tool.shortest:
@@ -539,6 +562,17 @@ def _fix(ways: Sequence[_Way], deal: _Deal, minimum: int, most_he_can_get: int) 
         return None
     found = {"rule": best.tool.rule, "rights": best.tool.rights, "steps_down": best.tool.steps_down}
     return found | {"most": most, "less": max(0, deal.uses - most), "seasons": seasons}
+
+
+def _more_by_our_call(ways: Sequence[_Way], most: int) -> bool:
+    """Whether a way we'd only call legal ourselves could pay him more than that, so that isn't the most he can get."""
+    shape = {"too long", "too short", "raises too big", "barred"}
+    return any(
+        way.most > most
+        and not shape & {reason["why"] for reason in way.why}
+        and any(lean and lean["leans"] == leans.LEGAL for lean in (leans.lean(doubt.question) for doubt in way.doubts))
+        for way in ways
+    )
 
 
 def _without_offer(before: Amount, sheet: dict, player: str) -> Amount:
@@ -773,7 +807,7 @@ def _work_out(
     taxpayer, tools = limits.used_taxpayer(league, sheet), _tools(league, sheet, offer, amounts)
 
     def tried(his_most: int) -> list[_Way]:
-        ours = _with_rights(tools, league, offer, standing, years, his_most, amounts)
+        ours = _with_rights(tools, league, sheet, offer, standing, years, his_most, amounts)
         ways = [_try(sheet, tool, deal, buyout, before, amounts, taxpayer) for tool in ours]
         return sorted(ways, key=lambda way: _limits_least(league, way))
 
@@ -830,6 +864,8 @@ def _work_out(
         move["fix"] = None if too_short else _fix(tried(usual_most), deal, least, most)
         if not move["fix"] and deal.uses > minimum and known and not unsure and not restricted_by:
             move["fix"] = _minimum_fix(league, sheet, offer, free, deal, amounts)
+        if move["fix"] and _more_by_our_call(ways, move["fix"]["most"]):
+            move["fix"] = None
     if roster["result"] == "waive first":
         about = {"rule": "T15", "team": offer.team, "name": league.teams[offer.team].name}
         about |= {"what": "first waives a player", "players": roster["too_many"], "two_way": roster["too_many_two_way"]}
@@ -871,17 +907,20 @@ def _can_match(
 ) -> dict:
     """Rule S14: how long his old team has to match the offer sheet, and whether it could, as things stand.
 
-    It can use its rights, cap room or the minimum exception (XI 5(c)). None of it has shrunk (VII 6(n)(4)), so its
-    tools are read as they were on the trade deadline. years is None if we don't know them.
+    It can use its rights, the minimum exception or what the CBA calls "Room" (XI 5(c)): cap room, a mid-level or a
+    bi-annual (Article I). Only the CBA's text says that about a bi-annual, so that comes last. None of it has shrunk
+    (VII 6(n)(4)), so its tools are read as they were on the trade deadline. years is None if we don't know them.
     """
     team, theirs = league.teams[hold.team], replace(offer, team=hold.team)
     whole = replace(league, day=min(league.day, date.fromisoformat(amounts["trade_deadline"])))
     sheet, standing = cap_sheet(whole, team), Standing(hold=hold)
     tools = [tool for tool in _tools(whole, sheet, theirs, amounts) if tool.rule != "L15"]
-    tools = _with_rights(tools, whole, theirs, standing, 2 if years is None else years, most, amounts, matching=True)
+    tools = _with_rights(
+        tools, whole, sheet, theirs, standing, 2 if years is None else years, most, amounts, matching=True
+    )
     before = _without_offer(_apron(whole, sheet), sheet, offer.player)
     ways = [_try(sheet, tool, deal, False, before, amounts, limits.used_taxpayer(whole, sheet)) for tool in tools]
-    ways.sort(key=lambda way: _limits_least(whole, way))
+    ways.sort(key=lambda way: (way.tool.rule == MATCHES_BY_TEXT_ONLY, _limits_least(whole, way)))
     best = next((way for way in ways if way.result == "works"), None)
     can = own.can_match([way.result for way in ways])
     doubts = [doubt for way in ways if way.result == "unclear" for doubt in way.doubts]
@@ -902,6 +941,7 @@ def _can_match(
         "until": own.match_by(league.day, amounts),
         "can": can,
         "way": _said(whole, best, deal) if can == "yes" else None,
+        "one_source": can == "yes" and best.tool.rule == MATCHES_BY_TEXT_ONLY,
         "waives_first": roster["result"] == "waive first" and can != "no",
         "not_shrunk": whole.day != league.day and can != "no",
         "unclear": limits.plain(doubts if can == "not sure" else []),

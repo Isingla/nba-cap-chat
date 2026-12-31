@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from math import inf
 
+from . import leans
 from .assets import Hold
 from .data import League
 from .matching import Doubt
@@ -18,6 +19,7 @@ LONGER, BIGGER_RAISE = 5, 8  # rule S3: seasons, and percent of the first year's
 LONG, RAISE = 4, 5  # rule S10: what everyone else can get
 EARLY_PERCENT, NON_BIRD_PERCENT = 175, 120
 FEWEST_EARLY = FEWEST_ON_A_SHEET = 2  # seasons, not counting an option
+STEP_DOWN = "S3-step-down-while-restricted"  # our own call on an unclear rule, in rules/rules.json
 FEW_YEARS = 2  # rule S14: with this many years in the league or fewer, an offer sheet has a limit of its own
 
 
@@ -162,14 +164,20 @@ def bird_ways(
         from_pay("early bird", EARLY_PERCENT, amounts["early_bird"], **about)
     scale = amounts["full_minimum_by_years"]
     for_all = max(percent_of(scale[min(years, len(scale) - 1)], NON_BIRD_PERCENT), hold.offer or 0)
-    unsure = ()
+    what = f"whether {name} is a restricted free agent, whose one-year offer the {club} could always pay"
+    maybe_restricted, unsure = Doubt("S3", what, missing=True), ()
     if early and hold.offer != 0:
-        what = f"whether a team can step down from early Bird rights to {name} while he is a restricted free agent"
-        unsure = (Doubt("S3", what, missing=True),)
+        our_call = leans.settled(league, STEP_DOWN)
+        if our_call == leans.NOT_LEGAL and hold.offer:
+            return found
+        if our_call == leans.NOT_LEGAL:
+            unsure = (maybe_restricted,)
+        elif not our_call:
+            what = f"whether a team can step down from early Bird rights to {name} while he is a restricted free agent"
+            unsure = (Doubt("S3", what, missing=True, question=STEP_DOWN),)
     from_pay("non-bird", NON_BIRD_PERCENT, for_all, steps_down=early, doubts=unsure)
     if hold.offer is None:
-        what = f"whether {name} is a restricted free agent, whose one-year offer the {club} could always pay"
-        add("non-bird", inf, steps_down=early, doubts=(*unsure, Doubt("S3", what, missing=True)))
+        add("non-bird", inf, steps_down=early, doubts=tuple(dict.fromkeys((*unsure, maybe_restricted))))
     if hold.rights is None:
         doubt = Doubt("S2", f"which Bird rights the {club} have to {name}", missing=True)
         add(None, most, longest=LONGER, most_raise=BIGGER_RAISE, doubts=(doubt,))

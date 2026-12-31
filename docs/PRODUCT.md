@@ -65,6 +65,8 @@ Decided by Ishaan. Add a date when something changes.
     agreed, and the code reads them from there.
   - Two more on waiver claims, both we say legal (#27, agreed by Ishaan 2026-12-31): the buyout rule doesn't stop a claim (S13), and
     unlikely bonuses don't have to fit when cap room or a trade exception pays for him (S16). A claim that needs both is "can't tell".
+  - Two on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
+    ones (S3). We say not legal: a new offer sheet after the deadline that only fits what an exception had before it shrank (S12).
   - Built this way in #61, not decided by Ishaan: nobody knows how far an unconfirmed amount could be off, so we try any
     amount, down to zero and up without a limit. A disputed exception goes by the figure in our data. If salaries match in a
     surer way, that way is used first.

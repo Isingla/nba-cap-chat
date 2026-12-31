@@ -1749,7 +1749,7 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team can go over the cap for its own free agents. The longer he has been there without changing teams as a free agent, the more it can pay. A trade carries the rights along. Agreeing to a trade on a one-year veto deal resets them.",
+      "summary": "A team can go over the cap for its own free agents. The longer he has been there without changing teams as a free agent, the more it can pay. A trade carries the rights along. Agreeing to a trade on a one-year veto deal resets them. A player his team let go and then signed again keeps his years, if he joined no other team in between and finishes his newest deal.",
       "figures": "Full: 3 seasons. Early: 2. Non-Bird: 1",
       "quotes": [
         {
@@ -1767,8 +1767,19 @@
         "result": "agrees",
         "date": "2026-12-31"
       },
-      "not_confirmed": [
-        "Whether a player who was waived and then signed again by the same team keeps the years from before. The CBA text says yes and cap sites say no, so for him we say which rights he has isn’t known."
+      "second_sources": [
+        {
+          "name": "CBA Guide, Bird rights after a waiver",
+          "url": "https://cbaguide.com/thresholds/salarycap/"
+        },
+        {
+          "name": "Hoops Rumors, Bird rights",
+          "url": "https://www.hoopsrumors.com/2026/03/hoops-rumors-glossary-bird-rights-8.html"
+        },
+        {
+          "name": "Hoops Rumors, the Clippers and Jordan Miller, a real case",
+          "url": "https://www.hoopsrumors.com/2026/09/nba-2026-offseason-check-in-los-angeles-clippers.html"
+        }
       ]
     },
     {
@@ -1811,8 +1822,42 @@
         "date": "2026-12-31"
       },
       "not_confirmed": [
-        "Whether a team can step down from early Bird to non-Bird rights to a restricted free agent. The CBA has another way to give up those rights and doesn’t say how the two fit.",
+        "Whether a team can step down from early Bird to non-Bird rights to a restricted free agent. The CBA doesn’t say how its two rules on giving up rights fit together. Our own call is below.",
         "Whether 8% raises are allowed when a team pays a player whose rookie option it turned down with its mid-level. Only the CBA text covers it."
+      ],
+      "leans": [
+        {
+          "id": "S3-step-down-while-restricted",
+          "question": "Can a team give up early Bird rights for non-Bird ones while the player is a restricted free agent?",
+          "leans": "legal",
+          "for": [
+            {
+              "text": "The CBA lets a team give up early Bird rights and then treats him as a non-Bird player, with no exception for a restricted one (Article VII 4(d))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "The CBA Guide says early rights can be renounced down, with no exception either",
+              "url": "https://cbaguide.com/thresholds/salarycap/"
+            },
+            {
+              "text": "Hoops Rumors says the same about non-Bird rights",
+              "url": "https://www.hoopsrumors.com/2026/04/hoops-rumors-glossary-non-bird-rights-9.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA also says a team cannot renounce a player who is a restricted free agent (Article VII 4(g)(2))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "would_settle": "A real one-season deal like this for a restricted free agent whose team had early Bird rights, or the league saying it outright",
+          "second_check": {
+            "leans": "legal",
+            "date": "2026-12-31",
+            "note": "It said a team likely can, and called it a clear lean"
+          },
+          "agreed": "2026-12-31"
+        }
       ]
     },
     {
@@ -2103,7 +2148,37 @@
       },
       "not_confirmed": [
         "How the league rounds is not published. We round to the nearest dollar.",
-        "Whether an exception used to sign an offer sheet, not to match one, also keeps its full amount. The CBA names only matching and cbaguide.com says both. We take the CBA’s way, so an offer has to fit what is left."
+        "Whether an exception used to sign an offer sheet, not to match one, also keeps its full amount. It matters from February 12 to March 1. Our own call is below."
+      ],
+      "leans": [
+        {
+          "id": "S12-full-amount-for-an-offer-sheet",
+          "question": "After the trade deadline, can a new offer sheet use the full amount an exception had before it shrank?",
+          "leans": "not legal",
+          "for": [
+            {
+              "text": "The CBA keeps the full amount only for matching an offer sheet, and doesn’t name signing one (Article VII 6(n)(4))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "The NBA’s own summary has the same two exceptions, the days through the deadline and matching. It comes from the league, like the CBA",
+              "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA Guide says the full amount counts for an offer sheet too",
+              "url": "https://cbaguide.com/thresholds/salarycap/"
+            }
+          ],
+          "would_settle": "A real offer sheet after the deadline for more than the shrunken amount, or the league saying it outright",
+          "second_check": {
+            "leans": "not legal",
+            "date": "2026-12-31",
+            "note": "It said a new offer sheet likely has to fit the shrunken amount, and called it a clear lean"
+          },
+          "agreed": "2026-12-31"
+        }
       ]
     },
     {
@@ -2179,7 +2254,7 @@
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. An offer sheet needs two seasons without an option, can be signed from July 1, in the freeze too, until March 1, and can’t start above the full mid-level for a player with one or two years in the league. An offer the old team gets before noon ET has to be matched by 11:59 p.m. the next day, one from noon on by the day after that, and one in the July freeze by July 7.",
+      "summary": "A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. An offer sheet needs two seasons without an option, can be signed from July 1, in the freeze too, until March 1, and can’t start above the full mid-level for a player with one or two years in the league. An offer the old team gets before noon ET has to be matched by 11:59 p.m. the next day, one from noon on by the day after that, and one in the July freeze by July 7. It can match with its rights, cap room, a mid-level, a bi-annual or the minimum exception.",
       "figures": "Offer sheet: at least 2 years, not counting an option. 3 if his old team also offered the maximum after a rookie deal",
       "quotes": [
         {
@@ -2193,12 +2268,20 @@
         {
           "text": "The ROFR Team may match an Offer Sheet by using, as applicable, Room, a Veteran Free Agent Exception set forth in Article VII, Section 6(b), or the Minimum Player Salary Exception",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+        },
+        {
+          "text": "a Team is entitled to use one of the Salary Cap Exceptions set forth in Article VII, Sections 6(c), (d), (e), (f), (g), and (j)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article XI 4, 5",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+        },
+        {
+          "name": "CBA Article I (kkk), what “Room” means",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
         }
       ],
       "second_check": {
@@ -2217,11 +2300,15 @@
         {
           "name": "Hoops Rumors, the Knicks’ offer sheet to Moussa Cisse",
           "url": "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-new-york-knicks.html"
+        },
+        {
+          "name": "Hoops Rumors, matching with a mid-level",
+          "url": "https://www.hoopsrumors.com/2023/03/hoops-rumors-glossary-gilbert-arenas-provision-4.html"
         }
       ],
       "not_confirmed": [
         "Whether a team can sign an offer sheet with only the minimum exception. The CBA’s meaning of “Room” leaves it out, but Hoops Rumors says the Knicks’ offer to Moussa Cisse in July 2026 used it. They also had their taxpayer mid-level then. We say “can’t tell”.",
-        "Whether a team can match with a mid-level or bi-annual exception. The CBA’s meaning of “Room” says yes. The CBA Guide only names room, Bird rights and the minimum exception. We say we aren’t sure, except for a player with one or two years, where the CBA says it outright for the mid-level."
+        "Whether a team can match with a bi-annual exception. The CBA’s meaning of “Room” says yes, and no second source does, so we say “likely”. For a mid-level Hoops Rumors agrees with the CBA, though we found no real case of it."
       ]
     },
     {

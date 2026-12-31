@@ -185,13 +185,15 @@ def _match(match: dict) -> list[str]:
         by = f"until 11:59 p.m. ET on {until['before noon']} if they get it before noon ET"
         by += f", or {until['from noon']} if later"
     said = f"He is a restricted free agent, so this is an offer sheet. The {them} can keep him by matching it, {by}"
-    likely = "likely " * bool(match["rests_on"])
+    likely = "likely " * bool(match["rests_on"] or match["one_source"])
     can = {
         "yes": lambda: f"They could {likely}match it {_way(match['way'])}.",
         "no": lambda: f"As things stand they {likely}can't, because they have no legal way to pay it.",
         "not sure": lambda: " ".join(["We can't tell if they have a way to pay it.", *map(_doubt, match["unclear"])]),
     }[match["can"]]()
     lines = [f"{said} (rule {match['rule']}).", f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
+    if match["one_source"]:
+        lines.append("  Only the CBA's own text says a bi-annual exception can be used to match (rule S14).")
     if match["way"] and match["way"]["new_lock"]:
         lines.append(f"  {_lock(match['way'])}")
     if match["waives_first"]:
