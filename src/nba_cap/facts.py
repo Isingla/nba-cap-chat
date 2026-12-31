@@ -48,6 +48,10 @@ def season_of(day: date) -> str:
     return f"{start}-{(start + 1) % 100:02d}"
 
 
+def season_start(season: str) -> date:
+    return date(int(season[:4]), 7, 1)  # see season_of
+
+
 def draft_year(season: str) -> int:
     """The next draft, which is held in June at the end of the season."""
     return int(season[:4]) + 1
