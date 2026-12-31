@@ -10,6 +10,8 @@ from datetime import datetime
 from html.parser import HTMLParser
 
 SALARY, DEAD_MONEY = "salary", "dead money"
+TRADE_EXCEPTION, PICK = "trade exception", "pick"
+LOCKS = ("first apron", "second apron", "none")  # what a team can be locked under, the tightest first
 KINDS = {  # the log's names for a move, and ours
     "Waive": "waive",
     "AwardOnWaivers": "claim",
@@ -33,6 +35,8 @@ class Log:
 class Sheet:
     rows: list[tuple[str, str, int]]  # his name as printed, SALARY or DEAD_MONEY, and the amount
     total: int  # players and dead money, without holds
+    exceptions: list[tuple[str, str, int]]  # its name as printed, its last day and what is left
+    locked: str  # one of LOCKS
 
     @property
     def size(self) -> int:
@@ -100,6 +104,11 @@ def _log_line(row: dict, teams: dict[str, str], since: str) -> dict | None:
     words = {"id": row["GroupSort"], "text": row["TRANSACTION_DESCRIPTION"], "slug": row["PLAYER_SLUG"]}
     if not all(isinstance(value, str) for value in words.values()) or not words["id"] or not words["text"]:
         raise Changed("a move has no name or description")
+    giver = {}
+    if kind == "Trade":  # the team that sent him or the pick
+        if (sent_by := _id(row["Additional_Sort"])) not in teams:
+            raise Changed(f"a new team, {sent_by}")
+        giver = {"from": teams[sent_by]}
     return {
         "id": words["id"],
         "day": day,
@@ -108,7 +117,7 @@ def _log_line(row: dict, teams: dict[str, str], since: str) -> dict | None:
         "player_id": player,
         "text": words["text"],
         "slug": words["slug"],
-    }
+    } | giver
 
 
 class _Page(HTMLParser):
@@ -197,7 +206,40 @@ def cap_sheet(text: str, team: str, season: str) -> Sheet:
         raise Changed("it has no Total Salaries")
     if not sums[SALARY]:
         raise Changed("it has no players")
-    return Sheet(found, amount)
+    return Sheet(found, amount, _exceptions(page.tables), _locked(rows))
+
+
+AFTER_EXCEPTIONS = (
+    ["Player", "Waivable Salary", "Protection"],
+    ["Year", "First-Round Picks", "Trade-eligibility"],  # when the players come before the exceptions
+)
+
+
+def _exceptions(tables: list[list[list[str]]]) -> list[tuple[str, str, int]]:
+    """The part of the page about exceptions. It can go on in the next table, and it ends where another list starts."""
+    rows = [row for table in tables for row in table if row]
+    try:
+        first = rows.index(["Expiration", "Exceptions", "Value"]) + 1
+        last = next(n for n, row in enumerate(rows) if n >= first and row in AFTER_EXCEPTIONS)
+    except (ValueError, StopIteration):
+        raise Changed("it has no list of exceptions") from None
+    found = []
+    for row in rows[first:last]:
+        try:
+            ends, name, amount = row
+            day = datetime.strptime(ends, "%m/%d/%y").date().isoformat()
+        except ValueError:
+            raise Changed(f"an exception's row is {row}") from None
+        found.append((name, day, _dollars(amount)))
+    return found
+
+
+def _locked(rows: list[list[str]]) -> str:
+    names = [row[0].lower() for row in rows]
+    lines = [line for line in LOCKS if line != "none"]
+    if not all(line in names or f"{line} (hard capped)" in names for line in lines):
+        raise Changed("it has no aprons")
+    return next((line for line in lines if f"{line} (hard capped)" in names), "none")
 
 
 def contracts(text: str, team: str, season: str) -> Contracts:

@@ -80,10 +80,10 @@ Updated: 2026-12-31
   have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
-- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `src/nba_cap/daily.py` works
-  out a waived player from a saved day (#52), and #27 has to use the same `dead_money.py`. Since #53 (2026-12-30) `python3 run_day.py` in the private
-  repo reads the four live sources and changes only `practice/`. Stories' amounts aren't read until #54, so few new amounts are confirmed. Next: #54,
-  #55 and #56, in any order. The trial (#59) has to start by about 2027-01-27.
+- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `src/nba_cap/daily.py` does waived
+  players, and #27 has to use the same `dead_money.py`. `python3 run_day.py` in the private repo reads the live sources and changes only `practice/`. Since
+  #56 (2026-12-31) `daily_trades.py` does trades. This season's four, done again, gave every amount in our file. Until #54 (parked) reads stories, trade
+  bonuses stay unconfirmed and every pick a team could have sent is unclear until someone looks. Next: #55. The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and
   money separately. Publish no letter grade until it passes on real past trades. A player with no forecast
   counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left the league

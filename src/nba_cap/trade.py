@@ -335,7 +335,7 @@ def _way(league: League, after_league: League, before: dict, after: dict, way: d
         for piece in way["pieces"]
     ]
     day = league.day
-    until = date(day.year + 1, day.month, min(day.day, 28) if day.month == 2 else day.day)
+    until = dates.a_year_on(day)
     new = [e | {"name": league.players[e["player"]].name, "expires": until.isoformat()} for e in way["new_exceptions"]]
     into_room = any(piece["rule"] == "T6" for piece in pieces)
     given_up = into_room and before["cap_room"]["status"] != "room"
