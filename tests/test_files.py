@@ -27,7 +27,11 @@ def test_the_trade_figures_match_their_rules():
     assert RULES["T1"]["season"] == season
     for name in ("matching_extra", "bigger_matching_extra"):
         assert f"${figures[name]:,}" in RULES["T1"]["figures"], name
-    for id_, name in [("L3", "combining_minimums_opens"), ("L2", "full_pay_counts_from")]:
+    for id_, name in [
+        ("L3", "combining_minimums_opens"),
+        ("L2", "full_pay_counts_from"),
+        ("S17", "pay_guaranteed_from"),
+    ]:
         day = date.fromisoformat(figures[name])
         assert f"{day:%B} {day.day}" in RULES[id_]["summary"], name
 
