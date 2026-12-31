@@ -67,8 +67,8 @@ Updated: 2026-12-31
 
 ## Next
 - Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #31, #61, #77, #80, #84, #92, #93, #94, #95, #96, #107, #108, #109, #121, #127, #132, #134, #75, #136, #137, #140, #147 and #149 are done.
-  Next: #76 (draft rights) and #81 (protection added to a pick). Real teams
-  load once `NBA_CAP_DATA` is set (format 18). By 2027-04-12 fill in `postseason.csv`.
+  Every command, what it gives and what goes together is in [README.md](README.md) (2026-12-31).
+  Next: #76 (draft rights) and #81 (protection added to a pick). Real teams load once `NBA_CAP_DATA` is set (format 18). By 2027-04-12 fill in `postseason.csv`.
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). With three or more, a team that only sends or only gets is "likely not legal" (T19), and top-12 to top-15 protection on a 2030 or later first is "can't tell" (P4, #80, 2026-12-31). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
   12 to June 30 a deal that could end can't be traded (T10), unless its option is picked up: "Whitlock with his option picked up" is likely legal (#96, 2026-12-31). Nor can a playoff roster (T21), and a move that locks a team, cash included, also has to fit under next season's apron (L1, #95, 2026-12-31): the total is right for all 30 real teams, added up a second way. Fifteen players' bonuses for next season aren't reported, so near a line that's "likely". Since #93 (2026-12-31) the data says when 88 of the 90 two-way deals end (Hoops Rumors, compared with a second site). The other two rest on BALLDONTLIE alone, so they are "likely not legal" (one source counts since 2026-12-31, which replaces a line in #93). A player who came in a sign-and-trade with a big raise is "likely legal" from December 15 to January 14, because some sources say he has to wait until January 15 (T11, #149, 2026-12-31). The data marks who that is.
