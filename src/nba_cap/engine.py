@@ -47,8 +47,8 @@ def answer(
     A player's option can be part of it: "Larkspur with his option picked up", or "turned down".
     A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
     salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses", a yearly "raise" in
-    percent, and "option": True if its last season is an option. "guaranteed": [("2027-28", "no")] says how much of a
-    season is guaranteed, "yes", "no" or an amount. A season it leaves out counts as fully guaranteed. Without a salary,
+    percent, and "option": True if its last season is an option. "guaranteed" is a list of (season, how much), where
+    how much is "yes", "no" or an amount. A season it leaves out counts as fully guaranteed. Without a salary,
     or with "most", the answer is the most the team can offer, for any number of seasons or the one given, and
     "most_offer" says what that is.
     {"kind": "waive", "team": "Gulls", "player": "Larkspur"} waives someone, and "claim" claims him off waivers, or
