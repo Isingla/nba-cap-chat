@@ -4,15 +4,15 @@ Signings, waiver claims and extensions build on this.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import date
 from fractions import Fraction
 
 from . import dates
-from .assets import CapException
+from .assets import RIGHTS, WAIVED, CapException, TradedAway, from_a_cell
 from .data import NEW_DEAL, HardCap, League, Player, Salary
-from .day import AskOwner, Done, Line, Now
+from .day import AskOwner, Done, Line, Now, rows
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
 from .pages import SALARY, TOTAL
@@ -312,24 +312,70 @@ def waived_after_trade(player: str, team: str, day: str, contract: Sequence[Sala
     }
 
 
-def traded_away_by(now: Now, line: Line, after: str = "") -> tuple[str, ...]:
-    """Rule L13: the teams that traded him away since July 1, or after a later day, from the log's own words."""
+def traded_away(away: Sequence[TradedAway], team: str, day: date) -> tuple[TradedAway, ...]:
+    """Rule L13: the teams that traded him away, the last one last, once this team has traded him too."""
+    return (*(one for one in away if one.team != team), TradedAway(team, day))
+
+
+def after_waiver(away: Sequence[TradedAway], senders: Collection[str]) -> tuple[TradedAway, ...]:
+    """The same once he has been waived. senders are the teams that sent him to the one that waived him. They are free
+    to trade for him (by-law 4.05(b)). For the others the by-law isn't clear, so they are marked."""
+    return tuple(replace(one, but=WAIVED) for one in away if one.but == WAIVED or one.team not in senders)
+
+
+def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...]:
+    """Rule L13: the teams that traded him away since the last Finals game, from the log's own words and what the log
+    leaves out. let_go is the day he was waived, if only our own list has that."""
     names = {team.full_name: team.id for team in now.league.teams.values()}
-    from_ = [
-        found[1]
-        for one in now.seen.lines
-        if (one.player, one.kind) == (line.player, "trade")
-        and season_of(date.fromisoformat(one.day)) == now.league.season
-        and after < one.day <= line.day
-        and (found := re.search(r" from (?:the )?(.+?)\.?$", one.text))
-    ]
-    return tuple(dict.fromkeys(names[name] for name in from_ if name in names))
+    since = figures(now.league.season)["last_finals_ended"]
+    his = [one for one in now.seen.lines if one.player == line.player and since < one.day <= line.day]
+    away, sent_to = _not_in_log(now, line, his, names)
+    holder = ""  # who has him, for a waiver that only our list knows about
+    for day in sorted({one.day for one in his} | ({let_go} if since < let_go <= line.day else set())):
+        for team, to in _in_order([(names.get(_sent_by(one)), one.team) for one in his if _is(one, "trade", day)]):
+            holder = to
+            if team:
+                away, sent_to[team] = traded_away(away, team, date.fromisoformat(day)), to
+        waived_by = [one.team for one in his if _is(one, "waive", day)] or [holder] * (day == let_go)
+        for by in waived_by:
+            away = after_waiver(away, [team for team, to in sent_to.items() if to == by])
+            sent_to = {}
+        holder = next((one.team for one in his if one.id != line.id and _is(one, "signing", day)), holder)
+    return away
 
 
-def last_waived(now: Now, line: Line) -> str:
-    """The day the log last has him waived this season, or nothing."""
-    past = [one for one in now.seen.lines if (one.player, one.kind) == (line.player, "waive") and one.day <= line.day]
-    return max((one.day for one in past if season_of(date.fromisoformat(one.day)) == now.league.season), default="")
+def _not_in_log(
+    now: Now, line: Line, his: Sequence[Line], names: dict[str, str]
+) -> tuple[tuple[TradedAway, ...], dict[str, str]]:
+    """The trades we started with that the log hasn't got, and who got him in each. The job reads the log from July 1,
+    and the league leaves trades of draft rights out of it."""
+    logged = {(names.get(_sent_by(one)), day) for one in his if one.kind == "trade" for day in (one.day, "")}
+    cells = [row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)]
+    away = tuple(one for cell in cells for one in from_a_cell(cell) if (one.team, str(one.day or "")) not in logged)
+    got = {row["team"]: row["traded_to"] for row in rows(now.start, "last_trades.csv", player_id=line.player)}
+    # Whoever got his draft rights is the first team the log has him with.
+    first = min(his, key=lambda one: one.day, default=line)
+    had = names.get(_sent_by(first), "") if first.kind == "trade" else first.team
+    return away, {one.team: had if one.but == RIGHTS else got.get(one.team, "") for one in away}
+
+
+def _is(line: Line, kind: str, day: str) -> bool:
+    return (line.kind, line.day) == (kind, day)
+
+
+def _sent_by(line: Line) -> str:
+    found = re.search(r" from (?:the )?(.+?)\.?$", line.text)
+    return found[1] if found else ""
+
+
+def _in_order(trades: list[tuple[str | None, str]]) -> list[tuple[str | None, str]]:
+    """One day's trades of one player, each as who sent him and who got him. The log can have the last one first."""
+    left, found = list(trades), []
+    while left:
+        first = next((one for one in left if one[0] not in {to for _, to in left}), left[0])
+        left.remove(first)
+        found.append(first)
+    return found
 
 
 def _with_raises(total: int, seasons: int, share: Fraction, first: int | None) -> list[int]:

@@ -2,7 +2,7 @@
 
 # The rules we use
 
-83 NBA rules on trades, signings and free agency: 55 now, 15 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+83 NBA rules on trades, signings and free agency: 56 now, 14 later, 13 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -40,7 +40,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **L9. Waive and stretch:** Whether a buyout alone stops a trade. The CBA names signings and claims for a buyout, and "sign or acquire" for a stretch, so we say it does not. That is our reading, and the answer says so. The first day he can come back after a buyout. We use the same day a year later. A stretch when the deal had an option nobody had picked up. The CBA counts "any Option Year", so we count it and say "likely not legal". We found no outside source that applies it to an unused option. A buyout when the deal had such an option. The CBA doesn't say if that year counts, so once a year has passed we say "can't tell".
 - **L16. Bigger extension after a trade:** The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it.
 - **L18. League bans on getting a player:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement.
-- **L13. Getting a player back:** The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
+- **L13. Getting a player back:** Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to. Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say "likely legal". That it covers two-way players. The by-law makes no exception for them, and we found no other source. The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **L14. Two-way and 10-day contracts:** Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters. Whether the end moves when a game is moved after he signed. The CBA says "games played by such Team", and we found no real case. We move it, and the daily update says so.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
 - **X12. Each side must send and get something:** Only cbaguide says it. It isn't in the CBA or the June 2024 by-laws.
@@ -889,6 +889,33 @@ The league can bar a team from getting a player, as a penalty for breaking the s
 - **Not confirmed:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement.
 - **Blind second answer:** agrees. 2026-12-31
 
+### L13. Getting a player back
+
+A team can't trade for a player it traded away until the season's last Finals game is over. If the team it sent him to waives him, it can trade for him again, but it can't sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.
+
+- **Kind:** trade. **Season:** 2026-27
+- **Trades:** It doesn't matter which team has him now. A trade made after the last Finals game (June 13, 2026) counts toward the next season, also before July 1. The day of the last Finals game is still too early.
+- **When it ends early:** If the team it sent him to waives him, it can trade for him again once another team has him. If a team he went to later waives him, we say "likely legal".
+- **In June:** Until the day of the 2027 Finals' last game is filled in, the answer from June 1 is "can't tell".
+- **Signings and claims:** Only the team that traded him straight to the team that waived him. If a later team waives him, the first one can sign him right away.
+- **After another waiver:** If the team it sent him to waived him, the wait goes on even if one more team signs him and waives him too.
+- **Not legal:** The team that traded him away on July 10 trades for him in January
+- **Quote (trades):** "A Member who has assigned its rights to the services of a Player may not reacquire such rights prior to the end of the Season in which the assignment occurred, or, if the assignment occurred between Seasons, prior to the end of the next succeeding Season" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (once he is waived):** "event that the assignee shall have first offered the services of such Player to all other Members through the waiver procedure" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (when a season ends):** "ending at the end of the day on which the last Playoff Game is played" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Quote (draft rights):** "The rule also doesn’t apply to players whose draft rights were traded" ([source](https://www.hoopsrumors.com/2020/01/players-who-cant-be-traded-to-specific-teams-this-season.html))
+- **Quote:** "the assignor Team shall not be permitted to sign the player to a new Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (claims too):** "the assignor Team shall not be permitted to sign the Player to a new Player Contract (or claim the rights to the Player off of waivers) before the earlier of: (i) one (1) year following the date all conditions to the Assignment Transaction were satisfied; or (ii) the July 1 following the last Season of the Player’s Player Contract" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
+- **Source:** [League by-laws 4.05 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf); [CBA Article VII 8(h)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors](https://www.hoopsrumors.com/2020/01/players-who-cant-be-traded-to-specific-teams-this-season.html); [cbaguide](https://cbaguide.com/transactions/trades/traderules/)
+- **Not confirmed:** Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to.
+- **Not confirmed:** Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say "likely legal".
+- **Not confirmed:** That it covers two-way players. The by-law makes no exception for them, and we found no other source.
+- **Not confirmed:** The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league.
+- **Not confirmed:** Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there.
+- **Not confirmed:** Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
+- **Blind second answer:** agrees. 2026-12-31
+
 ## Build later
 
 ### L1. Next season’s aprons count too
@@ -1037,22 +1064,6 @@ For the new team, he counts at the average of this season and the whole extensio
 - **Quote:** "shall be deemed to equal the average of the aggregate Salaries for such Salary Cap Year and each Salary Cap Year of the extended term" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 8(g)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
 - **Blind second answer:** agrees. 2026-12-26. The two answers differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as "room". Ishaan approved it 2026-12-26
-
-### L13. Getting a player back
-
-A team cannot trade for a player it traded away this season. If the team it sent him to waives him, it cannot sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.
-
-- **Kind:** trade. **Season:** 2026-27
-- **Why later:** Rare request. The signing and claiming part is built (#27). The trade part is #84
-- **Who it stops:** Only the team that traded him straight to the team that waived him. If a later team waives him, the first one can sign him right away.
-- **After another waiver:** If the team it sent him to waived him, the wait goes on even if one more team signs him and waives him too.
-- **Quote:** "the assignor Team shall not be permitted to sign the player to a new Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Quote (claims too):** "the assignor Team shall not be permitted to sign the Player to a new Player Contract (or claim the rights to the Player off of waivers) before the earlier of: (i) one (1) year following the date all conditions to the Assignment Transaction were satisfied; or (ii) the July 1 following the last Season of the Player’s Player Contract" ([source](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf))
-- **Source:** [CBA Article VII 8(h)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [League by-laws 4.05 (June 2024)](https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf)
-- **Not confirmed:** The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league.
-- **Not confirmed:** Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there.
-- **Not confirmed:** Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
-- **Blind second answer:** agrees. 2026-12-31
 
 ### L14. Two-way and 10-day contracts
 

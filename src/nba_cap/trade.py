@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import after_season, dates, leans, matching, options, pick_trades, touch
+from . import after_season, dates, leans, matching, options, pick_trades, touch, trade_back
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
 from .certainty import Tried, Weighed, weigh
@@ -853,6 +853,8 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         return move | {"unclear": plain([no_lines])}, league
     sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
     facts = facts_for(league, deal.teams, [salary.player for salary in sent]) + options.facts(league, deal, amounts)
+    goes_to = [(player, parcel.taker) for parcel in deal.parcels for player in parcel.players]
+    facts += filter(None, (trade_back.free_again(league, to, player, amounts) for player, to in goes_to))
     weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, all_ways))
     teams, unclear = _shown(weighed), weighed.best.unclear
     came_to = _say_how_sure(weighed, teams)

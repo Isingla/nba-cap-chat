@@ -266,7 +266,7 @@ def _now(
 ) -> Now:
     """The league just before a move. A move that was announced has its own link in place of the log's."""
     said = replace(seen, log_link=line.link or seen.log_link)
-    return Now(files, league_of(files), said, day, partial(_without, start, records), _known(records))
+    return Now(files, league_of(files), said, day, partial(_without, start, records), _known(records), start)
 
 
 def _before_guarantee(

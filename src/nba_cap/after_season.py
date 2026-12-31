@@ -9,8 +9,8 @@ from dataclasses import replace
 
 from .bonuses import Arrival, bonuses_in, protected
 from .data import League, Salary
-from .dates import after_season, could_end, day_in_words
-from .facts import SECOND, season_after
+from .dates import after_season, could_end
+from .facts import SECOND, day_in_words, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
 from .unconfirmed import salary_ranges

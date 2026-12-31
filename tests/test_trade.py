@@ -423,7 +423,6 @@ def test_not_knowing_if_a_team_is_locked_matters_only_over_the_first_apron(trade
     ("edit", "rule"),
     [
         (facts("9053", rookie_extension="yes"), "L12"),
-        (facts("9053", traded_away_by="LKF HCG"), "L13"),
         (("salaries.csv", "9006,active,12000000,0,0,,yes", "9006,active,12000000,0,0,,partly"), "L2"),
     ],
 )
