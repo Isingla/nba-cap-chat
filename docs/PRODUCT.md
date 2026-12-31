@@ -109,8 +109,12 @@ Decided by Ishaan. Add a date when something changes.
   team (T19). One that can end with nothing doesn't count, like any protected pick, by our own call (2026-12-31).
 - Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
   (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second
-  link is only a protected pick, we say not legal (2026-12-31). If it's only draft rights or an unknown amount of cash, the answer is
+  link is only a protected pick, we say not legal (2026-12-31). If it's only an unknown amount of cash, the answer is
   "can't tell". A team that only sends or only gets something is "likely not legal". Any player, pick or swap is enough there, or $110,000 in cash in total (#80, agreed 2026-12-30). If it's only a pick swap, it's "likely not legal" (2026-12-30).
+- Built this way in #76, not decided by Ishaan: draft rights are enough on their own when the player was picked in the last five drafts. For someone
+  picked earlier it's "likely legal", and the answer says he has to have a real chance in the NBA or play for a good team abroad, which we don't check.
+  A team that sent a player's rights and wants them back the same season is "likely legal" too, with what's for and against (L13). Decided 2026-12-31:
+  a name only one old list has is left out of our list, and a trade with it is "can't tell".
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
 - A trade can pick up a player's option or turn it down ("Whitlock with his option picked up"). After the season, picking one up is

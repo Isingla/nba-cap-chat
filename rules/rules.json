@@ -257,11 +257,21 @@
       "kind": "salary cap",
       "status": "now",
       "season": "2026-27",
-      "summary": "An unsigned first-rounder counts at 120% of his scale pay. In the offseason, each spot below 12 players costs the rookie minimum.",
+      "summary": "An unsigned first-rounder counts at 120% of his scale pay, for whichever team holds his draft rights. In the offseason, each spot below 12 players costs the rookie minimum.",
       "figures": "$1,357,763 per empty spot",
       "quotes": [
         {
           "text": "at one hundred twenty percent (120%) of his applicable Rookie Scale Amount",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "including any Team to which the player’s draft rights are assigned",
+          "about": "traded",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "be excluded from the Team Salary of the Team that holds his draft rights beginning on the date he signs such non-NBA contract or the first day of the Regular Season, whichever is later",
+          "about": "abroad",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -275,12 +285,28 @@
         {
           "name": "Hoops Rumors, 2026-27 minimums",
           "url": "https://www.yardbarker.com/nba/articles/nba_minimum_salaries_for_202627/s1_14822_44016395"
+        },
+        {
+          "name": "cbaguide, on holds",
+          "url": "https://cbaguide.com/thresholds/teamsalary/"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31",
+        "note": "Asked again about the hold when the rights are traded, and while he plays abroad"
+      },
+      "details": [
+        "**Traded:** the hold goes with the rights and counts for the new team.",
+        "**Under contract abroad:** it stops counting from the day he signs there or opening day, whichever is later. It counts again on July 1, or when that deal ends if that is sooner.",
+        "**Team's choice:** before opening day a team can also take it off by promising not to sign him that season.",
+        "**Second-round picks:** they have no hold.",
+        "**Tax and aprons:** the hold never counts there, only against the cap."
+      ],
+      "not_confirmed": [
+        "Whether a team's promise not to sign him goes on after it trades his rights. We found nothing on it.",
+        "Whether the hold gets smaller after January 10, as exceptions do. We found nothing that says so, and keep it whole."
+      ]
     },
     {
       "id": "M7",
@@ -1564,9 +1590,10 @@
       "details": [
         "**Cash amount:** cbaguide and Yahoo both say $1.1M.",
         "**Swaps:** cbaguide lists swap rights for two-team trades but not for bigger ones. Yahoo says the Clippers added $1.1M to a swap in the 2023 Harden trade because the swap wasn't enough. So a team whose second link is only a swap gets \"likely not legal\".",
-        "**Sending and getting:** a team that only sends or only gets something is \"likely not legal\". Cash is added up over all the teams it goes to, or comes from. Draft rights as the only thing are \"can't tell\" until we have a list of who owns them (#76), and so is cash with no amount.",
+        "**Sending and getting:** a team that only sends or only gets something is \"likely not legal\". Cash is added up over all the teams it goes to, or comes from. Cash with no amount as the only thing is \"can't tell\".",
         "**What is enough for that:** the list is the [CBA FAQ](http://www.cbafaq.com/salarycap17.htm)'s, question 84. Real trades fit it: the Jazz sent [$55,000 to each of two teams](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) in February 2025, and in a [six-team trade](https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html) in July 2026 the Clippers only got a top-55 protected second.",
-        "**A pick that can vanish:** if all a team sends or gets is a pick in the very next draft that can end with nothing going, it may not count once the season has started. Only cbaguide says so, so the answer mentions it but doesn't change."
+        "**A pick that can vanish:** if all a team sends or gets is a pick in the very next draft that can end with nothing going, it may not count once the season has started. Only cbaguide says so, so the answer mentions it but doesn't change.",
+        "**Draft rights:** the same test as in a two-team trade (X12). Yes for the last five drafts, \"likely\" for anyone older."
       ],
       "must_block": "A trades with B, B trades with C, nothing between A and C. Or C gets a player from A and from B, and sends nothing",
       "quotes": [
@@ -1603,12 +1630,12 @@
         "It is not in the CBA or the June 2024 by-laws, only on cap sites. It looks like a league office rule.",
         "Which picks count. Guides want a pick that really arrives, but cbaguide's own example counts a protected second, and Spotrac counts protected picks. If a team's second link is only a pick that might never go, it's our own call: we say it's not legal. If $1,100,000 or more goes when the pick stays, we say it counts.",
         "That each team has to both send and get something. The [CBA FAQ](http://www.cbafaq.com/salarycap17.htm) (2017 CBA), [CBA 101](https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf) and [Luke McCartney](https://lukemccartney.substack.com/p/nba-trade-notes-232026) (the page was gone on 2026-12-31) all say so, and Spotrac says every team has to send. They could share a source. cbaguide says \"send and/or receive\", which could mean one is enough. Answer \"likely not legal\". CBA 101's list of what counts is stricter: $1.1M, or a pick that will be delivered.",
-        "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, such as one picked in recent drafts, but give different cutoffs. Answer \"can't tell\"."
+        "Which draft rights count. cbaguide and Yahoo both say the player has to be a real prospect, but give different cutoffs. We go by cbaguide, and say \"likely legal\" for anyone picked before the last five drafts (X12)."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-31",
-        "note": "Asked again about teams that only send or only get, and about $110,000 in total. It agreed, about 85% and 80% sure, and leaned the same way on a pick or a swap. It had seen the title of the ticket, so it wasn't fully blind"
+        "note": "Asked again about teams that only send or only get, and about $110,000 in total. It agreed, about 85% and 80% sure, and leaned the same way on a pick or a swap. It had seen the title of the ticket, so it wasn't fully blind. Asked the same day about draft rights: it agreed they count, 95% sure for a recent pick and 80% for a 2016 one who still plays"
       },
       "leans": [
         {
@@ -1835,17 +1862,18 @@
     },
     {
       "id": "P5",
-      "name": "Does the team really own the pick?",
+      "name": "Does the team really own the pick, or the draft rights?",
       "kind": "draft pick",
       "status": "now",
       "season": "2026-27",
-      "summary": "A team can trade a pick only if it already holds the right to it, and only what is left after earlier trades, swaps, penalties and freezes. A pick it got from another team counts as its own, on the terms it came with.",
+      "summary": "A team can trade a pick only if it already holds the right to it, and only what is left after earlier trades, swaps, penalties and freezes. A pick it got from another team counts as its own, on the terms it came with. The same goes for the draft rights to a player who hasn't signed yet.",
       "details": [
         "**Already traded:** it can't trade the pick again.",
         "**Traded with protection, or someone can swap it:** it can promise only what is left.",
         "**Taken away by the league:** the pick no longer exists. Check whose original pick it was, not only which team lost it.",
         "**Frozen (P3):** it can't trade the pick, even with conditions.",
-        "**Adding protection:** it can protect another team's pick only if it owns that pick outright."
+        "**Adding protection:** it can protect another team's pick only if it owns that pick outright.",
+        "**Draft rights:** we keep a list of who holds them. A name only one old list has is left out, so a trade with it is \"can't tell\". If one source says who holds them, the answer is \"likely\" and names it."
       ],
       "quotes": [
         {
@@ -3566,7 +3594,8 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-31"
+        "date": "2026-12-31",
+        "note": "Asked about getting traded draft rights back: it leaned legal, about 65% sure"
       },
       "details": [
         "**Trades:** It doesn't matter which team has him now. A trade made after the last Finals game (June 13, 2026) counts toward the next season, also before July 1. The day of the last Finals game is still too early.",
@@ -3578,6 +3607,7 @@
       "not_confirmed": [
         "Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to.",
         "Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say \"likely legal\".",
+        "Getting draft rights back that a team traded away the same season. Hoops Rumors says the rule doesn't reach draft rights. The by-law's words cover players on the draft list too, and we found no real case. We say \"likely legal\".",
         "That it covers two-way players. The by-law makes no exception for them, and we found no other source.",
         "The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league.",
         "Which season counts as the last one when his deal had an option nobody had picked up yet. We say \"can't tell\" there.",
@@ -4042,6 +4072,11 @@
         {
           "text": "Must send and receive at least one of the following:",
           "url": "https://cbaguide.com/transactions/trades/traderules/"
+        },
+        {
+          "text": "Shall automatically be deemed an NBA Prospect if drafted in one of the three previous drafts. Shall automatically be deemed a contributor in a reputable professional league if drafted in one of the five previous drafts.",
+          "about": "draft rights",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
         }
       ],
       "sources": [
@@ -4051,7 +4086,8 @@
         }
       ],
       "not_confirmed": [
-        "That cash under $110,000 is fine as an extra between two teams. One real trade with seven teams shows it, and one line on Hoops Rumors goes against it."
+        "That cash under $110,000 is fine as an extra between two teams. One real trade with seven teams shows it, and one line on Hoops Rumors goes against it.",
+        "Whether rights to someone picked before the last five drafts are enough. cbaguide wants a player with a real chance of signing in the NBA, or a regular in a good league abroad, and we don't check where he plays. We say \"likely legal\". Luke Adams of Hoops Rumors guessed [the last seven years](https://www.jotcast.com/chat/hoops-rumors-cap-cba-live-chat-7-4-2024-18735.html) in a July 2024 chat. Real trades in February 2024 and June 2026 went further back, to a 2015 and a 2017 pick."
       ],
       "second_check": {
         "result": "agrees",
@@ -4060,7 +4096,9 @@
       },
       "details": [
         "**Where the $110,000 comes from:** cbaguide, Spotrac and Hoops Rumors all give it, and exactly $110,000 was all one team got in 13 two-team trades since July 2022. We found none with less. No official text we found has it.",
-        "**Smaller cash as an extra:** the Rockets sent the Hawks [$85,300](https://www.hoopsrumors.com/2025/08/cash-sent-received-in-nba-trades-for-2025-26.html), all their cash in 2025-26, in a seven-team trade the league approved. Against it, Hoops Rumors wrote in [2024-25](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) that $110,000 is the least in any trade with cash. We go by the trade, and found no two-team one that shows it."
+        "**Smaller cash as an extra:** the Rockets sent the Hawks [$85,300](https://www.hoopsrumors.com/2025/08/cash-sent-received-in-nba-trades-for-2025-26.html), all their cash in 2025-26, in a seven-team trade the league approved. Against it, Hoops Rumors wrote in [2024-25](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) that $110,000 is the least in any trade with cash. We go by the trade, and found no two-team one that shows it.",
+        "**Draft rights:** they are enough on their own if the player is an \"NBA Prospect\". cbaguide counts everyone from the last three drafts, and counts anyone from the last five as a regular in a good league, which is the other way in. So we say \"legal\" for the last five drafts. That is our reading. In salary matching they count as $0.",
+        "**Older draft rights:** we say \"likely legal\". In June 2026 the Hawks sent the Kings [only a 2017 pick's rights](https://www.nba.com/hawks/news/atlanta-hawks-acquire-guard-devin-carter), for a player and a second."
       ],
       "must_block": "A team sends a player for nothing, or for $109,999",
       "second_sources": [

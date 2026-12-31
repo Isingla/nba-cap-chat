@@ -333,7 +333,7 @@ def _trades_and_waivers(now: Now, line: Line, let_go: str = "") -> tuple[tuple[T
     names = {team.full_name: team.id for team in now.league.teams.values()}
     since = figures(now.league.season)["last_finals_ended"]
     his = [one for one in now.seen.lines if one.player == line.player and since < one.day <= line.day]
-    rights = [one for one in now.seen.rights_trades if one.player == line.player and since < one.day <= line.day]
+    rights = [one for one in _rights_trades(now, line.player) if since < one.day <= line.day]
     away, sent_to = _not_in_log(now, line, his, names, rights)
     senders: set[str] = set()
     holder = ""  # who has him, for a waiver that only our list knows about
@@ -348,6 +348,17 @@ def _trades_and_waivers(now: Now, line: Line, let_go: str = "") -> tuple[tuple[T
             away, sent_to = after_waiver(away, senders), {}
         holder = next((one.team for one in his if one.id != line.id and _is(one, "signing", day)), holder)
     return away, senders
+
+
+def _rights_trades(now: Now, player: str) -> list[RightsTrade]:
+    """The trades of his draft rights that a person wrote down: in the list for that, or in his row of draft_rights.csv
+    while he had one. The row has the teams that sent them, in order, and each sent them to the next."""
+    written = [one for one in now.seen.rights_trades if one.player == player]
+    his = now.league.draft_rights.get(player)
+    away = his.traded_away_by if his else ()
+    got = [*(one.team for one in away[1:]), his.team] if away else []
+    row = [RightsTrade(player, one.team, to, one.day.isoformat()) for one, to in zip(away, got, strict=True)]
+    return written + [one for one in row if (one.team, one.day) not in {(old.team, old.day) for old in written}]
 
 
 def _not_in_log(

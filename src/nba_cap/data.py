@@ -114,6 +114,7 @@ class League:
     postseason: dict[tuple[str, str], assets.Postseason]
     cash: tuple[assets.CashPaid, ...]
     bans: tuple[league_bans.LeagueBan, ...]
+    draft_rights: dict[str, assets.DraftRights]
     reported: tuple["Reported", ...] = ()  # trades in the news that aren't official yet
     reported_signings: tuple["ReportedSigning", ...] = ()  # and signings
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls
@@ -142,7 +143,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 18
+FORMAT = 19
 NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
 SHARE = re.compile(r"(\d+(?:\.\d+)?)%(?: to (\d+(?:\.\d+)?)%)?")
@@ -369,6 +370,8 @@ def load(folder: Path) -> League:
     free = {(cap.team, cap.season) for cap in hard_caps if not cap.line}
     for giver in sorted({one.giver for one in paid if one.day and (one.giver, season_of(one.day)) in free}):
         problems.append(f"hard_caps.csv says {giver} has no hard cap, but it sent cash, which brings one (rule M4)")
+    now_held = [hold for hold in holds if hold.season == now]
+    rights = assets.draft_rights(tables["draft_rights.csv"], teams, players, playing, now_held, as_of)
     bans = league_bans.read(teams, {id_: player.name for id_, player in players.items()}, problems)
     if problems:
         raise BadData(problems)
@@ -389,6 +392,7 @@ def load(folder: Path) -> League:
         postseason=postseason,
         cash=paid,
         bans=bans,
+        draft_rights=rights,
     )
     from . import reported  # it reads trades as a person types them, and that needs a league
 

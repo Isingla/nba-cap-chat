@@ -12,7 +12,7 @@ from datetime import date
 from itertools import product
 from math import inf
 
-from . import dates, leans, limits, own, two_way
+from . import dates, draft_rights, leans, limits, own, two_way
 from .any_years import DEPENDS, combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
@@ -702,6 +702,9 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
     if (held := league.on_waivers.get(offer.player)) and held.facts and "traded_away_by" not in held.facts.unknown:
         away = held.facts.traded_away_by
         facts = replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
+    if his := league.draft_rights.get(offer.player):
+        away = his.traded_away_by
+        facts = replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
     if free:
         facts = replace(facts, years=free.years, years_by=free.years_by)
     if facts.years is None and his_hold:
@@ -716,6 +719,7 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         free_agents={p: f for p, f in league.free_agents.items() if p != offer.player},
         bonuses=tuple(b for b in league.bonuses if b.player != offer.player),  # those were in his old contract
         on_waivers={p: w for p, w in league.on_waivers.items() if p != offer.player},
+        draft_rights=draft_rights.without(league, {offer.player}),
     )
 
 
@@ -898,6 +902,9 @@ def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, L
         return move | {"unclear": limits.plain([lines])}, league
     if not free:
         what = f"how long {name} has been in the league. He isn't on our list of players who can be signed"
+        if his := league.draft_rights.get(offer.player):
+            what = f"what {name} can sign for. The {league.teams[his.team].name} hold his draft rights, and we don't "
+            what += "check a draft pick's first deal yet"
         return move | limits.not_worked_out(league, offer.team, offer.player, [Doubt("S8", what, missing=True)]), league
     his_hold = own.hold_on(league, offer.player)
     if free.years is None and his_hold:

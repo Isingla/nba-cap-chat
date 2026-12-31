@@ -6,7 +6,19 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import after_season, cash_limit, dates, leans, matching, next_season, options, pick_trades, touch, trade_back
+from . import (
+    after_season,
+    cash_limit,
+    dates,
+    draft_rights,
+    leans,
+    matching,
+    next_season,
+    options,
+    pick_trades,
+    touch,
+    trade_back,
+)
 from .after_trade import with_new_facts
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
@@ -190,7 +202,8 @@ def _rooms(
     most, sure = room + _together(unconfirmed, "down"), room - _together(unconfirmed, "up")
     ours = [e for _, e in current_exceptions(league, before["team"]["id"]) if e.status == "available"]
     gives_up = 0 if status == "room" else sum(e.amount or 0 for e in ours if EXCEPTION_KINDS[e.kind].uses_room)
-    held = before["holds"]["list"]
+    stays = {h["player"] for h in after["holds"]["list"]}
+    held = [h for h in before["holds"]["list"] if h["player"] in stays]  # one it sends isn't its to give up
     holds = sum(h["amount"] or 0 for h in held)
     doubt = None
     if has["missing"]:
@@ -480,6 +493,7 @@ class _Part:
 def _part(league: League, before: dict, deal: Deal, team: str, amounts: dict, given_up: dict[str, int]) -> _Part:
     comes = _arrivals(league, deal.into(team), amounts, given_up)
     after_league = move_players(league, comes | _arrivals(league, deal.out_of(team), amounts, {}))
+    after_league = draft_rights.move(after_league, deal)
     after = cap_sheet(after_league, league.teams[team])
     sent = [league.contract(p) for parcel in deal.out_of(team) for p in parcel.players]
     then = next_season.total(after_league, team, amounts, list(comes.values()))
@@ -789,11 +803,13 @@ def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Trie
     league = options.apply(league, deal, amounts)
     pick_checks, picked = pick_trades.check(league, deal, amounts)
     touches, cash = touch.check(league, deal, amounts), cash_limit.check(league, deal, amounts)
-    more = {id_: pick_checks[id_] + touches[id_] + cash[id_] for id_ in deal.teams}
+    rights = draft_rights.check(league, deal, amounts)
+    more = {id_: pick_checks[id_] + rights[id_] + touches[id_] + cash[id_] for id_ in deal.teams}
     parts = [_team(league, deal, id_, amounts, all_ways, more[id_]) for id_ in deal.teams]
     teams = [team for team, _ in parts]
     after = move_players(
-        cash_limit.pay(picked, deal), {player: arrival for _, arrivals in parts for player, arrival in arrivals.items()}
+        draft_rights.move(cash_limit.pay(picked, deal), deal),
+        {player: arrival for _, arrivals in parts for player, arrival in arrivals.items()},
     )
     unclear = dates.freeze_doubts(league.day, amounts)
     results = [check["result"] for team in teams for check in team["checks"]]
@@ -886,7 +902,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         return move | {"unclear": plain([no_lines])}, league
     sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
     facts = facts_for(league, deal.teams, [salary.player for salary in sent]) + options.facts(league, deal, amounts)
-    facts += cash_limit.facts(league, deal)
+    facts += cash_limit.facts(league, deal) + draft_rights.facts(league, deal, amounts)
     goes_to = [(player, parcel.taker) for parcel in deal.parcels for player in parcel.players]
     facts += filter(None, (trade_back.free_again(league, to, player, amounts) for player, to in goes_to))
     weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, all_ways))
@@ -911,6 +927,8 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     if any((t["next_season"] or {}).get("line") for t in teams):
         move["not_counted_yet"].append(next_season.OFFERS)
     move["not_counted_yet"] = [*move["not_counted_yet"], *bought_out[:1], *cash_limit.not_counted(deal)]
+    rights = [asset.player for _, _, asset in draft_rights.sent(deal) if asset.player]
+    move["not_counted_yet"] += draft_rights.not_counted(league, rights)
     move["checks"] = dates.league_checks(league.day, amounts)
     move["conditions"] = [part for team in teams for part in team.pop("conditions")]
     move["conditions"] += options.conditions(league, deal, sent, amounts)

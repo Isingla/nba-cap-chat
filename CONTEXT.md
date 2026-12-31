@@ -113,6 +113,10 @@ _Avoid_: Slot, MLE, TPE
 The amount that counts against cap room for an unsigned player a team still has rights to.
 _Avoid_: Cap hold, placeholder
 
+**Draft rights**:
+A team's right to be the only one that can sign a player who was drafted and hasn't signed yet. They can be traded or given up.
+_Avoid_: Stash, rights (on its own, because Bird rights are something else)
+
 **Bird rights**:
 A team's right to go over the cap for its own free agent. Full, early or non-Bird, by how long he has gone without changing teams as a free agent.
 _Avoid_: Larry Bird exception, qualifying veteran free agent

@@ -6,6 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
 
+from . import draft_rights
 from .data import League
 from .facts import draft_year
 from .most import AskedMost
@@ -17,6 +18,7 @@ from .signing import MINIMUM, Offer
 
 # Problems that reported.py looks for, to tell a trade that has gone through from one that was typed wrong
 NOT_ON, DRAFT_OVER, SEVERAL = "not on the", "is from a draft that is over", "fits several"
+HAS_SIGNED = "so nobody holds his draft rights any more"
 
 ONE_PIECE = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end one
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
@@ -108,11 +110,11 @@ def known_names(league: League) -> tuple[dict[str, list[str]], dict[str, list[st
 
 
 class _Unread(Exception):
-    """Why a pick or cash can't be read, with the picks it could be."""
+    """Why a pick, draft rights or cash can't be read, with what it could be."""
 
-    def __init__(self, problem: str, options: Sequence[dict] = ()):
+    def __init__(self, problem: str, options: Sequence[dict] = (), about: str = "pick"):
         super().__init__(problem)
-        self.problem, self.options = problem, list(options)
+        self.problem, self.options, self.about = problem, list(options), about
 
 
 def _cash(typed: str) -> Cash:
@@ -377,6 +379,33 @@ def _check_order(steps: Sequence[tuple[PickSent, ...]], cash: bool) -> None:
             raise _Unread("goes back to a pick that is made before the protected one, so it would already be gone")
 
 
+RIGHTS = re.compile(r"\brights\b", re.IGNORECASE)
+RIGHTS_WORDS = re.compile(r"['’]s?(?=\s+(?:draft\s+)?rights\b)|\b(the|draft|rights|to|of|for)\b", re.IGNORECASE)
+
+
+def _rights(league: League, name: str) -> Rights:
+    """The draft rights to someone with this name. Without a player if he isn't on our list."""
+
+    def unread(problem: str, players: Sequence[str] = ()) -> _Unread:
+        return _Unread(problem, [draft_rights.option(league, player) for player in players], "draft rights")
+
+    if not name:
+        raise unread('doesn\'t say whose they are. Write it like "draft rights to" and his name')
+    everyone = {id_: [player.name] for id_, player in league.players.items()}
+    fits, close = find(name, {id_: everyone[id_] for id_ in league.draft_rights})
+    if len(fits) == 1:
+        return Rights(league.players[fits[0]].name, fits[0])
+    if fits:
+        raise unread(SEVERAL, fits)
+    others = find(name, everyone)[0]
+    if signed := [his for id_ in others if (his := league.contract(id_))]:
+        his, club = league.players[signed[0].player].name, league.teams[signed[0].team].name
+        raise unread(f"{his} has signed with the {club}, {HAS_SIGNED}")
+    if close:
+        raise unread("not found", close)
+    return Rights(league.players[others[0]].name if len(others) == 1 else name)
+
+
 def _asset(league: League, team: str, other: str, typed: str, team_names: dict[str, list[str]]) -> Asset | None:
     """A pick, a swap, draft rights or cash. None if it's none of those. Raises _Unread if it is one we can't read."""
     if CASH.search(typed):
@@ -388,8 +417,8 @@ def _asset(league: League, team: str, other: str, typed: str, team_names: dict[s
         return _cash(typed)
     if not PICK.search(typed):
         return None
-    if re.search(r"\brights\b", typed, re.IGNORECASE) and not re.search(r"\bswaps?\b|\b20\d\d\b", typed, re.IGNORECASE):
-        return Rights(" ".join(re.sub(r"\b(the|draft|rights|to|of|for)\b", " ", typed, flags=re.IGNORECASE).split()))
+    if RIGHTS.search(typed) and not re.search(r"\bswaps?\b|\b20\d\d\b", typed, re.IGNORECASE):
+        return _rights(league, " ".join(RIGHTS_WORDS.sub(" ", typed).split()))
     return _with_fallbacks(league, team, other, typed, team_names)
 
 
@@ -491,13 +520,15 @@ def read_trade(
             other = taker or others[0]
             words_only = ONLY_ASSET.fullmatch(name) and not name.isdigit()
             fits = () if words_only else find(name, ours)[0]
-            if not fits and (words_only or not find(name, player_names)[0]):
+            known = () if words_only or fits else find(name, player_names)[0]
+            unsigned = bool(known) and all(id_ in league.draft_rights for id_ in known)
+            if not fits and (unsigned or not known):
                 try:
-                    asset = _asset(league, team, other, name, team_names)
+                    asset = _rights(league, name) if unsigned else _asset(league, team, other, name, team_names)
                 except _Unread as why:
                     to = f" to {other}" * (len(others) > 1)  # so that a choice can be typed as it is
                     options = [option | {"id": option["id"] + to} for option in why.options]
-                    questions.append({"asked": name, "about": "pick", "problem": why.problem, "options": options})
+                    questions.append({"asked": name, "about": why.about, "problem": why.problem, "options": options})
                     continue
                 if asset:
                     assets.setdefault((team, other), []).append(asset)
@@ -521,6 +552,11 @@ def read_trade(
         questions.append(
             {"asked": everything, "about": "pick", "problem": "has the same pick in it twice", "options": []}
         )
+    rights = [asset.player for sent in assets.values() for asset in sent if isinstance(asset, Rights) and asset.player]
+    for player in sorted({player for player in rights if rights.count(player) > 1}):
+        problem = "has the same draft rights in it twice"
+        name = player_names[player][0]
+        questions.append({"asked": name, "about": "draft rights", "problem": problem, "options": []})
     sent_to: dict[str, str] = {}
     for (_, taker), sent in players.items():
         for player in dict.fromkeys(sent):
