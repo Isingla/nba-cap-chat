@@ -1,6 +1,6 @@
 # Status
 
-The one place that says where the project is. Product decisions are in [docs/PRODUCT.md](docs/PRODUCT.md).
+Where the project is. Newer news is in the notes in [.claude/rules/status/](.claude/rules/status/), and the later date wins. Product decisions are in [docs/PRODUCT.md](docs/PRODUCT.md).
 The site is called **AskGM** (Ishaan, 2026-12-31). It starts free on Vercel with a small group, and its web address is bought later.
 
 Updated: 2026-12-31
