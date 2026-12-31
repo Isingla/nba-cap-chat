@@ -790,7 +790,10 @@
       "figures": "April 12 to June 30, 2027. $20M now and $15M guaranteed next season counts as $15M. $20M now and $25M next season with $5M guaranteed counts as $5M",
       "details": [
         "**Conflict, settled:** Hoops Rumors counted Chris Paul at next season's salary for the team getting him. No Trade Clause counted [Alex Caruso](https://notradeclause.com/caruso-for-giddey-the-trade-mechanics-and-assessing-the-market-under-the-new-cba/) at the current season's. The CBA text says current.",
-        "**Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8)."
+        "**Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8).",
+        "**Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). An option has to be picked up first.",
+        "**Bonuses:** only base pay that isn't guaranteed is left out. A bonus he is expected to earn next season stays in.",
+        "**New trade exceptions:** they are as big as the lower number."
       ],
       "must_block": "In May 2027 a team over the first apron sends only a player on $20M now and $25M next season with $5M guaranteed, and takes back $10M. He counts as $5M",
       "quotes": [
@@ -821,13 +824,12 @@
         }
       ],
       "not_confirmed": [
-        "Expiring deals. The formula gives $0. cbaguide says a player whose deal could end can't be traded in this window until the option is settled.",
-        "For an expiring deal, answer \"can't tell\"."
+        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29",
-        "note": "It agreed on what the sender counts and left the other side open. The CBA text settled that"
+        "date": "2026-12-31",
+        "note": "Asked again blind for what both sides count, new trade exceptions and expiring deals. All agreed"
       }
     },
     {
@@ -840,7 +842,8 @@
       "figures": "February 11, 2027, 3 p.m. ET. Open again from April 12",
       "details": [
         "**Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).",
-        "**Covers picks too:** the by-laws close trades of players, draft rights and picks."
+        "**Covers picks too:** the by-laws close trades of players, draft rights and picks.",
+        "**Options:** a player and his team can also pick up an option as part of the trade itself, within 48 hours of it. Our answers don't offer that yet: they say he can't be traded until the option is picked up."
       ],
       "quotes": [
         {
@@ -851,6 +854,11 @@
           "text": "Transactions are permitted after 3 p.m. (eastern time) on the second Thursday prior to that Season’s All-Star Game and until the day following the last Regular Season Game",
           "about": "when trades are closed",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option",
+          "about": "picking up an option as part of a trade",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
@@ -869,7 +877,7 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
+        "date": "2026-12-31"
       }
     },
     {
@@ -1045,6 +1053,11 @@
           "text": "There must still be an open Roster Spot for the Player to first place him on the Roster prior to waiving him",
           "about": "waiving a player the team is getting",
           "url": "https://cbaguide.com/transactions/trades/traderules/"
+        },
+        {
+          "text": "for Teams that qualify for the Postseason, through the Team’s last game of the Season",
+          "about": "how long the limits last",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "sources": [
@@ -1063,7 +1076,8 @@
         "note": "The roster limits were checked blind on 2026-12-26. The part on waiving first was checked on 2026-12-30 by someone who had seen our first idea, so it wasn't fully blind. That answer worked from the by-laws and the CBA text"
       },
       "details": [
-        "**Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal."
+        "**Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal.",
+        "**After the regular season:** a team in the play-in or the playoffs keeps these limits until its last game. Then, and for every other team right away, the most is 21, two-way players included."
       ],
       "second_sources": [
         {
@@ -1190,12 +1204,18 @@
       "figures": "From April 12, 2027 until each team is out",
       "details": [
         "**Goes with:** T10 (expiring deals) and T20 (what he counts for).",
-        "**Play-in:** the by-laws define \"Postseason\" as the play-in games and the playoffs."
+        "**Play-in:** the by-laws define \"Postseason\" as the play-in games and the playoffs.",
+        "**Two-way players:** they can't be on that roster, so this rule doesn't stop them. No real trade shows it. His deal still has to run past this season (T10), and our data doesn't say when a two-way deal ends, so the answer is \"can't tell\" for now."
       ],
       "must_block": "On May 5, 2027 a team still in the second round trades one of its 15 players, with salaries that match",
       "quotes": [
         {
           "text": "no Member whose team is participating in the Postseason may assign the contract of a Player on its Postseason Roster until the team is eliminated from the Postseason",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "a Two-Way Player is not eligible to be designated on a Member’s Postseason Roster",
+          "about": "two-way players",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
@@ -1203,6 +1223,10 @@
         {
           "name": "League by-laws 4.01(a) (June 2024)",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "name": "CBA Article XXIX 3 (two-way players)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html"
         }
       ],
       "second_sources": [
@@ -1215,12 +1239,10 @@
           "url": "https://www.hoopsrumors.com/2019/06/nba-offseason-trade-restrictions-2.html"
         }
       ],
-      "not_confirmed": [
-        "Two-way players. [CBA Article XXIX 3](https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html) keeps them off that roster, so trading them looks allowed, but no source says so. Answer \"can't tell\"."
-      ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-29"
+        "date": "2026-12-31",
+        "note": "Asked again blind for two-way players. Agreed"
       }
     },
     {
@@ -2191,6 +2213,11 @@
         {
           "text": "would exceed the Applicable Apron Level (for such Subsequent Salary Cap Year)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "A Team may not engage in any transaction set forth in rows E through J of the Transaction Restrictions Table",
+          "about": "which moves",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
@@ -2201,8 +2228,13 @@
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26"
-      }
+        "date": "2026-12-31"
+      },
+      "details": [
+        "**Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. Plain matching (T2), minimum deals (T7) and cap room (T6) don't.",
+        "**Once a team has made one:** no later move may take it over next season's line either.",
+        "**Until this is built:** a trade that needs one of those is \"can't tell\"."
+      ]
     },
     {
       "id": "L2",
@@ -2241,6 +2273,11 @@
         {
           "text": "then no more than one (1) of such Traded Players may be a Minimum Traded Player",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "a player whose Contract provides for his applicable Minimum Player Salary in the immediately following Salary Cap Year",
+          "about": "after the regular season",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
       "sources": [
@@ -2252,7 +2289,10 @@
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
-      }
+      },
+      "details": [
+        "**After the regular season:** who is on the minimum goes by his pay next season."
+      ]
     },
     {
       "id": "L4",

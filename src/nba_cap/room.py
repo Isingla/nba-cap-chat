@@ -3,9 +3,9 @@
 import math
 from datetime import date
 
-from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, CapException, Hold
+from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, Hold
 from .data import League
-from .dates import deadline
+from .dates import deadline, lock_of
 from .facts import FIRST, SECOND
 
 FULL_ROSTER = 12  # rule M6: with fewer players than this before the season, each empty spot counts
@@ -82,9 +82,9 @@ def empty_spots(as_of: date, players: int, figures: dict | None) -> dict:
     return {"count": count, "amount": count * figures["minimum_by_years"][0] if count else 0, "rule": "M6"}
 
 
-def _blocked_by(exception: CapException, over: set[str]) -> str | None:
+def _blocked_by(line: str | None, over: set[str]) -> str | None:
     """Using it would lock the team under a line it's already over."""
-    return exception.locks_under if exception.locks_under in over else None
+    return line if line in over else None
 
 
 def exceptions(league: League, team: str, over: set[str], room: dict, figures: dict | None) -> dict:
@@ -103,8 +103,10 @@ def exceptions(league: League, team: str, over: set[str], room: dict, figures: d
                 "status": e.status,
                 "amount": e.amount,
                 "expires": e.expires.isoformat() if e.expires else None,
-                "locks_under": e.locks_under,
-                "blocked_by": _blocked_by(e, over & {FIRST, SECOND}) if e.status == "available" else None,
+                "locks_under": lock_of(e, league.day, figures),
+                "blocked_by": _blocked_by(lock_of(e, league.day, figures), over & {FIRST, SECOND})
+                if e.status == "available"
+                else None,
                 "lost": room["status"] == "room" and e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room,
                 "detail": e.detail or None,
                 "unclear": e.unclear or None,

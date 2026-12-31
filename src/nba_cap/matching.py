@@ -286,6 +286,12 @@ def _left(side: Side, way: Way) -> list[dict]:
     return [e for e in left if e["amount"] is None or e["amount"] > 0]
 
 
+def could_lock(side: Side) -> str | None:
+    """The lock on the lightest way it could match, if every doubt went in its favour."""
+    best = search(side.case(side.doubts(), True)).best
+    return best.lock if best else None
+
+
 def matches(side: Side) -> bool:
     """Whether the salaries match for sure. check() says how, or why not."""
     return search(side.case(side.doubts(), False)).best is not None

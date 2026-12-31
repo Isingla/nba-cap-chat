@@ -65,7 +65,7 @@ def arrives(league: League, player: str, team: str, amounts: dict, gives_up: int
     return Arrival(tuple(moved), bonus, (*bonus.ranges, *ranges), changes)
 
 
-def _protected(row: Salary) -> Fraction | None:
+def protected(row: Salary) -> Fraction | None:
     """The part of that season's pay that is guaranteed, or None if we don't know."""
     if known := re.match(r"(yes|no)\b", row.guaranteed):
         return Fraction(known[1] == "yes")
@@ -96,11 +96,11 @@ def _trade_bonus(league: League, now: Salary, rows: Sequence[Salary], amounts: d
         if row.season > now.season and row.option and "picked up" not in row.option:
             break
         covered.append(row)
-    base = {row.season: (row.cap_hit or 0) - _counted(league, row) for row in covered}
+    base = {row.season: (row.cap_hit or 0) - bonuses_in(league, row) for row in covered}
     base[now.season] *= _days_left(league.day, amounts)
     percent = Fraction(MOST_TRADE_BONUS) if facts.trade_bonus is None else facts.trade_bonus
     total = percent / 100 * sum(base.values())
-    parts = [_protected(row) for row in covered]
+    parts = [protected(row) for row in covered]
     if league.day >= date.fromisoformat(amounts["full_pay_counts_from"]):  # rule L2: from then on this season's is
         parts[0] = Fraction(1)
     even = [Fraction(1) if part is None else part for part in parts]
@@ -147,7 +147,7 @@ def _amount(name: str) -> Doubt:
     return Doubt("T9", f"how big {name}'s trade bonus is", missing=True)
 
 
-def _counted(league: League, row: Salary) -> int:
+def bonuses_in(league: League, row: Salary) -> int:
     """The bonuses in his salary that season. They aren't base pay."""
     listed = sum(b.amount for b in league.bonuses if (b.player, b.season) == (row.player, row.season) and b.counts)
     return listed or (trade_facts_of(league, row.player).likely_bonus or 0) * (row.season == league.season)

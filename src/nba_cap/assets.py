@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from fractions import Fraction
 
-from .facts import FIRST, SECOND
+from .facts import FIRST, SECOND, figures, season_of
 from .rows import Row, unique
 
 
@@ -114,6 +114,7 @@ COLUMNS = {
         *["player_id", "season", "amount", "counts", "own_part", "team_part", "all_known", "condition", "source"]
     ],
     "team_results.csv": ["team", "season", "wins", "reached", "source"],
+    "postseason.csv": ["team", "season", "status", "out_on", "roster", "source"],
 }
 
 
@@ -438,3 +439,56 @@ def team_results(rows: list[Row], teams: Collection[str]) -> dict[tuple[str, str
             row.bad("wins has to be from 0 to 82")
         results[team, season] = TeamResult(wins or 0, row.one_of("reached", REACHED))
     return results
+
+
+POSTSEASON_STATUSES = ("missed", "still in", "out")
+MOST_ON_ROSTER = 15  # by-laws, 1(20) and 6.05
+
+
+@dataclass(frozen=True)
+class Postseason:
+    """How far a team's season has come, once the regular season is over. out_on is the day of its last game.
+
+    roster is the players on its postseason roster. Empty means we don't have it.
+    """
+
+    status: str
+    out_on: date | None
+    roster: frozenset[str]
+
+
+def _last_game(row: Row, season: str, as_of: date | None) -> date | None:
+    day, amounts = row.day("out_on"), figures(season)
+    if day and as_of and day > as_of:
+        row.bad("out_on is after the data's own date in league.json")
+    elif day and (season_of(day) != season or (amounts and day <= date.fromisoformat(amounts["regular_season_ends"]))):
+        row.bad("out_on has to be after the regular season and before the next one")
+    return day
+
+
+def postseason(
+    rows: list[Row], teams: Collection[str], as_of: date | None, playing: dict[tuple[str, str], tuple[str, bool]]
+) -> dict[tuple[str, str], Postseason]:
+    """playing is the team of each player and season with a contract, and whether it's a two-way deal."""
+    unique(rows, "team", "season")
+    found = {}
+    for row in rows:
+        row.text("source")
+        team, season = row.known("team", teams, "teams.csv"), row.season()
+        status, roster, out_on = row.one_of("status", POSTSEASON_STATUSES), row.cells["roster"].split(), None
+        if status == "out":
+            out_on = _last_game(row, season, as_of)
+        else:
+            row.empty(["out_on"], "unless the team is out")
+        if status == "missed":
+            row.empty(["roster"], "for a team that missed it")
+        if len(set(roster)) > MOST_ON_ROSTER:
+            row.bad(f"roster has {len(set(roster))} players. It can have at most {MOST_ON_ROSTER}")
+        for player in roster if status == "still in" else ():  # once it's out, a player can have moved on
+            his_team, two_way = playing.get((player, season), ("", False))
+            if his_team != team:
+                row.bad(f"player {player} on the roster has no contract with {team}")
+            elif two_way:
+                row.bad(f"player {player} is on a two-way deal, so he can't be on the roster")
+        found[team, season] = Postseason(status, out_on, frozenset(roster))
+    return found

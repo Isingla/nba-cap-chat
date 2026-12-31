@@ -5,12 +5,12 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import dates, matching, pick_trades, touch
+from . import after_season, dates, matching, pick_trades, touch
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
 from .data import HardCap, League, Salary
 from .dates import trade_facts_of as _facts
-from .facts import FIRST, SECOND, figures
+from .facts import FIRST, SECOND, figures, season_after
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
 from .parcels import Cash, Deal, Parcel
 from .sheet import DISPUTED_PAY, FACT_NAMES, LINE_NAMES, by_pay, cap_sheet
@@ -57,6 +57,8 @@ def _arrivals(league: League, parcels: Sequence[Parcel], amounts: dict, given_up
 
 
 def _sent(league: League, salary: Salary, amounts: dict) -> Amount:
+    if dates.after_season(league.day, amounts) and (now := after_season.sent_amount(league, salary)):
+        return now
     name, ranges = league.players[salary.player].name, []
     if salary.cap_hit is None:
         ranges.append(Range(Doubt("M2", f"{name}'s salary", missing=True), up=inf))
@@ -140,7 +142,7 @@ def _has(
             )
         found.append(
             HeldException(
-                *(key, rule, NO_LIMIT_KNOWN if limit is None else limit, e.locks_under, uses),
+                *(key, rule, NO_LIMIT_KNOWN if limit is None else limit, dates.lock_of(e, league.day, amounts), uses),
                 extra=rule in ("T3", "L15"),
                 with_room=e.kind == "room mid-level",
                 doubt=doubt,
@@ -227,7 +229,16 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], arrival
     into = tuple(got[s.player] for s in comes)
     room_status = before["cap_room"]["status"]
     opens, closes = date.fromisoformat(amounts["combining_minimums_opens"]), dates.deadline(amounts)
-    few = [s.player for s in counts if _facts(league, s.player).minimum_deal is not False]
+    is_over = dates.after_season(league.day, amounts)
+    few = [
+        s.player
+        for s in counts
+        if (
+            after_season.may_be_minimum(league, s.player, amounts)
+            if is_over
+            else _facts(league, s.player).minimum_deal is not False
+        )
+    ]
     return matching.Side(
         figures=amounts,
         sent=tuple(_sent(league, s, amounts) for s in counts),
@@ -237,7 +248,8 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], arrival
         apron=_apron(after, tuple(got.values())),
         used_taxpayer=any(cause["rule"] == "S5" for cause in before["hard_cap"]["causes"]),
         maybe_taxpayer=USED_TAXPAYER if before["hard_cap"]["status"] == "unknown" else None,
-        locked=before["hard_cap"]["line"],
+        # Once the season is over, a lock also covers the next one, so this season's doesn't make another one free (L1)
+        locked=after_season.next_lock(league, before["team"]["id"]) if is_over else before["hard_cap"]["line"],
         has=_has(league, before["team"]["id"], comes, into, amounts),
         rooms=_rooms(league, before, after, [a.rows[0] for a in paid.values()], amounts),
         can_match=room_status != "room",
@@ -284,8 +296,12 @@ def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> d
     was, now = (len(sheet["players"]) for sheet in (before, after))
     two_was, two_now = (len(sheet["two_way"]) for sheet in (before, after))
     check = {"rule": "T15", "about": "roster", "result": "pass", "players": now, "two_way": two_now}
+    is_over = dates.after_season(league.day, amounts)
     check |= {"too_many": 0, "too_many_two_way": 0, "note": None, "unclear": []}
-    if not dates.in_season(league.day, amounts):
+    # By-laws 6.03: a team in the playoffs keeps the season's limits until its last game.
+    playing = after_season.still_playing(league, before["team"]["id"]) if is_over else None
+    strict = playing or dates.in_season(league.day, amounts)
+    if not strict:
         too_many, two_too_many = max(0, now + two_now - MOST_BEFORE_SEASON), 0
         grew = two_grew = now + two_now > was + two_was
     else:
@@ -293,7 +309,7 @@ def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> d
         grew, two_grew = now > was, two_now > two_was
         if now < FEWEST_FOR_LONG:
             check["note"] = f"it has to get back to {FEWEST_FOR_LONG} players, within two weeks of dropping below that"
-    if dates.after_season(league.day, amounts) and not too_many and now > MOST_STANDARD and grew:
+    if is_over and playing is None and not too_many and now > MOST_STANDARD and grew:
         what = f"whether its season is over. Once it is, it can have {MOST_BEFORE_SEASON} players"
         return check | {"result": "unclear", "unclear": [Doubt("T15", what, missing=True)]}
     already_over = (too_many and not grew) or (two_too_many and not two_grew)
@@ -302,7 +318,7 @@ def _roster_check(league: League, before: dict, after: dict, amounts: dict) -> d
             len({p["player"] for p in before[kind]} & {p["player"] for p in after[kind]})
             for kind in ("players", "two_way")
         )
-        if not dates.in_season(league.day, amounts):  # one limit for both kinds, so either can be waived
+        if not strict:  # one limit for both kinds, so either can be waived
             stay += two_stay
         result = "waive first" if too_many <= stay and two_too_many <= two_stay else "broken"
         return check | {"result": result, "too_many": too_many, "too_many_two_way": two_too_many}
@@ -580,20 +596,26 @@ def _team(
     unclear += [
         doubt for salary in sent for doubt in dates.player_doubts(league, [salary], goes_to[salary.player], amounts)
     ]
-    unclear += dates.after_season_doubts(league, id_, sent, amounts)
+    is_over = dates.after_season(league.day, amounts)
+    unclear += after_season.player_doubts(league, id_, sent, amounts)
+    if is_over and match["result"] != "broken":
+        could_bring = match["locks_under"] if match["result"] == "pass" else matching.could_lock(side)
+        unclear += after_season.next_season_doubts(league, id_, could_bring, bool(sent or got))
     if cash:
         unclear.append(CASH_LIMIT)
-        unclear += [CASH_NEXT_SEASON] * dates.after_season(league.day, amounts)
+        unclear += [CASH_NEXT_SEASON] * is_over
     match["depends_on"] = _plain(match["depends_on"])
     rests_on = [*rests_on, *(doubt for check in more_checks for doubt in check["rests_on"])]
     checks = [check | {key: _plain(check[key]) for key in ("unclear", "rests_on") if key in check} for check in checks]
     checks += [c for salary in sent for c in dates.player_checks(league, [salary], goes_to[salary.player], amounts)]
+    checks += after_season.player_checks(league, sent, amounts)
     line = match["locks_under"]
     lock = {
         "line": line,
         "rule": match["lock_rule"],
         "new": _new_lock(before, line),
-        "may_be_avoided_by": match["lock_may_be_avoided_by"] if _new_lock(before, line) else [],
+        "next_season": is_over,
+        "may_be_avoided_by": match["lock_may_be_avoided_by"] if is_over or _new_lock(before, line) else [],
     }
     return {
         "team": {"id": team.id, "name": team.full_name},
@@ -617,6 +639,7 @@ def _team(
             *_waive_first(league, team.id, roster),
         ],
         "counts": counts,
+        "after_season": after_season.counts(league, sent, list(part.arrivals.values())) if is_over else None,
         "without_trade_bonuses": [] if enough else _names(league, tuple(given_up)),
         "rests_on": _plain(rests_on),
         "broken": any(check["result"] == "broken" for check in checks),
@@ -624,7 +647,7 @@ def _team(
         "unclear": _plain(unclear),
         "fix": _fix(checks),
         "locks": lock if line else None,
-        "cash_lock": _cash_lock(before),
+        "cash_lock": lock | {"next_season": is_over} if (lock := _cash_lock(before)) else None,
         "after": {
             "players": len(after["players"]),
             "two_way": len(after["two_way"]),
@@ -663,9 +686,10 @@ def _settled(league: League, teams: list[dict]) -> League:
         names = " and ".join(p["name"] for p in (*team["gets"], *team["gets_assets"]))
         if lock := team["locks"]:
             cap = HardCap(id_, league.season, lock["line"], lock["rule"], f"Traded for {names}", league.day)
-            caps.append(cap)
-        if team["cash_lock"]:
-            caps.append(HardCap(id_, league.season, SECOND, "M4", "Sent cash in a trade", league.day))
+            caps += [cap, *([replace(cap, season=season_after(league.season))] * lock["next_season"])]
+        if lock := team["cash_lock"]:
+            cap = HardCap(id_, league.season, SECOND, "M4", "Sent cash in a trade", league.day)
+            caps += [cap, *([replace(cap, season=season_after(league.season))] * lock["next_season"])]
         for used in filter(None, (piece["exception"] for piece in match["pieces"])):
             status = "available" if used["left"] else "used up"
             changed[used["key"]] = replace(changed[used["key"]], amount=used["left"], status=status)
@@ -746,6 +770,8 @@ def rules_in(move: dict) -> set[str]:
         rules |= {first["rule"], *(part["rule"] for part in first["conditions"])}
     for team in move["teams"]:
         rules |= {doubt["rule"] for doubt in (*team["unclear"], *team["rests_on"])}
+        rules |= {"T20"} if any((team["after_season"] or {}).values()) else set()
+        rules |= {"L1"} if any(lock and lock["next_season"] for lock in (team["locks"], team["cash_lock"])) else set()
         rules |= {"T9"} if any(c["trade_bonus"] for c in team["counts"]) else set()
         rules |= {"M9"} if any(c["bonuses"] for c in team["counts"]) else set()
         for check in team["checks"]:
