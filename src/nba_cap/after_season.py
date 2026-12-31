@@ -10,6 +10,7 @@ from dataclasses import replace
 from .bonuses import Arrival, bonuses_in, protected
 from .data import HardCap, League, Salary
 from .dates import after_season, could_end
+from .dead_money import PART
 from .facts import SECOND, day_in_words, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
@@ -32,6 +33,8 @@ def _guaranteed(league: League, later: Salary) -> int | None:
     part = protected(later, league.day)
     if part == NO_PART_GUARANTEED:
         return bonuses_in(league, later)
+    if later.cap_hit is None and (amount := PART.match(later.guaranteed)):  # next season's minimum isn't out yet
+        return int(amount[1].replace(",", "")) + bonuses_in(league, later)
     if part is None or later.cap_hit is None:
         return None
     return min(later.cap_hit, int(part * later.cap_hit) + bonuses_in(league, later))

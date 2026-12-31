@@ -134,6 +134,11 @@ def waive(league: League, team: str, player: str) -> tuple[dict, League]:
     if not amounts:
         return move, later
     if not two_way:
+        whole = date.fromisoformat(amounts["full_pay_counts_from"]) <= league.day  # whatever his deal says
+        guesses = [row.season for row in contract if (player, row.season) in league.taken_as_guaranteed]
+        guesses = [season for season in guesses if not (whole and season == now.season)]
+        if guesses:
+            move["notes"].append({"rule": "S17", "note": "taken as guaranteed", "seasons": guesses})
         move["not_counted_yet"] = [
             {"rule": "L9", "what": "spreading what he is owed over more years", "changes": []},
             DISPUTED_PAY,

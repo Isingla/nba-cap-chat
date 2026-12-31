@@ -879,6 +879,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     _with_safe_locks(weighed, teams)
     move |= {"teams": teams, "unclear": plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
     move["notes"] = [*dates.freeze_notes(league.day, amounts), *touch.notes(deal), *options.notes(league, deal)]
+    move["notes"] += _taken_as_guaranteed(league, sent, amounts)
     if any(t["checks"][0]["result"] == UNCLEAR for t in teams):
         move["not_counted_yet"] = [DISPUTED_PAY, NEW_EXCEPTIONS]
     bought_out = [
@@ -914,6 +915,29 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         return move | {"first_day": first}, league
     after = replace(options.settle(league, weighed.best.after), trusted=league.trusted, leaning=league.leaning)
     return move, _settled(league, after, deal, teams, amounts)
+
+
+def _taken_as_guaranteed(league: League, sent: Sequence[Salary], amounts: dict) -> list[dict]:
+    """The players who may count for less than we say, because nobody said how much of a made-up deal is guaranteed.
+
+    That is about next season's pay once the season is over (rule T20), and this season's before all of it is guaranteed
+    (rule L2).
+    """
+    if dates.after_season(league.day, amounts):
+        rule, season = "T20", season_after(league.season)
+    elif league.day < date.fromisoformat(amounts["full_pay_counts_from"]):
+        rule, season = "L2", league.season
+    else:
+        return []
+    return [
+        {
+            "rule": rule,
+            "what": f"nobody said how much of {league.players[s.player].name}'s pay for {season} is guaranteed when he "
+            "was signed, so this counts all of it as guaranteed. If less is, he can count for less",
+        }
+        for s in sent
+        if (s.player, season) in league.taken_as_guaranteed
+    ]
 
 
 def _date_checks(move: dict) -> list[dict]:
