@@ -8,7 +8,7 @@ the Herons and $12,000,000 to the Gulls, so each team deals with both others.
 from itertools import permutations
 
 import pytest
-from test_trade import check, open_rules, team
+from test_trade import check, team
 
 GULLS, GOATS, HERONS = "HCG", "RDG", "PNH"
 CIRCLE = ("Gulls", "9006 to the Goats", "Goats", "9053 to the Herons", "Herons", "9067 to the Gulls")
@@ -148,19 +148,101 @@ def test_a_pick_a_team_only_might_get_is_not_sure_to_go(trade):
     assert check(move, "LKF", "touch")["result"] == "we say broken"
 
 
-@pytest.mark.parametrize("sends", ["nothing", "2028 second swap to Goats", "$1 to Goats"])
-def test_a_team_that_sends_nothing_that_counts_gives_cant_tell(trade, sends):
-    sides = ("Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons")
-    move = trade(*sides, "Herons", sends)
-    assert (move["verdict"], open_rules(move)) == ("can't tell", set())
-    assert check(move, HERONS, "touch")["result"] == "unclear"
+# Rule T19: each team sends something and gets something. The answers are from the table in ticket #80
 
 
-def test_a_protected_pick_is_enough_to_send_something(trade):
-    """In July 2026 the league approved a six-team trade where all the Clippers got was a top-55 protected second."""
-    sides = ("Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons")
-    move = trade(*sides, "Herons", "2027 second top-55 protected to Goats")
-    assert (move["verdict"], check(move, HERONS, "touch")["result"]) == ("legal", "pass")
+GETS_ONLY = ("Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons", "Herons")
+SENDS_ONLY = ("Gulls", "9006 to Goats", "Goats", "9053 to Gulls", "Herons", "9070 to Goats, 9071 to Gulls")
+
+
+@pytest.mark.parametrize(
+    ("sends", "result", "verdict"),
+    [
+        ("nothing", "likely broken", "likely not legal"),
+        ("$55,000 to Gulls, $55,000 to Goats", "pass", "can't tell"),  # the yearly cash limit isn't checked yet
+        ("$54,999 to Gulls, $55,000 to Goats", "likely broken", "likely not legal"),
+        ("$110,000 to Goats", "pass", "can't tell"),
+        ("$1 to Goats", "likely broken", "likely not legal"),
+        ("cash to Goats", "unclear", "can't tell"),
+        ("cash to Goats, $110,000 to Gulls", "pass", "can't tell"),
+        ("draft rights to Ivo Santangelo to Goats", "unclear", "can't tell"),
+        ("2028 second swap to Goats", "pass", "legal"),
+        # In July 2026 the league approved a six-team trade where all the Clippers got was a top-55 protected second
+        ("2027 second top-55 protected to Goats", "pass", "legal"),
+        ("2028 second to Goats", "pass", "legal"),
+    ],
+)
+def test_a_team_has_to_send_something(trade, sends, result, verdict):
+    move = trade(*GETS_ONLY, sends)
+    assert (check(move, HERONS, "send and get")["result"], move["verdict"]) == (result, verdict)
+    assert check(move, HERONS, "touch")["result"] == "pass"  # it still deals with both
+    assert {check(move, id_, "send and get")["result"] for id_ in (GULLS, GOATS)} == {"pass"}
+
+
+@pytest.mark.parametrize(
+    ("gets", "result"),
+    [
+        ("", "likely broken"),
+        (", $110,000 to Herons", "pass"),
+        (", $109,999 to Herons", "likely broken"),
+        (", cash to Herons", "unclear"),
+        (", draft rights to Ivo Santangelo to Herons", "unclear"),
+        (", 2028 second swap to Herons", "pass"),
+    ],
+)
+def test_a_team_has_to_get_something(trade, gets, result):
+    sides = list(SENDS_ONLY)
+    sides[1] += gets
+    assert check(trade(*sides), HERONS, "send and get")["result"] == result
+
+
+def test_cash_that_comes_from_two_teams_is_added_up(trade):
+    sides = list(SENDS_ONLY)
+    sides[1], sides[3] = sides[1] + ", $55,000 to Herons", sides[3] + ", $55,000 to Herons"
+    assert check(trade(*sides), HERONS, "send and get")["result"] == "pass"
+
+
+def test_dealing_with_one_team_is_still_not_legal_when_it_also_sends_nothing(trade):
+    move = trade("Gulls", "9006 to Goats", "Goats", "9053 to Gulls, 9055 to Herons", "Herons", "nothing")
+    assert (move["verdict"], check(move, HERONS, "touch")["result"]) == ("not legal", "broken")
+
+
+def test_two_teams_are_not_held_to_it(trade):
+    move = trade("Gulls", "9006", "Goats", "9053")
+    assert "send and get" not in {c["about"] for t in move["teams"] for c in t["checks"]}
+
+
+def test_sending_nothing_in_words(words):
+    said = words("trade", *GETS_ONLY, "nothing")
+    assert (
+        "LIKELY NOT LEGAL: it gets something and sends nothing. Cap guides say every team in a trade has to send "
+        "something and get something (rule T19). We found it in no official text, and cbaguide says"
+    ) in said
+    said = words("trade", *GETS_ONLY, "$54,999 to Gulls, $55,000 to Goats")
+    assert "it gets something and sends only $109,999 in cash, when it takes $110,000 to count" in said
+    said = words("trade", *GETS_ONLY[:2], "Goats", "9053 to Gulls, $50,000 to Herons", "Herons", "9070 to Gulls")
+    assert "gets only" not in said  # the Goats' player is enough
+    said = words("trade", "Gulls", "9006 to Goats", "Goats", "9053 to Gulls", "Herons", "nothing")
+    assert "LIKELY NOT LEGAL: it sends nothing and gets nothing. Cap guides say" in said
+
+
+@pytest.mark.parametrize(
+    ("sends", "on", "said_so"),
+    [
+        ("2027 second top-55 protected to Goats", "2026-12-26", True),
+        ("2027 second top-55 protected to Goats", "2026-10-20", True),  # the season's first day
+        ("2027 second top-55 protected to Goats", "2026-10-18", False),
+        ("2028 second top-55 protected to Goats", "2026-12-26", False),  # not the very next draft
+        ("2027 second top-55 protected, then 2028 second to Goats", "2026-12-26", False),  # something always goes
+        ("2027 second top-55 protected to Goats, 2028 second to Gulls", "2026-12-26", False),
+        ("2027 second to Goats", "2026-12-26", False),
+    ],
+)
+def test_a_pick_that_can_vanish_in_the_next_draft_gets_a_warning(words, league, sends, on, said_so):
+    league("hard_caps.csv", "2026-12-15", "2026-09-15")
+    folder = league("league.json", "2026-12-26", on)
+    said = words("trade", *GETS_ONLY, sends, "--data", folder)
+    assert ("may not count once the season has started. Only cbaguide says so (rule T19)" in said) is said_so
 
 
 # What people type

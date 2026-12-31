@@ -151,7 +151,12 @@ def test_nobody_can_get_the_right_to_swap_for_a_frozen_pick_either(trade):
         *[(f"top-{n} protected", 2029, "broken") for n in (12, 13, 14, 15)],
         *[(f"top-{n} protected", 2029, "pass") for n in (1, 11, 16, 20)],
         ("lottery protected", 2029, "broken"),
-        ("top-14 protected", 2031, "likely broken"),  # the league names no years, but its lottery ends in 2029
+        # The league names no years, and its lottery ends in 2029
+        *[(f"top-{n} protected", 2030, "unclear") for n in (12, 13, 14, 15)],
+        *[(f"top-{n} protected", 2030, "pass") for n in (11, 16)],
+        ("lottery protected", 2031, "unclear"),
+        ("protected 5-14", 2030, "unclear"),
+        ("top-14 protected swap", 2030, "unclear"),
         ("protected 5-14", 2029, "unclear"),
         ("5-10 protected", 2029, "pass"),
         ("5-30 protected", 2029, "unclear"),
@@ -163,14 +168,39 @@ def test_the_ban_on_some_protection(trade, protection, year, result):
     assert [c["result"] for c in team(move, "LKF")["checks"] if c.get("rule") == "P4"] == [result]
 
 
-def test_likely_not_legal_says_what_it_rests_on_and_moves_nothing(trade):
-    move = trade("Goats", "9053, 2031 first top-14 protected", "Gulls", "9006")
+@pytest.mark.parametrize(
+    ("pick", "results"),
+    [
+        ("2028 first top-4 protected, then 2029 first top-14 protected", ["pass", "likely broken"]),
+        ("2029 first top-4 protected, then 2030 first top-14 protected", ["pass", "unclear"]),
+        ("2029 first top-14 protected, then 2030 first top-14 protected", ["broken", "unclear"]),
+    ],
+)
+def test_the_ban_goes_by_the_year_of_each_pick_it_can_turn_into(trade, pick, results):
+    move = trade("Foxes", f"9033, {pick}", "Gulls", "9006")
+    assert [c["result"] for c in team(move, "LKF")["checks"] if c.get("rule") == "P4"] == results
+
+
+def test_a_pick_after_2029_says_why_it_cannot_tell(words):
+    said = words("trade", "Foxes", "9033, 2030 first lottery protected", "Gulls", "9006")
+    assert (
+        "The league banned top-12 to top-15 protection on newly traded picks, but hasn't clearly said if that lasts "
+        "past the 2029 draft"
+    ) in said
+
+
+def test_likely_not_legal_says_what_it_rests_on(trade):
+    move = trade(
+        "Gulls", "9006 to Goats, 9012 to Herons", "Goats", "9053 to Gulls, 9055 to Herons", "Herons", "nothing"
+    )
     assert move["verdict"] == "likely not legal"
-    assert ["our reading" in doubt["what"] for doubt in team(move, "RDG")["rests_on"]] == [True]
+    assert [doubt["what"] for doubt in team(move, "PNH")["rests_on"]] == [
+        'We found it in no official text, and cbaguide says "send and/or receive", which could mean one is enough'
+    ]
 
 
 def test_a_broken_rule_beats_a_likely_one(trade):
-    move = trade("Foxes", "9033, 2031 first top-14 protected, 2034 second", "Gulls", "9006")
+    move = trade("Foxes", "9040, 2027 first from the Miners top-10 protected, 2034 second", "Gulls", "")
     assert move["verdict"] == "not legal"
 
 
