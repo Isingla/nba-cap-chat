@@ -354,6 +354,7 @@ def league_ban(league: League, team: str, player: str) -> dict | None:
         if (ban.player, ban.team) == (player, team) and ban.holds_on(league.day):
             first = (ban.last_day + timedelta(days=1)).isoformat() if ban.last_day else None
             check = {"rule": "L18", "about": "date", "result": "broken", "why": "barred by the league"}
+            check |= {"last_day": ban.last_day.isoformat() if ban.last_day else None}
             check |= {"first_day": first, "announced": ban.announced.isoformat(), "words": ban.words, "link": ban.link}
             return check | {"player": player, "name": league.players[player].name, "by": league.teams[team].name}
     return None

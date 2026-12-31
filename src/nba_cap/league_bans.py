@@ -45,11 +45,14 @@ def _wrong(entry: dict, teams: Collection[str], names: Mapping[str, str]) -> lis
         return [f"it needs exactly these: {', '.join(sorted(FIELDS))}"]
     found = [f"{field} is missing" for field in ("name", "words") if not str(entry[field] or "").strip()]
     player, team, start, end = (entry[field] for field in ("player_id", "team", "announced", "last_day"))
+    known_team = isinstance(team, str) and team in {*REAL_TEAMS, *teams}
     if not isinstance(player, str) or not re.fullmatch(r"[1-9]\d*", player):
         found.append(f"player_id {player!r} isn't an NBA id")
+    elif known_team and team in teams and player not in names:  # in another league he may well be missing
+        found.append(f"player_id {player} isn't in players.csv, and {team} is in this league")
     elif names.get(player, entry["name"]) != entry["name"]:
         found.append(f"player_id {player} is {names[player]}, not {entry['name']}")
-    if not isinstance(team, str) or team not in {*REAL_TEAMS, *teams}:
+    if not known_team:
         found.append(f"there is no team {team!r}")
     if not _day(start):
         found.append("announced has to be a day, such as 2026-12-19")

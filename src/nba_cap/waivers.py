@@ -405,12 +405,11 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": limits.plain([lines])}, league
     closed = _not_on_waivers(league, team, player)
-    barred = [ban for ban in [dates.league_ban(league, team, player)] if ban]
     if isinstance(closed, Doubt):
-        results = [*(check["result"] for check in barred), limits.UNCLEAR]
-        return move | {"checks": barred, "unclear": limits.plain([closed]), "verdict": limits.verdict(results)}, league
+        return move | limits.not_worked_out(league, team, player, [closed]), league
     if closed:
-        return move | {"checks": [closed, *barred], "verdict": limits.verdict([limits.BROKEN])}, league
+        bans = limits.not_worked_out(league, team, player, [])["checks"]
+        return move | {"checks": [closed, *bans], "verdict": limits.verdict([limits.BROKEN])}, league
 
     if contract := _contract(league, player):  # as if his team waived him today
         move["if_waived"] = True

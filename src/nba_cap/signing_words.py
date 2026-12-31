@@ -4,11 +4,11 @@ from .sheet import LINE_NAMES
 from .words import (
     _after,
     _also_unconfirmed,
-    _barred,
     _basis,
     _day,
     _doubt,
     _is_legal,
+    _league_ban,
     _let_go,
     _list,
     _lock_if_off,
@@ -146,7 +146,7 @@ def _check(check: dict, move: dict) -> list[str]:
         return [f"Note: {check['note']} {rule}."] if check["note"] and check["result"] == "pass" else []
     if check["about"] == "date":
         if check["rule"] == "L18":
-            return [_barred(check)]
+            return [_league_ban(check)]
         day = check.get("last_day") or check["first_day"]
         when = _day(day) if day else ""
         if check["rule"] == "L9":

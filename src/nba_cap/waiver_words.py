@@ -5,11 +5,11 @@ from .signing_words import TOOLS, _legal_if, _way_if_off, no_return
 from .words import (
     _after,
     _also_unconfirmed,
-    _barred,
     _basis,
     _day,
     _doubt,
     _is_legal,
+    _league_ban,
     _list,
     _lock_if_off,
     _money,
@@ -137,7 +137,7 @@ def _not_allowed(check: dict, move: dict) -> str:
             f"NOT LEGAL: the team would have too many players, and not enough others to waive (rule {check['rule']})."
         )
     if check["rule"] == "L18":
-        return _barred(check)
+        return _league_ban(check)
     if check["rule"] == "L9":
         return f"{_not_legal(check)}: {no_return(check)} (rule {check['rule']})."
     if check["why"] == "not on waivers":

@@ -2982,6 +2982,7 @@
       "details": [
         "**How it works:** each ban is on the list with the league's words and a link. It counts from the day it was announced. One with a last day stops the day after it.",
         "**What it doesn't depend on:** his salary, the exception used, how many teams are in a trade, or which team he comes from.",
+        "**Claims too:** the release says \"re-acquire\" and doesn't name claims. The league's by-laws say that a team that wins a claim gets to \"acquire\" the player, and a blind second answer read it the same way.",
         "**Not the same as:** a matched offer sheet (T14), a buyout or a stretch (L9), or a team that traded him away (L13). Those have an end that the CBA or the by-laws set."
       ],
       "must_block": "The Bucks sign Gary Trent Jr. for the minimum, or trade for him from any team",
@@ -3000,6 +3001,11 @@
           "text": "prohibit any future Player Contract, or any Renegotiation, Extension, or amendment of a Player Contract, between such player and such Team",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html",
           "about": "what the CBA lets the Commissioner do"
+        },
+        {
+          "text": "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf",
+          "about": "a claim is a way to acquire him"
         }
       ],
       "sources": [
@@ -3010,6 +3016,10 @@
         {
           "name": "CBA Article XIII 3(b)(iii)(C)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/circumvention.html"
+        },
+        {
+          "name": "League by-laws 5.05 (June 2024)",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
       "second_sources": [
@@ -3019,7 +3029,6 @@
         }
       ],
       "not_confirmed": [
-        "That it covers a waiver claim. The release says \"re-acquire\" and doesn't name claims. That is our reading of the word, and a blind second answer read it the same way.",
         "Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement."
       ],
       "second_check": {

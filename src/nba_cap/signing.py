@@ -764,13 +764,6 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
     return move | {"other_ways": [], "more_ways": 0, "tried": [], "notes": [], "not_counted_yet": []}
 
 
-def _not_worked_out(league: League, offer: Offer, move: dict, doubts: list[Doubt]) -> dict:
-    """The answer when we don't know enough about him to check the money. A league ban (L18) stops it all the same."""
-    barred = [ban for ban in [dates.league_ban(league, offer.team, offer.player)] if ban]
-    results = [*(check["result"] for check in barred), limits.UNCLEAR]
-    return move | {"checks": barred, "unclear": limits.plain(doubts), "verdict": limits.verdict(results)}
-
-
 def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, League]:
     """The answer, and the league after he signs. If that isn't legal, or we can't tell how, it stays as it was."""
     name, free = league.players[offer.player].name, league.free_agents.get(offer.player)
@@ -780,14 +773,15 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         return move | {"unclear": limits.plain([lines])}, league
     if not free:
         what = f"how long {name} has been in the league. He isn't on our list of players who can be signed"
-        return _not_worked_out(league, offer, move, [Doubt("S8", what, missing=True)]), league
+        return move | limits.not_worked_out(league, offer.team, offer.player, [Doubt("S8", what, missing=True)]), league
     his_hold = own.hold_on(league, offer.player)
     if free.years is None and his_hold:
         free = replace(free, years=his_hold.years)
     if (years := _assumed_years(league, offer, free, amounts)) is None:
         what = f"how long {name} has been in the league, which sets the least and the most he can be paid"
         doubts = [Doubt(rule, what, missing=True) for rule in ("S8", "S9")]
-        return _not_worked_out(league, offer, move, doubts[: 1 if offer.salary == MINIMUM else 2]), league
+        doubts = doubts[: 1 if offer.salary == MINIMUM else 2]
+        return move | limits.not_worked_out(league, offer.team, offer.player, doubts), league
     years_known = free.years is not None
     free = replace(free, years=years, pay_last_season=own.last_pay(his_hold, free.pay_last_season))
     facts = facts_for(league, [offer.team])

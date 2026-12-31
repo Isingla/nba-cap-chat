@@ -151,6 +151,13 @@ def test_a_ban_with_a_last_day_stops_the_day_after(ask, bans, day, verdict):
         assert (move["first_day"]["day"], move["first_day"]["verdict"]) == ("2027-01-21", "legal")
 
 
+def test_a_ban_with_a_last_day_says_which(words, bans):
+    bans({"last_day": "2027-01-20"})
+    said = words("trade", *SWAP)
+    assert "The ban's last day is January 20, 2027 (rule L18)" in said
+    assert "The first day this trade could happen is January 21, 2027" in said
+
+
 def test_a_signing_can_wait_for_a_ban_to_end(ask, bans):
     bans(QUIMBY | {"last_day": "2027-01-04"})
     (move,) = ask("sign", "Gulls", "Quimby", "minimum", "1", "--on", "2026-12-30")["moves"]
@@ -187,6 +194,7 @@ def test_the_words_say_who_when_and_where(words, bans, typed, change):
         ({"player_id": "Fairweather"}, "isn't an NBA id"),
         ({"player_id": 9006}, "isn't an NBA id"),
         ({"player_id": "9005"}, "player_id 9005 is Cormac Thistlewood, not Jasper Fairweather"),
+        ({"player_id": "90060"}, "player_id 90060 isn't in players.csv"),
         ({"announced": "December 19"}, "announced has to be a day"),
         ({"last_day": ""}, "last_day has to be a day"),
         ({"last_day": "2026-12-18"}, "last_day is before"),
@@ -207,5 +215,6 @@ def test_the_same_ban_twice_or_no_list_stops_everything(words, bans):
 
 
 def test_the_real_list_names_the_bucks_and_trent():
-    (ban,) = json.loads((facts.RULES / "bans.json").read_text())["bans"]
-    assert (ban["player_id"], ban["team"], ban["announced"], ban["last_day"]) == ("1629018", "MIL", "2026-12-19", None)
+    bans = json.loads((facts.RULES / "bans.json").read_text())["bans"]
+    listed = [(ban["player_id"], ban["team"], ban["announced"], ban["last_day"]) for ban in bans]
+    assert ("1629018", "MIL", "2026-12-19", None) in listed

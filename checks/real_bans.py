@@ -51,15 +51,14 @@ def stopped(move: dict) -> bool:
 
 def problems_with(data: Path, ban: dict) -> list[str]:
     player, barred, found = ban["player_id"], ban["team"], []
-    now = next(
-        row["team"] for row in read(data / "salaries.csv") if row["player_id"] == player and row["status"] != "waived"
-    )
+    deals = [row for row in read(data / "salaries.csv") if row["player_id"] == player and row["status"] != "waived"]
+    now = deals[0]["team"] if deals else None  # nobody can trade him while he has no team
     other = next(row["team"] for row in read(data / "teams.csv") if row["team"] not in (barred, now))
     with tempfile.TemporaryDirectory() as folder:
         without_a_team(data, Path(folder), player)
         for team in (barred, other):
-            moves = {
-                "trade": run_move((now, player, team, "nothing"), data),
+            moves = {"trade": run_move((now, player, team, "nothing"), data)} if now else {}
+            moves |= {
                 "claim": run_move((team, player), data, "claim"),
                 "minimum signing": run_move((team, player, "minimum", "1"), Path(folder), "sign"),
                 "bigger signing": run_move((team, player, "5,000,000", "2"), Path(folder), "sign"),
@@ -75,5 +74,5 @@ if __name__ == "__main__":
     bans = json.loads((ROOT / "rules" / "bans.json").read_text(encoding="utf-8"))["bans"]
     found = [line for ban in bans for line in problems_with(data, ban)]
     names = ", ".join(f"{ban['name']} and {ban['team']}" for ban in bans)
-    print("\n".join(found) or f"A trade, a claim and two signings are stopped for the barred team only: {names}")
+    print("\n".join(found) or f"Trades, claims and signings are stopped for the barred team only: {names}")
     sys.exit(1 if found else 0)
