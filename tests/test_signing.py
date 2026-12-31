@@ -199,8 +199,8 @@ def test_a_team_that_used_the_taxpayer_mid_level_has_no_first_apron_tool(sign):
     assert way["barred_by"] == "S5"
 
 
-def test_a_team_can_go_back_to_its_full_mid_level_from_the_taxpayer_part(sign):
-    """CBA VII 6(f)(5): the taxpayer part was only a name for the first $6,064,000 of the full one."""
+def test_a_team_never_over_the_first_apron_can_still_use_the_rest_of_its_full_mid_level(sign):
+    """CBA VII 6(f)(1): the taxpayer one is only used by a team that is over the first apron right after the signing."""
     edits = [
         goats_at(200_000_000),
         (
@@ -230,6 +230,34 @@ def test_a_full_mid_level_barely_used_could_still_count_as_the_taxpayer_one(sign
     move = sign("Goats", "Dovetail", 5_064_000, 2, edits=edits)
     assert (result(move), doubts(move)) == (("can't tell", None), {"S5"})
     assert result(sign("Goats", "Dovetail", 5_064_001, 2)) == ("not legal", None)
+
+
+def test_a_team_locked_only_by_its_full_mid_level_may_be_able_to_switch(sign):
+    edits = [
+        goats_at(206_000_000),
+        (
+            "exceptions.csv",
+            "RDG,2026-27,taxpayer mid-level,available,6064000",
+            "RDG,2026-27,full mid-level,available,14044000",
+        ),
+        ("hard_caps.csv", "RDG,2026-27,none,,,", "RDG,2026-27,first apron,S4,Signed someone,2026-07-10"),
+    ]
+    move = sign("Goats", "Dovetail", 5_000_000, 2, edits=edits)
+    assert (result(move), doubts(move)) == (("can't tell", None), {"S5"})
+
+
+def test_a_team_that_used_the_taxpayer_mid_level_cannot_sign_a_buyout_player_at_all(sign):
+    edits = [
+        goats_at(200_000_000),
+        (
+            "exceptions.csv",
+            "RDG,2026-27,taxpayer mid-level,available,6064000",
+            "RDG,2026-27,taxpayer mid-level,used up,0",
+        ),
+        ("hard_caps.csv", "RDG,2026-27,none,,,", "RDG,2026-27,second apron,S5,Used the taxpayer mid-level,2026-07-10"),
+    ]
+    assert result(sign("Goats", "Hartsock", "minimum", 1, edits=edits)) == ("not legal", None)
+    assert result(sign("Goats", "Dovetail", "minimum", 1)) == ("legal", "S8")
 
 
 # Cap room (S1) and the room mid-level (S6)

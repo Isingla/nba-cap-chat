@@ -110,11 +110,12 @@ def _ours(league: League, team: str) -> list[tuple[int, CapException]]:
 def used_taxpayer(league: League, sheet: dict) -> bool:
     """Whether the team is held to the taxpayer mid-level's rules, which bar every first-apron tool (S5).
 
-    One that still has part of its full mid-level can go back to that, because it could have used that instead (S5).
+    One whose data still has part of a full mid-level never went over the first apron with that signing. By the CBA it
+    used the full one then (VII 6(f)(1)), so it isn't barred until a move takes it over.
     """
     ours = [e for _, e in _ours(league, sheet["team"]["id"])]
-    could_switch = any(e.kind == "full mid-level" and e.status == "available" for e in ours)
-    return any(cause["rule"] == "S5" for cause in sheet["hard_cap"]["causes"]) and not could_switch
+    still_full = any(e.kind == "full mid-level" and e.status == "available" for e in ours)
+    return any(cause["rule"] == "S5" for cause in sheet["hard_cap"]["causes"]) and not still_full
 
 
 def _mid_level(league: League, sheet: dict, key: int, e: CapException, amounts: dict) -> list[_Tool]:
@@ -215,10 +216,9 @@ def _tools(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
 
 
 def _hard_cap_line(sheet: dict, tool: _Tool) -> str | None:
-    """The line it is already locked under. Going back to the full mid-level swaps the lock that came with S5."""
-    causes = sheet["hard_cap"]["causes"]
-    if tool.rule == "S4":
-        causes = [cause for cause in causes if cause["rule"] != "S5"]
+    """The line it is already locked under. The full and taxpayer mid-levels swap the lock the other one brought."""
+    swapped = {"S4": "S5", "S5": "S4"}.get(tool.rule)
+    causes = [cause for cause in sheet["hard_cap"]["causes"] if cause["rule"] != swapped]
     lines = {cause["line"] for cause in causes}
     return FIRST if FIRST in lines else SECOND if SECOND in lines else None
 
@@ -241,8 +241,13 @@ class _Way:
         return {None: 0, SECOND: 1, FIRST: 2}[self.lock if self.new_lock else None]
 
 
-def _try(sheet: dict, tool: _Tool, deal: _Deal, buyout: bool | Doubt, before: Amount, amounts: dict) -> _Way:
-    """buyout is whether rule S13 applies. Then the team has to be under the first apron, and is locked there."""
+def _try(
+    sheet: dict, tool: _Tool, deal: _Deal, buyout: bool | Doubt, before: Amount, amounts: dict, taxpayer: bool
+) -> _Way:
+    """buyout is whether rule S13 applies. Then the team has to be under the first apron, and is locked there.
+
+    taxpayer is whether it used the taxpayer mid-level, which rules out such a player anywhere (S5).
+    """
     why, doubts = [], [*tool.doubts]
     locks = [(tool.lock, tool.rule)] if tool.lock else []
     if buyout is True:
@@ -258,7 +263,7 @@ def _try(sheet: dict, tool: _Tool, deal: _Deal, buyout: bool | Doubt, before: Am
         why.append({"why": "too long", "by": deal.seasons - MOST_SEASONS[tool.rule], "line": None})
     if tool.rule == "S8" and not deal.at_minimum:
         why.append({"why": "not the minimum", "by": None, "line": None})
-    if tool.barred_by or (buyout is True and tool.rule == "S5"):
+    if tool.barred_by or (buyout is True and (taxpayer or tool.rule == "S5")):
         why.append({"why": "barred", "by": None, "line": None})
     if line:
         most = min(most, amounts[line] - before.low - deal.top_up)
@@ -273,7 +278,7 @@ def _try(sheet: dict, tool: _Tool, deal: _Deal, buyout: bool | Doubt, before: Am
             doubts += [r.doubt for r in after.ranges]
         if before.low + most + deal.top_up <= amounts[FIRST]:
             most = 0  # no amount puts it over the first apron, which this needs
-    if isinstance(buyout, Doubt) and after.high > amounts[FIRST]:
+    if isinstance(buyout, Doubt) and (taxpayer or after.high > amounts[FIRST]):
         doubts.append(buyout)
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))
@@ -311,7 +316,7 @@ def _said(league: League, way: _Way, deal: _Deal) -> dict:
             {"exception": league.exceptions[i].kind, "amount": league.exceptions[i].amount} for i in tool.gives_up
         ],
         "renounces": named,
-        "barred_by": "S13" if way.lock_rule == "S13" and rule == "S5" else tool.barred_by,
+        "barred_by": tool.barred_by or ("S13" if any(one["why"] == "barred" for one in way.why) else None),
         "why_not": list(way.why),
         "unclear": limits.plain(way.doubts),
     }
@@ -397,7 +402,8 @@ def _minimum_fix(league: League, sheet: dict, offer: Offer, free: FreeAgent, dea
     """A minimum deal instead, when the team can't pay him any more than that."""
     offer = replace(offer, salary=MINIMUM, unlikely=0, seasons=min(offer.seasons, MOST_SEASONS["S8"]))
     least, buyout = _read(league, offer, free, amounts), _buyout(league, free, amounts)
-    way = _try(sheet, _Tool("S8", inf), least, buyout, limits.apron(sheet, ()), amounts)
+    taxpayer = used_taxpayer(league, sheet)
+    way = _try(sheet, _Tool("S8", inf), least, buyout, limits.apron(sheet, ()), amounts, taxpayer)
     if way.result != "works":
         return None
     return {"rule": "S8", "most": least.pays, "less": deal.uses - least.pays, "seasons": offer.seasons}
@@ -543,7 +549,8 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
     deal, minimum = _read(league, offer, free, amounts), _minimum(years, league, amounts)
     sheet, buyout = cap_sheet(league, league.teams[offer.team]), _buyout(league, free, amounts)
     before = limits.apron(sheet, ())
-    ways = [_try(sheet, tool, deal, buyout, before, amounts) for tool in _tools(league, sheet, offer, amounts)]
+    taxpayer, tools = used_taxpayer(league, sheet), _tools(league, sheet, offer, amounts)
+    ways = [_try(sheet, tool, deal, buyout, before, amounts, taxpayer) for tool in tools]
     ways.sort(key=lambda way: _limits_least(league, way))
     works = [way for way in ways if way.result == "works"]
     best = works[0] if works else None
