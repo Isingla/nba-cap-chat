@@ -4,6 +4,7 @@ from datetime import date
 
 from .facts import day_in_words
 from .judge import MINIMUM, OURS, STORY
+from .limits import LEGAL_VERDICTS
 from .parcels import PICKED_UP, TURNED_DOWN
 from .pick_trades import ROUNDS
 from .sheet import FACT_NAMES, LINE_NAMES
@@ -834,7 +835,7 @@ def _trade_date(check: dict) -> str:
 
 
 def _is_legal(verdict: str) -> bool:
-    return verdict in ("legal", "likely legal", "we say legal")
+    return verdict in LEGAL_VERDICTS
 
 
 def _counts(team: dict) -> list[str]:

@@ -7,10 +7,11 @@ from datetime import date, datetime
 from .data import League
 from .dates import next_open_day
 from .facts import cite, day_in_words, figures, last_day
+from .most import most_offer
 from .names import find
 from .sheet import being_checked, by_pay, cap_sheet, rules_used
+from .signing import Offer, sign, unlisted
 from .signing import rules_in as signing_rules
-from .signing import sign, unlisted
 from .trade import rules_in, trade
 from .typed import read_offer, read_trade
 from .waivers import claim, waive
@@ -39,8 +40,10 @@ def answer(
     A player's option can be part of it: "Larkspur with his option picked up", or "turned down".
     A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
     salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses", a yearly "raise" in
-    percent, and "option": True if its last season is an option. {"kind": "waive", "team": "Gulls", "player":
-    "Larkspur"} waives someone, and "claim" claims him off waivers, or asks what would happen if his team waived him.
+    percent, and "option": True if its last season is an option. Without a salary, or with "most", the answer is
+    the most the team can offer, for any number of seasons or the one given, and "most_offer" says what that is.
+    {"kind": "waive", "team": "Gulls", "player": "Larkspur"} waives someone, and "claim" claims him off waivers, or
+    asks what would happen if his team waived him.
     Any other kind of move comes back as one we don't check yet. After a move, cap_sheets shows where it leaves its
     teams. all_ways adds every other kind of legal way to match a trade's salaries, to sign the player, or to claim him.
 
@@ -76,7 +79,8 @@ def answer(
         if move["kind"] == "sign":
             asked = len(questions)
             if offer := read_offer(league, move, pick, questions, team_names, player_names):
-                result, league = sign(league, offer, all_ways)
+                check = sign if isinstance(offer, Offer) else most_offer
+                result, league = check(league, offer, all_ways)
                 teams = [*teams, offer.team]
             elif [(q["about"], q["options"]) for q in questions[asked:]] == [("player", [])]:
                 questions.pop()  # nobody we know has a name like that, so he isn't on the list
