@@ -182,6 +182,7 @@ wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data. The
 | `docs/` | [The data format](docs/DATA-FORMAT.md), [product decisions](docs/PRODUCT.md), [how work gets done](docs/WORKFLOW.md) and decisions about the code |
 | [STATUS.md](STATUS.md) | Where the project is: done, next and still unknown. Newer news is in [.claude/rules/status/](.claude/rules/status/) |
 | [DESIGN.md](DESIGN.md) | How the website will look |
+| [brand/](brand/) | The logo |
 | [CONTEXT.md](CONTEXT.md) | What each cap term means here |
 
 ## Change something
