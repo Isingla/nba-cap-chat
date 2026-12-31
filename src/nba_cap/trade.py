@@ -22,6 +22,7 @@ from .limits import (
     current_exceptions,
     how_sure,
     lock_check,
+    lock_if_off,
     plain,
     roster_check,
     under_cap,
@@ -32,12 +33,12 @@ from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, R
 from .parcels import Cash, Deal, Parcel
 from .sheet import DISPUTED_PAY, by_pay, cap_sheet
 from .unconfirmed import (
+    Fact,
+    also_unconfirmed,
     exception_can_be_used,
     exception_is_open,
     facts_for,
     ranges_on,
-    salary_doubt,
-    salary_is_open,
     salary_ranges,
 )
 from .ways import Room
@@ -118,7 +119,7 @@ def _got(league: League, arrival: Arrival) -> Amount:
     elif facts.rookie_extension:
         what = f"{name} was just given a rookie extension, so he counts for more on his new team"
         ranges.append(Range(Doubt("L12", what), now.cap_hit or 0, inf))
-    ranges += salary_ranges(league, now)
+    ranges += salary_ranges(league, league.contract(now.player))  # his pay before any trade bonus is what could be off
     return Amount(now.player, now.cap_hit or 0, tuple(ranges), now.cap_hit is not None)
 
 
@@ -186,7 +187,7 @@ def _rooms(
     """
     has, status = before["team_salary"], before["cap_room"]["status"]
     room = amounts["cap"] - after["team_salary"]["at_least"] + sum(s.cap_hit or 0 for s in got)
-    room += sum(int(r.down) for r in unconfirmed)
+    most, sure = room + _together(unconfirmed, "down"), room - _together(unconfirmed, "up")
     ours = [e for _, e in current_exceptions(league, before["team"]["id"]) if e.status == "available"]
     gives_up = 0 if status == "room" else sum(e.amount or 0 for e in ours if EXCEPTION_KINDS[e.kind].uses_room)
     held = before["holds"]["list"]
@@ -202,16 +203,36 @@ def _rooms(
             return ()
         doubt = None if our_call else ROOM_IT_OPENS
     starts = ranges_on(league, before["team"]["id"])  # with the players it sends, who decide if it starts under the cap
-    if not doubt and starts and has["amount"] - sum(int(r.down) for r in starts) < amounts["cap"]:
-        doubt = starts[0].doubt
+    if not doubt and starts:
+        lowest, highest = has["amount"] - _together(starts, "down"), has["amount"] + _together(starts, "up")
+        doubt = starts[0].doubt if lowest < amounts["cap"] <= highest else None
+    rooms = []
     if not doubt and unconfirmed:
         doubt = unconfirmed[0].doubt
-    rooms = [MaybeRoom(Room(room, gives_up), doubt)] * (room > 0)
+        rooms += [MaybeRoom(Room(sure, gives_up))] * (sure > 0)
+    rooms += [MaybeRoom(Room(most, gives_up), doubt)] * (most > 0)
     if holds:
         names = " and ".join(h["name"] for h in held)
         first = Doubt("M5", f"it could open cap room by first giving up its rights to {names}")
-        rooms += [MaybeRoom(Room(room + holds, gives_up), first)] * (room + holds > 0)
+        rooms += [MaybeRoom(Room(most + holds, gives_up), first)] * (most + holds > 0)
     return tuple(rooms)
+
+
+def _together(ranges: Sequence[Range], way: str) -> float:
+    return sum(getattr(r, way) for r in ranges)
+
+
+def _maybe_room(league: League, before: dict) -> Doubt | None:
+    """Why it isn't settled if the team has cap room now, which keeps it from matching salaries the plain way.
+
+    A little less room than we have can be none at all. A little more room is never a problem: whatever matched without
+    it then fits in the room.
+    """
+    if (status := before["cap_room"]["status"]) != "room":
+        return ROOM_UNKNOWN if status == "unknown" else None
+    ranges = ranges_on(league, before["team"]["id"])
+    left = before["cap_room"]["amount"] - _together(ranges, "up")
+    return ranges[0].doubt if ranges and left < max(1, before["cap_room"]["exceptions_count"] or 0) else None
 
 
 def _barred(league: League, sent: Sequence[Salary]) -> tuple[tuple[str, Doubt | None], ...]:
@@ -234,7 +255,9 @@ def _minimum_deal(league: League, salary: Salary, arrival: Arrival, amounts: dic
     if facts.minimum_deal is False or salary.cap_hit is None:
         return False
     if salary.cap_hit > amounts["highest_minimum"]:
-        return salary_doubt(league, salary) if salary_is_open(league, salary) else False
+        ranges = salary_ranges(league, salary)
+        could_be = ranges and salary.cap_hit - ranges[0].down <= amounts["highest_minimum"]
+        return ranges[0].doubt if could_be else False
     if facts.minimum_deal is None:
         return Doubt("T7", f"whether {name} is on a minimum deal, which needs no matching", missing=True)
     if facts.trade_bonus is None:
@@ -273,6 +296,11 @@ def _side(
     comes = [arrival.rows[0] for p, arrival in paid.items() if free[p] is not True]
     into = tuple(got[s.player] for s in comes)
     team, on_arrival = before["team"]["id"], [a.rows[0] for a in paid.values()]
+    others = ranges_on(after_league, team, but=paid)
+
+    def his_pay(player: str) -> tuple[Range, ...]:
+        return salary_ranges(league, league.contract(player))
+
     opens, closes = date.fromisoformat(amounts["combining_minimums_opens"]), dates.deadline(amounts)
     is_over = dates.after_season(league.day, amounts)
     few = [
@@ -290,14 +318,14 @@ def _side(
         got=into,
         free=tuple(amount for p, amount in got.items() if free[p] is True),
         maybe_free=tuple((s.player, free[s.player]) for s in comes if free[s.player]),
-        apron=apron(after, tuple(got.values()), ranges_on(after_league, team)),
+        apron=apron(after, tuple(got.values()), [*others, *(r for p in paid for r in his_pay(p))]),
         used_taxpayer=used_taxpayer(league, before) is True,
         maybe_taxpayer=USED_TAXPAYER if before["hard_cap"]["status"] == "unknown" else None,
         locked=_locked(league, before, amounts),
         has=_has(league, team, comes, into, amounts),
-        rooms=_rooms(league, before, after, on_arrival, amounts, ranges_on(after_league, team, but=paid)),
+        rooms=_rooms(league, before, after, on_arrival, amounts, others),
         can_match=before["cap_room"]["status"] != "room",
-        maybe_room=ROOM_UNKNOWN if before["cap_room"]["status"] == "unknown" else None,
+        maybe_room=_maybe_room(league, before),
         barred=_barred(league, counts),
         minimums=tuple(few),
         minimums_why=None if opens <= league.day <= closes else FEW_MINIMUMS,
@@ -610,10 +638,14 @@ def _team(
         "after_season": after_season.counts(league, sent, list(part.arrivals.values())) if is_over else None,
         "without_trade_bonuses": [] if enough else _names(league, tuple(given_up)),
         "rests_on": [],
+        "also_unconfirmed": [],
         "not_in_a_check": not_in_a_check,
         "unclear": plain(unclear),
         "fix": _fix(checks),
         "locks": lock if line else None,
+        "lock_if_off": None,
+        "way_if_off": None,
+        "gives_up_if_off": None,
         "cash_lock": by_cash | {"next_season": is_over} if (by_cash := _cash_lock(before)) else None,
         "after": {
             "players": len(after["players"]),
@@ -697,16 +729,28 @@ def _keyed(team: dict) -> list[tuple[Hashable, dict]]:
     return found
 
 
+def _bonus_cuts(team: dict) -> list[dict]:
+    return [condition for condition in team["conditions"] if condition["rule"] == "T9"]
+
+
 def _outcomes(team: dict) -> dict[Hashable, Hashable]:
-    """How each check came out. What a player has to give up for a pass is part of that."""
-    id_, gives_up = team["team"]["id"], [c["amount"] for c in team["conditions"] if c["rule"] == "T9"]
+    """How each check came out. What a player has to give up for a pass is part of that, and "matches" is without it."""
+    id_, gives_up = team["team"]["id"], [c["amount"] for c in _bonus_cuts(team)]
     found: dict[Hashable, Hashable] = {
         (id_, "hard cap", "M4", 0): "pass",  # a team that can't be over its line has no such check
         (id_, "doubts"): UNCLEAR if team["not_in_a_check"] else "pass",
     }
     found |= {key: check["result"] for key, check in _keyed(team)}
     matching_ = id_, "salary matching", None, 0
+    found[id_, "matches"] = found[matching_]
     return found | ({matching_: ("pass", *gives_up)} if found[matching_] == "pass" else {})
+
+
+def _only_the_give_up(weighed: Weighed[_Worked], team: dict) -> list[Fact]:
+    """Pay that can only be so far off, and changes how much of a trade bonus a player gives up but not the verdict."""
+    match = _keyed(team)[0][0]
+    settled = weighed.rests_on[team["team"]["id"], "matches"]
+    return [fact for fact in weighed.rests_on[match] if fact.off_by is not None and fact not in settled]
 
 
 def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Tried[_Worked]:
@@ -744,6 +788,8 @@ def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict]) -> list[str]:
     for team in teams:
         for key, check in _keyed(team):
             facts, ours = weighed.rests_on[key], weighed.is_our_call(key)
+            if check["about"] == "salary matching" and check["result"] == "pass":
+                facts = [fact for fact in facts if fact not in _only_the_give_up(weighed, team)]
             rests_on = [fact.plain() for fact in facts] if check["result"] != UNCLEAR else []
             came_to.append(how_sure(check["result"], rests_on=bool(rests_on), our_call=ours))
             check["rests_on"] += rests_on
@@ -761,14 +807,32 @@ def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict]) -> list[str]:
     return came_to
 
 
+def _say_what_was_tried(teams: list[dict], league: League, facts: Sequence[Fact]) -> None:
+    """Put on every team the unconfirmed pay, of its own players and the ones it gets, that can't change the verdict."""
+    named = [fact for team in teams for fact in team["rests_on"]]
+    rests_on = [fact for fact in facts if fact.plain() in named]
+    for team in teams:
+        id_ = team["team"]["id"]
+        theirs = {s.player for s in league.salaries if s.team == id_} | {p["player"] for p in team["gets"]}
+        ours = [f for f in facts if f.key[0] == "salary" and f.key[1] in theirs and f.key[3] in ("", id_)]
+        team["also_unconfirmed"] = also_unconfirmed(ours, rests_on)
+
+
 def _with_safe_locks(weighed: Weighed[_Worked], teams: list[dict]) -> None:
     """Show a way to match, and its lock, that only depends on the unconfirmed amounts we name."""
     for i, team in enumerate(teams):
         key, match = _keyed(team)[0]
         if match["result"] == "pass":
-            safe = weighed.surest(key).teams[i]
+            safe, if_off = weighed.surest(key).teams[i], weighed.if_off((team["team"]["id"], "matches")).teams[i]
             said = {part: match[part] for part in ("result", "rests_on", "leans")}
             team["checks"][0], team["locks"] = safe["checks"][0] | said, safe["locks"]
+            team["lock_if_off"] = lock_if_off(team["locks"], if_off["locks"])
+            ours, other = ((one["way"], one["gives_up"]) for one in (team["checks"][0], if_off["checks"][0]))
+            if ours != other and if_off["checks"][0]["result"] == "pass":
+                team["way_if_off"] = dict(zip(("way", "gives_up"), other, strict=True))
+            if facts := _only_the_give_up(weighed, team):
+                most = [{part: c[part] for part in ("player", "name", "amount")} for c in _bonus_cuts(if_off)]
+                team["gives_up_if_off"] = {"rule": "T9", "pay": [fact.plain() for fact in facts], "at_most": most}
 
 
 def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, League]:
@@ -809,6 +873,8 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         team.pop("not_in_a_check")
         team["broken"] = any(check["result"] == BROKEN for check in team["checks"])
     move["verdict"] = verdict([*came_to, *(check["result"] for check in move["checks"]), *[UNCLEAR] * bool(unclear)])
+    if move["verdict"] != CANT_TELL:
+        _say_what_was_tried(teams, league, facts)
     if "not legal" in move["verdict"]:
         first = dates.first_day(league, _date_checks(move), sent, amounts)
         if first and first["day"]:

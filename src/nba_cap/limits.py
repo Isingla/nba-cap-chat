@@ -119,6 +119,25 @@ def used_taxpayer(league: League, sheet: dict) -> bool | Doubt:
     return any(e.kind == "taxpayer mid-level" and e.status == "used up" for e in ours) or USED_TAXPAYER
 
 
+def lock_if_off(usual: dict | None, if_off: dict | None) -> dict | None:
+    """The lock if unconfirmed pay is a little off. None if it's no tighter than the one by our numbers."""
+    line = if_off and if_off.get("new", True) and if_off["line"]
+    held = usual and usual["line"]
+    if not line or after_season.tightest(line, held) == held:
+        return None
+    return {"line": line, "rule": if_off["rule"]}
+
+
+def if_pay_is_off(ours: dict, if_off: dict) -> dict:
+    """What an answer adds when unconfirmed pay that is a little off can't change the verdict: a tighter lock, and
+    another way to pay for it, which works however far off that pay is."""
+    how = [(way["rule"], way["renounces"], way["gives_up"]) for way in (ours["way"], if_off["way"]) if way]
+    other = if_off["way"] if len(how) == 2 and how[0] != how[1] else None
+    if spare := if_off.get("way_if_off"):  # neither works for all of that pay, so it's the one we don't go by
+        other = spare if ours["way"]["rule"] == if_off["way"]["rule"] else if_off["way"]
+    return {"lock_if_off": lock_if_off(ours["lock"], if_off["lock"]), "way_if_off": other}
+
+
 BROKEN, LIKELY_BROKEN, WE_SAY_BROKEN = "broken", "likely broken", "we say broken"
 UNCLEAR, WE_SAY, LIKELY = "unclear", "we say", "likely"
 LEGAL, CANT_TELL = "legal", "can't tell"

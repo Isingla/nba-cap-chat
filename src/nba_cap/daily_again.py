@@ -5,14 +5,17 @@ old one only if it's at least as good: everything that was confirmed is still th
 """
 
 import json
+import re
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import league_days
-from .data import BadData, League
+from .data import BadData, League, Salary
 from .day import Done, rows
 from .judge import SOURCES
 from .records import build
+from .unconfirmed import off_by
 
 CHECKING = "being checked"
 # A fact's row, and the column that says it isn't sure. Only these files can say so.
@@ -21,6 +24,7 @@ ROWS = {
     "exceptions.csv": (("team", "season", "exception"), "unclear"),
     "picks.csv": (("team", "year", "round"), "unclear"),
 }
+MISS = re.compile(r"\w+ had \$[\d,]+, and the confirmed amount is .* we allow for")  # what too_far_off says
 ABOUT_THE_CHECK = ("state", "sources", "checked", "rule", "note")  # the rest of a fact is what it changes
 
 
@@ -104,6 +108,7 @@ def look_again(
     if done is None or not _better(one.move, done.move):
         return None
     done.move["log"] = one.log
+    keep_misses(one.move, done.move)
     moves[one.number] = done.move
     after = records | {one.day: as_record(moves)}
     try:
@@ -118,6 +123,54 @@ def look_again(
         after = league_days.undone(after, who, one.day)
         build(start, after)
     return after, done
+
+
+def keep_misses(old: dict, new: dict) -> None:
+    """Carry over what with_notes wrote. The pay is confirmed by now, so nothing would write it again."""
+
+    def about(fact: dict) -> tuple:
+        cells = _written(fact)
+        return fact["file"], cells.get("player_id"), cells.get("season"), cells.get("status")
+
+    misses = {about(fact): found[0] for fact in old["facts"] if (found := MISS.search(fact.get("note", "")))}
+    for fact in new["facts"]:
+        if (miss := misses.get(about(fact))) and not MISS.search(fact.get("note", "")):
+            fact["note"] = ". ".join(filter(None, [fact.get("note"), miss]))
+
+
+def too_far_off(before: League, after: League) -> dict[tuple[str, str], str]:
+    """Pay that is confirmed now and wasn't before, and was further off than unconfirmed.py allows for. By player and
+    season, in words. Each one is a reason to look at that range again."""
+
+    def by_deal(league: League) -> dict[tuple[str, ...], list[Salary]]:
+        deals = defaultdict(list)
+        for s in league.salaries:
+            deals[s.player, s.season, s.status, s.team if s.status == "waived" else ""].append(s)
+        return deals
+
+    was, found = by_deal(before), {}
+    for key, deals in by_deal(after).items():
+        if len(deals) > 1 or len(was[key]) != 1:
+            continue  # several short deals with one team, and nothing says which is which
+        (old,), (now,) = was[key], deals
+        if now.checking or None in (old.cap_hit, now.cap_hit) or (most := off_by(before, old)) is None:
+            continue
+        if abs(now.cap_hit - old.cap_hit) > most:
+            found[now.player, now.season] = (
+                f"{old.checking} had ${old.cap_hit:,}, and the confirmed amount is ${now.cap_hit:,}. "
+                f"That is further off than the ${most:,} we allow for"
+            )
+    return found
+
+
+def with_notes(records: dict[str, str], one: Open, notes: dict[tuple[str, str], str]) -> dict[str, str]:
+    """The records with these notes on that move's pay, by player and season, so they can be counted later."""
+    moves = json.loads(records[one.day])["moves"]
+    for fact in moves[one.number]["facts"]:
+        cells = _written(fact)
+        if fact["file"] == "salaries.csv" and (note := notes.get((cells.get("player_id"), cells.get("season")))):
+            fact["note"] = ". ".join(filter(None, [fact.get("note"), note]))
+    return records | {one.day: as_record(moves)}
 
 
 def as_record(moves: list[dict]) -> str:
