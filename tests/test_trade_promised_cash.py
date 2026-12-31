@@ -195,14 +195,55 @@ def test_a_first_given_for_a_pick_that_may_turn_into_cash_gives_cant_tell(trade)
 # Dealing with two teams (rule T19)
 
 
+THREE = ("Goats", "9053 to Gulls, 9055 to Herons", "Herons", "9070 to Goats")
+
+
+def gulls_and_herons(trade, typed):
+    """The Gulls deal with the Goats for sure. What is typed here is all they have with the Herons."""
+    return trade("Gulls", f"9006 to Goats, {typed}", *THREE)
+
+
 @pytest.mark.parametrize(
-    ("then", "result"),
-    [("$1,100,000", "unclear"), ("cash", "unclear"), ("$1,099,999", "we say broken")],
+    ("typed", "result", "called"),
+    [
+        ("2027 second top-40 protected to Herons, then $1,100,000", "pass", ["T19-promised-cash"]),
+        ("2027 second top-40 protected to Herons, then $1,099,999", "we say broken", ["T19-pick-that-might-not-go"]),
+        ("2027 second top-40 protected to Herons, then cash", "unclear", []),
+        ("2027 second top-40 protected to Herons, then $600,000, $500,000 to Herons", "pass", ["T19-promised-cash"]),
+        (
+            "2027 second top-40 protected to Herons, then $600,000, $499,999 to Herons",
+            "we say broken",
+            ["T19-pick-that-might-not-go"],
+        ),
+        ("2027 second top-40 protected to Herons, then $1,100,000, cash to Herons", "unclear", []),
+        ("2027 second top-40 protected to Herons, then $1,000,000, $1,100,000 to Herons", "pass", []),
+    ],
 )
-def test_a_pick_or_enough_cash_may_count_as_dealing_with_a_team(trade, then, result):
-    typed = f"9006 to Goats, 2027 second top-40 protected to Herons, then {then}"
-    move = trade("Gulls", typed, "Goats", "9053 to Gulls, 9055 to Herons", "Herons", "9070 to Goats")
-    assert check(move, GULLS, "touch")["result"] == result
+def test_a_pick_or_enough_cash_counts_as_dealing_with_a_team_by_our_reading(trade, typed, result, called):
+    """$1,100,000 is cbaguide's least cash between two teams. Either the pick goes or that much does."""
+    found = check(gulls_and_herons(trade, typed), GULLS, "touch")
+    assert (found["result"], found["leans"]) == (result, called)
+
+
+def test_enough_promised_cash_is_we_say_legal_and_says_why(trade):
+    move = gulls_and_herons(trade, "2027 second top-40 protected to Herons, then $1,100,000")
+    assert move["verdict"] == "we say legal"
+    assert [call["id"] for call in move["leans"]] == ["T19-promised-cash"]
+
+
+def test_when_older_terms_can_take_the_pick_neither_may_go(trade):
+    """If the Foxes get it under older terms, the Herons get no pick, and it never stayed, so maybe no cash either."""
+    older = [("picks.csv", "HCG,2027,2,HCG,,,", "HCG,2027,2,,HCG LKF,The Foxes get it if it lands 41-60,")]
+    typed = "9006 to Goats, 2027 second top-40 protected to Herons, then $1,100,000"
+    move = trade("Gulls", typed, *THREE, edits=older)
+    found = check(move, GULLS, "touch")
+    assert (found["result"], found["leans"], move["verdict"]) == ("unclear", [], "can't tell")
+
+
+def test_without_our_call_enough_promised_cash_is_a_question(trade, change_leans):
+    change_leans(lambda lean: lean.update(agreed=None) if lean["id"] == "T19-promised-cash" else None)
+    move = gulls_and_herons(trade, "2027 second top-40 protected to Herons, then $1,100,000")
+    assert (check(move, GULLS, "touch")["result"], open_rules(move, GULLS)) == ("unclear", {"T19"})
 
 
 # The lock under the second apron (rule M4)
