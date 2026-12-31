@@ -1,7 +1,7 @@
 """Turn a signing's answer into words. Every number comes from the answer. Nothing is worked out here."""
 
 from .sheet import LINE_NAMES
-from .words import _after, _day, _doubt, _list, _money
+from .words import _after, _day, _doubt, _is_legal, _list, _money
 
 TOOLS = {
     "S1": "cap room",
@@ -40,11 +40,15 @@ def _offer(move: dict) -> list[str]:
     return lines
 
 
+def _most(way: dict) -> str:
+    return _money(way["most"]) + ", counting what it has lost since January 10 (rule S12)" * way["shrunk"]
+
+
 def _way(way: dict) -> str:
     """How the team can do it, such as "With its bi-annual exception (rule S7). $1 of it is left"."""
     said = f"with {TOOLS[way['rule']]} (rule {way['rule']})"
     if way["most"] is not None:
-        said += f". {'There' if way['rule'] == 'S1' else 'That'} is {_money(way['most'])}"
+        said += f". {'There' if way['rule'] == 'S1' else 'That'} is {_most(way)}"
         said += f", and after this {_money(way['left']) if way['left'] else 'none'} of it is left"
     if way["gives_up"]:
         lost = _list([f"its {_money(e['amount'])} {e['exception']} exception" for e in way["gives_up"]])
@@ -54,7 +58,11 @@ def _way(way: dict) -> str:
     return said
 
 
-def _lock(way: dict, avoided_by: list[str] = ()) -> str:
+def _lock(way: dict, avoided_by: list[str] = (), depends_on: dict | None = None) -> str:
+    if depends_on:
+        first = LINE_NAMES["first_apron"]
+        said = f"It may lock the team under the {first} for the rest of the season (rule {depends_on['rule']})."
+        return f"{said} {_doubt(depends_on)}"
     line = LINE_NAMES[way["locks_under"]]
     because = f"rule {way['lock_rule']}" + ", because of what he was paid before" * (way["lock_rule"] == "S13")
     said = f"It locks the team under the {line} for the rest of the season ({because})."
@@ -66,7 +74,7 @@ def _lock(way: dict, avoided_by: list[str] = ()) -> str:
 def _why(why: dict, way: dict) -> str:
     kind, line = why["why"], LINE_NAMES.get(why["line"])
     return {
-        "too much": lambda: f"the most is {_money(way['most'])}, so this is {_money(why['by'])} too much",
+        "too much": lambda: f"the most is {_most(way)}, so this is {_money(why['by'])} too much",
         "too long": lambda: f"it allows {_seasons(way['most_seasons'])} at most",
         "not the minimum": lambda: "this isn't a plain minimum deal",
         "barred": lambda: f"not allowed (rule {way['barred_by']})",
@@ -78,7 +86,11 @@ def _why(why: dict, way: dict) -> str:
 def _tried(way: dict) -> str:
     name = TOOLS[way["rule"]].removeprefix("its ").removeprefix("the ").removeprefix("an ").capitalize()
     why = [_why(one, way) for one in way["why_not"]]
-    return f"  {name} (rule {way['rule']}): {', and '.join(why) if why else 'depends on what is unclear'}."
+    if not why:
+        why = ["depends on what is unclear"]
+        if way["new_lock"]:
+            why.append(f"it would lock the team under the {LINE_NAMES[way['locks_under']]} (rule {way['lock_rule']})")
+    return f"  {name} (rule {way['rule']}): {', and '.join(why)}."
 
 
 def _check(check: dict, move: dict) -> list[str]:
@@ -90,7 +102,8 @@ def _check(check: dict, move: dict) -> list[str]:
     if check["about"] == "date":
         said = {
             "season over": "nobody can sign from the team's last game of the regular season until June 30",
-            "moratorium": "a deal like this can't be signed until noon ET on July 6",
+            "moratorium": "a deal like this can't be signed until noon ET on "
+            f"{_day(check['first_day']) if check['first_day'] else ''}",
             "on waivers": f"{name} is on waivers, so other teams can only claim him. "
             f"The first day he could sign is {_day(check['first_day']) if check['first_day'] else ''}",
         }[why]
@@ -111,28 +124,32 @@ NOTES = {
     "last day": "This is the last day to sign, and only until the team's last game starts",
     "from noon": "This is the day the July freeze ends, so it has to be after noon ET",
     "clears waivers": "He can only sign once he has cleared waivers that day, at 5 p.m. ET",
-    "no playoffs": "He was waived after March 1, so he can't play for a new team in the playoffs",
+    "no playoffs": "He was waived after {day}, so he can't play for a new team in the playoffs",
 }
 
 
-def _fix(fix: dict | None) -> list[str]:
+def _fix(fix: dict | None, seasons: int) -> list[str]:
     if not fix:
         return []
+    shorter = f"{_seasons(fix['seasons'])} instead of {seasons}" if fix["seasons"] < seasons else ""
+    change = " and ".join(filter(None, [shorter, f"{_money(fix['less'])} less" if fix["less"] else ""]))
     return [
-        f"To make it work, offer {_money(fix['less'])} less. The most the team can pay him for "
+        f"To make it work, offer {change}. The most the team can pay him for "
         f"{_seasons(fix['seasons'])} is {_money(fix['most'])}, with {TOOLS[fix['rule']]} (rule {fix['rule']})."
     ]
 
 
-def _legal_if(move: dict) -> str:
-    for one in move["conditions"]:
+def _legal_if(conditions: list[dict]) -> str:
+    for one in conditions:
         return f", if the {one['name']} first waive a player (rule {one['rule']})"
     return ""
 
 
 def signing(move: dict) -> list[str]:
-    legal, way = move["verdict"] == "legal", move["way"]
-    said = [f"{move['verdict'].upper()}{_legal_if(move) if legal else ''}, checked as of {_day(move['day'])}"]
+    legal, way = _is_legal(move["verdict"]), move["way"]
+    said = [
+        f"{move['verdict'].upper()}{_legal_if(move['conditions']) if legal else ''}, checked as of {_day(move['day'])}"
+    ]
     if move["assumes_todays_rosters"]:
         said.append("  This assumes today's rosters and contracts stay as they are until then.")
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]] + [""]
@@ -141,10 +158,12 @@ def signing(move: dict) -> list[str]:
     checks = {check["about"]: check for check in move["checks"]}
     broken = any(check["result"] == "broken" for check in move["checks"])
     lines = [line for check in move["checks"] for line in _check(check, move)]
-    lines += [f"{NOTES[note['note']]} (rule {note['rule']})." for note in move["notes"]]
+    for note in move["notes"]:
+        said_of = NOTES[note["note"]].format(day=_day(note["day"]) if note.get("day") else "")
+        lines.append(f"{said_of} (rule {note['rule']}).")
     if way and not broken:
         lines.append(f"{'It works' if legal else 'The money works'} {_way(way)}.")
-        lines += [_lock(way, move["lock"]["may_be_avoided_by"])] if move["lock"] else []
+        lines += [_lock(way, move["lock"]["may_be_avoided_by"], move["lock"]["depends_on"])] if move["lock"] else []
         for other in move["other_ways"]:
             lines.append(f"Another way: {_way(other)}.")
             lines += [f"  {_lock(other)}"] if other["new_lock"] else []
@@ -157,10 +176,12 @@ def signing(move: dict) -> list[str]:
         no_way = move["verdict"] == "not legal"
         lines.append("NOT LEGAL: the team has no way to pay this." if no_way else "No way surely works.")
         lines += map(_tried, move["tried"])
-    lines += _fix(move["fix"])
+    lines += _fix(move["fix"], move["deal"]["seasons"])
     if first := move["first_day"]:
         then = {"legal": "it would be legal", "not legal": "it still wouldn't be legal"}
-        lines.append(f"On {_day(first['day'])} {then.get(first['verdict'], "we can't tell if it would be legal")}.")
+        said_then = then.get(first["verdict"], "we can't tell if it would be legal")
+        waive = _legal_if(first["conditions"]) if _is_legal(first["verdict"]) else ""
+        lines.append(f"On {_day(first['day'])} {said_then}{waive}.")
     if move["after"]:
         lines.append(_after(move["after"], checks["roster"]))
     said += [*_offer(move), *(f"  {line}" for line in lines), ""]

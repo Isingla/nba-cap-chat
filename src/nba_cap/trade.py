@@ -11,7 +11,18 @@ from .bonuses import Arrival, arrives
 from .data import HardCap, League, Salary
 from .dates import trade_facts_of as _facts
 from .facts import SECOND, figures
-from .limits import apron, lock_check, new_lock, plain, roster_check, under_cap
+from .limits import (
+    USED_TAXPAYER,
+    apron,
+    current_exceptions,
+    lock_check,
+    new_lock,
+    plain,
+    roster_check,
+    under_cap,
+    used_taxpayer,
+    verdict,
+)
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
 from .parcels import Cash, Deal, Parcel
 from .sheet import DISPUTED_PAY, by_pay, cap_sheet
@@ -36,7 +47,6 @@ FEW_MINIMUMS = Doubt("L3", "only one player on a minimum deal can be combined at
 CASH_LIMIT = Doubt("L11", "whether the cash fits in what a team can send and get in cash in a season")
 CASH_NEXT_SEASON = Doubt("L1", "cash sent after the regular season also locks the team next season")
 ROOM_UNKNOWN = Doubt("M7", "whether it has cap room. A team that does can't match salaries the plain way", missing=True)
-USED_TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out taking back more", missing=True)
 
 
 def move_players(league: League, arrivals: dict[str, Arrival]) -> League:
@@ -85,20 +95,11 @@ def _got(league: League, arrival: Arrival) -> Amount:
     return Amount(now.player, now.cap_hit or 0, tuple(ranges), now.cap_hit is not None)
 
 
-def _exceptions(league: League, team: str) -> list[tuple[int, CapException]]:
-    """The ones that count today, each with its place in the league's list."""
-    return [
-        (i, e)
-        for i, e in enumerate(league.exceptions)
-        if e.team == team and e.season == league.season and (e.expires is None or e.expires >= league.day)
-    ]
-
-
 def _has(
     league: League, team: str, comes: Sequence[Salary], into: Sequence[Amount], amounts: dict
 ) -> tuple[HeldException, ...]:
     """The exceptions that could take in a player: rules T3, T8, and L15, which isn't checked yet."""
-    ours = _exceptions(league, team)
+    ours = current_exceptions(league, team)
     with_bonuses = [_with_bonuses(salary, amount) for salary, amount in zip(comes, into, strict=True)]
     if not any(e.team == team and e.season == league.season for e in league.exceptions):
         unknown = Doubt("T3", "which exceptions it has left", missing=True)
@@ -153,7 +154,7 @@ def _rooms(league: League, before: dict, after: dict, got: Sequence[Salary], amo
     """Rule T6: the cap room it has once its own players have left, and why it might not be able to use it."""
     has, status = before["team_salary"], before["cap_room"]["status"]
     room = amounts["cap"] - after["team_salary"]["at_least"] + sum(s.cap_hit or 0 for s in got)
-    ours = [e for _, e in _exceptions(league, before["team"]["id"]) if e.status == "available"]
+    ours = [e for _, e in current_exceptions(league, before["team"]["id"]) if e.status == "available"]
     gives_up = 0 if status == "room" else sum(e.amount or 0 for e in ours if EXCEPTION_KINDS[e.kind].uses_room)
     held = before["holds"]["list"]
     holds = sum(h["amount"] or 0 for h in held)
@@ -221,7 +222,7 @@ def _side(league: League, before: dict, after: dict, sent: list[Salary], arrival
         free=tuple(amount for p, amount in got.items() if free[p] is True),
         maybe_free=tuple((s.player, free[s.player]) for s in comes if free[s.player]),
         apron=apron(after, tuple(got.values())),
-        used_taxpayer=any(cause["rule"] == "S5" for cause in before["hard_cap"]["causes"]),
+        used_taxpayer=used_taxpayer(league, before) is True,
         maybe_taxpayer=USED_TAXPAYER if before["hard_cap"]["status"] == "unknown" else None,
         locked=before["hard_cap"]["line"],
         has=_has(league, before["team"]["id"], comes, into, amounts),
@@ -313,7 +314,7 @@ def _way(league: League, after_league: League, before: dict, after: dict, way: d
     new = [e | {"name": league.players[e["player"]].name, "expires": until.isoformat()} for e in way["new_exceptions"]]
     into_room = any(piece["rule"] == "T6" for piece in pieces)
     given_up = into_room and before["cap_room"]["status"] != "room"
-    ours = _exceptions(league, before["team"]["id"])
+    ours = current_exceptions(league, before["team"]["id"])
     gives_up = [i for i, e in ours if given_up and e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room]
     # Rule M7: a team that ends up under the cap by as much as all its exceptions, new ones too, loses them.
     left = {i: e.amount or 0 for i, e in ours if e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room}
@@ -633,11 +634,11 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
             }  # the roster limit can differ by then
             if then["first_day"]:  # another wait only shows up by then, such as when an exception has run out
                 first = then["first_day"]
-        return move | {"verdict": "not legal", "first_day": first}, league
+        return move | {"verdict": verdict(broken=True), "first_day": first}, league
     if any(t["likely_broken"] for t in teams):
-        return move | {"verdict": "likely not legal"}, league
-    if not unclear and not any(t["unclear"] for t in teams):
-        move["verdict"] = "likely legal" if any(t["rests_on"] for t in teams) else "legal"
+        return move | {"verdict": verdict(likely_broken=True)}, league
+    doubted = bool(unclear or any(t["unclear"] for t in teams))
+    move["verdict"] = verdict(unclear=doubted, rests_on=any(t["rests_on"] for t in teams))
     return move, _settled(after, teams)
 
 

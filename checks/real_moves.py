@@ -253,7 +253,7 @@ def wrong_bonuses(league: Path) -> list[str]:
     found = []
     for edits, sides, expected in BONUSES:
         with tempfile.TemporaryDirectory() as folder:
-            move = run_trade(sides, changed(league, edits, folder))
+            move = run_move(sides, changed(league, edits, folder))
         counts = {
             t["team"]["id"]: tuple(sum(p["salary"] for p in t[way]) for way in ("sends", "gets")) for t in move["teams"]
         }
@@ -262,7 +262,7 @@ def wrong_bonuses(league: Path) -> list[str]:
     return found
 
 
-def run_trade(sides: tuple[str, ...], league: Path, kind: str = "trade") -> dict:
+def run_move(sides: tuple[str, ...], league: Path, kind: str = "trade") -> dict:
     command = ["uv", "run", "cap", kind, *sides, "--json", "--data", str(league)]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
@@ -272,7 +272,7 @@ def run_trade(sides: tuple[str, ...], league: Path, kind: str = "trade") -> dict
 
 
 def trade(sides: tuple[str, ...], league: Path) -> tuple[str, dict]:
-    move, problems = run_trade(sides, league), {}
+    move, problems = run_move(sides, league), {}
     for team in move["teams"]:
         broken = [check for check in team["checks"] if check["result"] == "broken"]
         rules = [way["rule"] for check in broken for way in check.get("tried", [check])]
@@ -288,7 +288,7 @@ def wrong_trades(league: Path) -> list[str]:
         if got != (verdict, problems):
             found.append(f"{' / '.join(sides)}: expected {verdict} {problems}, got {got}")
     for sides, *expected in DATES:
-        move = run_trade(sides, league)
+        move = run_move(sides, league)
         checks = [*move["checks"], *(check for team in move["teams"] for check in team["checks"])]
         rules = {way["rule"] for c in checks if c["result"] == "broken" for way in c.get("tried", [c])}
         agree, first = (
@@ -298,13 +298,13 @@ def wrong_trades(league: Path) -> list[str]:
         if (got := [move["verdict"], rules, agree, first]) != expected:
             found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
     for sides, *expected in PICKS:
-        move = run_trade(sides, league)
+        move = run_move(sides, league)
         checks = [check for team in move["teams"] for check in team["checks"]]
         got = [move["verdict"], {check["rule"] for check in checks if check["result"] == "broken"}]
         if got != expected:
             found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
     for sides, *expected in THREE_TEAMS:
-        move = run_trade(sides, league)
+        move = run_move(sides, league)
         broken = {
             team["team"]["id"]: {
                 way["rule"] for c in team["checks"] if "broken" in c["result"] for way in c.get("tried", [c])
@@ -314,7 +314,7 @@ def wrong_trades(league: Path) -> list[str]:
         if (got := [move["verdict"], {team: rules for team, rules in broken.items() if rules}]) != expected:
             found.append(f"{' / '.join(sides)}: expected {expected}, got {got}")
     for sides, by_hand in WAYS:
-        teams = {team["team"]["id"]: team for team in run_trade(sides, league)["teams"]}
+        teams = {team["team"]["id"]: team for team in run_move(sides, league)["teams"]}
         for id_, expected in by_hand.items():
             match, locks = teams[id_]["checks"][0], teams[id_]["locks"]
             left = sorted(e["amount"] for e in match["new_exceptions"])
@@ -327,7 +327,7 @@ def wrong_trades(league: Path) -> list[str]:
 def wrong_signings(league: Path) -> list[str]:
     found = []
     for typed, *expected in SIGNINGS:
-        move = run_trade(typed, league, "sign")
+        move = run_move(typed, league, "sign")
         rule, counts = move["way"] and move["way"]["rule"], move["deal"] and move["deal"]["counts"]
         dates = {c["rule"] for c in move["checks"] if c["about"] == "date" and c["result"] == "broken"}
         lock = move["lock"] and move["lock"]["line"]

@@ -15,7 +15,7 @@ from .assets import EXCEPTION_KINDS, CapException, FreeAgent, TradeFacts
 from .data import HardCap, League, Salary
 from .facts import FIRST, SECOND, figures
 from .matching import Amount, Doubt
-from .room import left_after_shrinking, maximum
+from .room import empty_spots, left_after_shrinking, maximum
 from .sheet import DISPUTED_PAY, cap_sheet
 
 MINIMUM = "minimum"  # an offer of whatever his minimum is
@@ -25,6 +25,7 @@ SIZES = {"S4": "full_mid_level", "S5": "taxpayer_mid_level", "S6": "room_mid_lev
 LOCKED_BY = {"S4": FIRST, "S5": SECOND, "S7": FIRST}
 FIRST_CHOICES = ("S8", "S1", "S6", "S4", "S7", "S5", "L15")  # when two ways limit the team as much as each other
 MOST_YEARS, MOST_RAISE, MOST_UNLIKELY = 4, 5, 15  # rules S10 and S11: seasons, percent and percent
+TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out its first-apron tools", missing=True)
 NO_EXCEPTIONS_KNOWN = Doubt("S4", "which exceptions it has left", missing=True)
 
 
@@ -68,6 +69,7 @@ class _Tool:
     renounces: tuple[str, ...] = ()  # unsigned players it has to give up its rights to
     doubts: tuple[Doubt, ...] = ()
     barred_by: str | None = None
+    shrunk: bool = False  # rule S12 has taken something off it
 
     @property
     def lock(self) -> str | None:
@@ -88,34 +90,25 @@ def _minimum(years: int, league: League, amounts: dict) -> int:
     return _share(scale[min(years, len(scale) - 1)], league, amounts)
 
 
-def _read(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> _Deal:
-    """Rule S8: on a one-year minimum deal the league pays what is above the 2-year minimum."""
-    minimum, two_years = _minimum(free.years, league, amounts), _minimum(2, league, amounts)
-    pays = minimum if offer.salary == MINIMUM else offer.salary
-    at_minimum = pays == minimum and not offer.unlikely
-    counts = min(pays, two_years) if at_minimum and offer.seasons == 1 else pays
-    top_up = max(0, two_years - counts) if free.years < 2 else 0
-    return _Deal(pays, counts, offer.unlikely, top_up, at_minimum, offer.seasons)
+def minimum_deal(years: int, seasons: int, league: League, amounts: dict) -> tuple[int, int, int]:
+    """What a minimum deal signed on the league's day pays him, counts for, and adds to the tax and the aprons.
 
-
-def _ours(league: League, team: str) -> list[tuple[int, CapException]]:
-    """The exceptions that count today, each with its place in the league's list."""
-    return [
-        (i, e)
-        for i, e in enumerate(league.exceptions)
-        if e.team == team and e.season == league.season and (e.expires is None or e.expires >= league.day)
-    ]
-
-
-def used_taxpayer(league: League, sheet: dict) -> bool:
-    """Whether the team is held to the taxpayer mid-level's rules, which bar every first-apron tool (S5).
-
-    One whose data still has part of a full mid-level never went over the first apron with that signing. By the CBA it
-    used the full one then (VII 6(f)(1)), so it isn't barred until a move takes it over.
+    Rule S8: on a one-year deal the league pays what is above the 2-year minimum. Rule M3: a free agent with under two
+    years in the league counts as if he had two.
     """
-    ours = [e for _, e in _ours(league, sheet["team"]["id"])]
-    still_full = any(e.kind == "full mid-level" and e.status == "available" for e in ours)
-    return any(cause["rule"] == "S5" for cause in sheet["hard_cap"]["causes"]) and not still_full
+    pays, two_years = _minimum(years, league, amounts), _minimum(2, league, amounts)
+    counts = min(pays, two_years) if seasons == 1 else pays
+    return pays, counts, max(0, two_years - counts) if years < 2 else 0
+
+
+def _read(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> _Deal:
+    minimum, counts, top_up = minimum_deal(free.years, offer.seasons, league, amounts)
+    pays = minimum if offer.salary == MINIMUM else offer.salary
+    raises = offer.raise_percent and offer.seasons > 1
+    at_minimum = pays == minimum and not offer.unlikely and not raises
+    if not at_minimum:
+        counts, top_up = pays, max(0, _minimum(2, league, amounts) - pays) if free.years < 2 else 0
+    return _Deal(pays, counts, offer.unlikely, top_up, at_minimum, offer.seasons)
 
 
 def _mid_level(league: League, sheet: dict, key: int, e: CapException, amounts: dict) -> list[_Tool]:
@@ -128,7 +121,7 @@ def _mid_level(league: League, sheet: dict, key: int, e: CapException, amounts: 
         return [_Tool("S6", left, key)]
     sizes = {kind: amounts[SIZES[kind]] for kind in ("S4", "S5")}
     if rule == "S5":
-        untouched = e.amount == sizes["S5"] and not used_taxpayer(league, sheet)
+        untouched = e.amount == sizes["S5"] and limits.used_taxpayer(league, sheet) is not True
         other = replace(e, amount=sizes["S4"], on_january_10=None)
         full = [_Tool("S4", left_after_shrinking(other, league.day, amounts), key)] if untouched else []
         return [*full, _Tool("S5", left, key)]
@@ -150,12 +143,17 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     Rule S6: a team that is under the cap that way, and hasn't used another mid-level or its bi-annual, gets the room
     mid-level too.
     """
-    ours, room, held = _ours(league, offer.team), sheet["cap_room"], sheet["holds"]["list"]
-    fills = [(i, e) for i, e in ours if e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room]
+    ours, room, held = limits.current_exceptions(league, offer.team), sheet["cap_room"], sheet["holds"]["list"]
+    fills = _fill_room(league, offer.team)
     own = sum(h["amount"] or 0 for h in held if h["player"] == offer.player)  # his own hold goes when he signs
-    gap = amounts["cap"] - sheet["team_salary"]["at_least"] + own
-    if sheet["empty_spots"]["count"]:
-        gap += amounts["minimum_by_years"][0]  # he fills one of them (M6)
+    gap = amounts["cap"] - sheet["team_salary"]["at_least"] + own + (sheet["empty_spots"]["amount"] or 0)
+
+    def empty(renounced: Sequence[str]) -> int:
+        """Rule M6: the empty spots once he fills one and those rights are gone, before the season."""
+        gone = {offer.player, *renounced}
+        filled = len(sheet["players"]) + 1 + sum(h["player"] not in gone for h in held)
+        return empty_spots(league.day, filled, amounts)["amount"]
+
     doubts = []
     if sheet["team_salary"]["missing"]:
         doubts.append(Doubt("M2", "all the salaries and holds it has", missing=True))
@@ -165,9 +163,10 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
         doubts.append(Doubt("M7", NO_EXCEPTIONS_KNOWN.what, missing=True))
     gives_up = () if room["status"] == "room" else tuple(i for i, _ in fills)
     others = [h for h in held if h["player"] != offer.player and h["rule"] == "M5"]
-    ways = [(gap, ())]
+    ways = [(gap - empty(()), ())]
     if others:
-        ways.append((gap + sum(h["amount"] or 0 for h in others), tuple(h["player"] for h in others)))
+        renounced = tuple(h["player"] for h in others)
+        ways.append((gap + sum(h["amount"] or 0 for h in others) - empty(renounced), renounced))
     kinds = {e.kind: e for _, e in ours}
     spent = [
         kind
@@ -182,8 +181,15 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
         tools.append(_Tool("S1", amount, **about))
         if not spent and "room mid-level" not in kinds and sheet["exceptions"]["status"] == "known":
             size = CapException(offer.team, league.season, "room mid-level", "available", amounts["room_mid_level"])
-            tools.append(_Tool("S6", left_after_shrinking(size, league.day, amounts), **about))
+            left = left_after_shrinking(size, league.day, amounts)
+            tools.append(_Tool("S6", left, shrunk=left != size.amount, **about))
     return tools
+
+
+def _fill_room(league: League, team: str) -> list[tuple[int, CapException]]:
+    """Rule M7: the exceptions that take up cap room until the team gives them up or has lost them."""
+    ours = limits.current_exceptions(league, team)
+    return [(i, e) for i, e in ours if e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room]
 
 
 def _used_some(e: CapException, size: int) -> bool:
@@ -196,12 +202,13 @@ def _tools(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     if sheet["exceptions"]["status"] == "unknown":
         return [*tools, *(_Tool(rule, amounts[SIZES[rule]], doubts=(NO_EXCEPTIONS_KNOWN,)) for rule in SIZES)]
     lost = sheet["cap_room"]["status"] == "room"  # rule M7
-    barred = "S5" if used_taxpayer(league, sheet) else None
-    for key, e in _ours(league, offer.team):
+    taxpayer = limits.used_taxpayer(league, sheet)
+    for key, e in limits.current_exceptions(league, offer.team):
         if e.status not in ("available", "asked for") or e.kind == "trade":
             continue
         if lost and EXCEPTION_KINDS[e.kind].uses_room:
             continue
+        first = len(tools)
         if e.kind in MID_LEVELS:
             tools += _mid_level(league, sheet, key, e, amounts)
         elif e.kind == "bi-annual":
@@ -212,7 +219,11 @@ def _tools(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
         else:
             doubt = Doubt("L15", "it may be able to use an injured player exception")
             tools.append(_Tool("L15", inf if e.amount is None else e.amount, key, doubts=(doubt,)))
-    return [replace(t, barred_by=barred) if t.lock == FIRST else t for t in tools]
+        shrunk = left_after_shrinking(e, league.day, amounts) != e.amount
+        tools[first:] = [replace(tool, shrunk=shrunk) for tool in tools[first:]]
+    if taxpayer is True:
+        return [replace(t, barred_by="S5") if t.lock == FIRST else t for t in tools]
+    return [replace(t, doubts=(*t.doubts, TAXPAYER)) if taxpayer and t.lock == FIRST else t for t in tools]
 
 
 def _hard_cap_line(sheet: dict, tool: _Tool) -> str | None:
@@ -242,7 +253,7 @@ class _Way:
 
 
 def _try(
-    sheet: dict, tool: _Tool, deal: _Deal, buyout: bool | Doubt, before: Amount, amounts: dict, taxpayer: bool
+    sheet: dict, tool: _Tool, deal: _Deal, buyout: bool | Doubt, before: Amount, amounts: dict, taxpayer: bool | Doubt
 ) -> _Way:
     """buyout is whether rule S13 applies. Then the team has to be under the first apron, and is locked there.
 
@@ -263,7 +274,7 @@ def _try(
         why.append({"why": "too long", "by": deal.seasons - MOST_SEASONS[tool.rule], "line": None})
     if tool.rule == "S8" and not deal.at_minimum:
         why.append({"why": "not the minimum", "by": None, "line": None})
-    if tool.barred_by or (buyout is True and (taxpayer or tool.rule == "S5")):
+    if tool.barred_by or (buyout is True and (taxpayer is True or tool.rule == "S5")):
         why.append({"why": "barred", "by": None, "line": None})
     if line:
         most = min(most, amounts[line] - before.low - deal.top_up)
@@ -278,8 +289,10 @@ def _try(
             doubts += [r.doubt for r in after.ranges]
         if before.low + most + deal.top_up <= amounts[FIRST]:
             most = 0  # no amount puts it over the first apron, which this needs
-    if isinstance(buyout, Doubt) and (taxpayer or after.high > amounts[FIRST]):
+    if isinstance(buyout, Doubt) and (taxpayer is True or after.high > amounts[FIRST]):
         doubts.append(buyout)
+    if buyout is True and isinstance(taxpayer, Doubt):
+        doubts.append(TAXPAYER)
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))
     result = "broken" if why else "unclear" if doubts else "works"
@@ -308,6 +321,7 @@ def _said(league: League, way: _Way, deal: _Deal) -> dict:
         "result": way.result,
         "most": int(tool.limit) if has_limit else None,
         "left": int(tool.limit - deal.uses) if has_limit and way.result == "works" else None,
+        "shrunk": tool.shrunk,
         "most_seasons": MOST_SEASONS[rule],
         "locks_under": way.lock,
         "lock_rule": way.lock_rule,
@@ -359,7 +373,7 @@ def _notes(league: League, free: FreeAgent, amounts: dict) -> list[dict]:
     if free.free_from == day:
         said.append({"rule": "S16", "note": "clears waivers"})
     if free.waived and free.waived > date.fromisoformat(amounts["playoffs_waived_by"]):
-        said.append({"rule": "S13", "note": "no playoffs"})
+        said.append({"rule": "S13", "note": "no playoffs", "day": amounts["playoffs_waived_by"]})
     return said
 
 
@@ -388,22 +402,32 @@ def _deal_checks(offer: Offer, free: FreeAgent, deal: _Deal, minimum: int, amoun
 
 
 def _fix(ways: Sequence[_Way], deal: _Deal, minimum: int, most_he_can_get: int) -> dict | None:
-    """The gap for the best tool that can pay him for this long. None if no smaller salary would do."""
+    """The gap for the best tool that can pay him for this long, or else a shorter deal. None if nothing would do."""
     fits = [w for w in ways if w.tool.rule != "S8" and not w.doubts and w.most >= minimum + deal.unlikely]
-    fits = [w for w in fits if not {"too long", "barred"} & {reason["why"] for reason in w.why}]
-    best = max(fits, key=lambda w: (w.most, -FIRST_CHOICES.index(w.tool.rule)), default=None)
-    if best is None or min(best.most, most_he_can_get) >= deal.uses:
+    fits = [w for w in fits if "barred" not in {reason["why"] for reason in w.why}]
+    long_enough = [w for w in fits if deal.seasons <= MOST_SEASONS[w.tool.rule]]
+    best = max(long_enough or fits, key=lambda w: (w.most, -FIRST_CHOICES.index(w.tool.rule)), default=None)
+    if best is None:
         return None
-    most = int(min(best.most, most_he_can_get))
-    return {"rule": best.tool.rule, "most": most, "less": deal.uses - most, "seasons": deal.seasons}
+    most, seasons = int(min(best.most, most_he_can_get)), min(deal.seasons, MOST_SEASONS[best.tool.rule])
+    if most >= deal.uses and seasons == deal.seasons:
+        return None
+    return {"rule": best.tool.rule, "most": most, "less": max(0, deal.uses - most), "seasons": seasons}
+
+
+def _without_offer(before: Amount, sheet: dict, player: str) -> Amount:
+    """An open offer to a restricted free agent counts against the aprons (M3), until he signs with that team."""
+    his = sum(h["offer"] or 0 for h in sheet["holds"]["list"] if h["player"] == player)
+    return replace(before, usual=before.usual - his)
 
 
 def _minimum_fix(league: League, sheet: dict, offer: Offer, free: FreeAgent, deal: _Deal, amounts: dict) -> dict | None:
     """A minimum deal instead, when the team can't pay him any more than that."""
     offer = replace(offer, salary=MINIMUM, unlikely=0, seasons=min(offer.seasons, MOST_SEASONS["S8"]))
     least, buyout = _read(league, offer, free, amounts), _buyout(league, free, amounts)
-    taxpayer = used_taxpayer(league, sheet)
-    way = _try(sheet, _Tool("S8", inf), least, buyout, limits.apron(sheet, ()), amounts, taxpayer)
+    taxpayer = limits.used_taxpayer(league, sheet)
+    before = _without_offer(limits.apron(sheet, ()), sheet, offer.player)
+    way = _try(sheet, _Tool("S8", inf), least, buyout, before, amounts, taxpayer)
     if way.result != "works":
         return None
     return {"rule": "S8", "most": least.pays, "less": deal.uses - least.pays, "seasons": offer.seasons}
@@ -425,8 +449,10 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
             Salary(offer.team, season, offer.player, "active", deal.counts if not i else later, *extra, "", "yes")
         )
     changed, team = dict(enumerate(league.exceptions)), offer.team
-    for i in way.tool.gives_up:
-        gone = {"status": "not available", "amount": None, "expires": None, "detail": "Given up to use cap room"}
+    had_room = cap_sheet(league, league.teams[team])["cap_room"]["status"] == "room"
+    lost = [i for i, e in _fill_room(league, team) if had_room]  # rule M7: they don't come back when the room is used
+    for i in {*way.tool.gives_up, *lost}:
+        gone = {"status": "not available", "amount": None, "expires": None, "detail": "Lost to cap room"}
         changed[i] = replace(changed[i], **gone, unclear="", on_january_10=None)
     if way.tool.key is not None:
         old = changed[way.tool.key]
@@ -446,8 +472,9 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         caps.append(HardCap(team, league.season, way.lock, way.lock_rule, cause, league.day))
     gone = {offer.player, *way.tool.renounces}
     holds = tuple(h for h in league.holds if not (h.player in gone and h.season == league.season))
-    if not any(h.team == team and h.season == league.season for h in holds) and len(holds) < len(league.holds):
-        holds += (replace(league.holds[0], team=team, season=league.season, player="", kind=None),)
+    had, have = ({h.team for h in rows if h.season == league.season} for rows in (league.holds, holds))
+    for none_left in sorted(had - have):
+        holds += (replace(league.holds[0], team=none_left, season=league.season, player="", kind=None),)
     december = date(start, 12, 15)
     facts = TradeFacts(
         minimum_deal=deal.at_minimum,
@@ -490,10 +517,10 @@ def _his_hold(league: League, player: str):
 def _status_doubts(league: League, offer: Offer, free: FreeAgent) -> list[Doubt]:
     """Rules about his old teams that aren't checked yet: S14 and L13."""
     name, team, hold = league.players[offer.player].name, league.teams[offer.team].name, _his_hold(league, offer.player)
-    doubts = []
-    if hold and hold.offer is None:
+    doubts, others = [], hold and hold.team != offer.team
+    if others and hold.offer is None:
         doubts.append(Doubt("S14", f"whether {name} is a restricted free agent", missing=True))
-    elif hold and hold.offer:
+    elif others and hold.offer:
         doubts.append(
             Doubt("S14", f"{name} is a restricted free agent, so his old team can match another team's offer")
         )
@@ -522,6 +549,17 @@ def unlisted(league: League, team: str, typed: str) -> dict:
     return _blank(league, team, None, typed) | {"unclear": limits.plain([Doubt("S8", what, missing=True)])}
 
 
+def _lock(ways: Sequence[_Way], best: _Way, sheet: dict, buyout: bool | Doubt) -> dict | None:
+    """The new lock it brings, or may bring if a fact we don't have turns out that way."""
+    if isinstance(buyout, Doubt) and FIRST not in (best.lock, sheet["hard_cap"]["line"]):
+        [about] = limits.plain([buyout])
+        return {"line": FIRST, "rule": "S13", "may_be_avoided_by": [], "depends_on": about}
+    if not best.new_lock:
+        return None
+    easier = {w.tool.rule for w in ways if w.result == "unclear" and w.lock_size < best.lock_size}
+    return {"line": best.lock, "rule": best.lock_rule, "may_be_avoided_by": sorted(easier), "depends_on": None}
+
+
 def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
     team = league.teams[team_id]
     move = {"kind": "sign", "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
@@ -548,8 +586,8 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
     free = replace(free, years=years)
     deal, minimum = _read(league, offer, free, amounts), _minimum(years, league, amounts)
     sheet, buyout = cap_sheet(league, league.teams[offer.team]), _buyout(league, free, amounts)
-    before = limits.apron(sheet, ())
-    taxpayer, tools = used_taxpayer(league, sheet), _tools(league, sheet, offer, amounts)
+    before = _without_offer(limits.apron(sheet, ()), sheet, offer.player)
+    taxpayer, tools = limits.used_taxpayer(league, sheet), _tools(league, sheet, offer, amounts)
     ways = [_try(sheet, tool, deal, buyout, before, amounts, taxpayer) for tool in tools]
     ways.sort(key=lambda way: _limits_least(league, way))
     works = [way for way in ways if way.result == "works"]
@@ -593,20 +631,21 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         "more_ways": 0 if all_ways else len(works[1:]),
         "not_counted_yet": [DISPUTED_PAY],
     }
-    if best and best.new_lock:
-        easier = {w.tool.rule for w in ways if w.result == "unclear" and w.lock_size < best.lock_size}
-        move["lock"] = {"line": best.lock, "rule": best.lock_rule, "may_be_avoided_by": sorted(easier)}
+    if best:
+        move["lock"] = _lock(ways, best, sheet, buyout)
     if not works or any(check["rule"] == "S9" for check in deal_checks):
         most = maximum(free.pay_last_season or 0, years, amounts)
-        move["fix"] = _fix(ways, deal, minimum, most)
-        if not move["fix"] and deal.uses > minimum:
+        known, unsure = league.free_agents[offer.player].years is not None, any(w.result == "unclear" for w in ways)
+        least = minimum if known else _minimum(len(amounts["full_minimum_by_years"]) - 1, league, amounts)
+        move["fix"] = _fix(ways, deal, least, most)
+        if not move["fix"] and deal.uses > minimum and known and not unsure and rights not in unclear:
             move["fix"] = _minimum_fix(league, sheet, offer, free, deal, amounts)
     if broken:
         days = [check["first_day"] for check in checks if "first_day" in check]
         if days and None not in days:
             then, _ = sign(replace(league, day=date.fromisoformat(max(days))), offer)
             move["first_day"] = {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
-        return move | {"verdict": "not legal"}, league
+        return move | {"verdict": limits.verdict(broken=True)}, league
     if roster["result"] == "waive first":
         about = {"rule": "T15", "team": offer.team, "name": league.teams[offer.team].name}
         about |= {"what": "first waives a player", "players": roster["too_many"], "two_way": roster["too_many_two_way"]}
@@ -619,7 +658,7 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         "lines": after["lines"],
         "apron_salary": after["apron_salary"],
     }
-    return move | {"verdict": "can't tell" if unclear else "legal"}, signed
+    return move | {"verdict": limits.verdict(unclear=bool(unclear))}, signed
 
 
 def claim_doubts(league: League, player: str) -> list[Doubt]:
@@ -644,11 +683,14 @@ def rules_in(move: dict) -> set[str]:
         rules |= {way["rule"], way["lock_rule"], way["barred_by"], *(doubt["rule"] for doubt in way["unclear"])}
         rules |= {"M4"} if way["locks_under"] or any(why["line"] for why in way["why_not"]) else set()
         rules |= {"M7"} if way["gives_up"] else set()
+        rules |= {"S12"} if way["shrunk"] else set()
         rules |= {"M5"} if way["renounces"] else set()
     if deal := move["deal"]:
         rules |= {"S10"} | ({"S11"} if deal["unlikely_bonuses"] else set())
         rules |= {"S8"} if deal["at_minimum"] else set()
         rules |= {"M3"} if deal["top_up"] else set()
+    if move["lock"]:
+        rules.add(move["lock"]["rule"])
     if first := move["first_day"]:
         rules |= {part["rule"] for part in first["conditions"]}
     return rules - {None}

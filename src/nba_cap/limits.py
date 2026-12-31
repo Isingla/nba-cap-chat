@@ -4,11 +4,13 @@ from collections.abc import Sequence
 from math import inf
 
 from . import dates
+from .assets import CapException
 from .data import League
 from .facts import FIRST, SECOND
 from .matching import Amount, Doubt, Range
 from .sheet import FACT_NAMES, LINE_NAMES
 
+USED_TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out taking back more", missing=True)
 # Rule T15.
 MOST_STANDARD, FEWEST_FOR_LONG, FEWEST, MOST_TWO_WAY, MOST_BEFORE_SEASON = 15, 14, 12, 3, 21
 
@@ -85,6 +87,42 @@ def roster_check(league: League, before: dict, after: dict, amounts: dict) -> di
         what = f"it would have {now} players, and it has to be back to {FEWEST} by the end of the day"
         return check | {"result": "unclear", "note": None, "unclear": [Doubt("T15", what)]}
     return check
+
+
+def current_exceptions(league: League, team: str) -> list[tuple[int, CapException]]:
+    """The exceptions that count today, each with its place in the league's list."""
+    return [
+        (i, e)
+        for i, e in enumerate(league.exceptions)
+        if e.team == team and e.season == league.season and (e.expires is None or e.expires >= league.day)
+    ]
+
+
+def used_taxpayer(league: League, sheet: dict) -> bool | Doubt:
+    """Whether the team is held to the taxpayer mid-level's rules, which bar every first-apron tool (S5).
+
+    One whose data still has part of a full mid-level never went over the first apron with that signing. By the CBA it
+    used the full one then (VII 6(f)(1)), so it isn't barred until a move takes it over.
+    """
+    ours = [e for _, e in current_exceptions(league, sheet["team"]["id"])]
+    if any(e.kind == "full mid-level" and e.status == "available" for e in ours):
+        return False
+    if any(cause["rule"] == "S5" for cause in sheet["hard_cap"]["causes"]):
+        return True
+    if sheet["hard_cap"]["status"] != "unknown":
+        return False
+    return any(e.kind == "taxpayer mid-level" and e.status == "used up" for e in ours) or USED_TAXPAYER
+
+
+def verdict(*, broken: bool = False, likely_broken: bool = False, unclear: bool = False, rests_on: bool = False) -> str:
+    """The one list of verdicts, for every kind of move. rests_on is whether it needs a best figure to be true."""
+    if broken:
+        return "not legal"
+    if likely_broken:
+        return "likely not legal"
+    if unclear:
+        return "can't tell"
+    return "likely legal" if rests_on else "legal"
 
 
 def plain(doubts: Sequence[Doubt]) -> list[dict]:

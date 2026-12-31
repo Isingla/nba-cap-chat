@@ -175,6 +175,21 @@ def test_adding_a_player_has_to_leave_the_team_able_to_combine(trade):
     assert trade("Goats", "9055, 9056", "Miners", "9024")["verdict"] == "not legal"
 
 
+@pytest.mark.parametrize(
+    ("left", "result"), [("taxpayer mid-level,used up,0", "broken"), ("full mid-level,available,8980000", "pass")]
+)
+def test_a_team_with_part_of_a_full_mid_level_left_has_not_used_the_taxpayer_one(trade, left, result):
+    """By the CBA, VII 6(f)(1), a deal that leaves a team at or under the first apron uses the full one."""
+    edits = [
+        ("salaries.csv", "RDG,2026-27,9048,active,55000000", "RDG,2026-27,9048,active,30000000"),
+        ("hard_caps.csv", "RDG,2026-27,none,,,", "RDG,2026-27,second apron,S5,Used the taxpayer mid-level,2026-07-08"),
+        ("exceptions.csv", "RDG,2026-27,taxpayer mid-level,available,6064000", f"RDG,2026-27,{left}"),
+    ]
+    move = trade("Goats", "9053", "Gulls", "9005", edits=edits)  # $13,000,000 for $15,000,000
+    (goats,) = [team for team in move["teams"] if team["team"]["id"] == "RDG"]
+    assert goats["checks"][0]["result"] == result
+
+
 def test_not_knowing_about_the_taxpayer_mid_level_leaves_the_bigger_matching_rule_open(trade):
     """Over the cap, the bigger rule is the only way $9M brings back $13M, and S5 bars it for a team that used that
     mid-level."""

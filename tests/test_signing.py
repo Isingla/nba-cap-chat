@@ -434,7 +434,7 @@ def test_a_player_let_go_from_a_big_deal_needs_a_team_under_the_first_apron(sign
     """The 11-year minimum counts $1,506,253, so $207,508,747 is the most a team can have before it signs Hartsock."""
     move = sign("Goats", "Hartsock", "minimum", 1, edits=[goats_at(207_508_747)])
     assert result(move) == ("legal", "S8")
-    assert move["lock"] == {"line": FIRST, "rule": "S13", "may_be_avoided_by": []}
+    assert move["lock"] == {"line": FIRST, "rule": "S13", "may_be_avoided_by": [], "depends_on": None}
 
 
 def test_a_dollar_over_the_first_apron_the_buyout_rule_stops_it(sign):
@@ -621,3 +621,141 @@ def test_every_answer_names_its_rules_with_kind_and_link(ask):
         (move,) = answer["moves"]
         assert move["rules"] and set(move["rules"]) <= set(answer["rules"])
         assert all(rule["kind"] and rule["link"].startswith("https://") for rule in answer["rules"].values())
+
+
+# Cases the review found
+
+
+NO_HOLDS = "{0},2026-27,,none,,,,,made up"
+HOLD = "{0},2026-27,9101,full bird,9000000,8,{1},,made up"
+
+
+@pytest.mark.parametrize(("salary", "seasons", "less"), [(5_477_000, 3, 0), (6_000_000, 4, 523_000)])
+def test_a_shorter_deal_can_pay_more_than_the_minimum(sign, words, salary, seasons, less):
+    fix = sign("Gulls", "Dovetail", salary, seasons)["fix"]
+    assert fix == {"rule": "S7", "most": 5_477_000, "less": less, "seasons": 2}
+    said = words("sign", "Gulls", "Dovetail", salary, seasons)
+    cut = f"offer 2 seasons instead of {seasons}" + (" and $523,000 less" if less else "")
+    assert f"To make it work, {cut}. The most the team can pay him for 2 seasons is $5,477,000" in said
+
+
+def test_no_minimum_is_suggested_for_a_player_whose_years_are_not_known(sign):
+    move = sign("Goats", "Pemberley", 5_000_000, 1)
+    assert (move["verdict"], move["fix"]) == ("not legal", None)
+
+
+def test_giving_up_a_held_player_opens_an_empty_spot_before_the_season(sign):
+    """Ten players and a $2,449,421 hold on October 1. Without him it's one empty spot more, $1,357,763 (M6)."""
+    edits = [
+        ("league.json", "2026-12-26", "2026-10-01"),
+        ("hard_caps.csv", "2026-12-15", "2026-07-08"),
+        ("salaries.csv", "PNH,2026-27,9073,active,2449421,0,0,,yes,,made up\n", ""),
+        ("holds.csv", NO_HOLDS.format("PNH"), "PNH,2026-27,9104,minimum,4000000,5,0,,made up"),
+    ]
+    move = sign("Herons", "Dovetail", 5_091_658, 4, edits=edits)
+    assert result(move) == ("legal", "S1") and [p["name"] for p in move["way"]["renounces"]] == ["Fergus Quimby"]
+    assert result(sign("Herons", "Dovetail", 5_091_659, 4))[0] == "not legal"
+
+
+def test_exceptions_lost_to_real_room_stay_lost(ask, league):
+    """$14,000,000 under the cap, the Herons have already lost their $4,000,001 of exceptions (M7)."""
+    folder = league("salaries.csv", "PNH,2026-27,9063,active,45000000", "PNH,2026-27,9063,active,35000000")
+    answer = ask("sign", "Herons", "Dovetail", 11_000_000, 4, "--data", folder)
+    assert result(answer["moves"][0]) == ("legal", "S1")
+    left = {e["exception"]: e["status"] for e in answer["cap_sheets"][0]["exceptions"]["list"]}
+    assert left == {"full mid-level": "not available", "bi-annual": "not available"}
+
+
+@pytest.mark.parametrize("offer", ["9500000", ""])
+def test_no_other_team_has_to_match_when_his_own_team_signs_him(sign, offer):
+    """His open $9,500,000 offer goes when he signs, so the Gulls end up at $206,091,658."""
+    move = sign(
+        "Gulls", "Dovetail", 5_000_000, 2, edits=[("holds.csv", NO_HOLDS.format("HCG"), HOLD.format("HCG", offer))]
+    )
+    if offer:
+        assert result(move) == ("legal", "S7") and move["after"]["apron_salary"]["amount"] == 206_091_658
+    assert "S14" not in doubts(move)
+
+
+def test_a_lock_that_may_come_is_named(sign, words, league):
+    move = sign("Herons", "Hartsock", "minimum", 1, edits=[("free_agents.csv", "2026-12-24,20000000", "2026-12-24,")])
+    assert result(move) == ("legal", "S8")
+    assert (move["lock"]["line"], move["lock"]["rule"]) == (FIRST, "S13") and "S13" in move["rules"]
+    said = words("sign", "Herons", "Hartsock", "minimum", 1, "--data", league.folder)
+    assert (
+        "It may lock the team under the first apron for the rest of the season (rule S13). We don't know what" in said
+    )
+
+
+def test_a_lock_is_named_when_the_way_is_unclear(words):
+    said = words("sign", "Miners", "Dovetail", 3_000_000, 1)
+    assert "depends on what is unclear, and it would lock the team under the first apron (rule S4)" in said
+
+
+def test_a_raise_is_not_a_minimum_deal(sign):
+    move = sign("Goats", "Dovetail", "minimum", 2, "--raise", 5)
+    assert move["verdict"] == "not legal" and reasons(move, "S8") == {"not the minimum": None}
+    assert result(sign("Goats", "Dovetail", "minimum", 1, "--raise", 5)) == ("legal", "S8")  # there is no second season
+
+
+def test_a_team_whose_lock_is_not_known_may_have_used_the_taxpayer_mid_level(sign, league):
+    edits = [
+        goats_at(200_000_000),
+        ("hard_caps.csv", "RDG,2026-27,none,,,,made up\n", ""),
+        (
+            "exceptions.csv",
+            "RDG,2026-27,taxpayer mid-level,available,6064000,",
+            "RDG,2026-27,taxpayer mid-level,used up,0,",
+        ),
+        (
+            "exceptions.csv",
+            "RDG,2026-27,trade,",
+            "RDG,2026-27,bi-annual,available,5477000,2027-04-11,,,,made up\nRDG,2026-27,trade,",
+        ),
+    ]
+    move = sign("Goats", "Dovetail", 5_000_000, 1, edits=edits)
+    assert move["verdict"] == "not legal" and "barred" in reasons(move, "S7")
+    assert sign("Goats", "Hartsock", "minimum", 1)["verdict"] == "not legal"
+    league("exceptions.csv", "RDG,2026-27,taxpayer mid-level,used up,0,2027-04-11,,,,made up\n", "")
+    move = sign("Goats", "Dovetail", 5_000_000, 1)
+    assert (move["verdict"], doubts(move)) == ("can't tell", {"S5"})
+    assert "S5" in doubts(sign("Goats", "Hartsock", "minimum", 1))
+
+
+def test_signing_a_player_another_team_holds_says_nothing_new_about_holds(ask, league):
+    league("holds.csv", NO_HOLDS.format("PNH") + "\n", "")
+    folder = league("holds.csv", NO_HOLDS.format("HCG"), HOLD.format("HCG", "0"))
+    before = ask("sheet", "Herons", "--data", folder)["cap_sheets"][0]["holds"]["status"]
+    after = ask("sign", "Herons", "Dovetail", "minimum", 1, "--data", folder)["cap_sheets"][0]["holds"]["status"]
+    assert before == after == "unknown"
+
+
+def test_a_later_day_says_when_a_player_has_to_go_first(words):
+    said = words("sign", "Gulls", "Quimby", "minimum", 1, "--on", "2026-12-27")
+    assert "On December 28, 2026 it would be legal, if the Gulls first waive a player (rule T15)." in said
+
+
+def test_an_exception_that_has_shrunk_names_the_rule(ask, words):
+    typed = ("Gulls", "Dovetail", 4_400_000, 2, "--on", "2027-02-12")
+    assert "S12" in ask("sign", *typed)["moves"][0]["rules"]
+    assert "$4,406,782, counting what it has lost since January 10 (rule S12)" in words("sign", *typed)
+    assert "S12" not in ask("sign", *typed[:-1], "2027-02-11")["moves"][0]["rules"]
+
+
+def test_a_dollar_over_a_first_years_minimum_still_counts_as_two_years(sign):
+    """Applegate's minimum is $1,343,721. Two years' is $1,506,253."""
+    assert sign("Herons", "Applegate", 1_343_722, 1)["deal"]["top_up"] == 162_531
+
+
+def test_how_far_a_deal_is_under_the_minimum_or_over_the_maximum(sign):
+    (check,) = [c for c in sign("Goats", "Dovetail", 2_000_000, 1)["checks"] if c.get("why") == "under his minimum"]
+    assert (check["limit"], check["by"]) == (2_156_394, 156_394)
+    move = sign("Goats", "Dovetail", 49_000_000, 1, "--unlikely-bonuses", 488_301)  # his maximum is $49,488,300
+    (check,) = [c for c in move["checks"] if c.get("why") == "over his maximum"]
+    assert check["by"] == 1
+
+
+def test_july_1_starts_a_season_the_data_does_not_have(sign, words):
+    assert sign("Goats", "Dovetail", "minimum", 1, "--on", "2027-06-30")["verdict"] == "not legal"
+    said = words("sign", "Goats", "Dovetail", "minimum", 1, "--on", "2027-07-01", code=1)
+    assert "days up to June 30, 2027" in said
