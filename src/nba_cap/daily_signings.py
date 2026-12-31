@@ -82,7 +82,12 @@ def signing(line: Line, now: Now) -> Done:
     """A signing, or a two-way deal turned into a regular one."""
     name, deal = _read_text(line)
     if deal not in DEALS or (line.kind == "conversion") != (deal == STANDARD):
-        raise AskOwner("The job doesn't handle this kind of deal yet")
+        todo = (
+            ". Add his row in two_way_seasons.csv too (rule L19)"
+            if (line.kind, deal) == ("conversion", TWO_WAY)
+            else ""
+        )
+        raise AskOwner(f"The job doesn't handle this kind of deal yet{todo}")
     contract = now.contract(line.player)
     ends_first, who = [], (line.player, line.team, line.day, line.id)
     if contract and contract[0].team == line.team and contract[0].status == "active" and on_10_days(now, line):
@@ -238,6 +243,8 @@ class _Signing(Deal):
         for row in off_waivers(self.line.player, self.now):
             self._fact("on_waivers.csv", "remove", row, "M2")
         self.facts += end_holds(self.line.player, self.now, self.checked)
+        if self.deal in (TWO_WAY, STANDARD):
+            self._two_way_season()
         if self.deal == TWO_WAY:
             self._two_way()
         else:

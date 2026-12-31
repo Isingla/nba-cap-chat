@@ -75,16 +75,23 @@ def _two_way_end_key(player: str) -> tuple[str, ...]:
     return "two-way end", player
 
 
+def two_way_end(league: League, player: str) -> tuple[str | None, str]:
+    """The last season of his two-way deal, also of the one he had when he was waived, and whose word that is while only
+    one source has it."""
+    his = league.on_waivers.get(player) or league.trade_facts.get(player)
+    return (his.two_way_ends, his.two_way_ends_by) if his else (None, "")
+
+
 def two_way_end_is_open(league: League, player: str) -> bool:
     """Is there only one source for when his two-way deal ends?"""
-    own = league.trade_facts.get(player)
-    return bool(own and own.two_way_ends_by) and _two_way_end_key(player) not in league.trusted
+    return bool(two_way_end(league, player)[1]) and _two_way_end_key(player) not in league.trusted
 
 
-def _two_way_end_fact(league: League, player: str) -> Fact:
-    own = league.trade_facts[player]
-    what = f"that {league.players[player].name}'s two-way deal ends with the {own.two_way_ends} season"
-    return Fact(_two_way_end_key(player), "T10", what, None, own.two_way_ends_by, ())
+def two_way_end_fact(league: League, player: str, rule: str) -> Fact:
+    """That it ends when that source says. The rule is T10 or L19, whichever needs it."""
+    ends, by = two_way_end(league, player)
+    what = f"that {league.players[player].name}'s two-way deal ends with the {ends} season"
+    return Fact(_two_way_end_key(player), rule, what, None, by, ())
 
 
 def _second_day_key(player: str) -> tuple[str, ...]:
@@ -232,6 +239,12 @@ def ranges_on(league: League, team: str, but: Collection[str] = ()) -> tuple[Ran
     return tuple(r for s in ours for r in salary_ranges(league, s))
 
 
+def _needs_the_end(league: League) -> str:
+    """The rule that asks when a two-way deal ends: before the trade deadline only L19 does."""
+    amounts = figures(league.season)
+    return "L19" if amounts and league.day.isoformat() <= amounts["trade_deadline"] else "T10"
+
+
 def facts_for(league: League, teams: Collection[str], players: Collection[str] = ()) -> list[Fact]:
     """Every such fact a move could rest on. players are the ones who change teams, whose later pay can matter too."""
     found: dict[tuple[str, ...], Fact] = {}
@@ -272,7 +285,11 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
         if b.player in players and b.season == league.season and not b.all_known and bonus_is_open(league, b.player):
             what = f"what the rest of {league.players[b.player].name}'s bonuses are for. By the ones that are "
             add(_bonus_key(b.player), "M9", what + "reported, they don't count", b.amount, _sites(b.source), b.source)
-    ends = [_two_way_end_fact(league, player) for player in sorted(players) if two_way_end_is_open(league, player)]
+    ends = [
+        two_way_end_fact(league, player, _needs_the_end(league))
+        for player in sorted(players)
+        if two_way_end_is_open(league, player)
+    ]
     bonuses = [fact for row in then if (fact := _next_bonus_fact(league, row))]
     waits = [second_day_fact(league, player) for player in sorted(players) if second_day_is_open(league, player)]
     return [*found.values(), *ends, *waits, *bonuses]

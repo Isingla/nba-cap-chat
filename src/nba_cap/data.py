@@ -83,13 +83,16 @@ class HardCap:
 class Waived:
     """The contract of a player on waivers, which a team that claims him takes over. contract has this season first.
 
-    minimum_deal and likely_bonus are what trade_facts.csv had for him. facts is everything we knew about trading him,
-    which only a made-up waiver keeps, and so is dead_money: the rows it left behind, which go if he is claimed.
+    minimum_deal, likely_bonus and when a two-way deal ends are what trade_facts.csv had for him. facts is everything
+    we knew about trading him, which only a made-up waiver keeps, and so is dead_money: the rows it left behind, which
+    go if he is claimed.
     """
 
     contract: tuple[Salary, ...]
     minimum_deal: bool | None = None
     likely_bonus: int | None = None
+    two_way_ends: str | None = None
+    two_way_ends_by: str = ""
     facts: assets.TradeFacts | None = None
     dead_money: tuple[Salary, ...] | None = None
 
@@ -116,6 +119,7 @@ class League:
     on_waivers: dict[str, Waived]
     last_trades: tuple[assets.LastTrade, ...]
     let_go: tuple[assets.LetGo, ...]
+    two_way_seasons: tuple[assets.TwoWaySeason, ...]
     postseason: dict[tuple[str, str], assets.Postseason]
     cash: tuple[assets.CashPaid, ...]
     bans: tuple[league_bans.LeagueBan, ...]
@@ -150,7 +154,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 19
+FORMAT = 20
 # In guaranteed, for what a team owes someone it waived, until he has cleared waivers. A claim makes it $0 (rule S16).
 UNLESS_CLAIMED = "yes unless he was claimed"  # and nothing else about the amount is in doubt
 UNSURE_UNLESS_CLAIMED = f"{UNLESS_CLAIMED}. The amount isn't sure either"
@@ -255,7 +259,8 @@ def _on_waivers(
         if player not in free_agents or not free_agents[player].waived:
             row.bad(f"player {player} has to be in free_agents.csv too, with the day he was waived")
         minimum = assets.YES_NO.get(row.one_of("minimum_deal", (*assets.YES_NO, "")))
-        contracts[player] = Waived(tuple(salary for _, salary in his), minimum, row.dollars("likely_bonus"))
+        ends = assets.two_way_ends(row, now, first.status)
+        contracts[player] = Waived(tuple(salary for _, salary in his), minimum, row.dollars("likely_bonus"), *ends)
     return contracts
 
 
@@ -376,6 +381,7 @@ def load(folder: Path) -> League:
     on_waivers = _on_waivers(tables["on_waivers.csv"], teams, players, free_agents, now)
     last_trades = assets.last_trades(tables["last_trades.csv"], teams, players)
     let_go = assets.let_go(tables["let_go.csv"], teams, players)
+    two_way_seasons = assets.two_way_seasons(tables["two_way_seasons.csv"], teams, now)
     two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
     postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
     paid = assets.cash(tables["cash.csv"], teams, as_of, problems)
@@ -401,6 +407,7 @@ def load(folder: Path) -> League:
         on_waivers=on_waivers,
         last_trades=last_trades,
         let_go=let_go,
+        two_way_seasons=two_way_seasons,
         postseason=postseason,
         cash=paid,
         bans=bans,

@@ -93,6 +93,8 @@ class _Claim(Deal):
             if trade := waived_after_trade(self.line.player, self.waived.team, self.waived.day, contract, self.now):
                 self.facts.append({"file": "last_trades.csv", **trade, "state": "confirmed", "rule": "L13"})
                 self.facts[-1] |= self.checked
+        if self.contract[0]["status"] == "two-way":
+            self._two_way_season()
         used = self._paid_with() if self.contract[0]["status"] == "active" else None
         self._trade_facts(used)
         old = self.league.teams[self.waived.team].name
