@@ -179,7 +179,7 @@ wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data. The
 | `tests/` | The tests. They never go online |
 | `checks/` | The end-to-end checks, listed in `checks.json` |
 | `docs/` | [The data format](docs/DATA-FORMAT.md), [product decisions](docs/PRODUCT.md), [how work gets done](docs/WORKFLOW.md) and decisions about the code |
-| [STATUS.md](STATUS.md) | Where the project is: done, next and still unknown |
+| [STATUS.md](STATUS.md) | Where the project is: done, next and still unknown. Newer news is in [.claude/rules/status/](.claude/rules/status/) |
 | [DESIGN.md](DESIGN.md) | How the website will look |
 | [CONTEXT.md](CONTEXT.md) | What each cap term means here |
 

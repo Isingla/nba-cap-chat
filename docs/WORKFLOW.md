@@ -35,7 +35,7 @@ goes to `prototype`. A change to the plan goes back to Ishaan before any more co
 Small fixes and wording changes skip the ticket. They still get a branch, the checks and a pull request.
 
 ### Status notes
-Tickets are built side by side, and they used to conflict in STATUS.md. So each one writes its own file,
+Several pull requests can be open at once, and they used to conflict in STATUS.md. So each one writes its own file,
 `.claude/rules/status/<ticket number>-<short-name>.md`, and leaves STATUS.md alone. Work without a ticket uses a short name only.
 Every session loads that folder by itself. A note is at most 15 lines:
 
@@ -47,12 +47,17 @@ Every session loads that folder by itself. A note is at most 15 lines:
     - Waits on Ishaan: only if something does.
     - Out of date in STATUS.md: which lines, and what's true now.
 
-**Folding them in.** Once 8 or more notes are on `main`, or a step is finished, the next session opens a pull request that
-does only this, unless one is already open:
+**Folding them in.** Once 8 or more notes are on `main`, the next session opens a pull request that does only this, unless
+one is already open. Finishing a step folds them in too (section 3). Leave a note whose ticket still has an open pull request.
 
 1. Move what each note says into STATUS.md. Replace old lines instead of adding a log. Git history is the log.
 2. Delete a note once every line of it is in STATUS.md or no longer matters.
 3. Change `Updated:` in STATUS.md, and run the checks. They fail above 20 notes.
+
+### A ticket that changes both repos
+Use the same branch name in both, and open the pull request here first. GitHub then checks the data half with this half's
+code, so it can be green before this one is merged. Its result says which commit it used. If this half changes later, run the
+data half's check again. Merge this half first.
 
 ### What a pull request says
 In plain sentences: what changes for a person using it, the ticket it closes, what was run and what it showed, and

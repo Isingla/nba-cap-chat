@@ -1,7 +1,7 @@
 """Fail if STATUS.md and the notes beside it can't do their job: tell a new session where things stand.
 
-Each piece of work writes its own note in NOTES, so two of them never edit the same lines. Every session loads that folder
-by itself, because it is inside .claude/rules/. A later pull request folds the notes into STATUS.md.
+Each piece of work writes its own note in NOTES, so two of them never edit the same lines. Every session loads that
+folder by itself, because it is inside .claude/rules/. A later pull request folds the notes into STATUS.md.
 """
 
 import re
@@ -13,7 +13,7 @@ from files import ROOT, public_files
 
 SECTIONS = ["## Order of work", "## Done", "## Next", "## Waiting on Ishaan"]
 MAX_STATUS_LINES = 100
-MAX_LOADED_LINES = 200  # CLAUDE.md plus STATUS.md, both read at the start of every session
+MAX_LOADED_LINES = 200  # CLAUDE.md plus STATUS.md. The notes come on top, with their own limits below
 NOTES = ".claude/rules/status"
 MAX_NOTE_LINES = 15
 MAX_NOTES = 20  # docs/WORKFLOW.md says to fold them in at 8, so this only stops a pile nobody looked at

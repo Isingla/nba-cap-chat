@@ -39,8 +39,9 @@ def main() -> int:
     memo_path.write_text(json.dumps(memo))
     if remind:
         print(
-            "Files changed after STATUS.md and its notes were last updated. If what's done, next, decided or waiting on "
-            "Ishaan changed, write it in this work's status note in .claude/rules/status/ now. If nothing did, just stop.",
+            "Files changed after STATUS.md and its notes were last updated. If what's done, next, decided or waiting "
+            "on Ishaan changed, write it in this work's status note in .claude/rules/status/ now. If nothing did, "
+            "just stop.",
             file=sys.stderr,
         )
         return 2
