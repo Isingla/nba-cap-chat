@@ -8,10 +8,13 @@ Where we are right now, loaded into every session:
 @STATUS.md
 
 ## Every session
-- Start from "Next" in STATUS.md. If a request changes the plan, say so.
-- Before you stop, update STATUS.md: what finished, what is next, what waits on Ishaan, any decision with its
-  date. Replace old lines instead of adding a log. Git history is the log.
-- If STATUS.md and another note disagree, STATUS.md wins. If it disagrees with the files, fix STATUS.md.
+- Start from "Next" in STATUS.md and from the status notes, which are already loaded. If a request changes the plan, say so.
+- Before you stop, write your work's own status note, `.claude/rules/status/<ticket number>-<short-name>.md`: what
+  finished, what is next, what waits on Ishaan, any decision with its date, and which lines of STATUS.md it makes out
+  of date. Leave STATUS.md alone, so open pull requests don't conflict. `docs/WORKFLOW.md` has the note's shape, and
+  says when a pull request of its own folds the notes into STATUS.md.
+- Where they disagree, the newest status note wins, then STATUS.md, then any other note. If one disagrees with the
+  files, fix it.
 - On Ishaan's Mac, private background is in `../nba-trade-analyzer-private/START-HERE.md`. Open it only when the
   task needs it, and never copy from it into this repo. The old version, `../nba-trade-analyzer`, is read-only.
 
@@ -65,7 +68,7 @@ Single-context: one `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
 ## Where this runs
 Work happens in cloud threads. They load this file, `.claude/rules/`, skills and agents, but not the hooks in
 `.claude/settings.json`. So in the cloud, run `sh .githooks/setup.sh` first. It makes commits Ishaan's and refuses a
-push while a check fails. Update STATUS.md yourself. GitHub runs the same checks on every pull request. Real teams
+push while a check fails. Write your status note yourself. GitHub runs the same checks on every pull request. Real teams
 are in the private repo `nba-cap-data`. Run `export NBA_CAP_DATA=` its folder first, or the checks that need it only say
 NOT RUN HERE. Cloud threads also have a copy of the private folder in the project's shared files. Never copy from either
 into this repo, its issues or its pull requests.

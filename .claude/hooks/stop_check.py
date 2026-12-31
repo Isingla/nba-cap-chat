@@ -1,4 +1,4 @@
-"""When Claude is about to stop: run the quick checks, and make sure STATUS.md kept up with the work."""
+"""When Claude is about to stop: run the quick checks, and make sure the status kept up with the work."""
 
 import json
 import os
@@ -30,17 +30,17 @@ def main() -> int:
             return 2
         memo["passed"] = state
 
-    status = ROOT / "STATUS.md"
-    status_time = times.get(status, 0)
+    notes = ROOT / ".claude" / "rules" / "status"
+    status_time = max((t for p, t in times.items() if p == ROOT / "STATUS.md" or notes in p.parents), default=0)
     behind = max(times.values(), default=0) - status_time > STATUS_LAG_SECONDS
-    remind = behind and memo.get("reminded") != status_time  # once per version of STATUS.md
+    remind = behind and memo.get("reminded") != status_time  # once per version of the status
     if remind:
         memo["reminded"] = status_time
     memo_path.write_text(json.dumps(memo))
     if remind:
         print(
-            "Files changed after STATUS.md was last updated. If what's done, next, decided or waiting on Ishaan "
-            "changed, update it now. If nothing did, just stop.",
+            "Files changed after STATUS.md and its notes were last updated. If what's done, next, decided or waiting on "
+            "Ishaan changed, write it in this work's status note in .claude/rules/status/ now. If nothing did, just stop.",
             file=sys.stderr,
         )
         return 2

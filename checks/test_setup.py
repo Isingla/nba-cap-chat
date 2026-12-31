@@ -29,6 +29,7 @@ except ImportError:  # Ishaan has lifted the git block
     blocked = None
 
 GOOD_STATUS = "Updated: 2026-12-26\n**Current step: 1**\n" + "\n".join(status.SECTIONS) + "\n"
+GOOD_NOTE = "# Two-way seasons (#123)\nUpdated: 2026-12-27\n\n- Done: the rule is in.\n"
 
 
 class TempProject(unittest.TestCase):
@@ -199,6 +200,34 @@ class StatusTest(TempProject):
         self.write("CLAUDE.md", "Read STATUS.md\n")
         self.assertTrue(status.problems(self.root))
 
+    def test_two_tickets_can_each_add_a_note(self):
+        self.write(".claude/rules/status/123-two-way.md", GOOD_NOTE)
+        self.write(".claude/rules/status/111-claims.md", GOOD_NOTE)
+        self.assertEqual(status.problems(self.root), [])
+
+    def test_catches_notes_a_new_session_would_miss_or_misread(self):
+        for name, text in {
+            "123-two-way.md": GOOD_NOTE.replace("Updated", "Written"),
+            "124-bad-date.md": GOOD_NOTE.replace("2026-12-27", "2026-13-99"),
+            "125-too-long.md": GOOD_NOTE + "x\n" * status.MAX_NOTE_LINES,
+            "126-only-for-some-files.md": '---\npaths: ["src/**"]\n---\n' + GOOD_NOTE,
+            "127-not-markdown.txt": GOOD_NOTE,
+            "128-second-step.md": GOOD_NOTE + "**Current step: 4**\n",
+        }.items():
+            with self.subTest(name):
+                path = self.write(f".claude/rules/status/{name}", text)
+                found = status.problems(self.root)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(name, found[0])
+                path.unlink()
+
+    def test_notes_have_to_be_folded_in_before_they_pile_up(self):
+        for number in range(status.MAX_NOTES):
+            self.write(f".claude/rules/status/{number}.md", GOOD_NOTE)
+        self.assertEqual(status.problems(self.root), [])
+        self.write(".claude/rules/status/one-more.md", GOOD_NOTE)
+        self.assertEqual(len(status.problems(self.root)), 1)
+
 
 class RunTest(TempProject):
     def judge(self, step_now=1, quick=False, **check):
@@ -324,7 +353,13 @@ class StopHookTest(TempProject):
         os.utime(self.root / "STATUS.md", (an_hour_ago, an_hour_ago))
         first = self.stop()
         self.assertEqual(first.returncode, 2)
-        self.assertIn("STATUS.md", first.stderr)
+        self.assertIn("status note", first.stderr)
+        self.assertEqual(self.stop().returncode, 0)
+
+    def test_a_status_note_counts_as_keeping_up(self):
+        an_hour_ago = time.time() - 3600
+        os.utime(self.root / "STATUS.md", (an_hour_ago, an_hour_ago))
+        self.write(".claude/rules/status/123-two-way.md", GOOD_NOTE)
         self.assertEqual(self.stop().returncode, 0)
 
 

@@ -18,7 +18,7 @@
     {
       "id": "status",
       "step": 0,
-      "what": "STATUS.md is complete, short and loaded by CLAUDE.md",
+      "what": "STATUS.md is complete, short and loaded by CLAUDE.md, and so are the notes that wait to go into it",
       "starts_with": [],
       "commands": [["python3", "checks/status.py"]]
     },
