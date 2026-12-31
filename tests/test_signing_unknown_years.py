@@ -155,3 +155,33 @@ def test_pay_that_matters_for_some_years_is_named_once(sign):
     assert move["verdict"] == "likely not legal"
     assert [fact["what"] for fact in move["rests_on"]] == ["whether Jasper Fairweather's salary is right"]
     assert move["also_unconfirmed"] == []
+
+
+def test_a_draft_pick_who_has_not_signed_can_have_no_years(sign):
+    """$1,400,000 is over the $1,357,763 minimum of someone in his first year."""
+    edits = [
+        ("league.json", "2026-12-26", "2026-09-20"),
+        ("hard_caps.csv", "2026-12-15", "2026-07-08"),
+        hold("RDG", "first-round pick", player=PEMBERLEY, pay="", years="", offer=""),
+        *NO_CASH_YET,
+    ]
+    assert sign("Goats", "Pemberley", 1_400_000, 2, edits=edits)["verdict"] == "can't tell"
+
+
+@pytest.mark.parametrize(
+    ("kind", "salary", "verdict"),
+    [("full bird", 15_000_000, "legal"), ("non-bird", 15_000_000, "not legal"), ("full bird", 41_000_000, "legal")],
+)
+def test_what_a_teams_rights_allow_is_not_given_when_it_goes_by_his_years(sign, words, league, kind, salary, verdict):
+    move = sign("Goats", "Pemberley", salary, 1, edits=[hold("RDG", kind, PEMBERLEY, 3_000_000, "")])
+    assert move["verdict"] == verdict and move["fix"] is None
+    assert [way["most"] for way in [move["way"], *move["tried"]] if way and way["rule"] == "S3"] == [None]
+    said = words("sign", "Goats", "Pemberley", salary, 1, "--data", league.folder)
+    assert not any(one in said for one in (*MAXIMUMS, "$2,939,306", "$2,939,305", "None"))
+
+
+def test_nor_is_what_his_old_team_could_match_with(sign, words, league):
+    edits = [hold("RDG", "full bird", PEMBERLEY, 3_000_000, "", offer=3_600_000)]
+    move = sign("Herons", "Pemberley", 4_000_000, 2, edits=edits)
+    assert (move["match"]["can"], move["match"]["way"]["rule"], move["match"]["way"]["most"]) == ("yes", "S3", None)
+    assert "$41,240,250" not in words("sign", "Herons", "Pemberley", 4_000_000, 2, "--data", league.folder)

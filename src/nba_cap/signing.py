@@ -13,7 +13,7 @@ from itertools import product
 from math import inf
 
 from . import dates, leans, limits, own
-from .any_years import combine
+from .any_years import DEPENDS, combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
@@ -437,12 +437,17 @@ def _limits_least(league: League, way: _Way) -> tuple:
     )
 
 
-def _said(league: League, way: _Way, deal: _Deal) -> dict:
-    """One way in plain data."""
+def _said(league: League, way: _Way, deal: _Deal, years_known: bool = True) -> dict:
+    """One way in plain data. What its rights to him allow goes by his years, so without those it gives no amount."""
     tool, rule = way.tool, way.tool.rule
     has_limit = tool.limit != inf and rule != "S8"
     too_big = tool.limit == inf and any(one["why"] == "too much" for one in way.why)  # for the most it can ever hold
     named = [{"player": p, "name": league.players[p].name} for p in tool.renounces]
+    why_not = list(way.why)
+    if rule == "S3" and not years_known:
+        has_limit = too_big = False
+        too_much = {"why": DEPENDS, "by": None, "line": None}
+        why_not = [too_much if one["why"] == "too much" else one for one in why_not]
     return {
         "rule": rule,
         "result": way.result,
@@ -463,7 +468,7 @@ def _said(league: League, way: _Way, deal: _Deal) -> dict:
         ],
         "renounces": named,
         "barred_by": tool.barred_by or ("S13" if any(one["why"] == "barred" for one in way.why) else None),
-        "why_not": list(way.why),
+        "why_not": why_not,
         "unclear": limits.plain(way.doubts),
     }
 
@@ -843,8 +848,9 @@ def _first_day(league: League, offer: Offer, move: dict) -> dict | None:
 
 def _years_he_may_have(league: League, player: str, amounts: dict) -> range:
     """Every number of years that could be his when we don't know it. From the last one on nothing changes. A player a
-    team holds has finished a season, so he has at least one."""
-    return range(1 if own.hold_on(league, player) else 0, len(amounts["full_minimum_by_years"]))
+    team holds has finished a season, so he has at least one, unless he is a draft pick who hasn't signed yet."""
+    hold = own.hold_on(league, player)
+    return range(1 if hold and hold.kind != "first-round pick" else 0, len(amounts["full_minimum_by_years"]))
 
 
 def _never_legal(league: League, offer: Offer, amounts: dict) -> dict | None:
@@ -928,10 +934,10 @@ def _work_out(
         "unclear": limits.plain(unclear),
         "checks": checks,
         "notes": _notes(league, free, amounts),
-        "tried": [_said(league, way, deal) for way in ways if way.result != "works"],
-        "way": _said(league, best, deal) if best else None,
-        "way_if_off": _said(league, instead, deal) if instead else None,
-        "other_ways": [_said(league, way, deal) for way in works[1:]] if all_ways else [],
+        "tried": [_said(league, way, deal, years_known) for way in ways if way.result != "works"],
+        "way": _said(league, best, deal, years_known) if best else None,
+        "way_if_off": _said(league, instead, deal, years_known) if instead else None,
+        "other_ways": [_said(league, way, deal, years_known) for way in works[1:]] if all_ways else [],
         "more_ways": 0 if all_ways else len(works[1:]),
         "not_counted_yet": [DISPUTED_PAY],
     }
@@ -950,7 +956,8 @@ def _work_out(
         move["fix"] = None if too_short else _fix(tried(usual_most), deal, least, most)
         if not move["fix"] and deal.uses > minimum and known and not unsure and not restricted_by:
             move["fix"] = _minimum_fix(league, sheet, offer, free, deal, amounts)
-        if move["fix"] and _more_by_our_call(ways, move["fix"]["most"]):
+        by_years = move["fix"] and move["fix"]["rights"] and not known  # then we can't say how much that is
+        if by_years or move["fix"] and _more_by_our_call(ways, move["fix"]["most"]):
             move["fix"] = None
     if roster["result"] == "waive first":
         about = {"rule": "T15", "team": offer.team, "name": league.teams[offer.team].name}
@@ -971,7 +978,7 @@ def _work_out(
     results = [way, *(check["result"] for check in checks), *[limits.UNCLEAR] * bool(unclear)]
     questions = tuple(doubt.question for doubt in unclear if doubt.question)
     cost = best.lock_size if best else 0
-    move["counted_as"] = _said(league, perhaps, deal) if perhaps else None
+    move["counted_as"] = _said(league, perhaps, deal, years_known) if perhaps else None
     worked = _Worked(move, way, signed if counted else league)
     return Tried(worked, limits.verdict(results), {"way": way}, questions, cost)
 
@@ -1093,7 +1100,7 @@ def _can_match(
         can, doubts = "not sure", roster["unclear"]
     return _blank_match(league, team.id, until) | {
         "can": can,
-        "way": _said(whole, best, deal) if can == "yes" else None,
+        "way": _said(whole, best, deal, years is not None) if can == "yes" else None,
         "one_source": can == "yes" and best.tool.rule == MATCHES_BY_TEXT_ONLY,
         "waives_first": roster["result"] == "waive first" and can != "no",
         "not_shrunk": whole.day != league.day and can != "no",
