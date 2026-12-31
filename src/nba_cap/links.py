@@ -70,6 +70,11 @@ class Links:
         fits = same or close
         return fits[0] if len(fits) == 1 else ""
 
+    def keep_only(self, players: str) -> None:
+        """Forget the links the job made to someone who isn't in players.csv, such as when his move didn't go in."""
+        ids = {row["player_id"] for row in csv.DictReader(io.StringIO(players, newline=""))}
+        self.rows = {key: value for key, value in self.rows.items() if value[0] in ids or value[1] == BY_HAND}
+
     def text(self) -> str:
         out = io.StringIO()
         writer = csv.writer(out, lineterminator="\n")

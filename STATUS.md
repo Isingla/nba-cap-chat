@@ -81,11 +81,11 @@ Updated: 2026-12-31
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
 - Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of this summer's 30 re-signings and 3 offer sheets, 32 come out legal or likely legal, 1 "can't tell".
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
-- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `python3 run_day.py` in the private
-  repo reads the live sources and changes only `practice/`. It does waivers (`daily.py`; #27 has to use the same `dead_money.py`), trades, signings, extensions
-  and claims (#55, #56). This season's 4 trades and 42 other moves, done again, match our file within $2. Since #58 (2026-12-31) it compares all 30 rosters once
-  a week (first time: 4 differences in 525 players, all one reported trade), does announced moves the log missed (`announced.csv`) and guarantees pay on January 10.
-  Claims and two-way conversions rest on made-up tests. Most new pay waits for a second source until #54 (parked). Next: #57, #54. The trial (#59) has to start by about 2027-01-27.
+- Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). Since #57 (2026-12-31) `python3 daily_update.py` in
+  the private repo does a whole run: read the sources, look again at what's open, check, save one commit and print the message. `saves_to` in `daily.json` says where, now `practice`.
+  It does waivers (#27 has to use the same `dead_money.py`), trades, signings, extensions and claims. This season's 4 trades and 42 other moves, done again, match our file within $2.
+  Since #58 it compares all 30 rosters once a week, does announced moves the log missed (`announced.csv`) and guarantees pay on January 10. Claims and two-way conversions rest on
+  made-up tests. Most new pay stays open until #54 (parked). #57 closes once a scheduled run and a skipped one have worked. Next: #54, then #106 (salaries unconfirmed from the start). The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money separately. Publish no letter
   grade until it passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check
   ageing (keep players who left the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.

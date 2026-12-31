@@ -296,7 +296,7 @@ def test_a_lock_that_a_site_shows_differently_is_for_a_person_to_check(start):
     result = run(*saved(*SWAP, caps={"RDG": ([], "second apron")}), start, {})
     assert (
         "Capsheets has the Goats locked under the second apron, and we have them not locked under an apron"
-        in (result.report["to_check"])
+        in result.report["locks"]
     )
 
 
@@ -476,6 +476,39 @@ def test_every_player_and_pick_is_on_one_team(start):
     picks = rows(result, "picks.csv")
     assert len(picks) == len({(row["team"], row["year"], row["round"]) for row in picks})
     assert all(bool(row["owner"]) != bool(row["unclear"] or row["could_go_to"]) for row in picks)
+
+
+def looked_again(start, before, after):
+    """What a trade comes to on the next day, when the Goats' page has another exception on it."""
+    rows_ = [GOATS_GOT, *([exception("RDG", WHITLOCK, before)] if before else [])]
+    first = run(*saved(*SWAP, caps={"RDG": (rows_, "none")}), start, {})
+    rows_ = [GOATS_GOT, *([exception("RDG", WHITLOCK, after)] if after else [])]
+    day, evidence = saved(*SWAP, caps={"RDG": (rows_, "none")}, day="2026-12-30")
+    result = run(day, evidence | {"again": ["Trade 5"]}, start, first.records)
+    return first, result, new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"]
+
+
+def test_a_later_run_settles_an_exception(start):
+    first, result, left = looked_again(start, None, 1_000_000)
+    assert [one["facts"] for one in first.report["open"]] != [] and left == ("1000000", "2027-12-28", False)
+    assert result.report["open"] == [] and result.report["looked_again"][0]["settled"]
+
+
+def test_a_later_run_never_trades_an_exception_from_a_site_for_our_estimate(start):
+    first, result, left = looked_again(start, 1_500_000, None)
+    assert left == ("1500000", "2027-12-28", True) and result.records == first.records
+
+
+def test_picks_that_are_still_open_are_counted(start):
+    drafts = got(PICK, "HCG", "RDG")
+    report = run(*saved(*SWAP, drafts, caps=LEFT), start, {}).report
+    assert report["open"][0]["picks"] > 1
+
+
+def test_a_team_that_may_be_locked_is_still_open(unlocked):
+    result = run(*saved(*SWAP), unlocked, {})
+    said = " ".join(fact for one in result.report["open"] for fact in one["facts"])
+    assert ("locked under an apron" in said) == (not rows(result, "hard_caps.csv", team="HCG", season="2026-27"))
 
 
 def test_a_match_that_rests_on_a_disputed_exception_is_for_a_person_to_check(start):

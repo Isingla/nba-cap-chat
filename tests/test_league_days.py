@@ -57,6 +57,17 @@ def test_a_deal_with_its_own_date_is_left_to_it(start, until, before, after):  #
     assert guarantee(result) == ["yes"] and after in result.records
 
 
+def test_a_deal_with_its_own_date_never_repeats_a_link_the_job_does_not_read(start):  # noqa: F811
+    """Our starting point can cite a site by hand that no record may. His old row keeps the link."""
+    ours, other = "https://www.hoopsrumors.com/2026/08/a.html", "https://www.espn.com/nba/story/b"
+    terms = '"no, until 2026-12-30"'
+    old = next(row for row in start["salaries.csv"].splitlines() if row.startswith(PAY + "no"))
+    start = edited(start, old, old.replace(PAY + "no", PAY + terms).replace("made up", f"{ours} {other}"))
+    (move,) = json.loads(run(*day("2026-12-30"), start, {}).records["2026-12-30"])["moves"]
+    assert ours in move["official"] and other not in json.dumps(move)
+    assert move["facts"][0]["state"] == "confirmed" and "starting point" in move["facts"][0]["note"]
+
+
 def test_only_this_season_and_only_regular_deals_change(start):  # noqa: F811
     result = run(*day("2027-01-10"), start, {})
     changed = set(result.files["salaries.csv"].splitlines()) ^ set(start["salaries.csv"].splitlines())
