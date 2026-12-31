@@ -171,7 +171,7 @@ def test_the_ban_on_some_protection(trade, protection, year, result):
 @pytest.mark.parametrize(
     ("pick", "results"),
     [
-        ("2028 first top-4 protected, then 2029 first top-14 protected", ["pass", "broken"]),
+        ("2028 first top-4 protected, then 2029 first top-14 protected", ["pass", "likely broken"]),
         ("2029 first top-4 protected, then 2030 first top-14 protected", ["pass", "unclear"]),
         ("2029 first top-14 protected, then 2030 first top-14 protected", ["broken", "unclear"]),
     ],

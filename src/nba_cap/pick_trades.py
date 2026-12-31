@@ -381,8 +381,8 @@ def _how_far(league: League, asset: PickSent, amounts: dict) -> dict:
     return _result("P2")
 
 
-def _protection(asset: PickSent, amounts: dict) -> dict:
-    """Rule P4. Each pick a protected one can turn into is judged by its own year."""
+def _protection(asset: PickSent, amounts: dict, later: bool) -> dict:
+    """Rule P4. Each pick a protected one can turn into is judged by its own year. later is for one of those."""
     low, high = asset.protected
     ban = amounts["no_new_protection"]
     first, last = min(ban["top"]), max(ban["top"])
@@ -400,7 +400,12 @@ def _protection(asset: PickSent, amounts: dict) -> dict:
         what += f"{' on a swap' * asset.swap}. The league only names top-{first} to top-{last}"
         what += " on newly traded picks" * asset.swap
         return _result("P4", unclear=[Doubt("P4", what, missing=True)])
-    return _result("P4", f"top-{high} protection isn't allowed on a newly traded first", "broken")
+    what = f"top-{high} protection isn't allowed on a newly traded first"
+    if later:
+        basis = f"The league bans top-{first} to top-{last} protection on newly traded picks and doesn't mention picks "
+        basis += "that another one turns into. This is our reading"
+        return _result("P4", what, "likely broken", rests_on=[Doubt("P4", basis)])
+    return _result("P4", what, "broken")
 
 
 def _has_first(asset: PickSent) -> bool:
@@ -472,7 +477,7 @@ def _step_checks(league: League, giver: str, taker: str, asset: PickSent, later:
         found += [_can_swap(league, taker, asset)] if asset.swap else []
     if asset.round == 1:
         found.append(_frozen(league, giver, taker, asset, later))
-        found += [_protection(asset, amounts)] if asset.protected else []
+        found += [_protection(asset, amounts, later)] if asset.protected else []
     if asset.year == draft_year(league.season) and draft_may_be_over(league.day, amounts):
         found.append(_result("P5", unclear=[_draft_day(asset.year, "P5")]))
     return found

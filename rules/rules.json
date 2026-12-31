@@ -1582,7 +1582,7 @@
       "figures": "Part of the lottery system for the 2027, 2028 and 2029 drafts",
       "details": [
         "**New:** the league added this in 2026.",
-        "**Picks that move to a later year:** each year is judged on its own. Top-14 on a 2029 first is not legal, and top-14 on the 2030 first it turns into is \"can't tell\"."
+        "**Picks that move to a later year:** each year is judged on its own. Top-14 on a 2029 first is not legal, or likely not legal if another pick turns into it. Top-14 on a 2030 first is \"can't tell\"."
       ],
       "quotes": [
         {
@@ -1607,7 +1607,7 @@
       "not_confirmed": [
         "Whether the ban covers picks in 2030 and later. The league's [one-page summary](https://ak-static.cms.nba.com/wp-content/uploads/sites/46/2026/05/NBA-3-2-1-Draft-Lottery.pdf) lists it in a plan with \"Sunset after 2029 draft\". Its [release](https://www.nba.com/news/nba-board-governors-approve-new-draft-lottery-system) bans it on \"newly traded draft picks\" and names no years for the ban. Both are the league, so that is one source, and no trade tests it. Answer \"can't tell\".",
         "The league's exact rule text hasn't been seen, only its release and summary. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. The release doesn't mention swaps, or ranges that end at 12 to 15 or run past them, such as 5-14 and 5-30, and a blind second check didn't lean either way. Answer \"can't tell\". That older deals keep their protections comes from ESPN.",
-        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, so a 2027 to 2029 one gets the same \"not legal\" as any other. That is our reading."
+        "Whether the ban covers the picks a protected pick can turn into. \"Newly traded draft picks\" seems to, but no source says so outright, so we answer \"likely not legal\" for a 2027 to 2029 one. That is our reading."
       ],
       "second_check": {
         "result": "agrees",

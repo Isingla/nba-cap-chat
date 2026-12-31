@@ -87,8 +87,8 @@ Decided by Ishaan. Add a date when something changes.
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
   checked every otherwise legal trade with cash is "can't tell" (2026-12-30).
 - Built this way in #77, not decided by Ishaan: a protected pick can be typed with its fallback pick, the one that goes if it stays, and every way it could
-  turn out counts. Each pick is judged by its own year: top-12 to top-15 protection is "not legal" on a 2027 to 2029 first, even as
-  a fallback, and "can't tell" on a later one (#80). On a swap, or as a range such as 5-14, it's "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came
+  turn out counts. Each pick is judged by its own year: top-12 to top-15 protection is "not legal" on a 2027 to 2029 first, "likely not legal"
+  if it is a fallback, because no source says that outright, and "can't tell" on a later one (#80). On a swap, or as a range such as 5-14, it's "can't tell" (Ishaan, 2026-12-31). It's "can't tell" when a later pick came
   from another team on terms, or when older terms may send the first pick to someone else before it, because no source says what
   happens then. A swap can't be part of one of these yet. One that always ends in a pick counts as dealing with the other
   team (T19). One that can end with nothing doesn't count, like any protected pick, by our own call (2026-12-31).
