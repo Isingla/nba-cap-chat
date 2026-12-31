@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 128 128" fill="currentColor" role="img" aria-label="AskGM">
+  <mask id="askgm-icon" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="125">
+    <path fill="#fff" d="M-10-10H110V115H-10Z"/>
+    <g transform="rotate(-24 50 50)" fill="none" stroke="#000" stroke-width="5.5">
+      <path d="M50 0V100"/>
+      <path d="M0 50H100"/>
+      <path d="M15 13C37 34 37 66 15 87"/>
+      <path d="M85 13C63 34 63 66 85 87"/>
+    </g>
+  </mask>
+  <path mask="url(#askgm-icon)" d="M23 90A49 49 0 1 1 41 98.200L1 105C8 101 17 98 23 90Z"/>
+</svg>

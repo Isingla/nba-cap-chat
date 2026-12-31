@@ -1,7 +1,7 @@
 # Status
 
 The one place that says where the project is. Product decisions are in [docs/PRODUCT.md](docs/PRODUCT.md).
-The site is called **AskGM** (Ishaan, 2026-12-31). It starts free on Vercel with a small group, and its web address is bought later.
+The site is called **AskGM** (Ishaan, 2026-12-31). It starts free on Vercel with a small group, and its web address is bought later. Its logo, a basketball that talks, is in `brand/` (Ishaan, 2026-12-31).
 
 Updated: 2026-12-31
 

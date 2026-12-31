@@ -224,6 +224,24 @@ on things people press or type in.
 
 ## Components
 
+### Logo
+A basketball that is also a speech bubble, then "AskGM" in Geist Medium. Ishaan picked it on 2026-12-31 from ten.
+The files are in `brand/`:
+- `logo.svg`: the ball and the name, for large sizes.
+- `logo-small.svg`: the same with thicker ball lines, for the page header and share cards.
+- `icon.svg`: the ball alone, for 33px and up.
+- `browser-tab.svg`: the ball with thicker lines, for 32px and under. It turns dark on a light browser tab.
+
+Rules:
+- One color: #ededee on black, #171717 on white. No team color, green or red. The ball's lines are cut out, so what's
+  behind shows through.
+- All four ball lines show at every size. Never drop one to save room.
+- In the page header the logo is 24px tall and in the middle. Phones show the ball alone once there's an answer.
+- It moves once when the page opens, in under a second: the ball pops in from its tail (0.45s), then its lines draw
+  (0.5s, starting at 0.18s), with the arriving curve. The name doesn't move. After that it stays still.
+- Don't tilt, stretch or outline it, and don't put it in a box.
+- Never write "GM" alone as a logo, because it's General Motors' name. No NBA or team marks.
+
 ### The ball
 The verdict sits inside a see-through ball drawn in thin lines. Each team colors its share and a white seam joins them.
 - **Legal:** whole, thin green line under the word.

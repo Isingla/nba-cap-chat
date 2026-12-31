@@ -1,0 +1,13 @@
+<svg class="tab" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" fill="currentColor" role="img" aria-label="AskGM">
+  <style>.tab{color:#171717}@media(prefers-color-scheme:dark){.tab{color:#ededee}}</style>
+  <mask id="askgm-small" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="125">
+    <path fill="#fff" d="M-10-10H110V115H-10Z"/>
+    <g transform="rotate(-24 50 50)" fill="none" stroke="#000" stroke-width="7.5">
+      <path d="M50 0V100"/>
+      <path d="M0 50H100"/>
+      <path d="M10 8C30 34 30 66 10 92"/>
+      <path d="M90 8C70 34 70 66 90 92"/>
+    </g>
+  </mask>
+  <path mask="url(#askgm-small)" d="M23 90A49 49 0 1 1 41 98.200L-5 109C8 101 17 98 23 90Z"/>
+</svg>
