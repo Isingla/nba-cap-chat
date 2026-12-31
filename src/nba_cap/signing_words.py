@@ -117,13 +117,14 @@ def _check(check: dict, move: dict) -> list[str]:
             return [f"NOT LEGAL: the team would have too many players, and not enough others to waive {rule}."]
         return [f"Note: {check['note']} {rule}."] if check["note"] and check["result"] == "pass" else []
     if check["about"] == "date":
+        day = check.get("last_day") or check["first_day"]
+        when = _day(day) if day else ""
         said = {
             "season over": "nobody can sign from the team's last game of the regular season until June 30",
-            "moratorium": "a deal like this can't be signed until noon ET on "
-            f"{_day(check['first_day']) if check['first_day'] else ''}",
+            "moratorium": f"a deal like this can't be signed until noon ET on {when}",
             "on waivers": f"{name} is on waivers, so other teams can only claim him. "
-            f"The first day he could sign is {_day(check['first_day']) if check['first_day'] else ''}",
-            "too late for an offer sheet": "a restricted free agent can't sign an offer sheet after March 1",
+            f"The first day he could sign is {when}",
+            "too late for an offer sheet": f"a restricted free agent can't sign an offer sheet after {when}",
         }[why]
         return [f"NOT LEGAL: {said} {rule}."]
     money = _money(int(check["limit"]))
@@ -183,10 +184,17 @@ def _match(match: dict) -> list[str]:
     said = f"He is a restricted free agent, so this is an offer sheet. The {them} can keep him by matching it, {by}"
     can = {
         "yes": lambda: f"They could match it {_way(match['way'])}.",
-        "no": lambda: "As things stand they can't, because they have no way to pay it.",
+        "no": lambda: "As things stand they can't, because they have no legal way to pay it.",
         "not sure": lambda: " ".join(["We can't tell if they have a way to pay it.", *map(_doubt, match["unclear"])]),
     }[match["can"]]()
-    return [f"{said} (rule {match['rule']}).", f"  {can}"]
+    lines = [f"{said} (rule {match['rule']}).", f"  {can}"]
+    if match["way"] and match["way"]["new_lock"]:
+        lines.append(f"  {_lock(match['way'])}")
+    if match["waives_first"]:
+        lines.append("  They would first have to waive a player (rule T15).")
+    if match["not_shrunk"]:
+        lines.append("  What they match with hasn't shrunk since January 10, unlike for a signing (rule S12).")
+    return lines
 
 
 def signing(move: dict) -> list[str]:

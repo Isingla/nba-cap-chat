@@ -38,7 +38,12 @@ class Standing:
 
     @property
     def unknown(self) -> bool:
-        return self.maybe or (self.hold is not None and self.hold.rights is None)
+        return self.maybe or (self.hold is not None and self.hold.rights is None and not self.drafted)
+
+    @property
+    def drafted(self) -> bool:
+        """An unsigned first-round pick, whose first deal the rookie scale sets (M6)."""
+        return self.hold is not None and self.hold.kind == "first-round pick"
 
     @property
     def most_seasons(self) -> int:
@@ -106,9 +111,16 @@ def higher_maximum(own: Standing, years: int, seasons: int, sure_seasons: int, a
 
 
 def bird_ways(
-    league: League, own: Standing, team: str, player: str, years: int, unlikely: int, most: int, amounts: dict,
+    league: League,
+    own: Standing,
+    team: str,
+    player: str,
+    years: int,
+    unlikely: int,
+    most: int,
+    amounts: dict,
     matching: bool = False,
-) -> list[BirdWay]:  # fmt: skip
+) -> list[BirdWay]:
     """Rule S3: how the team could use its rights. most is his maximum. Rights don't shrink for matching (S12)."""
     name, club, hold = league.players[player].name, league.teams[team].name, own.hold
     if own.maybe:
@@ -116,9 +128,8 @@ def bird_ways(
         return [BirdWay(None, inf, LONGER, 1, BIGGER_RAISE, doubts=(doubt,))]
     if not hold:
         return []
-    if hold.kind == "first-round pick":
-        what = f"what the {club} can pay {name}. They still have his draft rights, so the rookie scale sets it"
-        return [BirdWay(None, inf, doubts=(Doubt("M6", f"{what}, and we don't check that yet"),))]
+    if own.drafted:
+        return [BirdWay(None, inf, doubts=(rookie_scale(league, team, player),))]
     found = []
 
     def add(rights: str | None, amount: float, **about) -> None:
@@ -165,6 +176,17 @@ def bird_ways(
     return found
 
 
+def rookie_scale(league: League, team: str, player: str) -> Doubt:
+    who, club = league.players[player].name, league.teams[team].name
+    return Doubt(
+        "M6", f"the {club} still have {who}'s draft rights, so the rookie scale sets his deal. We don't check it yet"
+    )
+
+
+def most_on_a_sheet(years: int, amounts: dict) -> float:
+    return amounts["full_mid_level"] if years <= FEW_YEARS else inf
+
+
 def sheet_checks(
     league: League, hold: Hold, years: int | None, pays: int, sure_seasons: int, amounts: dict
 ) -> tuple[list[dict], list[Doubt]]:
@@ -182,7 +204,7 @@ def sheet_checks(
     if pays > (most := amounts["full_mid_level"]):
         if years is None:
             doubts.append(Doubt("S14", f"how long {name} has been in the league, which can limit an offer sheet", True))
-        elif years <= FEW_YEARS:
+        elif pays > most_on_a_sheet(years, amounts):
             broken("offer sheet too big", most, pays - most)
     return checks, doubts
 

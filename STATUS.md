@@ -6,7 +6,7 @@ Updated: 2026-12-31
 
 **Current step: 3**
 
-**The audit of the old analyzer is done (2026-12-29).** The rules list, all 30 real teams' cap sheets and simple trades are in.
+**The audit of the old analyzer is done (2026-12-29).** The rules list, all 30 real teams' cap sheets, trades and signings are in.
 
 ## Order of work (agreed 2026-12-26)
 1. CBA rules list: every rule for trades, signings and free agency, marked build now, later or skip. **Done, in
@@ -26,7 +26,6 @@ Updated: 2026-12-31
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
-- Decided 2026-12-30: a trade that leaves over 15 players is "legal, if the team first waives a player it isn't trading" (T15).
 - Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
   nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
 - Value math checked by an outside reviewer 2026-12-26. The wins formula holds. The dollar surplus and the trade grade
@@ -80,10 +79,7 @@ Updated: 2026-12-31
   have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
   new lock, and the most the team can pay if it fails. Who can be signed is in the private repo (445 players). Anyone else is "can't tell".
-- A team's own free agent (#29, 2026-12-31): full, early and non-Bird rights, `--option` for a last season that's an option, and offer sheets to restricted
-  free agents, with how long the old team has to match and whether it can. A higher maximum that needs awards is "can't tell", because we have no list of
-  them. Tried on this summer's 30 re-signings with those rights and its 3 offer sheets: 32 legal, 1 "can't tell" (years in the league missing in the private
-  repo's `history/`). Not confirmed: rule S14 and S3 in [rules/](rules/README.md) say what. 4 of 125 held players have rights nobody can confirm.
+- Own free agents and offer sheets (#29, 2026-12-31): `--option` is for a last season that's an option. Of this summer's 30 re-signings and 3 offer sheets, 32 come out legal, 1 "can't tell".
 - Past days (#32): the private repo's `history/` gives the league before each real trade or signing since July 1, for #33. 18 of 22 trades tried, none "not legal".
 - Daily updates: spec #49, tickets #51 to #62. Each official move is a dated record on top of the 2026-12-26 start (#51). `python3 run_day.py` in the private
   repo reads the live sources and changes only `practice/`. It does waivers (`daily.py`; #27 has to use the same `dead_money.py`), trades (#56) and, since
@@ -96,7 +92,7 @@ Updated: 2026-12-31
 
 ## Waiting on Ishaan
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
-- The audit's 26 plan changes, one at a time. Two new tickets after #26: L1, and picking up an option as part of the trade (T10).
+- The audit's 26 plan changes, one at a time.
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.

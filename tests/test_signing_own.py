@@ -8,10 +8,11 @@ Crispin Dovetail has 8 years in the league and made $9,000,000. Applegate has 1,
 """
 
 import pytest
-from test_signing import broken, doubts, reasons, result
+from test_signing import broken, doubts, goats_at, reasons, result
 
 NONE = "{0},2026-27,,none,,,,,,made up"
 DOVETAIL, APPLEGATE, OLDCASTLE = "9101", "9102", "9106"
+PEMBERLEY = "9105"
 
 
 def hold(team, kind, player=DOVETAIL, pay=9_000_000, years=8, offer=0, declined="", rights=""):
@@ -318,3 +319,69 @@ def test_an_offer_sheet_can_be_signed_in_the_july_freeze(sign):
     move = sign("Herons", "Dovetail", 4_000_000, 2, edits=edits)
     assert ("S15", "moratorium") not in broken(move)
     assert move["match"]["until"] == {"in the freeze": "2026-07-07"}
+
+
+# Cases the review found
+
+
+def test_an_unsigned_first_round_pick_is_not_called_with_cap_room_either(sign):
+    edits = [hold("PNH", "first-round pick", years="", offer="")]
+    move = sign("Herons", "Dovetail", 4_000_000, 4, "--raise", 5, edits=edits)
+    assert (move["verdict"], doubts(move)) == ("can't tell", {"M6"})
+
+
+def test_the_suggested_amount_is_one_that_works(sign):
+    """140/174 of $49,488,300. A higher maximum would need awards, so it isn't suggested."""
+    move = sign("Goats", "Dovetail", 50_000_000, 5, "--on", "2027-02-12", edits=[hold("RDG", "full bird")])
+    assert (move["verdict"], move["fix"]["most"]) == ("not legal", 39_818_172)
+    assert sign("Goats", "Dovetail", 39_818_172, 5, "--on", "2027-02-12")["verdict"] == "legal"
+
+
+def test_no_cheaper_deal_is_suggested_for_an_offer_sheet_that_is_too_short(sign):
+    assert sign("Herons", "Dovetail", 9_000_000, 1, edits=[RESTRICTED])["fix"] is None
+
+
+ROOM_FOR_16M = ("salaries.csv", "PNH,2026-27,9063,active,45000000", "PNH,2026-27,9063,active,33000000")
+
+
+def test_an_old_team_that_turned_down_his_option_cannot_match_more_than_it(sign):
+    row = hold("RDG", "early bird", offer=1_000_000, declined=3_800_000)
+    assert sign("Herons", "Dovetail", 3_800_000, 2, edits=[row])["match"]["can"] == "yes"
+    assert sign("Herons", "Dovetail", 3_800_001, 2)["match"]["can"] == "no"
+
+
+def test_matching_can_need_a_waiver(sign, words, league):
+    """The Gulls have 15 players, the most a team can have (T15). The Goats have 13."""
+    match = sign("Herons", "Dovetail", 4_000_000, 2, edits=[RESTRICTED])["match"]
+    assert match["waives_first"]
+    said = words("sign", "Herons", "Dovetail", 4_000_000, 2, "--data", league.folder)
+    assert "They would first have to waive a player (rule T15)." in said
+
+
+def test_matching_with_a_mid_level_is_not_sure(sign, words, league):
+    """The CBA's meaning of "Room" allows it, and no second source does. Only $6,064,000 fits, not 120%."""
+    edits = [hold("RDG", "non-bird", pay=3_000_000, offer=3_600_000), ROOM_FOR_16M, goats_at(210_000_000)]
+    move = sign("Herons", "Dovetail", 6_000_000, 2, edits=edits)
+    assert (move["verdict"], move["match"]["can"]) == ("legal", "not sure")
+    assert {doubt["rule"] for doubt in move["match"]["unclear"]} == {"S14"}
+    said = words("sign", "Herons", "Dovetail", 6_000_000, 2, "--data", league.folder)
+    assert "We can't tell if they have a way to pay it." in said
+
+
+def test_an_old_team_is_not_ruled_out_when_his_years_are_not_known(sign):
+    """120% of a full minimum is $2,622,139 for a 1-year player and $4,651,835 for one with 10."""
+    row = hold("HCG", "non-bird", player=PEMBERLEY, pay=3_000_000, years="", offer=3_500_000)
+    no_bi_annual = ("exceptions.csv", "HCG,2026-27,bi-annual,available,5477000", "HCG,2026-27,bi-annual,used up,0")
+    match = sign("Herons", "Pemberley", 4_000_000, 2, edits=[row, no_bi_annual])["match"]
+    assert match["can"] == "not sure"
+
+
+def test_the_rules_named_cover_his_maximum_and_the_match(sign):
+    assert "S9" in sign("Goats", "Dovetail", 49_488_300, 5, edits=[hold("RDG", "full bird")])["rules"]
+
+
+def test_what_the_old_team_matches_with_is_named(sign, words, league):
+    move = sign("Herons", "Dovetail", 4_000_000, 2, "--on", "2027-02-12", edits=[RESTRICTED])
+    assert move["match"]["not_shrunk"] and {"S2", "S3", "S12", "S14", "T15"} <= set(move["rules"])
+    said = words("sign", "Herons", "Dovetail", 4_000_000, 2, "--on", "2027-02-12", "--data", league.folder)
+    assert "hasn't shrunk since January 10" in said
