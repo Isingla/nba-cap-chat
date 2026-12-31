@@ -9,6 +9,7 @@ import calendar
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from itertools import product
 from math import inf
 
 from . import dates, leans, limits, own
@@ -16,11 +17,11 @@ from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
 from .facts import FIRST, SECOND, figures, last_day
-from .matching import Amount, Doubt
+from .matching import Amount, Doubt, Range
 from .own import Standing
 from .room import empty_spots, left_after_shrinking, maximum
 from .sheet import DISPUTED_PAY, cap_sheet
-from .unconfirmed import exception_can_be_used, exception_is_open, facts_for, ranges_on, trusting
+from .unconfirmed import also_unconfirmed, exception_can_be_used, exception_is_open, facts_for, ranges_on, trusting
 
 MINIMUM = "minimum"  # an offer of whatever his minimum is
 MOST_SEASONS = {"S1": 4, "S4": 4, "S5": 2, "S6": 3, "S7": 2, "S8": 2, "L15": 1}
@@ -184,7 +185,7 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     own = sum(h["amount"] or 0 for h in held if h["player"] == offer.player)  # his own hold goes when he signs
     gap = amounts["cap"] - sheet["team_salary"]["at_least"] + own + (sheet["empty_spots"]["amount"] or 0)
     unconfirmed = ranges_on(league, offer.team)
-    gap += sum(int(r.down) for r in unconfirmed)
+    up, down = (sum(getattr(r, way) for r in unconfirmed) for way in ("up", "down"))
 
     def empty(renounced: Sequence[str]) -> int:
         """Rule M6: the empty spots once he fills one and those rights are gone, before the season."""
@@ -197,9 +198,9 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
         doubts.append(Doubt("M2", "all the salaries and holds it has", missing=True))
     elif sheet["holds"]["status"] == "unknown":
         doubts.append(Doubt("M5", "whether it holds unsigned players, who use up cap room", missing=True))
-    doubts += dict.fromkeys(r.doubt for r in unconfirmed)
     if sheet["exceptions"]["status"] == "unknown":
         doubts.append(Doubt("M7", NO_EXCEPTIONS_KNOWN.what, missing=True))
+    maybe = tuple(dict.fromkeys(r.doubt for r in unconfirmed))
     gives_up = () if room["status"] == "room" else tuple(i for i, _ in fills)
     others = [h for h in held if h["player"] != offer.player and h["rule"] == "M5"]
     ways = [(gap - empty(()), ())]
@@ -213,10 +214,13 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     sizes = {e.kind: amounts[SIZES[MID_LEVELS.get(e.kind, "S7")]] for e in others_used}
     spent = any(_used_some(e, sizes[e.kind]) for e in others_used if e not in in_dispute)
     tools = []
-    for amount, renounced in ways:
+    # The room that is there however far those are off, and then the most there could be.
+    tries = [(-up, ()), (down, maybe)] if maybe else [(0, ())]
+    for (room_left, renounced), (off, why) in product(ways, tries):
+        amount = room_left + off
         if amount <= 0:
             continue
-        about = {"gives_up": gives_up, "renounces": renounced, "doubts": tuple(doubts)}
+        about = {"gives_up": gives_up, "renounces": renounced, "doubts": (*doubts, *why)}
         tools.append(_Tool("S1", amount, **about))
         if not spent and "room mid-level" not in kinds and sheet["exceptions"]["status"] == "known":
             size = CapException(offer.team, league.season, "room mid-level", "available", amounts["room_mid_level"])
@@ -406,6 +410,19 @@ def _try(
     result = "broken" if why else "unclear" if doubts else "works"
     new = lock is not None and (held is None or (held == SECOND and lock == FIRST))
     return _Way(tool, result, most, tuple(dict.fromkeys(doubts)), tuple(why), lock, lock_rule, new)
+
+
+def _split_at(line: int, before: Amount, adds: int) -> tuple[Amount, Amount] | None:
+    """The team's apron salary when this signing leaves it at the line or under, and when it leaves it over. None if it
+    can only be one of them."""
+    low, high = before.low + adds, before.high + adds
+    if not low <= line < high:
+        return None
+    doubt, last = before.ranges[0].doubt, line - adds - before.usual
+    under = Range(doubt, down=before.usual - before.low, up=last)
+    return replace(before, ranges=(under,)), replace(
+        before, ranges=(Range(doubt, down=-last - 1, up=before.high - before.usual),)
+    )
 
 
 def _limits_least(league: League, way: _Way) -> tuple:
@@ -742,8 +759,8 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
     move = {"kind": "sign", "day": league.day.isoformat(), "verdict": "can't tell", "teams": [], "unclear": []}
     move |= {"conditions": [], "checks": [], "first_day": None, "closes_at": None}
     move |= {"team": {"id": team.id, "name": team.full_name}, "player": {"id": player, "name": name}}
-    move |= dict.fromkeys(("deal", "way", "fix", "after", "lock", "match"))
-    move |= {"rests_on": [], "leans": []}
+    move |= dict.fromkeys(("deal", "way", "fix", "after", "lock", "lock_if_off", "way_if_off", "match"))
+    move |= {"rests_on": [], "also_unconfirmed": [], "leans": []}
     return move | {"other_ways": [], "more_ways": 0, "tried": [], "notes": [], "not_counted_yet": []}
 
 
@@ -776,8 +793,12 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
     move = found.move | {"leans": [leans.plain(question) for question in weighed.leans]}
     named = [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []
     move |= {"rests_on": named + [fact for check in move["checks"] for fact in check.get("rests_on", ())]}
+    if move["way"]:
+        move |= limits.if_pay_is_off(move, weighed.if_off("way").move)
     other = [check["result"] for check in move["checks"]] + [limits.UNCLEAR] * bool(move["unclear"])
     move["verdict"] = limits.verdict([result, *other])
+    if move["verdict"] != limits.CANT_TELL:
+        move["also_unconfirmed"] = also_unconfirmed(facts, rests_on)
     if "not legal" in move["verdict"]:
         days = [check["first_day"] for check in move["checks"] if "first_day" in check]
         if days and None not in days and max(days) <= last_day(league.season).isoformat():
@@ -810,13 +831,19 @@ def _work_out(
     usual_most, his_most = most, higher if most < deal.pays + deal.unlikely <= higher else most
     taxpayer, tools = limits.used_taxpayer(league, sheet), _tools(league, sheet, offer, amounts)
 
-    def tried(his_most: int) -> list[_Way]:
+    def tried(his_most: int, start: Amount = before) -> list[_Way]:
         ours = _with_rights(tools, league, sheet, offer, standing, years, his_most, amounts)
-        ways = [_try(sheet, tool, deal, buyout, before, amounts, taxpayer) for tool in ours]
+        ways = [_try(sheet, tool, deal, buyout, start, amounts, taxpayer) for tool in ours]
         return sorted(ways, key=lambda way: _limits_least(league, way))
 
-    ways = tried(his_most)
+    ways, instead = tried(his_most), None
     works = [way for way in ways if way.result == "works"]
+    if not works and (halves := _split_at(amounts[FIRST], before, deal.uses + deal.top_up)):
+        # The taxpayer mid-level is for a team over the first apron and the full one for a team under it, so with pay
+        # that isn't confirmed neither may surely work, but one of them does.
+        under, over = ([way for way in tried(his_most, half) if way.result == "works"] for half in halves)
+        if under and over:
+            works, instead = under, over[0]
     best = works[0] if works else None
     signed = _signed(league, offer, deal, best or _Way(_Tool("S8", inf), "works", inf), amounts)
     after = cap_sheet(signed, league.teams[offer.team])
@@ -849,6 +876,7 @@ def _work_out(
         "notes": _notes(league, free, amounts),
         "tried": [_said(league, way, deal) for way in ways if way.result != "works"],
         "way": _said(league, best, deal) if best else None,
+        "way_if_off": _said(league, instead, deal) if instead else None,
         "other_ways": [_said(league, way, deal) for way in works[1:]] if all_ways else [],
         "more_ways": 0 if all_ways else len(works[1:]),
         "not_counted_yet": [DISPUTED_PAY],
@@ -900,10 +928,19 @@ def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | N
         found = _can_match(one, offer, deal, hold, years, most, amounts)
         return Tried(found, limits.LEGAL, {"can": found["can"]})  # it's a note, so it has no verdict of its own
 
-    weighed = weigh(league, facts_for(league, [hold.team]), look)
+    facts = facts_for(league, [hold.team])
+    weighed = weigh(league, facts, look)
     found = weighed.surest("can") if weighed.best["can"] == "yes" else weighed.best
     rests_on = weighed.rests_on["can"] if found["can"] != "not sure" else []
-    return found | {"rests_on": [fact.plain() for fact in rests_on]}
+    also = also_unconfirmed(facts, rests_on) if found["can"] != "not sure" else []
+    if found["way"]:
+        ours, other = (one | {"lock": _lock_of(one["way"])} for one in (found, weighed.if_off("can")))
+        found = found | (limits.if_pay_is_off(ours, other) if other["way"] else {})
+    return found | {"rests_on": [fact.plain() for fact in rests_on], "also_unconfirmed": also}
+
+
+def _lock_of(way: dict | None) -> dict | None:
+    return {"line": way["locks_under"], "rule": way["lock_rule"]} if way and way["new_lock"] else None
 
 
 def _can_match(
@@ -945,6 +982,8 @@ def _can_match(
         "until": own.match_by(league.day, amounts),
         "can": can,
         "way": _said(whole, best, deal) if can == "yes" else None,
+        "lock_if_off": None,
+        "way_if_off": None,
         "one_source": can == "yes" and best.tool.rule == MATCHES_BY_TEXT_ONLY,
         "waives_first": roster["result"] == "waive first" and can != "no",
         "not_shrunk": whole.day != league.day and can != "no",

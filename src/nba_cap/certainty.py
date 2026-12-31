@@ -33,12 +33,16 @@ class Tried[Result]:
 class Weighed[Result]:
     """best is the answer to give, and plain is the same without any of our calls, for the parts that don't need one.
     rests_on has the facts that could change each part. leans are the calls it needs, and our_calls the parts they
-    settle. surest gives the answer with every fact that one part doesn't rest on left open, so how that part passes
-    there can't depend on a fact we don't name."""
+    settle.
+
+    surest gives the answer with every fact that could be any amount left open, unless that part rests on it, so how the
+    part passes there can't depend on a fact we don't name. if_off leaves open the ones that can only be so far off too.
+    The verdict is the same then, but the way it passes can bring a tighter lock."""
 
     best: Result
     plain: Result
     surest: Callable[[Hashable], Result]
+    if_off: Callable[[Hashable], Result]
     rests_on: dict[Hashable, list[Fact]]
     leans: tuple[str, ...]
     our_calls: frozenset[Hashable]
@@ -73,11 +77,17 @@ def weigh[Result](
 
     rests_on = {part: could_change(part) for part in best.parts}
 
-    def surest(part: Hashable) -> Result:
-        others = [fact for fact in facts if fact not in rests_on[part]]
+    def with_open(part: Hashable, some: Sequence[Fact]) -> Result:
+        others = [fact for fact in some if fact not in rests_on[part]]
         return look(others, used if part in ours else ()).result
 
-    return Weighed(best.result, plain.result, surest, rests_on, leans, ours)
+    def surest(part: Hashable) -> Result:
+        return with_open(part, [fact for fact in facts if fact.off_by is None])
+
+    def if_off(part: Hashable) -> Result:
+        return with_open(part, facts)
+
+    return Weighed(best.result, plain.result, surest, if_off, rests_on, leans, ours)
 
 
 def _leans_needed(plain: Tried, look: Callable[[Sequence[str]], Tried]) -> tuple[tuple[str, ...], bool]:

@@ -190,7 +190,7 @@ def test_a_deal_that_could_end_this_season_cannot_be_traded_after_the_deadline(t
         assert not waits(move, "HCG")
         if ends:
             assert move["verdict"] == "not legal"
-            because = [{"player": "9053", "name": "Abner Whitlock"}]
+            because = [{"player": "9053", "name": "Abner Whitlock", "can_use_option": option is not None}]
             assert move["first_day"] == {
                 "day": None,
                 "verdict": None,

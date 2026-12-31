@@ -10,14 +10,25 @@ from math import inf
 
 from .assets import CapException, LetGo
 from .data import League, Salary
-from .facts import both_sides
-from .judge import MINIMUM, site
+from .facts import both_sides, season_of
+from .judge import BALLDONTLIE, CAPSHEETS, MINIMUM, site
 from .matching import Doubt, Range
+
+# How far off a salary can be when one source prints it: this share of it, or this many dollars if that's more. In our
+# own test of that season's pay, on 2026-12-31, none of 35 such amounts in our data were further off, and none of 410 on
+# BALLDONTLIE. A miss is a bonus or a wrong deal, never a few dollars, so the exact size is a judgment. Ishaan agreed
+# to it that day (#108).
+OFF_BY_PERCENT, OFF_BY_AT_LEAST = 10, 500_000
+# These two can also be the only source for a new deal or for pay after a trade bonus, which should stay open to any
+# amount. The data can't say so until format 13. A news story's number can be the first report of a new deal, which
+# wasn't tested, or ESPN's, where 4 of 399 were far off, so neither is here.
+TESTED = (CAPSHEETS, BALLDONTLIE)
 
 
 @dataclass(frozen=True)
 class Fact:
-    """key names it in League.trusted. amount is our number, or None for a fact without one. source says whose it is."""
+    """key names it in League.trusted. amount is our number, or None for a fact without one. source says whose it is.
+    off_by is how far off we take the amount to be at most, or None if it could be any amount."""
 
     key: tuple[str, ...]
     rule: str
@@ -25,10 +36,12 @@ class Fact:
     amount: int | None
     source: str
     links: tuple[str, ...]
+    off_by: int | None = None
+    whose: str = ""  # what the number is, such as "Ann's salary"
     question: str | None = None  # an unclear rule, with both sides in rules.json
 
     def plain(self) -> dict:
-        figure = {"amount": self.amount, "source": self.source, "links": list(self.links)}
+        figure = {"amount": self.amount, "source": self.source, "links": list(self.links), "off_by": self.off_by}
         about = {"rule": self.rule, "what": self.what, "missing_fact": True, "link": None, "question": self.question}
         return about | {"figure": figure} | ({"both_sides": both_sides(self.question)} if self.question else {})
 
@@ -85,27 +98,50 @@ def bonus_is_open(league: League, player: str) -> bool:
     return _bonus_key(player) not in league.trusted
 
 
-def _salary_is_right(league: League, s: Salary) -> str:
+def _whose(league: League, s: Salary) -> str:
     kind = "dead money" if s.status == "waived" else "salary"
     when = f"{s.season} " if s.season != league.season else ""
-    return f"whether {league.players[s.player].name}'s {when}{kind} is right"
+    return f"{league.players[s.player].name}'s {when}{kind}"
+
+
+def _salary_is_right(league: League, s: Salary) -> str:
+    return f"whether {_whose(league, s)} is right"
 
 
 def salary_doubt(league: League, s: Salary) -> Doubt:
     return Doubt("M2", _salary_is_right(league, s), missing=True)
 
 
+def off_by(league: League, s: Salary) -> int | None:
+    """The most an unconfirmed salary can be off, or None for one that could be any amount.
+
+    Only this season's printed pay was tested well enough for a limit. The season is the one the data is from, because
+    asking about a later day doesn't make later pay any surer.
+    """
+    if s.checking not in TESTED or s.season != season_of(league.as_of):
+        return None
+    return max(OFF_BY_AT_LEAST, s.cap_hit * OFF_BY_PERCENT // 100)
+
+
 def salary_ranges(league: League, s: Salary) -> tuple[Range, ...]:
-    """How far his real pay could be from our number. Nobody knows, so it's any amount, but never less than a minimum
-    that is only there because nobody has reported his pay."""
+    """How far his real pay could be from our number, up and down. Never less than a minimum that is only there because
+    nobody has reported his pay."""
     if not salary_is_open(league, s):
         return ()
-    return (Range(salary_doubt(league, s), down=0 if s.checking == MINIMUM else s.cap_hit, up=inf),)
+    most = off_by(league, s)
+    if most is None:
+        return (Range(salary_doubt(league, s), down=0 if s.checking == MINIMUM else s.cap_hit, up=inf),)
+    return (Range(salary_doubt(league, s), down=min(most, s.cap_hit), up=most),)
 
 
 def ranges_on(league: League, team: str, but: Collection[str] = ()) -> tuple[Range, ...]:
-    """The same for everyone the team pays this season. but is players to leave out."""
-    ours = (s for s in league.salaries if (s.team, s.season) == (team, league.season) and s.player not in but)
+    """The same for everyone the team pays this season. but is players whose contract to leave out. Money the team still
+    owes one of them for an older deal stays in."""
+    ours = (
+        s
+        for s in league.salaries
+        if (s.team, s.season) == (team, league.season) and (s.player not in but or s.status == "waived")
+    )
     return tuple(r for s in ours for r in salary_ranges(league, s))
 
 
@@ -113,15 +149,28 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
     """Every such fact a move could rest on. players are the ones who change teams, whose later pay can matter too."""
     found: dict[tuple[str, ...], Fact] = {}
 
-    def add(key: tuple[str, ...], rule: str, what: str, amount: int, source: str, links: str) -> None:
-        amount += found[key].amount if key in found else 0  # several short deals with one team
-        found[key] = Fact(key, rule, what, amount, source, links_in(links))
+    def add(
+        key: tuple[str, ...],
+        rule: str,
+        what: str,
+        amount: int,
+        source: str,
+        links: str,
+        off_by: int | None = None,
+        whose: str = "",
+    ) -> None:
+        if key in found:  # several short deals with one team, or several bonuses
+            amount += found[key].amount
+            both = off_by, found[key].off_by
+            off_by = None if None in both else sum(both)
+        found[key] = Fact(key, rule, what, amount, source, links_in(links), off_by, whose)
 
     for s in league.salaries:
         ours = s.team in teams and s.season == league.season
         moves = s.player in players and s.season > league.season and s.status != "waived"
         if (ours or moves) and salary_is_open(league, s):
-            add(_salary_key(s), "M2", _salary_is_right(league, s), s.cap_hit, s.checking, s.source)
+            what, most, whose = _salary_is_right(league, s), off_by(league, s), _whose(league, s)
+            add(_salary_key(s), "M2", what, s.cap_hit, s.checking, s.source, most, whose)
     for e in league.exceptions:
         if e.team in teams and e.season == league.season and e.unclear and exception_is_open(league, e):
             amount = 0 if e.status == "used up" else e.amount
@@ -136,6 +185,17 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
             what = f"what the rest of {league.players[b.player].name}'s bonuses are for. By the ones that are "
             add(_bonus_key(b.player), "M9", what + "reported, they don't count", b.amount, _sites(b.source), b.source)
     return list(found.values())
+
+
+def also_unconfirmed(facts: Collection[Fact], rests_on: Collection[Fact]) -> list[dict]:
+    """The salaries an answer was tried with that can't change it, because they can only be so far off."""
+    kept = [fact for fact in facts if fact.off_by is not None and fact not in rests_on]
+    return [{"rule": fact.rule, "what": fact.whose, "figure": fact.plain()["figure"]} for fact in kept]
+
+
+def taken_as_right(league: League, s: Salary) -> League:
+    """The league with this salary taken as right too."""
+    return replace(league, trusted=league.trusted | {_salary_key(s)})
 
 
 def trusting(league: League, facts: Collection[Fact]) -> League:

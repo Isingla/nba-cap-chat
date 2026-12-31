@@ -67,9 +67,21 @@ Decided by Ishaan. Add a date when something changes.
     unlikely bonuses don't have to fit when cap room or a trade exception pays for him (S16). A claim that needs both is "can't tell".
   - Two on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
     ones (S3). We say not legal: a new offer sheet after the deadline that only fits what an exception had before it shrank (S12).
-  - Built this way in #61, not decided by Ishaan: nobody knows how far an unconfirmed amount could be off, so we try any
+  - Built this way in #61, not decided by Ishaan: an unconfirmed amount with no limit below could be any
     amount, down to zero and up without a limit. A disputed exception goes by the figure in our data. If salaries match in a
     surer way, that way is used first.
+  - How far off unconfirmed pay can be (#108, agreed by Ishaan 2026-12-31): this season's pay that Capsheets or
+    BALLDONTLIE prints can be 10% off, or $500,000 if that's more. If nothing in that range changes the verdict it's a
+    plain "legal" or "not legal", and the answer still names the salary and says how far off it would have to be. If
+    something does, it's "likely". Our own test of 2026-27 pay, 2026-12-31: 0 of 35 of our amounts and 0 of 410 of BALLDONTLIE's were further off, but
+    the sources overlap, and we picked the size after seeing the data.
+  - Any amount is still tried for later seasons, our own estimates, a minimum nobody reported, bonuses and exceptions. For
+    now that goes for everything a news story prints too, because our data can't show yet which of those are the first
+    report of a new deal. ESPN's own numbers were far off 4 times in 399. A new deal, or pay after a trade bonus, that only
+    Capsheets or BALLDONTLIE has printed gets the range for now, though it shouldn't: that needs the same mark. A confirmed amount that turns out further off is written down, so we can see if the range is too
+    small. Not decided by Ishaan: if pay in that range only changes how much of a trade bonus a player gives up, the answer
+    stays "legal" and says how much it could be. If pay in that range could bring a tighter lock, the answer shows the lock by our numbers
+    and says so beside it.
 - One clearly broken rule makes it not legal, even if something else is unclear (2026-12-29).
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts
   every way it can turn out. Sending cash locks a team under the second apron, and until the yearly cash limit is
@@ -129,8 +141,8 @@ Decided by Ishaan. Add a date when something changes.
 - Three teams' cap sheets match numbers worked out separately by hand.
 - Limits hold one dollar and one day on either side of each line.
 - Someone who hasn't seen our code or answers works out a batch of made-up moves from the CBA text, and the engine agrees.
-- Taking away a fact a rule needs gives can't tell, never legal. An unconfirmed fact with a best figure gives at most
-  likely legal.
+- Taking away a fact a rule needs gives can't tell, never legal. An unconfirmed fact gives at most likely legal
+  when an amount it could have changes the answer.
 - Listing the teams in another order gives the same answer, and after a move every player and pick is on exactly one team.
 
 ## Later
@@ -181,7 +193,8 @@ Decided by Ishaan. Add a date when something changes.
   (2026-12-30). The wording is our suggestion.
 - "Likely legal" and "likely not legal" apply everywhere, not only to daily updates: whenever a fact isn't confirmed but we
   have a best figure for it. "Can't tell" stays for when we have no figure at all, or the rule is unclear and the evidence
-  doesn't lean (2026-12-30). The rules engine does this for every fact since #61 (2026-12-31).
+  doesn't lean (2026-12-30). The rules engine does this for every fact since #61 (2026-12-31). Since #108, pay that can only
+  be so far off makes an answer "likely" only when that much could change it.
 - Every "likely", "we say" and "can't tell" names exactly what it's held up on: the fact that is missing or unconfirmed, or the
   rule that is unclear (2026-12-30).
 - The job runs once every morning. It also runs in the evening during the week of the trade deadline (February 11, 2027)

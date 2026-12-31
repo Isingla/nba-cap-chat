@@ -505,6 +505,44 @@ def _reasons(side: list[dict]) -> str:
     return "; ".join(f"{one['text']}{f' ({url})' if (url := one.get('url')) else ''}" for one in side)
 
 
+def _also_unconfirmed(facts: list[dict], what: str = "the verdict") -> list[str]:
+    """The unconfirmed pay that was tried and can't change the answer, unless it is further off than we allow for."""
+    said = []
+    for fact in facts:
+        figure = fact["figure"]
+        links = f" {' '.join(figure['links'])}" if figure["links"] else ""
+        said.append(
+            f"{fact['what']}, {_money(figure['amount'])} from {figure['source']}{links}, isn't confirmed, but it would "
+            f"have to be off by more than {_money(figure['off_by'])} to change {what} (rule {fact['rule']})."
+        )
+    return said
+
+
+def _lock_if_off(lock: dict | None) -> list[str]:
+    if not lock:
+        return []
+    line = LINE_NAMES[lock["line"]]
+    return [
+        f"If pay that isn't confirmed is a little off, it could lock the team under the {line} (rule {lock['rule']})."
+    ]
+
+
+def _way_if_off(way: dict | None) -> list[str]:
+    if not way:
+        return []
+    lost = [f"its {_money(e['amount'])} {e['exception']} exception" for e in way["gives_up"]]
+    lost = f" It would first have to give up {_list(lost)} (rule M7)." if lost else ""
+    return [f"If pay that isn't confirmed is a little off, it may take another way: {_rules(way['way'])}.{lost}"]
+
+
+def _gives_up_if_off(cut: dict | None) -> list[str]:
+    if not cut:
+        return []
+    pay = _list([f"{fact['figure']['source']}'s {_money(fact['figure']['amount'])}" for fact in cut["pay"]])
+    who = _list([f"{one['name']} could give up as much as {_money(one['amount'])}" for one in cut["at_most"]])
+    return [f"If {pay} is off by less than that, {who} of a trade bonus instead (rule {cut['rule']})."]
+
+
 def _our_calls(move: dict) -> list[str]:
     """The unclear rules we made a call on ourselves, with both sides. With two, neither can carry the answer."""
     said, calls = [], move["leans"]
@@ -840,10 +878,12 @@ def _move(move: dict) -> list[str]:
         lines += _counts(team) + _after_season(team["after_season"])
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
         lines += [_basis(fact) for fact in team["rests_on"] if fact["figure"]]
+        lines += _also_unconfirmed(team["also_unconfirmed"]) + _gives_up_if_off(team["gives_up_if_off"])
         lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
         lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2, season_over)
         lines += _fix(team["fix"], season_over) + _lock(team["locks"])
+        lines += _way_if_off(team["way_if_off"]) + _lock_if_off(team["lock_if_off"])
         lines += [*map(_doubt, team["unclear"]), _after(team["after"], checks["roster"])]
         said += [team["team"]["name"], *(f"  {line}" for line in lines), ""]
     if move["teams"]:

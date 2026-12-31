@@ -106,7 +106,7 @@ def facts(league: League, deal: Deal, amounts: dict) -> list[Fact]:
             continue
         if after_season(league.day, amounts):
             what = f"that {name}'s option can be picked up as part of the trade at this time of year"
-            found.append(Fact(("option in trade", player), "T10", what, None, "", (), QUESTION))
+            found.append(Fact(("option in trade", player), "T10", what, None, "", (), question=QUESTION))
         if not _reported(row) and _can_guess(league, row, amounts):
             what = (
                 f"that all of {name}'s {row.season} pay is guaranteed once the option is picked up, as this season's is"
