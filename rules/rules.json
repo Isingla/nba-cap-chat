@@ -861,7 +861,8 @@
         }
       ],
       "not_confirmed": [
-        "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season."
+        "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season.",
+        "Whether an option year counts toward the bonus when the option is picked up in the trade itself. The CBA leaves out an option year \"if not yet exercised\" and doesn't cover this case. A blind second answer leaned only slightly towards counting it, so when it matters we say \"can't tell\"."
       ],
       "second_check": {
         "result": "agrees",
@@ -880,7 +881,8 @@
       "details": [
         "**Conflict, settled:** Hoops Rumors counted Chris Paul at next season's salary for the team getting him. No Trade Clause counted [Alex Caruso](https://notradeclause.com/caruso-for-giddey-the-trade-mechanics-and-assessing-the-market-under-the-new-cba/) at the current season's. The CBA text says current.",
         "**Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8).",
-        "**Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). An option has to be picked up first.",
+        "**Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). With an option picked up, before the trade or in it, he counts like anyone else.",
+        "**Option years:** as much of one is guaranteed as of the season before it (Article XII 1 and 2), so when nobody has reported it we go by that and say \"likely\". A deal from the second-round pick exception doesn't have to follow that, so for a player on the minimum we say we don't know.",
         "**Bonuses:** only base pay that isn't guaranteed is left out. A bonus he is expected to earn next season stays in.",
         "**New trade exceptions:** they are as big as the lower number."
       ],
@@ -894,12 +896,21 @@
           "text": "whose post-trade Salaries for the then-current Salary Cap Year",
           "about": "the team getting him",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "shall be unchanged from those that applied to the last year of the stated term of such Contract (including, but not limited to, the percentage of Base Compensation that is protected)",
+          "about": "how much of an option year is guaranteed",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 6(j)(6)(iii), and 6(j)(1) for the team getting him",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article XII 1 and 2, for option years",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "second_sources": [
@@ -913,7 +924,8 @@
         }
       ],
       "not_confirmed": [
-        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example."
+        "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example.",
+        "How much of an option year is guaranteed when nobody has reported it. Going by the season before is our reading of the CBA, a blind second answer read it the same way, and an older RealGM guide says a team's option year is always fully guaranteed."
       ],
       "second_check": {
         "result": "agrees",
@@ -932,7 +944,8 @@
       "details": [
         "**Goes with:** T21 (teams still in the playoffs) and T20 (what a player counts for).",
         "**Covers picks too:** the by-laws close trades of players, draft rights and picks.",
-        "**Options:** a player and his team can also pick up an option as part of the trade itself, within 48 hours of it. Our answers don't offer that yet: they say he can't be traded until the option is picked up.",
+        "**Options:** a player and his team can also pick up a player or team option as part of the trade itself, within 48 hours of it. He has to agree, even to a team option. After the season our answer to that is \"likely legal\", with both sides below. Before the deadline it is firm. An early termination option isn't in that line of the CBA. Turning an option down after the season doesn't help, because his deal then ends.",
+        "**Last day:** an option has to be picked up by 5 p.m. ET on June 29 (Article XII 4), or before June 25 if he would become a restricted free agent without it.",
         "**Two-way players:** the same rule holds for them, and a two-way deal can't have an option. It covers two seasons at most (CBA II 11(d)). If nobody has said yet when his deal ends, the answer is \"can't tell\"."
       ],
       "quotes": [
@@ -946,11 +959,21 @@
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         },
         {
-          "text": "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option",
+          "text": "a player and the assignor Team may agree upon an amendment to the Contract providing for the exercise or non-exercise of an Option contained in the Contract by a player or Team (as the case may be)",
           "about": "picking up an option as part of a trade",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         },
         {
+          "text": "no such agreement may be made during the period from the last day of the last Regular Season covered by the Contract (or the last day of any Regular Season that could be the last Regular Season covered by the Contract based upon the exercise or non-exercise of an Option or ETO) through the following June 30",
+          "about": "the line that can be read against it",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "Any Option must be exercised by 5:00 p.m. eastern time on the June 29 immediately prior to the Season covered by the Option, except that an Option in favor of a player who would become a Restricted Free Agent if the Option were not exercised must be exercised prior to the June 25 immediately prior to the Season covered by such Option",
+          "about": "the last day to pick up an option",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+          },
+          {
           "text": "The term of a Two-Way Contract may not exceed two (2) Seasons in length and may not include any Option Year or Early Termination Option.",
           "about": "two-way deals",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
@@ -972,12 +995,66 @@
         {
           "name": "NBA key dates",
           "url": "https://www.nba.com/news/key-dates"
+        },
+        {
+          "name": "CBA Article XII 4, for the last day",
+          "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
         }
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-31"
-      }
+      },
+      "likely": [
+        {
+          "id": "T10-option-in-trade",
+          "question": "Can an option be picked up as part of a trade after the season that could be his last?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "The CBA allows it when the trade follows within 48 hours, and sets no dates (Article VII 7(d)(4))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "cbaguide says an option can be exercised as a condition of a trade after the season. Its example is Kristaps Porzingis, Wizards to Celtics, June 2023, under the older CBA, which had the same two lines",
+              "url": "https://cbaguide.com/transactions/trades/traderules/"
+            },
+            {
+              "text": "ESPN reported then that he opted in once the deal was done",
+              "url": "https://www.espn.com/nba/story/_/id/37896379"
+            }
+          ],
+          "against": [
+            {
+              "text": "Another line says two teams can't agree to change a deal and then trade it, from the end of a season that could be his last to June 30 (Article VII 8(e)(2)(i)). It doesn't say options are left out",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "We can't tell if Porzingis picked up his option in the trade itself or on its own just before"
+            }
+          ],
+          "would_settle": "The league or the CBA saying which of the two lines wins, or a trade after the season reported as having the option in it",
+          "sure_way": "pick up the option first, then trade him",
+          "second_check": {
+            "likely": "legal",
+            "date": "2026-12-31",
+            "note": "It was about 90% sure that picking it up in the trade works"
+          }
+        }
+      ],
+      "not_confirmed": [
+        "Whether an option can be picked up as part of a trade between the end of the season and June 30. One line of the CBA allows it and another can be read against it, so we say \"likely legal\". Both sides are below."
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, for June 29",
+          "url": "https://hoopsrumors.com/2025/04/nba-team-option-decisions-for-2025-26.html"
+        },
+        {
+          "name": "cbaguide, for options after the season and in a trade",
+          "url": "https://cbaguide.com/transactions/trades/traderules/"
+        }
+      ]
     },
     {
       "id": "T11",

@@ -98,6 +98,9 @@ Decided by Ishaan. Add a date when something changes.
   "can't tell". A team that only sends or only gets something is "likely not legal". Any player, pick or swap is enough there, or $110,000 in cash in total (#80, agreed 2026-12-30). If it's only a pick swap, it's "likely not legal" (2026-12-30).
 - If a move is only legal when a player agrees, such as waiving a veto or part of a trade bonus, the answer is legal with
   that condition right beside it. We never guess whether he would (2026-12-29).
+- A trade can pick up a player's option or turn it down ("Whitlock with his option picked up"). After the season, picking one up is
+  "likely legal", with both sides shown. He has to agree, and the trade has to follow within 48 hours. Only next season's option
+  can be used (#96, 2026-12-31).
 - If the only thing wrong with a trade is too many players, the answer is legal if the team first waives enough players it
   isn't trading. We don't pick who (2026-12-30, agreed by merging it).
 - "Not legal" and "can't tell" cite the exact rule: whether it's a salary cap, apron, trade date, draft pick or other rule,

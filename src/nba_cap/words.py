@@ -4,6 +4,7 @@ from datetime import date
 
 from .dates import day_in_words
 from .judge import MINIMUM, OURS, STORY
+from .parcels import PICKED_UP, TURNED_DOWN
 from .pick_trades import ROUNDS
 from .sheet import FACT_NAMES, LINE_NAMES
 
@@ -486,10 +487,23 @@ def _basis(fact: dict) -> str:
     figure = fact["figure"]
     said = f"This rests on a fact that isn't confirmed: {fact['what']} (rule {fact['rule']})."
     links = f" ({' '.join(figure['links'])})" if figure["links"] else ""
+    if both := fact.get("both_sides"):
+        return _both_sides(fact, both)
     if figure["amount"] is None:
         return f"{said} That is only from {figure['source']}{links}."
     source = "the league's minimum, because nobody has reported it" if figure["source"] == MINIMUM else figure["source"]
     return f"{said} We have {_money(figure['amount'])}, from {source}{links}."
+
+
+def _both_sides(fact: dict, both: dict) -> str:
+    said = [f"This rests on something that isn't confirmed: {fact['what']} (rule {fact['rule']})."]
+    said += [f"  {side.capitalize()}: {_reasons(both[side])}." for side in ("for", "against")]
+    said += [f"  What would settle it: {both['would_settle']}.", f"  The sure way: {both['sure_way']}."]
+    return "\n  ".join(said)
+
+
+def _reasons(side: list[dict]) -> str:
+    return "; ".join(f"{one['text']}{f' ({url})' if (url := one.get('url')) else ''}" for one in side)
 
 
 def _also_unconfirmed(facts: list[dict], what: str = "the verdict") -> list[str]:
@@ -540,8 +554,7 @@ def _our_calls(move: dict) -> list[str]:
     for call in calls:
         said.append(f"Our own call, not confirmed: {call['question']} We say {call['leans']} (rule {call['rule']}).")
         for side in ("for", "against"):
-            why = [f"{one['text']}{f' ({url})' if (url := one.get('url')) else ''}" for one in call[side]]
-            said.append(f"  {side.capitalize()}: {'; '.join(why)}.")
+            said.append(f"  {side.capitalize()}: {_reasons(call[side])}.")
         said.append(f"  Second check, {_day(call['second_check']['date'])}: {call['second_check']['note']}.")
         said.append(f"  What would settle it: {call['would_settle']}.")
     return said
@@ -661,6 +674,17 @@ def _lose_bonus(conditions: list[dict]) -> str:
     return _list(said) if said else ""
 
 
+def _use_options(conditions: list[dict]) -> str:
+    """Who has to agree to pick up or turn down an option, and how fast the trade has to follow."""
+    using, said = [condition for condition in conditions if condition["rule"] == "T10"], []
+    for one in using:
+        does = {PICKED_UP: "pick up", TURNED_DOWN: "turn down"}[one["what"]]
+        said.append(f"{one['name']} agrees to {does} his {one['season']} {one['option']} as part of the trade")
+    if using:
+        said.append(f"the trade follows within {using[0]['within_hours']} hours of that (rule T10)")
+    return _list(said) if said else ""
+
+
 def _waives(conditions: list[dict]) -> list[dict]:
     """The teams that first have to waive someone."""
     return [condition for condition in conditions if "team" in condition]
@@ -672,7 +696,7 @@ def _condition(conditions: list[dict]) -> str:
     if agree:
         verb = "agree" if len(agree) > 1 else "agrees"
         said.append(f"{_list([one['name'] for one in agree])} {verb} to it (rule {agree[0]['rule']})")
-    said += filter(None, [_lose_bonus(conditions)])
+    said += filter(None, [_lose_bonus(conditions), _use_options(conditions)])
     for team in _waives(conditions):
         kinds = ((team["players"], "player"), (team["two_way"], "two-way player"))
         who = _list([f"{'a' if n == 1 else n} {kind}{'s' * (n > 1)}" for n, kind in kinds if n])
@@ -707,6 +731,8 @@ def _when(move: dict) -> list[str]:
             said.append(f"{names} would also have to agree to it (rule {agree[0]['rule']}).")
         if lose := _lose_bonus(move["conditions"]):
             said.append(f"The money only works if {lose}.")
+        if use := _use_options(move["conditions"]):
+            said.append(f"It would also need this: {use}.")
     if not (first := move["first_day"]):
         return said
     if first["rule"] == "T21":
@@ -716,7 +742,13 @@ def _when(move: dict) -> list[str]:
         names = _list([f"{p['name']}'s" for p in first["because"]])
         deals = "deals could end" if len(first["because"]) > 1 else "deal could end"
         cannot = "likely can't" if _rests_on_one_source(move) else "can't"
-        said.append(f"It {cannot} happen this season, because {names} {deals} with it (rule {first['rule']}).")
+        unless = (
+            f" unless {'those options are' if len(first['because']) > 1 else 'his option is'} picked up"
+            if all(p["can_use_option"] for p in first["because"])
+            else ""
+        )
+        because = f"{names} {deals} with it{unless}"
+        said.append(f"It {cannot} happen this season, because {because} (rule {first['rule']}).")
     elif not first["day"]:
         said.append(f"{'Likely no' if _rests_on_one_source(move) else 'No'} day this season would do.")
     elif _is_legal(first["verdict"]):
@@ -771,7 +803,17 @@ def _trade_date(check: dict) -> str:
     if check["why"] == "still in the playoffs":
         return f"NOT LEGAL: {name} can't be traded while the {check['team_name']} are still in the playoffs {rule}."
     if check["why"] == "deal could end":
-        return f"NOT LEGAL: {name}'s deal ends this season or could, so he can't be traded after the deadline {rule}."
+        said = f"NOT LEGAL: {name}'s deal ends this season or could, so he can't be traded after the deadline {rule}."
+        if check["turned_down"]:
+            return f"{said} Turning down his option in the trade doesn't help, because his deal then ends."
+        if check["can_use_option"]:
+            said += (
+                f" Two ways to fix it: pick up his {check['option']} first, then trade him. Or, likely legal, pick it "
+            )
+            said += f'up as part of the trade: type "{name} with his option picked up".'
+        elif check["option"]:
+            said += f" His {check['option']} had to be picked up by {_day(check['use_option_by'])}."
+        return said
     offer = f"his team matched an offer the {check['offer_from']} made him"
     return f"NOT LEGAL: {name} can't go there for a year, because {offer} {rule}."
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import inf
 
-from . import after_season, dates, leans, matching, pick_trades, touch
+from . import after_season, dates, leans, matching, options, pick_trades, touch
 from .assets import EXCEPTION_KINDS, CapException
 from .bonuses import Arrival, arrives
 from .certainty import Tried, Weighed, weigh
@@ -30,7 +30,7 @@ from .limits import (
     verdict,
 )
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, MaybeRoom, Range
-from .parcels import Cash, Deal, Parcel
+from .parcels import TURNED_DOWN, Cash, Deal, Parcel
 from .sheet import DISPUTED_PAY, by_pay, cap_sheet
 from .unconfirmed import (
     Fact,
@@ -603,7 +603,9 @@ def _team(
     unclear = [*(doubt for check in checks for doubt in check["unclear"]), *unclear]
     checks = [check | {key: plain(check[key]) for key in ("unclear", "rests_on") if key in check} for check in checks]
     checks += [c for salary in sent for c in dates.player_checks(league, [salary], goes_to[salary.player], amounts)]
-    checks += after_season.player_checks(league, sent, amounts)
+    turned_down = {player for player, how in deal.options if how == TURNED_DOWN}
+    checks = [c | {"turned_down": c["player"] in turned_down} if "turned_down" in c else c for c in checks]
+    checks += after_season.player_checks(league, sent, amounts) + options.checks(league, sent, amounts)
     checks = [{"rests_on": [], "leans": []} | check for check in checks]
     line, new_lock = match["locks_under"], _new_lock(side.locked, match["locks_under"])
     lock = {
@@ -754,6 +756,7 @@ def _only_the_give_up(weighed: Weighed[_Worked], team: dict) -> list[Fact]:
 
 
 def _work_out(league: League, deal: Deal, amounts: dict, all_ways: bool) -> Tried[_Worked]:
+    league = options.apply(league, deal, amounts)
     pick_checks, picked = pick_trades.check(league, deal, amounts)
     touches = touch.check(league, deal, amounts)
     parts = [_team(league, deal, id_, amounts, all_ways, pick_checks[id_] + touches[id_]) for id_ in deal.teams]
@@ -849,13 +852,13 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         no_lines = Doubt("M1", f"the cap, tax and apron lines for {league.season}", missing=True)
         return move | {"unclear": plain([no_lines])}, league
     sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
-    facts = facts_for(league, deal.teams, [salary.player for salary in sent])
+    facts = facts_for(league, deal.teams, [salary.player for salary in sent]) + options.facts(league, deal, amounts)
     weighed = weigh(league, facts, lambda one: _work_out(one, deal, amounts, all_ways))
     teams, unclear = _shown(weighed), weighed.best.unclear
     came_to = _say_how_sure(weighed, teams)
     _with_safe_locks(weighed, teams)
     move |= {"teams": teams, "unclear": plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
-    move["notes"] = [*dates.freeze_notes(league.day, amounts), *touch.notes(deal)]
+    move["notes"] = [*dates.freeze_notes(league.day, amounts), *touch.notes(deal), *options.notes(league, deal)]
     if any(t["checks"][0]["result"] == UNCLEAR for t in teams):
         move["not_counted_yet"] = [DISPUTED_PAY, NEW_EXCEPTIONS]
     bought_out = [
@@ -867,6 +870,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     move["not_counted_yet"] = [*move["not_counted_yet"], *bought_out[:1]]
     move["checks"] = dates.league_checks(league.day, amounts)
     move["conditions"] = [part for team in teams for part in team.pop("conditions")]
+    move["conditions"] += options.conditions(league, deal, sent, amounts)
     move["closes_at"] = dates.closes_at(league.day, amounts)
     move["leans"] = [leans.plain(question) for question in weighed.leans]
     for team in teams:
@@ -876,7 +880,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     if move["verdict"] != CANT_TELL:
         _say_what_was_tried(teams, league, facts)
     if "not legal" in move["verdict"]:
-        first = dates.first_day(league, _date_checks(move), sent, amounts)
+        first = dates.first_day(options.apply(league, deal, amounts), _date_checks(move), sent, amounts)
         if first and first["day"]:
             then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), deal)
             first |= {
@@ -886,7 +890,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
             if then["first_day"]:  # another wait only shows up by then, such as when an exception has run out
                 first = then["first_day"]
         return move | {"first_day": first}, league
-    after = replace(weighed.best.after, trusted=league.trusted, leaning=league.leaning)
+    after = replace(options.settle(league, weighed.best.after), trusted=league.trusted, leaning=league.leaning)
     return move, _settled(after, teams)
 
 

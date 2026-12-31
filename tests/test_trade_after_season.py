@@ -19,6 +19,7 @@ def pay(league):
 
     def change(player, now, later, guaranteed="yes", option=""):
         path, rows = league.folder / "salaries.csv", []
+        kind = f'"{option}"' if "," in option else option
         for row in path.open():
             cells = row.split(",")
             if cells[2] != player:
@@ -28,7 +29,7 @@ def pay(league):
                 rows.append(",".join(cells))
                 if later is not None:
                     quoted = f'"{guaranteed}"' if "," in guaranteed else guaranteed
-                    rows.append(f"{cells[0]},2027-28,{player},active,{later},,,{option},{quoted},,,made up\n")
+                    rows.append(f"{cells[0]},2027-28,{player},active,{later},,,{kind},{quoted},,,made up\n")
         path.write_text("".join(rows))
 
     return change
@@ -334,11 +335,11 @@ def test_a_two_way_player_whose_deal_ends_this_season_cant_be_traded(after, word
     assert move["verdict"] == "not legal" and "T10" in move["rules"]
     (broken_,) = [c for c in team(move, "RDG")["checks"] if c["result"] == "broken"]
     assert (broken_["rule"], broken_["player"], broken_["first_day"]) == ("T10", "9062", None)
-    assert move["first_day"]["because"] == [{"player": "9062", "name": "Lionel Vanterpool"}]
+    assert move["first_day"]["because"] == [{"player": "9062", "name": "Lionel Vanterpool", "can_use_option": False}]
     said = words(*after.args)
     assert (
         "Lionel Vanterpool's deal ends this season or could" in said
-        and "T10 Trade deadline (trade date) https:" in said
+        and "T10 Trade deadline (trade date, not fully confirmed) https:" in said
     )
 
 
