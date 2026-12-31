@@ -12,6 +12,7 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "checks"), str(ROOT / ".claude" / "hooks")]
@@ -250,6 +251,26 @@ class RunTest(TempProject):
             self.assertEqual(run.main(self.root), 0)
         self.assertIn("NOT RUN HERE  data", output.getvalue())
         self.assertNotIn("PASS", output.getvalue())
+
+    def test_checks_run_side_by_side_and_a_failure_still_counts(self):
+        def waits_for(mine, other):  # passes only if both checks are running at once
+            code = (
+                "import pathlib, time\n"
+                f"pathlib.Path({mine!r}).touch()\n"
+                "end = time.time() + 20\n"
+                f"while not pathlib.Path({other!r}).exists():\n"
+                "    assert time.time() < end\n"
+                "    time.sleep(0.01)\n"
+            )
+            return [[sys.executable, "-c", code]]
+
+        commands = {"first": waits_for("a", "b"), "second": waits_for("b", "a"), "third": [["false"]]}
+        checks = [{"id": i, "step": 1, "what": "", "starts_with": [], "commands": c} for i, c in commands.items()]
+        self.write("checks/checks.json", json.dumps({"checks": checks}))
+        with contextlib.redirect_stdout(io.StringIO()) as output, mock.patch("os.cpu_count", return_value=2):
+            self.assertEqual(run.main(self.root), 1)
+        results = [line.split()[:2] for line in output.getvalue().splitlines() if "(step 1)" in line]
+        self.assertEqual(results, [["PASS", "first"], ["PASS", "second"], ["FAIL", "third"]])
 
     def test_quick_skips_slow_checks(self):
         self.write("src/engine.py", "")
