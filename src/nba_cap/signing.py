@@ -13,6 +13,7 @@ from itertools import product
 from math import inf
 
 from . import dates, leans, limits, own
+from .any_years import combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
@@ -803,7 +804,10 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         what = f"how long {name} has been in the league, which sets the least and the most he can be paid"
         doubts = [Doubt(rule, what, missing=True) for rule in ("S8", "S9")]
         doubts = doubts[: 1 if offer.salary == MINIMUM else 2]
-        return move | limits.not_worked_out(league, offer.team, offer.player, doubts), league
+        found = move | limits.not_worked_out(league, offer.team, offer.player, doubts)
+        if found["verdict"] == limits.CANT_TELL and (never := _never_legal(league, offer, amounts)):
+            found = never | {"first_day": _first_day(league, offer, never)}
+        return found, league
     years_known = free.years is not None
     free = replace(free, years=years, pay_last_season=own.last_pay(his_hold, free.pay_last_season))
     facts = facts_for(league, [offer.team])
@@ -823,13 +827,32 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
     if move["verdict"] != limits.CANT_TELL:
         move["also_unconfirmed"] = also_unconfirmed(facts, rests_on)
     if "not legal" in move["verdict"]:
-        days = [check["first_day"] for check in move["checks"] if "first_day" in check]
-        if days and None not in days and max(days) <= last_day(league.season).isoformat():
-            then, _ = sign(replace(league, day=date.fromisoformat(max(days))), offer)
-            move["first_day"] = {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
-    if "not legal" in move["verdict"]:
+        move |= {"first_day": _first_day(league, offer, move)}
         return move | {"after": None, "conditions": [], "match": None, "counted_as": None}, league
     return move, replace(found.after, trusted=league.trusted, leaning=league.leaning)
+
+
+def _first_day(league: League, offer: Offer, move: dict) -> dict | None:
+    """The first day an offer that isn't legal gets past every rule about dates, and what it would be then."""
+    days = [check["first_day"] for check in move["checks"] if "first_day" in check]
+    if not days or None in days or max(days) > last_day(league.season).isoformat():
+        return None
+    then, _ = sign(replace(league, day=date.fromisoformat(max(days))), offer)
+    return {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
+
+
+def _never_legal(league: League, offer: Offer, amounts: dict) -> dict | None:
+    """The answer for a player whose years in the league we don't know, if it isn't legal for any number of them."""
+    free, moves = league.free_agents[offer.player], []
+    for years in range(len(amounts["full_minimum_by_years"])):
+        one = replace(league, free_agents=league.free_agents | {offer.player: replace(free, years=years)})
+        moves.append(sign(one, offer)[0])
+        if "not legal" not in moves[-1]["verdict"]:
+            return None
+    if not (found := combine(moves)):
+        return None
+    small = offer.salary == MINIMUM or offer.salary <= amounts["highest_minimum"]
+    return found | {"notes": [*found["notes"], {"rule": "S8" if small else "S9", "note": "any years"}]}
 
 
 @dataclass(frozen=True)
@@ -1129,6 +1152,7 @@ def rules_in(move: dict) -> set[str]:
         rules |= {"S10"} | ({"S11"} if deal["unlikely_bonuses"] else set())
         rules |= {"S8"} if deal["at_minimum"] else set()
         rules |= {"M3"} if deal["top_up"] else set()
+    rules |= {rule for check in move["checks"] for rule in check.get("rules", ())}
     if move["lock"]:
         rules.add(move["lock"]["rule"])
     if match := move["match"]:

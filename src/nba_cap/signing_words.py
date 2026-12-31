@@ -1,5 +1,6 @@
 """Turn a signing's answer into words. Every number comes from the answer. Nothing is worked out here."""
 
+from .any_years import DEPENDS
 from .sheet import LINE_NAMES
 from .words import (
     _after,
@@ -43,7 +44,11 @@ def _seasons(count: int) -> str:
 
 def _offer(move: dict) -> list[str]:
     deal, name = move["deal"], move["player"]["name"]
-    pays = f"his minimum, {_money(deal['pays'])}," if deal["at_minimum"] else _money(deal["pays"])
+    pays = (
+        _money(deal["pays"]) if deal["pays"] is not None else ""
+    )  # not known if it's his minimum and his years aren't
+    if deal["at_minimum"]:
+        pays = f"his minimum, {pays}," if pays else "his minimum"
     said = f"The {move['team']['name']} sign {name} for {_seasons(deal['seasons'])}, paid {pays} this season"
     if deal["unlikely_bonuses"]:
         said += f" plus {_money(deal['unlikely_bonuses'])} in unlikely bonuses, which have to fit too (rule S11)"
@@ -58,7 +63,7 @@ def _offer(move: dict) -> list[str]:
             else "stays the same"
         )
         lines.append(f"  After that his pay {up} (rule S10).")
-    if deal["counts"] < deal["pays"]:
+    if None not in (deal["counts"], deal["pays"]) and deal["counts"] < deal["pays"]:
         lines.append(f"  He counts for {_money(deal['counts'])}. The league pays the rest (rule S8).")
     if deal["top_up"]:
         lines.append(f"  He counts for {_money(deal['top_up'])} more in the tax and apron totals (rule M3).")
@@ -81,7 +86,8 @@ def _most_offer(move: dict) -> list[str]:
     long = f" on a deal of {_seasons(most['asked_seasons'])}" if most["asked_seasons"] else ""
     if most["salary"] is None and "not legal" in move["verdict"]:
         smallest = " Even the smallest offer isn't legal, a minimum deal"
-        smallest += f" of {_seasons(deal['seasons'])} at {_money(deal['pays'])}" if deal else ""
+        smallest += f" of {_seasons(deal['seasons'])}" if deal else ""
+        smallest += f" at {_money(deal['pays'])}" if deal and deal["pays"] is not None else ""
         cant = {
             "not legal": f"The {club} can't",
             "likely not legal": f"The {club} likely can't",
@@ -217,14 +223,20 @@ def _lock(way: dict, avoided_by: list[str] = (), depends_on: dict | None = None)
 def _why(why: dict, way: dict) -> str:
     kind, line = why["why"], LINE_NAMES.get(why["line"])
     most = "it can never be more than" if way["most_is_whole"] else "the most is"
+    least = ""
+    if way.get("any_years"):
+        most, least = "however long he has been in the league, it can't be more than", "at least "
     return {
-        "too much": lambda: f"{most} {_most(way)}, so this is {_money(why['by'])} too much",
+        DEPENDS: lambda: "it can't pay this, however long he has been in the league",
+        "too much": lambda: f"{most} {_most(way)}, so this is {least}{_money(why['by'])} too much",
         "too short": lambda: f"it needs at least {_seasons(way['fewest_seasons'])}, not counting an option",
         "raises too big": lambda: f"pay can only change by {way['most_raise']}% of the first year's pay each year",
         "too long": lambda: f"it allows {_seasons(way['most_seasons'])} at most",
         "not the minimum": lambda: "this isn't a plain minimum deal",
         "barred": lambda: f"not allowed (rule {way['barred_by']})",
-        "over the line": lambda: f"the team can't end up over the {line}, and it would be {_money(why['by'])} over",
+        "over the line": lambda: (
+            f"the team can't end up over the {line}, and it would be {least}{_money(why['by'])} over"
+        ),
         "not over the line": lambda: f"it is only for a team over the {line} after the signing",
     }[kind]()
 
@@ -269,6 +281,11 @@ def _check(check: dict, move: dict) -> list[str]:
             "too late for an offer sheet": f"a restricted free agent can't sign an offer sheet after {when}",
         }[why]
         return [f"NOT LEGAL: {said} {rule}."]
+    if check["about"] == "years":
+        rules = f"rule{'s' * (len(check['rules']) > 1)} {_list(check['rules'])}"
+        return [
+            f"NOT LEGAL: which rule stops it depends on how long {name} has been in the league. For some it's {rules}."
+        ]
     money = _money(int(check["limit"]))
     by = _money(int(check["by"])) if check["by"] else ""
     said = {
@@ -284,7 +301,15 @@ def _check(check: dict, move: dict) -> list[str]:
         f"so this is {by} too much",
         "raises too big": f"pay can only change by {check['limit']}% of the first year's pay each year",
         "bonuses too big": f"his unlikely bonuses can be {money} at most, 15% of his salary",
-    }[why]
+    }
+    if check.get("any_years"):
+        said |= {
+            "under his minimum": f"however long he has been in the league, {name}'s minimum for the rest of this "
+            f"season is at least {money}, so this is at least {by} too little",
+            "over his maximum": f"however long he has been in the league, {name} can't be paid more than {money}, "
+            f"so this is at least {by} too much",
+        }
+    said = said[why]
     return [f"NOT LEGAL: {said} {rule}."]
 
 
@@ -293,6 +318,7 @@ NOTES = {
     "from noon": "This is the day the July freeze ends, so it has to be after noon ET",
     "clears waivers": "He can only sign once he has cleared waivers that day, at 5 p.m. ET",
     "no playoffs": "He was waived after {day}, so he can't play for a new team in the playoffs",
+    "any years": "We don't know how long {name} has been in the league, but no number of years changes this answer",
 }
 
 
@@ -384,7 +410,8 @@ def signing(move: dict) -> list[str]:
     broken = any("broken" in check["result"] for check in move["checks"])
     lines = [line for check in move["checks"] for line in _check(check, move)]
     for note in move["notes"]:
-        said_of = NOTES[note["note"]].format(day=_day(note["day"]) if note.get("day") else "")
+        about = {"day": _day(note["day"]) if note.get("day") else "", "name": move["player"]["name"]}
+        said_of = NOTES[note["note"]].format(**about)
         lines.append(f"{said_of} (rule {note['rule']}).")
     if way and not broken:
         lines.append(f"{'It works' if legal else 'The money works'} {_way(way)}.")
@@ -398,9 +425,11 @@ def signing(move: dict) -> list[str]:
             lines.append(
                 f"{more} more way{'s' * (more > 1)} would work. --all-ways shows {'them' if more > 1 else 'it'}."
             )
-    elif not way:
+    elif move["tried"] and not way:
         no_way = "not legal" in move["verdict"] and all(way["result"] == "broken" for way in move["tried"])
         nothing = f"{move['verdict'].upper()}: the team has no way to pay this."
+        if any(check["about"] == "years" for check in move["checks"]):
+            nothing = "For the rest, the team has no way to pay this."
         lines.append(nothing if no_way else "No way surely works.")
         lines += map(_tried, move["tried"])
     if move["match"] and not broken:
