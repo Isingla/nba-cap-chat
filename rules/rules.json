@@ -1421,7 +1421,7 @@
         }
       ],
       "not_confirmed": [
-        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Protection that ends at 16 or later is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. That older deals keep their protections comes from ESPN."
+        "The league's exact rule text hasn't been seen, only its press release. The release doesn't say if the ban covers picks in 2030 and later, swaps, or ranges that end at 12 to 15, such as 5-14. It says \"newly traded draft picks\" and names no years, so we answer \"likely not legal\". That is our reading. Against it: the lottery it comes with ends in 2029. Top-16 and up is fine: a December 2026 trade put [top-16](https://www.hoopsrumors.com/2026/12/more-notes-on-pelicans-nets-trade-2.html) on a 2027 first. For a range that runs past 15, such as 5-30, answer \"can't tell\". That older deals keep their protections comes from ESPN."
       ],
       "second_check": {
         "result": "agrees",
@@ -1497,6 +1497,7 @@
       "summary": "A team can’t give up a first-round pick and get only money for it. Second-round picks can be sold, inside the yearly cash limit (L11). The team that pays is hard-capped at the second apron (M4).",
       "figures": "Covers every first, this year’s and future ones",
       "details": [
+        "**With a player:** A first for cash and a real player is allowed. The Raptors did it for Kawhi Leonard in 2018, and the Bucks for George Hill that December.",
         "**Players already drafted:** Selling the rights to one for cash looks allowed, because the by-laws list draft rights apart from picks. That is our reading."
       ],
       "must_block": "On January 20, 2027 a team sends its 2029 first for $5,000,000 and nothing else",
@@ -1516,10 +1517,18 @@
         {
           "name": "Sportico, June 26, 2026",
           "url": "https://sports.yahoo.com/articles/cash-considerations-ruled-nba-draft-130000380.html"
+        },
+        {
+          "name": "Hoops Rumors, the Raptors' 2018 trade",
+          "url": "https://www.hoopsrumors.com/2018/06/2018-nba-offseason-trades.html"
+        },
+        {
+          "name": "The Bucks' release on their December 2018 trade",
+          "url": "https://www.nba.com/bucks/release/bucks-acquire-george-hill-and-jason-smith-three-team-deal-cleveland-and-washington"
         }
       ],
       "not_confirmed": [
-        "No source says what counts as \"its equivalent\", or if an extra makes the deal legal. With a pick that has no protection coming back too, answer \"likely legal\". That is our reading, and we found no real trade like it. With less than that, answer \"can't tell\"."
+        "No source says what counts as \"its equivalent\". For cash and other picks, with no player, answer \"can't tell\": Sportico says cash can only buy seconds in a trade of picks alone, and a [November 2023 trade](https://www.hoopsrumors.com/2023/11/sixers-trading-james-harden-to-clippers.html) that gave the Thunder a 2027 swap and cash for a 2026 first seems to go against that."
       ],
       "second_check": {
         "result": "agrees",

@@ -154,7 +154,7 @@ def test_nobody_can_get_the_right_to_swap_for_a_frozen_pick_either(trade):
         ("top-14 protected", 2031, "likely broken"),  # the league names no years, but its lottery ends in 2029
         ("protected 5-14", 2029, "likely broken"),
         ("5-10 protected", 2029, "pass"),
-        ("5-30 protected", 2029, "pass"),  # a swap agreed in July 2026 had 6-30
+        ("5-30 protected", 2029, "unclear"),
         ("top-14 protected swap", 2029, "likely broken"),
     ],
 )
@@ -249,10 +249,9 @@ def test_a_trade_that_is_not_legal_moves_no_pick(trade, ask, league):
     ("sends", "gets", "result"),
     [
         ("2029 first", "cash", "broken"),
-        ("2029 first", "cash, 2030 second", "likely pass"),
-        ("2029 first", "cash, 2030 second top-55 protected", "unclear"),  # next to nothing
-        ("2029 first", "cash, 2030 first", "pass"),
-        ("2029 first", "cash, 9063", "pass"),
+        ("2029 first", "cash, 2030 second", "unclear"),
+        ("2029 first", "cash, 2030 first", "unclear"),
+        ("2029 first", "cash, 9063", "pass"),  # as the Raptors did for Kawhi Leonard in 2018
         ("2029 first swap", "cash", "unclear"),
         ("2029 second", "cash", None),
         ("2029 first", "2030 second", None),

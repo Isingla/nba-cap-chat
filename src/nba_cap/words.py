@@ -500,10 +500,8 @@ def _picks_and_cash(team: dict) -> list[str]:
     said += [f"NOT LEGAL: {check['what']} (rule {check['rule']})." for check in broken]
     for check in team["checks"]:
         if check["about"] == "draft pick" and check["rests_on"]:
-            verdict = "LIKELY NOT LEGAL: " if check["result"] == "likely broken" else "LIKELY LEGAL: "
             why = [f"{doubt['what']}." for doubt in check["rests_on"]]
-            what = check["what"] or "it gives up a first and gets cash with something else"
-            said.append(f"{verdict}{what} (rule {check['rule']}). {' '.join(why)}")
+            said.append(f"LIKELY NOT LEGAL: {check['what']} (rule {check['rule']}). {' '.join(why)}")
     if lock := team["cash_lock"]:
         line = f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} for the rest of the season"
         already = {True: "", False: ". It is already locked under an apron", None: ""}[lock["new"]]

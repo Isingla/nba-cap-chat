@@ -48,7 +48,7 @@ Decided by Ishaan. Add a date when something changes.
 
 ## What the rules engine answers
 - A move gets legal, likely legal, likely not legal, not legal or can't tell. The likely ones so far come up only for a
-  partly published bonus and three pick rules: P4, P5 and P6. The other cases are still to come (see Daily updates,
+  partly published bonus and two pick rules: P4 and P5. The other cases are still to come (see Daily updates,
   2026-12-30). One clearly broken rule makes it not legal, even if
   something else is unclear (2026-12-29).
 - Built this way in #24, not decided by Ishaan: a pick with a new protection counts as gone for the Stepien rule, because it could go. A pick that is still open counts

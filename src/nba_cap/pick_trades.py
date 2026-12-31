@@ -255,7 +255,7 @@ def _result(
     unclear: Sequence[Doubt] = (),
     rests_on: Sequence[Doubt] = (),
 ) -> dict:
-    """The result can also be "likely pass" or "likely broken". rests_on is then why it isn't certain."""
+    """The result can also be "likely broken". rests_on is then why it isn't certain."""
     return {
         "rule": rule,
         "about": "draft pick",
@@ -373,8 +373,11 @@ def _protection(asset: PickSent, amounts: dict) -> dict:
     low, high = asset.protected
     ban = amounts["no_new_protection"]
     banned = f"top-{min(ban['top'])} to top-{max(ban['top'])}"
-    if high > max(ban["top"]) or high < min(ban["top"]):
+    if low > max(ban["top"]) or high < min(ban["top"]) or (low == 1 and high > max(ban["top"])):
         return _result("P4")
+    if high > max(ban["top"]):
+        what = f"whether {low}-{high} protection is allowed. The league only names {banned}"
+        return _result("P4", unclear=[Doubt("P4", what, missing=True)])
     named = f"{low}-{high}" if low > 1 else f"top-{high}"
     what = f"{named} protection isn't allowed on a newly traded first"
     if low > 1:
@@ -395,17 +398,13 @@ def _sold(ours: Sequence[Asset], gets_players: bool, theirs: Sequence[Asset]) ->
     back = [a for a in theirs if not isinstance(a, Cash)]
     if not firsts or len(back) == len(theirs):
         return None
-    if gets_players or any(isinstance(a, PickSent) and a.round == 1 and not a.swap for a in back):
+    if gets_players:
         return _result("P6")
-    if any(isinstance(a, PickSent) and not a.swap and not a.protected for a in back):
-        basis = (
-            "The by-laws only ban selling a first for cash or its equivalent, and a pick comes back too. We found no "
-        )
-        return _result(
-            "P6", None, "likely pass", rests_on=[Doubt("P6", basis + "real trade like it, so this is our reading")]
-        )
     if back:
-        what = "whether what comes with the cash is enough. A first can't be sold for cash or its equivalent"
+        what = (
+            "whether a first can go for cash and other picks, with no player. One report says it can't, and one past "
+        )
+        what += "trade seems to go against that"
         return _result("P6", unclear=[Doubt("P6", what, missing=True)])
     if all(a.swap for a in firsts):
         return _result("P6", unclear=[Doubt("P6", "whether the right to swap a first can be sold for cash", True)])
