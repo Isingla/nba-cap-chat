@@ -253,6 +253,16 @@ def test_bad_data_is_refused(ask, league, file, old, new, says):
     assert "cap_sheets" not in result
 
 
+@pytest.mark.parametrize("season", ["2026-27", "2027-28"])
+def test_a_two_way_deals_last_season_is_no_problem_once_the_next_season_starts(ask, league, season):
+    """On July 1 nobody has a row for the new season yet, so other lines can be wrong, but not this one."""
+    league("trade_facts.csv", f"{TWO_WAY},", f"{TWO_WAY}{season},")
+    league("league.json", "2026-12-26", "2027-07-01")
+    league("salaries.csv", ",9062,two-way,", ",9062,two way,")  # so that there is a list to look at
+    problems = ask("sheet", "Gulls", "--data", league.folder, code=1)["problems"]
+    assert problems and not any("two_way_ends" in problem for problem in problems)
+
+
 def test_every_problem_is_listed_at_once(words, league):
     league("salaries.csv", ",active,48000000,", ",active,lots,")
     folder = league("players.csv", "9034,Xander Nightingale", "9034,")

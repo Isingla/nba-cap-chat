@@ -491,7 +491,7 @@ MAX_PERCENTS = ("", *map(str, range(25, 36)))
 PERCENT = re.compile(r"(\d{1,2}(\.\d+)?)?")
 
 
-def _trade_facts(row: Row, teams: Collection[str], now: str, two_way: Collection[str]) -> TradeFacts:
+def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, str]) -> TradeFacts:
     def yes_no(column: str) -> bool | None:
         return YES_NO.get(row.one_of(column, (*YES_NO, "")))
 
@@ -514,10 +514,11 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, two_way: Collection
     if cannot_go_to and row.cells["can_veto"] != "yes":
         row.bad("a player whose team matched an offer can block a trade too, so can_veto has to be yes")
     ends = row.season("two_way_ends") if row.cells["two_way_ends"] else None
-    if ends and now and ends not in (now, season_after(now)):
+    deal = deals.get(row.cells["player_id"])  # None on July 1, when salaries.csv has nothing for the new season yet
+    if ends and now and (ends > season_after(now) or (deal and ends < now)):
         row.bad("two_way_ends has to be this season or the next. A two-way deal covers two at most (CBA II 11(d))")
-    if ends and row.cells["player_id"] not in two_way:
-        row.bad("two_way_ends has to be empty for a player who isn't on a two-way deal this season")
+    if ends and deal not in (None, "two-way"):
+        row.bad("two_way_ends has to be empty for a player who isn't on a two-way deal")
     bonus = row.shaped("trade_bonus", PERCENT)
     if PERCENT.fullmatch(bonus) and bonus and Fraction(bonus) > MOST_TRADE_BONUS:
         row.bad(f"trade_bonus is over {MOST_TRADE_BONUS}, the most the rules allow (T9)")
@@ -540,14 +541,14 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, two_way: Collection
 
 
 def trade_facts(
-    rows: list[Row], teams: Collection[str], players: Collection[str], now: str, two_way: Collection[str]
+    rows: list[Row], teams: Collection[str], players: Collection[str], now: str, deals: dict[str, str]
 ) -> dict[str, TradeFacts]:
     """A player who isn't there is one we know nothing about, so a trade with him can't be called legal.
 
-    now is this season, and two_way is everyone on a two-way deal in it.
+    now is this season, and deals has the status of each player's contract in it.
     """
     unique(rows, "player_id")
-    return {row.known("player_id", players, "players.csv"): _trade_facts(row, teams, now, two_way) for row in rows}
+    return {row.known("player_id", players, "players.csv"): _trade_facts(row, teams, now, deals) for row in rows}
 
 
 REACHED = ("missed", "round 1", "round 2", "round 3", "finals", "champion")  # how far a team went, each past the last
