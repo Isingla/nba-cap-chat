@@ -577,7 +577,8 @@ def _team(
         unclear.append(CASH_LIMIT)
         unclear += [CASH_NEXT_SEASON] * dates.after_season(league.day, amounts)
     match["depends_on"] = _plain(match["depends_on"])
-    checks = [check | {"unclear": _plain(check["unclear"])} for check in checks]
+    rests_on = [*rests_on, *(doubt for check in pick_checks for doubt in check["rests_on"])]
+    checks = [check | {key: _plain(check[key]) for key in ("unclear", "rests_on") if key in check} for check in checks]
     checks += dates.player_checks(league, sent, theirs.team, amounts)
     line = match["locks_under"]
     lock = {
@@ -602,6 +603,7 @@ def _team(
         "without_trade_bonuses": [] if enough else _names(league, tuple(given_up)),
         "rests_on": _plain(rests_on),
         "broken": any(check["result"] == "broken" for check in checks),
+        "likely_broken": any(check["result"] == "likely broken" for check in checks),
         "unclear": _plain(unclear),
         "fix": _fix(checks),
         "locks": lock if line else None,
@@ -668,7 +670,8 @@ def _settled(league: League, teams: list[dict]) -> League:
 
 
 def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tuple[dict, League]:
-    """The answer, and the league after the trade. If the trade isn't legal, the league stays as it was.
+    """The answer, and the league after the trade. If the trade isn't legal, or likely isn't, the league stays
+    as it was.
 
     all_ways adds the other legal ways to match the salaries, besides the one that limits the team least.
     """
@@ -711,6 +714,8 @@ def trade(league: League, sends: Sequence[Sends], all_ways: bool = False) -> tup
             if then["first_day"]:  # another wait only shows up by then, such as when an exception has run out
                 first = then["first_day"]
         return move | {"verdict": "not legal", "first_day": first}, league
+    if any(t["likely_broken"] for t in teams):
+        return move | {"verdict": "likely not legal"}, league
     if not unclear and not any(t["unclear"] for t in teams):
         move["verdict"] = "likely legal" if any(t["rests_on"] for t in teams) else "legal"
     return move, _settled(after, teams)

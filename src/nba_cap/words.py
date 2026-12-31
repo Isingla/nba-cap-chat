@@ -498,6 +498,12 @@ def _picks_and_cash(team: dict) -> list[str]:
             said.append(f"The {asset['year']} {ROUNDS[asset['round']]} stays if it lands {low}-{high}. {what}.")
     broken = [check for check in team["checks"] if check["about"] == "draft pick" and check["result"] == "broken"]
     said += [f"NOT LEGAL: {check['what']} (rule {check['rule']})." for check in broken]
+    for check in team["checks"]:
+        if check["about"] == "draft pick" and check["rests_on"]:
+            verdict = "LIKELY NOT LEGAL: " if check["result"] == "likely broken" else "LIKELY LEGAL: "
+            why = [f"{doubt['what']}." for doubt in check["rests_on"]]
+            what = check["what"] or "it gives up a first and gets cash with something else"
+            said.append(f"{verdict}{what} (rule {check['rule']}). {' '.join(why)}")
     if lock := team["cash_lock"]:
         line = f"Sending cash locks a team under the {LINE_NAMES[lock['line']]} for the rest of the season"
         already = {True: "", False: ". It is already locked under an apron", None: ""}[lock["new"]]
@@ -591,7 +597,8 @@ def _when(move: dict) -> list[str]:
         likely = "is likely" if first["verdict"] == "likely legal" else "is"
         said.append(f"The first day this trade could happen {likely} {_day(first['day'])}{legal_if}.")
     else:
-        but = "it still wouldn't be" if first["verdict"] == "not legal" else "we can't tell if it would be"
+        still = {"not legal": "it still wouldn't be", "likely not legal": "it still likely wouldn't be"}
+        but = still.get(first["verdict"], "we can't tell if it would be")
         closed = f" Trades are closed from the deadline until then (rule {first['rule']})." if first["rule"] else ""
         said.append(f"The dates allow it from {_day(first['day'])}, but {but} legal then.{closed}")
     return said
@@ -658,7 +665,9 @@ def _move(move: dict) -> list[str]:
         lines += _picks_and_cash(team)
         lines += _counts(team)
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
-        lines += [f"This rests on our best figures. {_doubt(doubt)}" for doubt in team["rests_on"]]
+        on_picks = [doubt for check in team["checks"] for doubt in check.get("rests_on", ())]
+        figures = [doubt for doubt in team["rests_on"] if doubt not in on_picks]
+        lines += [f"This rests on our best figures. {_doubt(doubt)}" for doubt in figures]
         lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]
         lines += _other_ways(checks["salary matching"], len(team["sends"]) < 2)

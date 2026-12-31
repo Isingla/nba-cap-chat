@@ -151,15 +151,27 @@ def test_nobody_can_get_the_right_to_swap_for_a_frozen_pick_either(trade):
         *[(f"top-{n} protected", 2029, "broken") for n in (12, 13, 14, 15)],
         *[(f"top-{n} protected", 2029, "pass") for n in (1, 11, 16, 20)],
         ("lottery protected", 2029, "broken"),
-        ("top-14 protected", 2031, "unclear"),  # the league's note is about three drafts
-        ("protected 5-14", 2029, "unclear"),
+        ("top-14 protected", 2031, "likely broken"),  # the league names no years, but its lottery ends in 2029
+        ("protected 5-14", 2029, "likely broken"),
         ("5-10 protected", 2029, "pass"),
-        ("top-14 protected swap", 2029, "unclear"),
+        ("5-30 protected", 2029, "pass"),  # a swap agreed in July 2026 had 6-30
+        ("top-14 protected swap", 2029, "likely broken"),
     ],
 )
 def test_the_ban_on_some_protection(trade, protection, year, result):
     move = trade("Foxes", f"9033, {year} first {protection}", "Gulls", "9006")
     assert [c["result"] for c in team(move, "LKF")["checks"] if c.get("rule") == "P4"] == [result]
+
+
+def test_likely_not_legal_says_what_it_rests_on_and_moves_nothing(trade):
+    move = trade("Goats", "9053, HCG 2027 first protected 5-14", "Gulls", "9006")
+    assert move["verdict"] == "likely not legal"
+    assert ["our reading" in doubt["what"] for doubt in team(move, "RDG")["rests_on"]] == [True]
+
+
+def test_a_broken_rule_beats_a_likely_one(trade):
+    move = trade("Goats", "9053, HCG 2027 first protected 5-14, 2028 first", "Gulls", "9006")
+    assert move["verdict"] == "not legal"
 
 
 def test_the_ban_does_not_touch_seconds(trade):
@@ -176,7 +188,8 @@ def test_the_ban_does_not_touch_seconds(trade):
         ("9040, 2027 second", "broken", "the league took it away"),
         ("9040, 2029 first from the Gulls", "broken", "it goes to the Gulls"),
         ("9040, 2027 first from the Miners", "pass", None),  # it passes on what it may get
-        ("9040, 2027 first from the Miners top-10 protected", "unclear", "whether it can add protection"),
+        ("9040, 2027 first from the Miners top-10 protected", "likely broken", "it can't add protection"),
+        ("9040, 2028 first from the Foxes top-4 protected", "pass", None),  # its own, so it owned it outright
     ],
 )
 def test_a_team_can_only_send_what_it_has(trade, sends, result, what):
@@ -236,7 +249,8 @@ def test_a_trade_that_is_not_legal_moves_no_pick(trade, ask, league):
     ("sends", "gets", "result"),
     [
         ("2029 first", "cash", "broken"),
-        ("2029 first", "cash, 2030 second", "unclear"),
+        ("2029 first", "cash, 2030 second", "likely pass"),
+        ("2029 first", "cash, 2030 second top-55 protected", "unclear"),  # next to nothing
         ("2029 first", "cash, 2030 first", "pass"),
         ("2029 first", "cash, 9063", "pass"),
         ("2029 first swap", "cash", "unclear"),
