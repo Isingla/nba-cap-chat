@@ -47,7 +47,19 @@ Decided by Ishaan. Add a date when something changes.
   any number of teams (2026-12-28).
 
 ## What the rules engine answers
-- A move gets legal, likely legal, likely not legal, not legal or can't tell. The likely ones so far come up only for a
+- A new level, "we say legal" or "we say not legal", is for an unclear rule where the evidence leans one way (agreed by
+  Ishaan 2026-12-30, built in #61). It always shows what is for it, what is against it and what would settle it. On the site
+  it has to look different at a glance, not only in small text, so nobody shares it as plain "legal".
+  - A second check that can't see our answer has to lean the same way. If it doesn't, the answer stays "can't tell".
+  - We keep a scorecard. When a real trade or an official text settles one, we record if we were right. If we miss too often,
+    we go back to "can't tell". How many misses is too many isn't set.
+  - The line between the two, our pick: "likely" when a source states the rule outright and nothing clearly says otherwise, or
+    for a fact with a best figure. "We say" when no source settles this exact case, or good sources disagree.
+  - Two separate "we say legal" leans in one move make it "can't tell", because two leans together can be worse than even
+    odds (Ishaan, 2026-12-30).
+  - How the rest combine, our pick: "not legal" wins, then "likely not legal", then "we say not legal". If nothing leans
+    against the move, the weakest answer wins: can't tell, then we say legal, then likely legal.
+- Until #61 is built, a move gets legal, likely legal, likely not legal, not legal or can't tell. The likely ones so far come up only for a
   partly published bonus and two pick rules: P4 and P5. The other cases are still to come (see Daily updates,
   2026-12-30). One clearly broken rule makes it not legal, even if
   something else is unclear (2026-12-29).
@@ -156,9 +168,9 @@ Decided by Ishaan. Add a date when something changes.
   likely verdict from what we have and say what it rests on, such as "likely legal, going by $2.4M from one source"
   (2026-12-30). The wording is our suggestion.
 - "Likely legal" and "likely not legal" apply everywhere, not only to daily updates: whenever a fact isn't confirmed but we
-  have a best figure for it. "Can't tell" stays for when we have no figure at all or the rule itself is unclear
-  (2026-12-30). The rules engine does this for partly published bonuses since #23. The rest gets its own ticket.
-- Every "likely" and every "can't tell" names exactly what it's held up on: the fact that is missing or unconfirmed, or the
+  have a best figure for it. "Can't tell" stays for when we have no figure at all, or the rule is unclear and the evidence
+  doesn't lean (2026-12-30). The rules engine does this for partly published bonuses since #23. The rest gets its own ticket.
+- Every "likely", "we say" and "can't tell" names exactly what it's held up on: the fact that is missing or unconfirmed, or the
   rule that is unclear (2026-12-30).
 - The job runs once every morning. It also runs in the evening during the week of the trade deadline (February 11, 2027)
   and from June 30 to mid July. Every run looks again at anything still being checked (2026-12-30).

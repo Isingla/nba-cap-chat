@@ -5,7 +5,8 @@ What each cap term means in this project. Rules and dollar figures live elsewher
 ## Answers
 
 **Verdict**:
-The answer to whether a move is allowed: legal, likely legal, likely not legal, not legal or can't tell.
+The answer to whether a move is allowed: legal, likely legal, we say legal, can't tell, we say not legal, likely not legal or
+not legal.
 _Avoid_: Grade, result, rating
 
 **Legal**:
@@ -17,12 +18,22 @@ At least one rule is clearly broken, even if something else is unclear.
 _Avoid_: Invalid, fails, rejected
 
 **Likely legal**, **likely not legal**:
-The verdict that follows from our best figure for a fact that isn't confirmed, when another figure could change it. It says
-what it rests on.
+The verdict when the evidence is strong but not confirmed: our best figure for a fact, when another figure could change the
+answer, or a rule that a source states outright but no official text does. It says what it rests on.
 _Avoid_: Probably, should be fine
 
+**We say legal**, **we say not legal**:
+Our own call on an unclear rule, when the evidence leans one way but no source settles this exact case, or good sources
+disagree. It shows what is for it, what is against it and what would settle it. A blind second check has to lean the same way.
+_Avoid_: Our guess, probably, legal (on its own)
+
+**Scorecard**:
+The list of "we say" verdicts that a real trade or an official text has settled, and whether we were right.
+_Avoid_: Record, accuracy
+
 **Can't tell**:
-No rule is clearly broken, but a rule is unclear or we have no figure at all for a fact it needs.
+No rule is clearly broken, and either we have no figure at all for a fact it needs, or a rule is unclear and the evidence
+doesn't lean, or the blind second check doesn't lean the same way.
 _Avoid_: Maybe, unknown, warning
 
 **Citation**:
