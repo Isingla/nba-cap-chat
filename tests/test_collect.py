@@ -834,7 +834,8 @@ def test_the_results_stop_before_a_game_that_is_still_on(job):
 def test_an_older_game_that_never_finished_is_reported(job):
     late = game(4, "2026-12-27", "HCG", "LKF", "50-40", state="in_progress")
     rows, wrong = results(job, *THREE, late)
-    assert rows == SAVED and wrong == ["BALLDONTLIE still has LKF at HCG on 2026-12-27 as not finished"]
+    assert rows == [SAVED[0], "2026-12-26,none,none,none"]
+    assert wrong == ["BALLDONTLIE still has LKF at HCG on 2026-12-27 as not finished, so our results stop before it"]
 
 
 def test_a_game_today_counts_in_the_comparison_but_is_not_saved_yet(job):

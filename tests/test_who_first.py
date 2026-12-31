@@ -118,6 +118,15 @@ def test_a_game_of_that_day_that_changes_the_order_is_named(first):
     assert first(*games, through="2026-12-26")["with_that_day"] is None
 
 
+def test_the_order_with_that_days_games_has_its_own_records(first):
+    """The Goats lost to the Gulls. Another loss on the day itself makes both 3-3."""
+    games = [*records(HCG=(2, 3), RDG=(3, 1), **OTHERS), "2026-12-10,HCG,RDG,HCG", "2026-12-26,RDG,LKF,LKF"]
+    said = first(*games, through="2026-12-26")
+    assert ids(said) == []
+    (goats,) = said["with_that_day"]["worse"]
+    assert (goats["id"], goats["record"], goats["same_record"]) == ("RDG", "3-3", True)
+
+
 @pytest.mark.parametrize(("day", "clears", "standings"), [("11-30", "12-02", "last"), ("12-01", "12-03", "this")])
 def test_december_1_is_the_first_day_of_this_seasons_record(first, day, clears, standings):
     waived = ("free_agents.csv", "2026-12-26,2026-12-28", f"2026-{day},2026-{clears}")
@@ -128,8 +137,9 @@ def test_december_1_is_the_first_day_of_this_seasons_record(first, day, clears, 
     assert ids(said) == (["PNH", "RDG"] if standings == "last" else [])
 
 
-def test_results_that_stop_too_early_say_so(first):
-    said = first(*GAMES, through="2026-12-20", edits=[("league.json", "2026-12-26", "2026-12-27")])
+@pytest.mark.parametrize("today", ["2026-12-26", "2026-12-27"])
+def test_results_that_stop_too_early_say_so(first, today):
+    said = first(*GAMES, through="2026-12-20", edits=[("league.json", "2026-12-26", today)] * (today[-1] == "7"))
     assert (said["through"], said["older"], said["can_change"]) == ("2026-12-20", True, False)
     assert "through the games of December 20, 2026" in first.words and "Our results stop there" in first.words
 

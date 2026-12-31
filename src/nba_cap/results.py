@@ -43,19 +43,20 @@ def read(reader, season: str, day: str, teams: Collection[str], kept: str) -> Sa
         reader.not_read.append(f"{BALLDONTLIE}'s results weren't used: {off}")
         return None, None
     last = min((date.fromisoformat(day) - timedelta(days=1)).isoformat(), ends)
-    waiting = [one for one in counted if not one.winner and one.day <= last]
-    for one in waiting:
-        if one.day < last:  # yesterday's can still be on when the job runs early
-            reader.not_read.append(f"{BALLDONTLIE} still has {one.away} at {one.home} on {one.day} as not finished")
-    if any(one.day == last for one in waiting):
-        last = (date.fromisoformat(last) - timedelta(days=1)).isoformat()
+    if waiting := sorted((one for one in counted if not one.winner and one.day <= last), key=lambda one: one.day):
+        for one in waiting:
+            if one.day < last:  # yesterday's can still be on when the job runs early
+                about = f"{one.away} at {one.home} on {one.day}"
+                reader.not_read.append(
+                    f"{BALLDONTLIE} still has {about} as not finished, so our results stop before it"
+                )
+        last = (date.fromisoformat(waiting[0].day) - timedelta(days=1)).isoformat()
     now = [{"day": str(g.day), "home": g.home, "away": g.away, "winner": g.winner} for g in over if str(g.day) <= last]
     if not now:
         return None, None
     ended = {"day": last, "home": NOBODY, "away": NOBODY, "winner": NOBODY}
     old = [row for row in before if season_of(date.fromisoformat(row["day"])) == season]
-    rows = [row for row in before if row not in old and row["home"] != NOBODY]
-    rows += [row | {"source": LINK} for row in [*sorted(now, key=lambda row: (row["day"], row["home"])), ended]]
+    rows = [row | {"source": LINK} for row in [*sorted(now, key=lambda row: (row["day"], row["home"])), ended]]
     return _text(rows), {"source": BALLDONTLIE, "link": LINK, "through": last} | _changes(old, now)
 
 

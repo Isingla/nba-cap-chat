@@ -459,8 +459,8 @@ log can be a day behind. Someone the log moved in the last three days is left ou
 source, and `src/nba_cap/web.py` lists the only five sites it may ask, follows robots.txt and waits 3 seconds between pages.
 
 **Results:** every run reads BALLDONTLIE's list of the season's games up to today and writes `games.csv` again (`src/nba_cap/results.py`), so no game is in twice and
-a corrected score replaces the old one. Games that were put off or aren't over don't count. The results are complete through yesterday, or the day before if one of yesterday's
-games isn't over. First the games have to add up to the site's own standings for every team. If they don't, the file stays as it was and `not_read` says which teams. The pages
+a corrected score replaces the old one. Games that were put off or aren't over don't count. The results are complete through yesterday, or the day before the first game that should be
+over and isn't. First the games have to add up to the site's own standings for every team. If they don't, the file stays as it was and `not_read` says which teams. The pages
 themselves aren't saved. Once the last day of the regular season is in, nothing more is read.
 
 **Announcements the log missed:** every run reads the news page of all 30 teams (`news` in `src/nba_cap/team_ids.json`, because

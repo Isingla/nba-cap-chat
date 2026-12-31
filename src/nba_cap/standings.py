@@ -119,8 +119,9 @@ def _order(games: list[Game], team: str, others: Collection[str]) -> dict[str, l
     return order
 
 
-def _by_wins(league: "League", season: str, team: str, others: Collection[str]) -> dict[str, list[str]]:
-    """For a whole season whose games we don't have. Everyone played 82, so wins will do, but a tie stays open."""
+def _by_last_seasons_wins(league: "League", team: str, others: Collection[str]) -> dict[str, list[str]]:
+    """We don't keep last season's games. Everyone played 82, so wins will do, but a tie stays open."""
+    season = seasons_before(league.season, 1)[0]
     wins = {one: league.team_results.get((one, season)) for one in (team, *others)}
     mine, order = wins[team], {"worse": [], "same": [], "depends": [], "unknown": []}
     for one in sorted(others, key=lambda one: (wins[one].wins if wins[one] else 0, one)):
@@ -131,48 +132,55 @@ def _by_wins(league: "League", season: str, team: str, others: Collection[str]) 
     return order
 
 
-def who_first(league: "League", team: str, old_team: str, waived: date) -> dict:
+def _named(league: "League", team: str, order: dict[str, list[str]], games: Iterable[Game]) -> dict[str, list[dict]]:
+    """The order with each team's name, and its record in these games."""
+    records = totals(games)
+    mine = _share(records.get(team))
+    return {
+        place: [
+            {
+                "id": one,
+                "name": league.teams[one].full_name,
+                "record": "{}-{}".format(*records[one]) if one in records else None,
+                "same_record": mine is not None and _share(records.get(one)) == mine,
+            }
+            for one in those
+        ]
+        for place, those in order.items()
+    }
+
+
+def who_first(league: "League", team: str, old_team: str, waived: date, *, made_up_waiver: bool = False) -> dict:
     """The teams that would get him before this one if they claim him too. Through November 30 it goes by last season.
 
     We don't know the hour he was waived, so his day's own games are left out. with_that_day is the order with them, if
-    that is another one.
+    that is another one. A made_up_waiver hasn't happened, so results that stop early can still change.
     """
     this = waived > date(int(league.season[:4]), *LAST_SEASON_COUNTS_UNTIL)
-    season = league.season if this else seasons_before(league.season, 1)[0]
-    about = {"rule": "S16", "standings": "this season" if this else "last season", "through": None, "older": False}
-    about |= {"can_change": False, "with_that_day": None}
+    about = {"rule": "S16", "standings": "this season" if this else "last season", "through": None, "record": None}
+    about |= {"older": False, "can_change": False, "with_that_day": None}
     others = [one for one in league.teams if one not in (team, old_team)]
-    games = [game for game in league.results.games if season_of(game.day) == season]
-
-    def named(order: dict[str, list[str]]) -> dict[str, list[dict]]:
-        records = totals(before)
-        return {
-            place: [
-                {"id": one, "name": league.teams[one].full_name}
-                | ({"record": "{}-{}".format(*records[one])} if one in records else {})
-                | {"same_record": one in records and _share(records[one]) == _share(records.get(team))}
-                for one in those
-            ]
-            for place, those in order.items()
-        }
-
+    if not this:
+        return about | _named(league, team, _by_last_seasons_wins(league, team, others), ())
+    games = [game for game in league.results.games if season_of(game.day) == league.season]
     before = [game for game in games if game.day < waived]
     if not before:
-        known = not this or any(one[1] == season for one in league.team_results)
-        return about | named(_by_wins(league, season, team, others if known else ()))
+        return about | {"worse": [], "same": [], "depends": [], "unknown": []}
     order = _order(before, team, others)
-    about |= named(order) | {"record": "{}-{}".format(*totals(before).get(team, (0, 0)))}
-    if not this:
-        return about
     needed = waived - timedelta(days=1)
-    if ends := (figures(season) or {}).get("regular_season_ends"):
-        needed = min(needed, date.fromisoformat(ends))
+    if amounts := figures(league.season):
+        needed = min(needed, date.fromisoformat(amounts["regular_season_ends"]))
     through = min(needed, league.results.through)
     late = through < needed
-    about |= {"through": through.isoformat(), "older": late and waived < league.day}
-    about["can_change"] = late and not about["older"]
+    about |= {
+        "through": through.isoformat(),
+        "older": late and not made_up_waiver,
+        "can_change": late and made_up_waiver,
+    }
+    about |= {"record": "{}-{}".format(*totals(before).get(team, (0, 0)))} | _named(league, team, order, before)
     if league.results.through >= waived:
-        after = _order([game for game in games if game.day <= waived], team, others)
+        until = [game for game in games if game.day <= waived]
+        after = _order(until, team, others)
         if any(set(after[place]) != set(order[place]) for place in order):
-            about["with_that_day"] = named(after)
+            about["with_that_day"] = _named(league, team, after, until)
     return about

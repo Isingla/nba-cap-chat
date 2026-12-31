@@ -447,7 +447,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
     move |= {
         "from_team": _team(league, old_team),
         "claim_until": clears.isoformat(),
-        "who_first": standings.who_first(league, team, old_team, free.waived),
+        "who_first": standings.who_first(league, team, old_team, free.waived, made_up_waiver=held.facts is not None),
         "tradeable_from": dates.claim_wait(clears, amounts).isoformat(),
     }
     facts = facts_for(replace(waived, salaries=(*others, *his_rows)), [team], [player])
