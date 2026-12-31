@@ -889,6 +889,18 @@ def test_results_that_cannot_be_read_leave_the_old_ones(job, answer):
     assert rows == SAVED and "BALLDONTLIE's list of results wasn't used" in wrong[0]
 
 
+def test_a_team_with_two_games_on_one_day_is_not_believed(job):
+    twice = game(4, "2026-12-28", "HCM", "RDG", "90-80")
+    rows, (wrong,) = results(job, *THREE, twice)
+    assert rows == [] and "a team has two games on one day" in wrong
+
+
+@pytest.mark.parametrize("answer", [NotRead("it answered 503"), "[]", json.dumps({"data": []})])
+def test_without_the_standings_nothing_is_saved(job, answer):
+    rows, (wrong,) = results(job, *THREE, parts={STANDINGS: answer})
+    assert rows == [] and "BALLDONTLIE's table of standings wasn't used" in wrong
+
+
 def test_undoing_a_day_keeps_the_results(job):
     results(job, *THREE)
     undo(job.practice, "2026-12-28", "2026-12-29", job.start)

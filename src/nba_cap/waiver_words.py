@@ -165,11 +165,11 @@ def _not_allowed(check: dict, move: dict) -> str:
 def _who_first(first: dict) -> list[str]:
     said = "If several teams claim him, the one with the worst record when he was waived gets him"
     if first["standings"] == "last season":
-        return [f"{said}. Through November 30 that is last season's record (rule S16).", *_places(first)]
+        return [f"{said}. Through November 30 that is last season's record (rule S16, by-laws 5.05).", *_places(first)]
     if not first["through"] and not any(first[place] for place in PLACES):
-        return [f"{said} (rule S16). We don't have this season's results, so we can't say who that is."]
+        return [f"{said} (rule S16, by-laws 5.05). We don't have this season's results, so we can't say who that is."]
     games = f", through the games of {_day(first['through'])}" if first["through"] else ""
-    lines = [f"{said}. That is this season's record{games} (rule S16)."]
+    lines = [f"{said}. That is this season's record{games} (rule S16, by-laws 5.05)."]
     if first["older"]:
         lines.append("  Our results stop there. That is before the day he was waived, so the order could be different.")
     if first["can_change"]:
@@ -187,6 +187,7 @@ PLACES = {
     "worse": "Ahead of this team",
     "same": "With the same record and nothing between them in their own games, so a coin toss decides",
     "depends": "With the same record, so the claiming teams' games against each other decide, and then a coin toss",
+    "after": "With the same record, but after this team by their games against each other",
     "unknown": "We don't have the records to compare with",
 }
 
@@ -199,7 +200,9 @@ def _places(first: dict) -> list[str]:
     ]
     if tied := [team["name"] for team in first["worse"] if team["same_record"]]:
         lines.insert(1, f"    {_list(tied)} by the games of the teams with this team's record against each other.")
-    return lines or ["  Nobody comes before this team."]
+    if not any(first[place] for place in PLACES if place != "after"):
+        lines.insert(0, "  Nobody comes before this team.")
+    return lines
 
 
 def _offer(move: dict) -> list[str]:

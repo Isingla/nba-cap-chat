@@ -13,6 +13,9 @@ ON_NOVEMBER = [  # waived on this day instead
 ]
 
 
+PLACES = ("worse", "same", "depends", "after", "unknown")
+
+
 def records(**teams):
     """Games against the Foxes, one a day from opening night, that give each team this many wins and losses."""
     day, games = date(2026, 10, 20), []
@@ -50,13 +53,13 @@ def test_the_worst_percentage_comes_first_and_not_the_fewest_wins(first):
     assert ids(said) == ["RDG", "HCM"]  # .400 and .429, before the Gulls' .500. The Herons have .667
     assert (said["record"], [team["record"] for team in said["worse"]]) == ("2-2", ["2-3", "3-4"])
     assert (said["standings"], said["through"], said["rule"]) == ("this season", "2026-12-25", "S16")
-    assert "through the games of December 25, 2026 (rule S16)" in first.words
+    assert "through the games of December 25, 2026 (rule S16, by-laws 5.05)" in first.words
     assert "Ahead of this team: Ridgemont Goats and Harbor City Miners." in first.words
 
 
 def test_the_team_that_waived_him_is_not_in_the_order(first):
     said = first(*records(HCG=(2, 3), RDG=(6, 0), PNH=(6, 0), HCM=(6, 0)))  # so the Foxes are 3-20
-    assert not any(said[place] for place in ("worse", "same", "depends", "unknown"))
+    assert not any(said[place] for place in PLACES)
     assert "Nobody comes before this team." in first.words
 
 
@@ -77,6 +80,7 @@ def test_two_tied_teams_go_by_their_own_games(first, gulls, goats, between, wors
     games = [f"2026-12-{10 + n},HCG,RDG,{winner}" for n, winner in enumerate(between)]
     said = first(*records(HCG=gulls, RDG=goats, **OTHERS), *games)
     assert (ids(said), ids(said, "same"), said["depends"]) == (worse, same, [])
+    assert ids(said, "after") == ([] if worse or same else ["RDG"])
     assert ("coin toss decides: Ridgemont Goats." in first.words) == bool(same)
     assert ("Ridgemont Goats by the games of the teams with this team's record" in first.words) == bool(worse)
 
@@ -96,6 +100,16 @@ def test_three_tied_teams_depend_on_who_claims(first, records_, between, worse, 
     games = [f"2026-12-{10 + n},{game.replace(' ', ',')}" for n, game in enumerate(between)]
     said = first(*records(**records_, HCM=(9, 0)), *games)
     assert (ids(said), ids(said, "depends"), said["same"]) == (worse, depends, [])
+
+
+def test_three_tied_teams_that_have_not_played_each_other_toss_a_coin(first):
+    said = first(*records(HCG=(1, 1), PNH=(2, 2), RDG=(1, 1), HCM=(9, 0)))
+    assert (ids(said, "same"), said["depends"]) == (["PNH", "RDG"], [])
+
+
+def test_a_team_that_has_not_played_is_not_placed(first):
+    said = first(*records(HCG=(1, 1), PNH=(2, 0), RDG=(2, 0)))
+    assert ids(said, "unknown") == ["HCM"] and "We don't have the records to compare with" in first.words
 
 
 GAMES = records(HCG=(2, 2), RDG=(2, 1), PNH=(9, 0), HCM=(9, 0))
@@ -137,6 +151,13 @@ def test_december_1_is_the_first_day_of_this_seasons_record(first, day, clears, 
     assert ids(said) == (["PNH", "RDG"] if standings == "last" else [])
 
 
+def test_a_tie_in_last_seasons_record_stays_open(first):
+    waived = ("free_agents.csv", "2026-12-26,2026-12-28", "2026-11-30,2026-12-02")
+    same = ("team_results.csv", "RDG,2025-26,47", "RDG,2025-26,50")  # the Gulls' 50
+    said = first(through=None, edits=[*ON_NOVEMBER, ("league.json", "2026-12-26", "2026-11-30"), waived, same])
+    assert (ids(said), ids(said, "depends")) == (["PNH"], ["RDG"])
+
+
 @pytest.mark.parametrize("today", ["2026-12-26", "2026-12-27"])
 def test_results_that_stop_too_early_say_so(first, today):
     said = first(*GAMES, through="2026-12-20", edits=[("league.json", "2026-12-26", today)] * (today[-1] == "7"))
@@ -147,7 +168,7 @@ def test_results_that_stop_too_early_say_so(first, today):
 def test_without_results_the_order_is_unknown_and_the_verdict_stays(first):
     said = first(through=None)
     assert (first.verdict, said["through"]) == ("legal", None)
-    assert not any(said[place] for place in ("worse", "same", "depends", "unknown"))
+    assert not any(said[place] for place in PLACES)
     assert "We don't have this season's results, so we can't say who that is." in first.words
     first(*records(HCG=(0, 20), RDG=(1, 0)))
     assert first.verdict == "legal"

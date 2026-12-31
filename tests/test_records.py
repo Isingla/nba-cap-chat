@@ -166,6 +166,7 @@ def test_a_broken_starting_point_is_not_blamed_on_a_record(start):
     ("changes", "says"),
     [
         ({"file": "wages.csv"}, "file is 'wages.csv'"),
+        ({"file": "games.csv"}, "games.csv isn't changed by moves"),
         ({"state": "sure"}, "state is 'sure'"),
         ({"sources": []}, "sources has to be a list of links"),
         ({"sources": ["made up"]}, "sources has to be a list of links"),

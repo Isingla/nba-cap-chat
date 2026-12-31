@@ -21,6 +21,7 @@ COLUMNS = ["day", "home", "away", "winner", "source"]
 NOBODY = "none"  # in place of the teams, in the row that says through which day the results are complete
 LAST_SEASON_COUNTS_UNTIL = 11, 30  # by-laws 5.05
 AHEAD, BEHIND, TOSS, OPEN = "ahead", "behind", "coin toss", "open"
+PLACE = {AHEAD: "worse", BEHIND: "after", TOSS: "same", OPEN: "depends"}  # where a tied team goes in the order
 
 
 @dataclass(frozen=True)
@@ -94,18 +95,25 @@ def _tie(games: list[Game], team: str, other: str, tied: Collection[str]) -> str
             group = {team, other, *more}
             theirs = totals(game for game in games if {game.home, game.away} <= group)
             mine, his = _share(theirs.get(team)), _share(theirs.get(other))
-            if mine is None or his is None:  # with three or more nothing says what happens to one who hasn't played
-                found.add(TOSS if not more else OPEN)
+            if not theirs:
+                found.add(TOSS)
+            elif mine is None or his is None:  # the by-laws don't say what happens to one who hasn't played the others
+                found.add(OPEN)
             else:
                 found.add(TOSS if his == mine else AHEAD if his < mine else BEHIND)
     return found.pop() if len(found) == 1 else OPEN
+
+
+def _nobody() -> dict[str, list]:
+    """Every place in the order, with nobody in it yet. after has the tied teams that come behind this one."""
+    return {place: [] for place in ("worse", "same", "depends", "after", "unknown")}
 
 
 def _order(games: list[Game], team: str, others: Collection[str]) -> dict[str, list[str]]:
     """The other teams by where they come against this one. A team that hasn't played is in unknown."""
     records = totals(games)
     shares = {one: _share(records.get(one)) for one in (team, *others)}
-    mine, order = shares[team], {"worse": [], "same": [], "depends": [], "unknown": []}
+    mine, order = shares[team], _nobody()
     tied = [one for one in others if mine is not None and shares[one] == mine]
     for one in sorted(others, key=lambda one: (shares[one] or 0, one)):
         if mine is None or shares[one] is None:
@@ -113,9 +121,7 @@ def _order(games: list[Game], team: str, others: Collection[str]) -> dict[str, l
         elif shares[one] < mine:
             order["worse"].append(one)
         elif one in tied:
-            place = _tie(games, team, one, tied)
-            if place != BEHIND:
-                order[{AHEAD: "worse", TOSS: "same", OPEN: "depends"}[place]].append(one)
+            order[PLACE[_tie(games, team, one, tied)]].append(one)
     return order
 
 
@@ -123,7 +129,7 @@ def _by_last_seasons_wins(league: "League", team: str, others: Collection[str]) 
     """We don't keep last season's games. Everyone played 82, so wins will do, but a tie stays open."""
     season = seasons_before(league.season, 1)[0]
     wins = {one: league.team_results.get((one, season)) for one in (team, *others)}
-    mine, order = wins[team], {"worse": [], "same": [], "depends": [], "unknown": []}
+    mine, order = wins[team], _nobody()
     for one in sorted(others, key=lambda one: (wins[one].wins if wins[one] else 0, one)):
         if not mine or not wins[one]:
             order["unknown"].append(one)
@@ -165,7 +171,7 @@ def who_first(league: "League", team: str, old_team: str, waived: date, *, made_
     games = [game for game in league.results.games if season_of(game.day) == league.season]
     before = [game for game in games if game.day < waived]
     if not before:
-        return about | {"worse": [], "same": [], "depends": [], "unknown": []}
+        return about | _nobody()
     order = _order(before, team, others)
     needed = waived - timedelta(days=1)
     if amounts := figures(league.season):
