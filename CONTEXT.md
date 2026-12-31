@@ -137,7 +137,7 @@ The pick a team sends instead when a protected one stays. It can be protected to
 _Avoid_: Rollover, chain, conditional pick
 
 **Promised cash**:
-Cash a team sends only if a protected pick stays. It counts in full on the day of the trade.
+Cash a team sends only if a protected pick stays.
 _Avoid_: Conditional cash, backup cash
 
 **Linked picks**:

@@ -79,7 +79,11 @@ OPTIONS = {
     ),
 }
 EARLY_END = re.compile(r"\bearly[\s-]+termination\b|\bETO\b", re.IGNORECASE)
-IF = re.compile(r"\b(?:if|unless|in\s+case|or|back-?up|fallback|instead)\b", re.IGNORECASE)
+IF = re.compile(
+    r"\b(?:if|unless|in\s+case|or|back-?up|fallback|instead|when\w*|once|until|as\s+long|provided|"
+    r"depend\w*|based|subject\s+to)\b",
+    re.IGNORECASE,
+)
 INSTEAD = re.compile(r"\s*\binstead\b[\s.]*$", re.IGNORECASE)
 CASH_WAITS_FOR_A_PICK = (
     "has cash that depends on something. Cash can only wait for a protected pick in the same trade, written like "
@@ -295,10 +299,10 @@ def _step_parts(typed: str) -> tuple[list[str], list[str]]:
     parts = [part for part in AND.split(typed) if part]
     cash = [part for part in parts if CASH.search(part)]
     parts = [part for part in parts if part not in cash]
-    rest = re.sub(r"\b20\d\d\b", " ", parts[-1]) if parts else ""
-    return [f"{part} {rest}" if YEAR_ONLY.fullmatch(part.strip()) else part for part in parts] or [""] * (
-        not cash
-    ), cash
+    if not parts:
+        return ([] if cash else [""]), cash
+    rest = re.sub(r"\b20\d\d\b", " ", parts[-1])
+    return [f"{part} {rest}" if YEAR_ONLY.fullmatch(part.strip()) else part for part in parts], cash
 
 
 def _promised(typed: str) -> Cash:
@@ -336,16 +340,17 @@ def _with_fallbacks(league: League, team: str, other: str, typed: str, team_name
                 found.append(_pick(league, team, other, part, team_names))
             except _Unread as why:
                 around = [[*step[:j], "{}", *step[j + 1 :]] if k == i else one for k, one in enumerate(parts)]
+                around[-1] = [*around[-1], *split[-1][1]]  # the cash
                 whole = ", then ".join(" and ".join(one) for one in around)
                 options = [option | {"id": whole.replace("{}", option["id"])} for option in why.options]
                 raise _Unread(f'has "{part.strip()}" in it, which {why.problem}', options) from None
         steps.append(tuple(found))
     _check_order(steps, bool(promised))
     *before, after = steps
-    amounts = [one.amount for one in promised]
-    cash = Cash(None if None in amounts else sum(amounts)) if promised else None
+    known = sum(one.amount or 0 for one in promised)
+    cash = (Cash(known),) * bool(known) + (Cash(None),) * (Cash(None) in promised)
     for (pick,) in reversed(before):
-        after, cash = (replace(pick, otherwise=after, cash=cash),), None
+        after, cash = (replace(pick, otherwise=after, cash=cash),), ()
     return after[0]
 
 

@@ -11,7 +11,7 @@ from .assets import CashPaid
 from .data import League
 from .facts import day_in_words, season_of
 from .matching import Doubt
-from .parcels import Deal, Parcel
+from .parcels import Deal, Parcel, PickSent
 from .unconfirmed import Fact, links_in
 
 # How close to the limit an amount that only one source has starts to matter. Our choice, not a league rule (#75).
@@ -22,10 +22,15 @@ SIGNING_BONUS = {
     "sign-and-trades yet",
     "changes": [],
 }
+TRADED_ON = {
+    "rule": "L11",
+    "what": "the cash that waits for a pick, counted again if that pick is traded on. Only cbaguide says it is",
+    "changes": [],
+}
 
 
 def not_counted(deal: Deal) -> list[dict]:
-    return [SIGNING_BONUS] if _cash(deal.parcels) else []
+    return [SIGNING_BONUS] * bool(_cash(deal.parcels)) + [TRADED_ON] * bool(_promised(deal.parcels))
 
 
 def check(league: League, deal: Deal, amounts: dict) -> dict[str, list[dict]]:
@@ -71,9 +76,18 @@ def _cash(parcels: Sequence[Parcel]) -> list[int | None]:
 
 
 def _promised(parcels: Sequence[Parcel]) -> dict | None:
-    """The part that only goes if a pick stays. The amount is None if nobody said how much."""
-    amounts = [cash.amount for parcel in parcels for cash in parcel.promised()]
-    return {"amount": None if None in amounts else sum(amounts)} if amounts else None
+    """The part that only goes if a pick stays. The amount is None if nobody said how much. several is whether it waits
+    for more than one pick, each with its own cash."""
+    each = [
+        cash
+        for parcel in parcels
+        for asset in parcel.assets
+        if isinstance(asset, PickSent)
+        for cash in [asset.promised()]
+    ]
+    amounts = [cash.amount for promised in each for cash in promised]
+    several = sum(map(bool, each)) > 1
+    return {"amount": None if None in amounts else sum(amounts), "several": several} if amounts else None
 
 
 def _ways(deal: Deal, team: str) -> list[tuple[str, list[int | None]]]:

@@ -7,10 +7,11 @@ sender under the second apron ($221,686,000) is our own reading of the CBA, so a
 
 import pytest
 from test_trade import check, open_rules, team
+from test_trade_after_season import NOBODY_IN
 from test_trade_cash import SENT as GULLS_SENT
 from test_trade_cash import SOURCE, cash
 from test_trade_cash import trade as paying  # noqa: F401  (the same trade, after some payments)
-from test_trade_fallback_picks import league  # noqa: F401  (every team has its own picks for 2029 to 2033)
+from test_trade_fallback_picks import holds, league  # noqa: F401  (every team has its own picks for 2029 to 2033)
 
 FOXES, GULLS, GOATS, HERONS = "LKF", "HCG", "RDG", "PNH"
 PICK = "2029 first top-4 protected"
@@ -73,6 +74,8 @@ def test_cash_after_a_comma_goes_either_way(trade):
         ("$1,000,000, then 2029 first", "Cash can only wait for a protected pick"),
         ("$1,000,000, or 2029 first", "Cash can only wait for a protected pick"),
         ("cash, otherwise a 2029 first", "Cash can only wait for a protected pick"),
+        (f"{PICK}, then $1,000,000 when the Gulls win 50 games", "Cash can only wait for a protected pick"),
+        (f"{PICK}, then $1,000,000 depending on wins", "Cash can only wait for a protected pick"),
         ("2029 first or $1,000,000", "Cash can only wait for a protected pick"),
         ("2029 first, or $1,000,000", "Cash can only wait for a protected pick"),
         (f"{PICK}, $1,000,000 as a backup", "Cash can only wait for a protected pick"),
@@ -100,7 +103,10 @@ def test_it_counts_in_full_on_the_day_of_the_trade(paying, then, paid, breaks, s
 
 def test_it_is_added_to_the_other_cash_in_the_trade(paying):  # noqa: F811
     move = paying(*sides(f"{PICK}, then $600,000, $400,001"), paid=[SENT])
-    assert (cash(move, FOXES)["over_by"], cash(move, FOXES)["only_if_a_pick_stays"]) == (1, {"amount": 600_000})
+    assert (cash(move, FOXES)["over_by"], cash(move, FOXES)["only_if_a_pick_stays"]) == (
+        1,
+        {"amount": 600_000, "several": False},
+    )
 
 
 @pytest.mark.parametrize(("amount", "verdict"), [("$500,000", "likely legal"), ("$1,500,000", "likely not legal")])
@@ -115,6 +121,25 @@ def test_without_an_amount_it_says_how_much_is_left(paying):  # noqa: F811
     move = paying("Gulls", "9006, 2029 second top-40 protected, then cash", "Goats", "9053", paid=[GULLS_SENT])
     assert (move["verdict"], open_rules(move, GULLS), open_rules(move, GOATS)) == ("can't tell", {"L11"}, {"L11"})
     assert [cash(move, id_)["left"] for id_ in (GULLS, GOATS)] == [1_000_000, 8_495_000]
+
+
+def test_the_part_we_know_can_be_over_the_limit_by_itself(paying):  # noqa: F811
+    move = paying(*sides(f"{PICK}, then $1,000,001 and cash"), paid=[SENT])
+    assert (move["verdict"], cash(move, FOXES)["over_by"]) == ("not legal", 2)
+
+
+def test_a_choice_of_picks_keeps_the_cash(ask, league):  # noqa: F811
+    """The Foxes don't have their own 2030 first, and hold two others."""
+    for edit in (("picks.csv", "LKF,2030,1,LKF", "LKF,2030,1,HCG"), holds("HCM,2030,1"), holds("PNH,2030,1")):
+        league(*edit)
+    for typed, then in [
+        (f"{PICK}, then 2030 first and $1,000,000", "then 2030 first from the Miners and $1,000,000 in cash"),
+        ("2030 first top-4 protected, then $1,000,000", "then $1,000,000 in cash"),
+    ]:
+        (question,) = ask("trade", *sides(typed), "--data", league.folder, code=1)["questions"]
+        picked = question["options"][0]["id"]
+        (move,) = ask("trade", *sides(picked), "--data", league.folder)["moves"]
+        assert sent(move)[0]["name"].endswith(then)
 
 
 # The pick
@@ -157,7 +182,7 @@ def test_the_cap_sheet_says_what_is_owed_if_it_stays(ask, league):  # noqa: F811
     assert terms(f"{PICK}, then $1,000,000", 2029) == [first]
     assert terms(f"{PICK}, then 2030 second top-40 protected, then $1,000,000", 2030) == [
         "The Gulls get it only if the 2029 first from the Foxes lands 1-4, unless this one lands 31-40. Otherwise the "
-        "Foxes keep it. If this one stays too, they owe $1,000,000 in cash."
+        "Foxes keep it. If this one stays too, the Foxes owe $1,000,000 in cash."
     ]
 
 
@@ -255,6 +280,47 @@ def test_the_lock_holds_every_later_move_by_our_reading(plan, later, edits):
     assert (goats["hard_cap"]["status"], goats["hard_cap"]["by_promise"]) == ("not locked", True)
 
 
+@pytest.mark.parametrize("pick", ["", "2029 second top-40 protected, then "])
+def test_after_the_season_the_lock_is_a_question_for_the_next_trade(ask, league, pick):  # noqa: F811
+    """A new lock also covers next season then, and nobody knows that season's aprons yet (rule L1)."""
+    league("league.json", '"2026-12-26"', '"2027-04-12"')
+    with (league.folder / "postseason.csv").open("a") as file:
+        file.write(NOBODY_IN)
+    first = ["trade", "Gulls", f"{pick}$200,000", "Herons", "2030 second"]
+    later = ["then", "trade", "Gulls", "9014", "Goats", "9058"]
+    answer = ask("scenario", *first, *later, "--on", "2027-04-12", "--data", league.folder)
+    (doubt,) = [d["what"] for d in team(answer["moves"][1], GULLS)["unclear"] if d["rule"] == "L1"]
+    assert "whether it still fits under next season's second apron" in doubt
+    assert ("By our reading" in doubt) == bool(pick)
+
+
+def test_a_player_told_to_give_up_a_bonus_only_by_our_reading(trade, words, league):  # noqa: F811
+    """9006 has a trade bonus and the Goats would be exactly on the line without it."""
+    edits = [*goats_end(0), ("trade_facts.csv", "9006,no,0,0,", "9006,no,0,10,")]
+    plain = trade("Goats", "9053", "Gulls", "9006", edits=edits)
+    assert plain["conditions"] == []
+    move = trade("Goats", PROMISE, "Gulls", "9006")
+    assert [(c["rule"], c["by_promise"]) for c in move["conditions"]] == [("T9", True)]
+    said = words("trade", "Goats", PROMISE, "Gulls", "9006", "--data", league.folder)
+    assert "needed only by our reading that promised cash locks a team (rule M4)" in said
+
+
+def placed_terms(ask, league, typed):  # noqa: F811
+    answer = ask("trade", "Foxes", typed, "Herons", "2031 second", "--data", league.folder)
+    (foxes,) = [s for s in answer["cap_sheets"] if s["team"]["id"] == FOXES]
+    return [p["terms"] for part in ("owns", "owes", "depends", "unclear") for p in foxes["picks"][part] if p["terms"]]
+
+
+def test_a_pick_on_older_terms_still_names_the_cash(ask, league):  # noqa: F811
+    league("picks.csv", "LKF,2030,2,LKF,,", "LKF,2030,2,,HCM LKF,Miners get it at 31-35")
+    terms = placed_terms(ask, league, f"{PICK}, then 2030 second top-40 protected, then $1,000,000")
+    assert any(
+        "That counts only if it would have gone to the Foxes. If this one stays too, the Foxes owe $1,000,000 in cash."
+        in one
+        for one in terms
+    )
+
+
 # Words
 
 
@@ -290,3 +356,10 @@ def test_the_lock_in_the_table_after_several_moves(words, league):  # noqa: F811
     moves = ["trade", "Goats", PROMISE, "Gulls", "9006", "then", "waive", "Goats", "9055"]
     said = words("scenario", *moves, "--data", league.folder)
     assert "no line     we say second apron" in said
+
+
+def test_two_promises_in_words(words, league):  # noqa: F811
+    typed = f"{PICK}, then $1,000,000, 2031 second top-40 protected, then $2,000,000"
+    said = words("trade", *sides(typed), "--data", league.folder)
+    assert "The $3,000,000 only goes in full if each of those picks stays, but it counts in full now" in said
+    assert "counted again if that pick is traded on. Only cbaguide says it is (rule L11)" in said

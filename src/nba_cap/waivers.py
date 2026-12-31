@@ -317,14 +317,12 @@ def _try(
         why.append({"why": "barred", "by": None, "line": None})
     held = _hard_cap_line(sheet, tool)
     line = FIRST if FIRST in (lock, held) else lock or held
-    promise = limits.held_by_promise(league, sheet)
-    line = line or (promise if promise == SECOND else None)
+    line, by_promise = limits.under_promise(league, sheet, line, after, amounts)
+    doubts += by_promise
     if line and after.low > amounts[line]:
         why.append({"why": "over the line", "by": int(after.low - amounts[line]), "line": line})
     elif line and after.high > amounts[line]:
         doubts += [r.doubt for r in after.ranges]
-    if isinstance(promise, Doubt) and not line and after.high > amounts[SECOND]:
-        doubts.append(promise)
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))
     loses = sum(league.exceptions[i].amount or 0 for i in tool.gives_up)

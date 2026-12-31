@@ -42,6 +42,18 @@ def held_by_promise(league: League, sheet: dict) -> str | Doubt | None:
     return SECOND if our_call == leans.NOT_LEGAL else None if our_call else PROMISED
 
 
+def under_promise(
+    league: League, sheet: dict, line: str | None, after: Amount, amounts: dict
+) -> tuple[str | None, list]:
+    """The line a signing or claim can't go over, with a promise of cash counted, and what that leaves open."""
+    promise = held_by_promise(league, sheet)
+    if line or promise is None:
+        return line, []
+    if isinstance(promise, Doubt):
+        return None, [promise] if after.high > amounts[SECOND] else []
+    return promise, []
+
+
 def lock_check(league: League, before: dict, apron: Amount, amounts: dict) -> dict | None:
     """A team that is already locked, or sends or promises cash, can't end up over its line (rule M4)."""
     lock = before["hard_cap"]

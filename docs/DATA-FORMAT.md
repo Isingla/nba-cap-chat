@@ -275,6 +275,8 @@ for it says what doesn't fit. Take it off the list then, and when the deal is de
 Every payment of cash in a trade since July 1, one row for each (rule L11). The league's log never shows cash, so this comes from
 reports. A team with no row has sent and gotten none that we know of. The totals can't be over the yearly limit, and a team that
 sent cash this season can't have `none` in `hard_caps.csv` (rule M4). In a day's record, both rows go in the trade's own move.
+Cash that only goes if a pick stays counts in full too, so it gets a row. The lock it brings is only our own reading, and
+`hard_caps.csv` can't say that yet, so ask before adding one.
 
 | Column | What it holds |
 |---|---|

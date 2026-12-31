@@ -542,7 +542,8 @@ def _counts(league: League, team: str, arrival: Arrival, uncut: Arrival, gives_u
     }
 
 
-def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict]) -> list[dict]:
+def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict], by_promise: bool) -> list[dict]:
+    """by_promise is whether it's only this much because of our own call on promised cash (rule M4)."""
     of = {c["player"]: c["trade_bonus"] for c in counts if c["trade_bonus"]}
     kept = {c["player"]: c for c in counts if c["trade_bonus"]}
     return [
@@ -553,6 +554,7 @@ def _gives_up(league: League, given_up: dict[str, int], counts: Sequence[dict]) 
             "what": "gives up some of his trade bonus",
             "amount": amount,
             "whole": not of[player]["adds"],
+            "by_promise": by_promise,
             "or_shared_with": [c["name"] for p, c in kept.items() if p != player and of[p]["adds"]],
         }
         for player, amount in given_up.items()
@@ -570,6 +572,10 @@ def _team(
     before = _with_cash_lock(cap_sheet(league, team), gives)
     cash = any(parcel.cash() or parcel.promised() for parcel in gives)
     given_up, enough = _give_up(league, before, deal, id_, amounts)
+    by_promise = False
+    if given_up and before["hard_cap"]["by_promise"]:
+        without = before | {"hard_cap": before["hard_cap"] | {"by_promise": False}}
+        by_promise = _give_up(league, without, deal, id_, amounts)[0] != given_up
     part = _part(league, before, deal, id_, amounts, given_up)
     after_league, after, side = part.after_league, part.after, part.side
     goes_to = {player: parcel.taker for parcel in gives for player in parcel.players}
@@ -634,7 +640,7 @@ def _team(
         "checks": checks,
         "conditions": [
             *(c for salary in sent for c in dates.conditions(league, [salary], goes_to[salary.player])),
-            *(_gives_up(league, given_up, counts) if enough else ()),
+            *(_gives_up(league, given_up, counts, by_promise) if enough else ()),
             *_waive_first(league, team.id, roster),
         ],
         "counts": counts,

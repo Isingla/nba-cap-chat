@@ -20,7 +20,7 @@ class PickSent:
     theirs: tuple[str, ...] | None = ()
     protected: tuple[int, int] | None = None  # the places where the pick doesn't go
     otherwise: tuple["PickSent", ...] = ()  # what goes instead if it lands there. Nothing if it's empty
-    cash: "Cash | None" = None  # cash that goes too then, or by itself
+    cash: tuple["Cash", ...] = ()  # cash that goes too then, or by itself
 
     def keys(self, theirs: bool = False) -> list[Key]:
         """The picks it's about, or the ones the other team would swap for them. Only a swap has those."""
@@ -36,15 +36,14 @@ class PickSent:
 
     def promised(self) -> list["Cash"]:
         """The cash that only goes if a pick stays."""
-        return [step.cash for step in self.steps() if step.cash]
+        return [cash for step in self.steps() for cash in step.cash]
 
     def outcomes(self) -> list[list["PickSent | Cash"]]:
         """Every way it can turn out: what goes each time. Protected with nothing after it can end with nothing."""
         if not self.protected:
             return [[self]]
         later = product(*(pick.outcomes() for pick in self.otherwise))
-        cash = [self.cash] if self.cash else []
-        return [[self], *([*(one for ones in way for one in ones), *cash] for way in later)]
+        return [[self], *([*(one for ones in way for one in ones), *self.cash] for way in later)]
 
 
 @dataclass(frozen=True)

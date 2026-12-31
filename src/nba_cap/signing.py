@@ -378,9 +378,9 @@ def _try(
     lock, lock_rule = min(locks, key=lambda one: one[0] != FIRST, default=(None, None))
     held = _hard_cap_line(sheet, tool)
     line = FIRST if FIRST in (lock, held) else lock or held
-    promise = limits.held_by_promise(league, sheet)
-    line = line or (promise if promise == SECOND else None)
     after = replace(before, usual=before.usual + deal.uses + deal.top_up)
+    line, by_promise = limits.under_promise(league, sheet, line, after, amounts)
+    doubts += by_promise
     most = min(tool.limit, tool.whole)
     if deal.uses > most:
         if deal.uses <= tool.maybe_in_full:
@@ -414,8 +414,6 @@ def _try(
         doubts.append(buyout)
     if buyout is True and isinstance(taxpayer, Doubt):
         doubts.append(TAXPAYER)
-    if isinstance(promise, Doubt) and not line and after.high > amounts[SECOND]:
-        doubts.append(promise)
     if sheet["hard_cap"]["status"] == "unknown" and after.high > amounts[FIRST]:
         doubts.append(Doubt("M4", "whether it is already locked under an apron", missing=True))
     result = "broken" if why else "unclear" if doubts else "works"

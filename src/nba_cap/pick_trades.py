@@ -82,13 +82,13 @@ def name_of(league: League, team: str, asset: Asset, for_other: bool = False) ->
 
 def _later(asset: PickSent) -> list[Asset]:
     """What goes if this pick stays."""
-    return [*asset.otherwise, *([asset.cash] if asset.cash else [])]
+    return [*asset.otherwise, *asset.cash]
 
 
 def _bare_name(league: League, team: str, asset: PickSent | Cash, for_other: bool = False) -> str:
     """Only which pick it is, without a swap, protection or fallback."""
     if isinstance(asset, PickSent):
-        asset = replace(asset, swap=False, protected=None, otherwise=(), cash=None)
+        asset = replace(asset, swap=False, protected=None, otherwise=(), cash=())
     return name_of(league, team, asset, for_other)
 
 
@@ -205,7 +205,7 @@ def _new_terms(league: League, pick: Pick, moved: list[tuple[str, str, PickSent]
             said.append(f"The {names[1]} may swap picks with the {names[0]}{unless}.")
         elif asset.protected:
             low, high = asset.protected
-            owe = f" and owe {name_of(league, giver, asset.cash)}" if asset.cash else ""
+            owe = f" and owe {_owed(league, giver, asset)}" if asset.cash else ""
             said.append(f"The {names[1]} get it unless it lands {low}-{high}. Then the {names[0]} keep it{owe}.")
         else:
             said.append(f"The {names[1]} get it if it would have gone to the {names[0]}.")
@@ -225,13 +225,18 @@ def _fallback_terms(league: League, pick: Pick, giver: str, taker: str, asset: P
         said += f" only if {and_(landed)}"
     if step.protected:
         said += f", unless this one lands {step.protected[0]}-{step.protected[1]}"
-    if not pick.owner:  # older terms can still send it to someone else
-        return f"{said}. That counts only if it would have gone to the {names[0]}."
-    said += f". Otherwise the {names[0]} keep it."
+    if pick.owner:
+        said += f". Otherwise the {names[0]} keep it."
+    else:  # older terms can still send it to someone else
+        said += f". That counts only if it would have gone to the {names[0]}."
     # The cash is named on the pick it comes after. With a pick before that one, both have to stay
     if step.cash:
-        said += f" If this one stays{' too' if kept else ''}, they owe {name_of(league, giver, step.cash)}."
+        said += f" If this one stays{' too' if kept else ''}, the {names[0]} owe {_owed(league, giver, step)}."
     return said
+
+
+def _owed(league: League, giver: str, step: PickSent) -> str:
+    return and_([name_of(league, giver, cash) for cash in step.cash])
 
 
 def _settle(league: League, groups: list[_Group], moved: list[tuple[str, str, PickSent]]) -> League:

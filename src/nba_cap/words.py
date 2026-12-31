@@ -664,9 +664,8 @@ def _cash_limit(check: dict) -> list[str]:
     said = []
     if promised := check["only_if_a_pick_stays"]:
         cash = "cash" if promised["amount"] is None else _money(promised["amount"])
-        said = [
-            f"The {cash} only goes if the pick stays, but it counts in full now, even if it's never paid (rule L11)."
-        ]
+        when = "goes in full if each of those picks stays" if promised["several"] else "goes if the pick stays"
+        said = [f"The {cash} only {when}, but it counts in full now, even if it's never paid (rule L11)."]
     if check["result"] == "unclear":
         return said
     if check["result"] != "pass":
@@ -703,7 +702,8 @@ def _lose_bonus(conditions: list[dict]) -> str:
     for one in (condition for condition in conditions if condition["rule"] == "T9"):
         some = "his whole trade bonus" if one["whole"] else f"at least {_money(one['amount'])} of his trade bonus"
         others = f", or shares that with {_list(one['or_shared_with'])}" if one["or_shared_with"] else ""
-        said.append(f"{one['name']} gives up {some}{others} (rule T9)")
+        ours = ", needed only by our reading that promised cash locks a team (rule M4)" * one["by_promise"]
+        said.append(f"{one['name']} gives up {some}{others} (rule T9){ours}")
     return _list(said) if said else ""
 
 
