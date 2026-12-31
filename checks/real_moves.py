@@ -62,7 +62,7 @@ CAP_SHEETS = {
 }
 NOT_YET = [
     "real trades and signings the NBA approved this season (#33)",
-    "the most a team can offer, and the yearly cash limit (#30, #75)",
+    "the yearly cash limit (#75)",
     "next season's aprons (L1)",
 ]
 
@@ -269,6 +269,20 @@ SIGNINGS = [
     (("Gulls", "Dovetail", "minimum", "1", "--on", "2027-04-12"), "not legal", "S8", None, {"S15"}, None),
     # Nobody knows how long Pemberley has been in the league, so nobody knows his minimum
     (("Goats", "Pemberley", "minimum", "1"), "can't tell", None, None, set(), None),
+]
+
+# The most a team can offer, by hand from the same articles: the verdict, the salary, the seasons, the rule that pays,
+# the new lock, and the most without that lock.
+MOST = [
+    (("Gulls", "Dovetail"), "legal", 5_477_000, 2, "S7", None, None),
+    (("Gulls", "Dovetail", "most", "3"), "not legal", None, None, None, None, None),
+    (("Herons", "Dovetail"), "legal", 4_000_000, 4, "S1", None, None),
+    # Let go from a big deal, so every offer is a lock
+    (("Herons", "Hartsock"), "legal", 4_000_000, 4, "S1", "first_apron", None),
+    # 107 of 174 days of $3,506,659. The Goats are over the second apron, and the Foxes on the line that locks them
+    (("Goats", "Dovetail"), "legal", 2_156_394, 2, "S8", None, None),
+    (("Foxes", "Dovetail"), "not legal", None, None, None, None, None),
+    (("Miners", "Dovetail"), "can't tell", None, None, None, None, None),
 ]
 
 # A team's own free agent, and offer sheets, worked out by hand from the CBA, Articles II 7, VII 5 and 6, and XI 5. Who
@@ -496,6 +510,13 @@ def wrong_signings(league: Path) -> list[str]:
             counts = None
         if (got := [move["verdict"], rule, counts, dates, lock]) != expected:
             found.append(f"{' '.join(typed)}: expected {expected}, got {got}")
+    for typed, *expected in MOST:
+        move = run_move(typed, league, "sign")
+        most, lock = move["most_offer"], move["lock"] and move["lock"]["line"]
+        without = most["without_lock"] and most["without_lock"]["deal"]["pays"]
+        got = [move["verdict"], most["salary"], most["seasons"], move["way"] and move["way"]["rule"], lock, without]
+        if got != expected:
+            found.append(f"The most, {' '.join(typed)}: expected {expected}, got {got}")
     for team, rights, offer, typed, *expected in OWN:
         row = ("holds.csv", f"{team},2026-27,,none,,,,,,", f"{team},2026-27,9101,{rights},9000000,8,{offer},,,")
         with tempfile.TemporaryDirectory() as folder:

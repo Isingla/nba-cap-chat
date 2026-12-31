@@ -131,6 +131,11 @@ Decided by Ishaan. Add a date when something changes.
 - When someone asks about a signing without a salary, we give the most the team could offer (first-year salary, years and
   the rule that allows it) and any apron it would lock the team under. We don't say if the player would accept
   (2026-12-29).
+- Built this way in #30, not decided by Ishaan: "the most" is the biggest pay this season, and then the longest deal at that
+  pay. A shorter or longer deal can be asked for. "Without the lock" means no new lock under either apron. An offer that is
+  only "likely legal" or "we say legal" can be the most, and it says what it rests on. If a bigger offer is "can't tell",
+  such as one that needs awards we have no list of, we say why, and how high it could go if we know. We also give the biggest yearly raise, what
+  stops a dollar more, and the most from a later day when a date is all that is in the way (2026-12-31).
 
 ## What a team's cap sheet shows (2026-12-29)
 - Every player's salary, with dead money for waived players on its own line.

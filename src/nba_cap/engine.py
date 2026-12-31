@@ -9,11 +9,12 @@ from . import reported
 from .data import League
 from .dates import next_open_day
 from .facts import cite, day_in_words, figures, last_day
+from .most import most_offer
 from .names import find
 from .scenario import builds_on, in_short, settled
 from .sheet import being_checked, by_pay, cap_sheet, rules_used
+from .signing import Offer, sign, unlisted
 from .signing import rules_in as signing_rules
-from .signing import sign, unlisted
 from .trade import rules_in, trade
 from .typed import known_names, read_offer, read_trade
 from .waivers import claim, waive
@@ -46,8 +47,10 @@ def answer(
     A player's option can be part of it: "Larkspur with his option picked up", or "turned down".
     A signing is {"kind": "sign", "team": "Gulls", "player": "Dovetail", "salary": "$5,000,000", "seasons": 2}, where
     salary is what he's paid this season and can be "minimum". It can have "unlikely_bonuses", a yearly "raise" in
-    percent, and "option": True if its last season is an option. {"kind": "waive", "team": "Gulls", "player":
-    "Larkspur"} waives someone, and "claim" claims him off waivers, or asks what would happen if his team waived him.
+    percent, and "option": True if its last season is an option. Without a salary, or with "most", the answer is
+    the most the team can offer, for any number of seasons or the one given, and "most_offer" says what that is.
+    {"kind": "waive", "team": "Gulls", "player": "Larkspur"} waives someone, and "claim" claims him off waivers, or
+    asks what would happen if his team waived him.
     {"kind": "reported", "trade": "Larkspur"} is the trade he's in that was reported and isn't official yet, by a player
     in it or by its name on our list. It's checked as a made-up trade. "reported" lists the ones that the players asked
     about are in, unless it was added as a move: the real rosters don't have them yet.
@@ -153,7 +156,8 @@ def _check(league: League, move: dict, typed: _Typed, all_ways: bool) -> tuple[d
     if move["kind"] == "sign":
         asked = len(questions)
         if offer := read_offer(league, move, pick, questions, team_names, player_names):
-            result, after = sign(league, offer, all_ways)
+            check = sign if isinstance(offer, Offer) else most_offer
+            result, after = check(league, offer, all_ways)
             return result | {"rules": sorted(signing_rules(result))}, after, [offer.team]
         if [(q["about"], q["options"]) for q in questions[asked:]] != [("player", [])]:
             return None

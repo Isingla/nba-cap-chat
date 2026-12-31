@@ -174,3 +174,20 @@ def test_a_new_deal_does_not_have_the_bonuses_of_the_old_one(plan, forty_wins):
     )
     assert verdicts(answer) == ["legal"] * 4
     assert answer["moves"][3]["counts"] == {"salary": 3_900_000, "unlikely_bonuses": 0}
+
+
+def test_the_most_a_team_can_offer_goes_by_the_moves_before_it_and_counts_after(plan):
+    most = ("sign", "Herons", "Dovetail")
+    (alone, _) = plan(most, ("waive", "Gulls", "9014"))["moves"]
+    # $9,000,000 for Whitlock's $13,000,000 uses the $4,000,000 the Herons are under the cap. They give up their
+    # exceptions for that (M7), so only his minimum is left
+    answer = plan(("trade", "Goats", "9053", "Herons", "9068"), most, ("waive", "Gulls", "9014"))
+    then = answer["moves"][1]
+    assert (alone["most_offer"]["salary"], then["way"]["rule"], then["deal"]["at_minimum"]) == (4_000_000, "S8", True)
+    assert "9101" in [p["player"] for p in sheet(answer, "PNH")["players"]]
+
+
+def test_the_most_we_cannot_tell_is_left_out(plan):
+    first, second = plan(("sign", "Miners", "Dovetail"), ("waive", "Gulls", "9014"))["moves"]  # a salary is missing
+    assert (first["verdict"], first["counted_as"]) == ("can't tell", None)
+    assert second["builds_on"][0]["left_out"] is True

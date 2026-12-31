@@ -25,9 +25,9 @@ TRADE_USAGE = (
 )
 
 SIGN_USAGE = (
-    "cap sign TEAM PLAYER SALARY YEARS [--unlikely-bonuses $X] [--raise PERCENT] [--option] [--on DAY] [--all-ways] "
-    "[--json] [--data DATA]. SALARY is what he's paid this season, like '$5,000,000' or 'minimum'. YEARS counts this "
-    "season"
+    "cap sign TEAM PLAYER [SALARY] [YEARS] [--unlikely-bonuses $X] [--raise PERCENT] [--option] [--on DAY] "
+    "[--all-ways] [--json] [--data DATA]. SALARY is what he's paid this season, like '$5,000,000' or 'minimum'. YEARS "
+    "counts this season. Leave both out for the most the team can offer, or write 'most' and then YEARS"
 )
 THEN = "then"
 NOT_A_MOVE = ("sheet", "player", "scenario", "-h", "--help")
@@ -108,8 +108,10 @@ def main(argv: list[str] | None = None) -> int:
     known.add_argument("--all-ways", action="store_true", help="show the other legal ways to match the salaries too")
     known.add_argument("--on", metavar="DAY", help="check it on another day, such as 2027-01-31. Without it: today")
     sign = commands.add_parser("sign", parents=[shared], help="check signing a free agent", usage=SIGN_USAGE)
-    for name in ("team", "player", "salary", "years"):
+    for name in ("team", "player"):
         sign.add_argument(name)
+    for name in ("salary", "years"):
+        sign.add_argument(name, nargs="?")
     sign.add_argument("--unlikely-bonuses", metavar="$X", help="this season's bonuses that he isn't likely to earn")
     sign.add_argument("--raise", dest="yearly_raise", metavar="PERCENT", help="yearly raise. Without it: the same pay")
     sign.add_argument("--option", action="store_true", help="the last season is an option, his or the team's")
