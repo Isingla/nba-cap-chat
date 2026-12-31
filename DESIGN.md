@@ -230,15 +230,20 @@ The files are in `brand/`:
 - `logo.svg`: the ball and the name, for large sizes.
 - `logo-small.svg`: the same with thicker ball lines, for the page header and share cards.
 - `icon.svg`: the ball alone, for 33px and up.
-- `browser-tab.svg`: the ball with thicker lines, for 32px and under. It turns dark on a light browser tab.
+- `icon-small.svg`: the ball alone with thicker lines, for 32px and under. Phones use it in the header.
+- `browser-tab.svg`: only for the browser tab. It follows the visitor's light or dark setting, so it can vanish on our
+  black page.
 
 Rules:
-- One color: #ededee on black, #171717 on white. No team color, green or red. The ball's lines are cut out, so what's
-  behind shows through.
+- Put the first four straight into the page and set `color`. Loaded as an image they turn black. If the same file is on a
+  page twice, give each copy its own mask id, or the ball can lose its lines.
+- One color: #ededee on black and on share cards. #171717 is only for the logo on white. No team color, green or red. The
+  ball's lines are cut out, so what's behind shows through.
 - All four ball lines show at every size. Never drop one to save room.
 - In the page header the logo is 24px tall and in the middle. Phones show the ball alone once there's an answer.
 - It moves once when the page opens, in under a second: the ball pops in from its tail (0.45s), then its lines draw
-  (0.5s, starting at 0.18s), with the arriving curve. The name doesn't move. After that it stays still.
+  (0.5s, starting at 0.18s, a little longer than other arrivals), with the arriving curve. The name doesn't move. After
+  that it stays still.
 - Don't tilt, stretch or outline it, and don't put it in a box.
 - Never write "GM" alone as a logo, because it's General Motors' name. No NBA or team marks.
 
@@ -280,7 +285,8 @@ Small separate cards with a thin border, 12px text, one line each. A blocked pic
 ### Share cards
 Tall and wide. Two teams get a half each in their own color, with a line down the middle and the ball on it. Three or more
 teams get a row each. Only the verdict, how sure it is, who gets what, wins, and one line. A less sure verdict
-adds its reason under that line. Everything else stays on the page.
+adds its reason under that line. The logo and the data's
+date go at the bottom. Everything else stays on the page.
 
 ### Tabs and buttons
 Tabs are plain text, with a thin white line under the chosen one. No filled buttons.
