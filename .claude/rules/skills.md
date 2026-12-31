@@ -50,7 +50,7 @@ Claude is refused if it tries. When one fits, give Ishaan the exact line to type
 ## Not used here
 
 - `grill-me`: `/grill-with-docs` asks the same questions and saves the answers.
-- `handoff`: STATUS.md and the ticket carry the work to the next thread.
+- `handoff`: the status note and the ticket carry the work to the next thread.
 - `git-guardrails-claude-code`: puts back the git block Ishaan removed.
 - `setup-pre-commit`, `migrate-to-shoehorn`, `scaffold-exercises`, `setup-ts-deep-modules`: for JavaScript or
   course projects. `.githooks/pre-push` already runs our checks.
