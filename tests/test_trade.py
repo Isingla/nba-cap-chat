@@ -373,7 +373,7 @@ def facts(player, **changed):
         zip(FACTS.split(), ["no", "0", "0", "no", "none", "", "none", "no", "none", "none", "", "", ""], strict=True)
     )
     row = [usual | changed][0]
-    return ("trade_facts.csv", *(f"{player},{','.join(r[c] for c in FACTS.split())},made up" for r in (usual, row)))
+    return ("trade_facts.csv", *(f"{player},{','.join(r[c] for c in FACTS.split())}," for r in (usual, row)))
 
 
 @pytest.mark.parametrize(
@@ -400,7 +400,7 @@ def test_a_missing_fact_gives_cant_tell_and_is_named(trade, edit, rule, says):
 
 def test_a_player_with_no_trade_facts_gives_cant_tell(trade):
     (name, was, _) = facts("9053")
-    move = trade(*SWAP, edits=[(name, was + "\n", "")])
+    move = trade(*SWAP, edits=[(name, was, was.replace("9053", "9074"))])
     assert move["verdict"] == "can't tell"
     assert open_rules(move, "HCG") | open_rules(move, "RDG") == {
         "L12",

@@ -14,7 +14,7 @@ from .assets import FreeAgent, in_a_cell
 from .daily_deals import PAID_BY, Deal, end_holds, off_waivers, traded_away_by
 from .data import League
 from .dates import signing_wait
-from .day import AskOwner, Done, Line, Now, Said, pay_report, rows
+from .day import AskOwner, Done, Line, Now, Said, pay_report
 from .dead_money import DAYS_ON_WAIVERS
 from .facts import season_from, season_of
 from .judge import MINIMUM, Judged, Limits, judge
@@ -148,12 +148,9 @@ def ended(line: Line, now: Now) -> Done | None:
     what = f"{name}'s 10-day deal with the {team} ended"
     move = {"what": what, "official": [_deal_link(line, now)], "facts": _ended_facts(line, now, line.day)}
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": []}
-    years, before = now.seen.years.get(line.player), now.before(line.id)
-    if years is None and before:  # the list of free agents had them, until he signed
-        years = next((row["years"] for row in rows(before, "free_agents.csv", player_id=line.player)), None)
     known = now.league.trade_facts.get(line.player)
     last_pay = None if known is None else known.pay_last_season
-    row = {"player_id": line.player, "years": "" if years is None else years}
+    row = {"player_id": line.player, "years": now.years(line.player)}
     row |= {"pay_last_season": "" if last_pay is None else last_pay}
     row |= _last_waiver(line, now)
     checked = {"sources": [now.seen.log_link], "checked": now.today}
@@ -216,8 +213,7 @@ class _Signing(Deal):
         if self.length and self.length.last_game:
             self._needs_hardship()
         self.free = now.league.free_agents.get(line.player) or FreeAgent(line.player)
-        years = self.free.years if self.free.years is not None else now.seen.years.get(line.player)
-        self.free = replace(self.free, years=years)
+        self.free = replace(self.free, years=now.sure_years(line.player), years_by="")
 
     def done(self) -> Done:
         if self.new:
@@ -395,6 +391,12 @@ class _Signing(Deal):
         again = "re-signed" in self.line.text  # then he may have a veto, or his team may have matched an offer (T14)
         row |= {"can_veto": "" if again else "no", "cannot_go_to": "" if again else "none"}
         row |= {"traded_away_by": in_a_cell(away), "max_percent": "", "two_way_ends": ""}
+        row |= {"years": (years := self.now.years(self.line.player))}
+        if not years:
+            self.to_check.append(
+                f"How long {self.name} has been in the league. Without that, nobody can sign him in our "
+                "answers once he is let go (rule S8)"
+            )
         self._fact("trade_facts.csv", "add", row | {"pay_last_season": "" if last is None else last}, rule, confirmed)
 
     def _paid_with(self, judged: Judged, seasons: int, by_scale: bool) -> None:

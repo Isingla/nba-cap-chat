@@ -126,7 +126,7 @@ COLUMNS = {
             "wait_rule",
         ],
         *["combine_from", "can_veto", "cannot_go_to", "traded_away_by", "max_percent", "pay_last_season"],
-        *["two_way_ends", "source"],
+        *["two_way_ends", "years", "source"],
     ],
     "bonuses.csv": [
         *["player_id", "season", "amount", "counts", "own_part", "team_part", "all_known", "condition", "source"]
@@ -254,6 +254,18 @@ def holds(
     return tuple(found)
 
 
+ONLY = ", only "  # after a fact only one source has, and before that source
+
+
+def _years(row: Row) -> tuple[int | None, str]:
+    """His years in the league, and whose word that is while only one source has it."""
+    row.cells["years"], only, by = row.cells["years"].partition(ONLY)
+    years = row.number("years", "Use a whole number, or leave it empty if it isn't known")
+    if only and (years is None or not by):
+        row.bad('years needs a number before ", only" and a source after it')
+    return years, by
+
+
 @dataclass(frozen=True)
 class FreeAgent:
     """A player who can be signed, or will be once he clears waivers. None is something we don't know.
@@ -270,6 +282,7 @@ class FreeAgent:
     free_from: date | None = None
     old_salary: int | None = None
     unknown: frozenset[str] = frozenset(("waived",))
+    years_by: str = ""  # whose word his years are, while only one source has them
 
 
 def free_agents(rows: list[Row], players: Collection[str], signed: Collection[str]) -> dict[str, FreeAgent]:
@@ -288,14 +301,16 @@ def free_agents(rows: list[Row], players: Collection[str], signed: Collection[st
             waived, free_from = row.day("waived"), row.day("free_from")
             if waived and free_from and free_from < waived:
                 row.bad("free_from is before the day he was waived")
+        years, years_by = _years(row)
         found[player] = FreeAgent(
             player=player,
-            years=row.number("years", "Use a whole number, or leave it empty if it isn't known"),
+            years=years,
             pay_last_season=row.dollars("pay_last_season"),
             waived=waived,
             free_from=free_from,
             old_salary=0 if row.cells["old_salary"] == "two-way" else row.dollars("old_salary"),
             unknown=frozenset() if row.cells["waived"] else frozenset(["waived"]),
+            years_by=years_by,
         )
     return found
 
@@ -516,7 +531,7 @@ CAN_BE_UNKNOWN = ("tradeable_from", "combine_from", "cannot_go_to", "traded_away
 
 @dataclass(frozen=True)
 class TradeFacts:
-    """What a trade needs to know about a player besides his pay. None is something we don't know, never a no.
+    """What a move needs to know about a player besides his pay. None is something we don't know, never a no.
 
     tradeable_from and combine_from are None when he has no wait, and are then not in unknown.
     """
@@ -535,6 +550,8 @@ class TradeFacts:
     traded_away_by: tuple[TradedAway, ...] = ()
     two_way_ends: str | None = None  # the last season of a two-way deal
     two_way_ends_by: str = ""  # whose word that is, while only one source has it
+    years: int | None = None  # in the league. No trade needs them, only a team that signs him once he is waived
+    years_by: str = ""
     unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
 
 
@@ -542,7 +559,6 @@ WAIT_RULES = ("T11", "T12", "T16", "T17")
 MOST_TRADE_BONUS = 15  # percent, rule T9
 MAX_PERCENTS = ("", *map(str, range(25, 36)))
 PERCENT = re.compile(r"(\d{1,2}(\.\d+)?)?")
-ONLY = ", only "  # after the season in two_way_ends, and before the one source that has it
 
 
 def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, str]) -> TradeFacts:
@@ -574,6 +590,7 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         row.bad("two_way_ends has to be this season or the next. A two-way deal covers two at most (CBA II 11(d))")
     if ends and deal not in (None, "two-way"):
         row.bad("two_way_ends has to be empty for a player who isn't on a two-way deal")
+    years, years_by = _years(row)
     bonus = row.shaped("trade_bonus", PERCENT)
     if PERCENT.fullmatch(bonus) and bonus and Fraction(bonus) > MOST_TRADE_BONUS:
         row.bad(f"trade_bonus is over {MOST_TRADE_BONUS}, the most the rules allow (T9)")
@@ -592,6 +609,8 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
         traded_away_by=_traded_away(row, teams),
         two_way_ends=ends,
         two_way_ends_by=ends_by,
+        years=years,
+        years_by=years_by,
         unknown=frozenset(c for c in CAN_BE_UNKNOWN if not row.cells[c]),
     )
 

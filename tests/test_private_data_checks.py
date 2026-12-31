@@ -61,7 +61,15 @@ def check(monkeypatch):
 
 
 def test_without_the_private_data_they_say_not_run_here(check):
-    for name in ("data.py", "real_teams.py", "real_fallbacks.py", "real_july_trades.py", "real_bans.py"):
+    real = (
+        "real_teams.py",
+        "real_fallbacks.py",
+        "real_july_trades.py",
+        "real_bans.py",
+        "real_most.py",
+        "real_years.py",
+    )
+    for name in ("data.py", *real):
         code, said = check(name)
         assert code == 0 and said.startswith("NOT RUN HERE:") and len(said.splitlines()) == 1
 
@@ -79,6 +87,15 @@ def test_the_data_check_fails_when_the_datas_own_check_does(check, league):
     (league.folder / "check.py").write_text("raise SystemExit('a total is off')")
     code, said = check("data.py", league.folder)
     assert code == 1 and "a total is off" in said
+
+
+def test_a_player_whose_years_arent_known_fails_the_years_check(check, league):
+    # The Miners' own salaries aren't all known, so they can't sign anyone. The Gulls can, while they know his years
+    code, said = check("real_years.py", league.folder)
+    assert code == 1 and [line.split(",")[0] for line in said.splitlines()] == ["9001"]
+    his = "9067,no,0,0,no,none,,none,no,none,none,,,,"
+    league("trade_facts.csv", f"{his}7,", f"{his},")
+    assert "9067, let go by PNH and signed by HCG: can't tell" in check("real_years.py")[1]
 
 
 def test_real_cap_sheets_are_compared_with_the_hand_checked_ones(check, league, tmp_path):

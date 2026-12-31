@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 15. It goes up when this page changes in a way old data can't follow |
+| `format` | 16. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -104,7 +104,7 @@ here, `cap sign` says it can't tell.
 | Column | What it holds |
 |---|---|
 | `player_id` | He can't have a contract this season |
-| `years` | Years in the league: seasons before this one with at least a day on a team's roster. It sets his minimum and maximum. Empty when it isn't settled |
+| `years` | Years in the league: seasons before this one with at least a day on a team's roster, two-way deals included. It sets his minimum and maximum. While only one source has it, write whose word it is too, such as `7, only Dunks and Threes`: the answer is then "likely" if another number could change it. Empty when it isn't settled |
 | `pay_last_season` | What he counted last season. Someone near his maximum can get 105% of it. Empty when it isn't known, or he had no regular deal |
 | `waived` | The day he was last waived this season, or `none`. Empty means we don't know |
 | `free_from` | The day he clears waivers. Empty when he wasn't waived this season |
@@ -217,8 +217,9 @@ no row is the same as a row of empty cells.
 | `cannot_go_to` | The team whose offer his own team matched within the last year. More than one goes with spaces between them. He can't be traded there even if he agrees (rule T14). `none` for everyone else. There is no column for the day the year ends, so if that is before June 30, leave this and `can_veto` empty |
 | `traded_away_by` | The teams that traded him away since the day after the last Finals game, or `none` (rule L13, by-law 4.05(b)). Write each with the day of the trade, such as `LAL:2026-07-10`, with spaces between them and the last trade last. A team that did it twice is there once, with its last trade. Without the day the answer can't name it. Once he is waived, take out the team that traded him to the one that waived him, and put `:waived` after any others, such as `LAL:2026-07-10:waived`. If only his draft rights were traded, before he signed, put `:rights` after it. Both give "likely legal" |
 | `max_percent` | For a player with a trade bonus, the percent of the cap that sets his maximum: 25, 30 or 35 by years in the league, or anything from 25 to 35 if his deal has a higher maximum (rule T9). Only matters near the maximum |
-| `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9). Only matters near the maximum |
+| `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9), and so can a new deal once he is let go (rule S9). Only matters near the maximum. Empty when it isn't known, or he had no regular deal |
 | `two_way_ends` | The last season of his two-way deal: this one or the next, such as `2026-27`. After the regular season one that ends this season can't be traded (rule T10). While only one source has it, write whose word it is too, such as `2026-27, only BALLDONTLIE`: the answer is then "likely". Sources that copy each other count as one. Empty if nobody says, and for everyone who isn't on a two-way deal |
+| `years` | His years in the league, written as in `free_agents.csv`. Once he is let go, they set the least and the most he can sign for (rules S8 and S9). Empty when it isn't settled, and nobody can then sign him in an answer |
 | `source` | Never empty |
 
 ## bonuses.csv
@@ -321,7 +322,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends` in `trade_facts.csv` says it in the cell itself.
+- In `let_go.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely not legal". `two_way_ends` and `years` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
@@ -339,7 +340,7 @@ online. `made-up-days/` has examples, and the real ones are in the private repo,
 | `rosters` | Can be left out. Where a site has every player: `source`, `link`, `rows` (`player_id`, or empty if his name fits nobody, `name` and `team`), `before` (who was already different the last time, by id or name) and `stories` (the newest one about each of them). The live job adds `different`, who is now |
 | `schedules` | Can be left out. One for each team with a 10-day deal: `source`, `link`, `team` and `games`, the days it plays, by the date in the United States. A game that was put off and has no new day isn't in it |
 | `team_news` | Can be left out. What teams announced: `stories` from their own pages (`team`, `title`, `link`, `published`, `changed`, `said`, the sentences used, and `moves`), `elsewhere`, Hoops Rumors' stories that say a team announced a move, and `before`, the moves that already weren't in the log on an earlier day. The live job adds `missing`, which ones aren't today |
-| `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
+| `experience` | Years in the league, by player id, for someone whose `years` are empty in our own files, which always go first. Without either, a waived player on a minimum deal shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
 playing there. `trade exception` is what a team has left of one, and `player_id` is then the player it traded to get it. A claim can also have `rounded_to`, such as 100000 for "$1.6 million", and `credits`, a list of who the story says

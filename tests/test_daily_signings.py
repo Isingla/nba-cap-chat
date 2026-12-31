@@ -82,7 +82,7 @@ def test_a_two_way_deal_changes_the_roster_and_no_team_salary(start):
     result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
     assert rows(result) == [f"PNH,{NOW},9074,two-way,,0,0,,,"]
     # 30 days after he signs (rule T11)
-    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,,"]
+    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,,,"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Herons signed Dexter Coalbrook to a two-way deal"
     assert changed["pay"] == [] and all(fact["state"] == "confirmed" for fact in facts(result))
@@ -162,7 +162,7 @@ def test_a_two_way_player_moved_to_a_regular_deal(start, line):
     result = fine(run(*day_of(line, caps=[claim], years=0), start, {}))
     # $1,478,099 for two years in the league less his $819,340 also counts for the tax
     assert rows(result, "9017") == [f"HCG,{NOW},9017,active,819340,0,658759,,not reported,"]
-    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,,"]
+    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,,,0"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls moved Ignatius Birdsong from a two-way deal to a regular one"
     assert changed["pay"][0]["was"] is None
@@ -819,6 +819,34 @@ def test_a_waived_player_keeps_what_he_was_paid_last_season(start):
     waived = {"id": "Waive 8", "day": "2026-12-28", "kind": "waive", "team": "PNH", "player_id": "9073", "text": "x"}
     result = fine(run(*day_of(waived, years=5), start, {}))
     assert cell(result.files, "free_agents.csv", "9073,").startswith("9073,5,2000000,")
+
+
+def test_a_signing_brings_his_years_in_the_league(start):
+    """Dovetail has 8 on the list of free agents. That one counts, not what the day's sources say."""
+    result = fine(run(*day_of(signed("Two-Way Contract", player="9101"), years=5), start, {}))
+    assert cell(result.files, "trade_facts.csv", "9101,").split(",")[14] == "8"
+    assert result.report["to_check"] == []
+
+
+def test_years_from_one_source_stay_marked_when_he_signs_and_when_he_is_waived(start):
+    start = edited(start, "9101,8,", '9101,"8, only Dunks and Threes",', "free_agents.csv")
+    deal = signed("Two-Way Contract", player="9101")
+    result = fine(run(*day_of(deal), start, {}))
+    assert ',"8, only Dunks and Threes",' in cell(result.files, "trade_facts.csv", "9101,")
+    waived = {"id": "Waive 8", "day": "2026-12-29", "kind": "waive", "team": "PNH", "player_id": "9101", "text": "x"}
+    result = fine(run(*day_of(deal, waived, today="2026-12-30"), start, {}))
+    assert cell(result.files, "free_agents.csv", "9101,").startswith('9101,"8, only Dunks and Threes",')
+
+
+def test_a_signing_of_someone_whose_years_nobody_has_asks_for_them(start):
+    result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
+    assert ["has been in the league" in what for what in result.report["to_check"]] == [True]
+
+
+def test_a_waived_player_takes_his_years_to_the_free_agent_list(start):
+    waived = {"id": "Waive 8", "day": "2026-12-28", "kind": "waive", "team": "HCG", "player_id": "9014", "text": "x"}
+    result = fine(run(*day_of(waived, years=5), start, {}))
+    assert cell(result.files, "free_agents.csv", "9014,").startswith("9014,7,3000000,2026-12-28,2026-12-30,")
 
 
 def test_raises_that_are_not_allowed_are_never_confirmed(start):
