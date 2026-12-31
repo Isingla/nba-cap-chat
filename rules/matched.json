@@ -44,6 +44,7 @@
         "68550723508805ae",
         "6b3922a877b6cd35",
         "6b9631cfca251334",
+        "744507de06ea7323",
         "7e14855a92b75cc4",
         "84d9a4d817ea4f1c",
         "8936daa771bf907d",
@@ -196,8 +197,10 @@
       "saved": "2026-12-29",
       "copy_sha256": "cfba5bb3262569a7a19b60ad4ed08555dabb9e0efb7ceb8980690deac97fbbf0",
       "quotes": [
+        "1136fa5898e74861",
         "212f545b10420866",
         "277d7861e588de68",
+        "31a605cd238fdf37",
         "546a72f830636e8f",
         "55e941e084425162",
         "8f3709af79510fd4",
@@ -205,6 +208,7 @@
         "b1d50a2d49d491aa",
         "c256e37c38621ffb",
         "c4dceb2fafc43f7f",
+        "f0b21bf8490858f9",
         "f63e5a2dff7e73c3",
         "fe3d912d223892ae"
       ]
@@ -293,6 +297,14 @@
       "copy_sha256": "b5c6d7e8caa7eaaeac2a9b9716c0fc0c91ef1d89b084473c0d498c3b2d517b9f",
       "quotes": [
         "48741bb067ca7191"
+      ]
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2026/11/2026-27-nba-two-way-contract-conversions.html",
+      "saved": "2026-12-31",
+      "copy_sha256": "7fb2a3546300a8291d39c4a389e24af2b01297d5b13d1ed98a288a61ba119191",
+      "quotes": [
+        "181cbbe3a90e5980"
       ]
     },
     {

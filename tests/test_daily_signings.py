@@ -82,7 +82,7 @@ def test_a_two_way_deal_changes_the_roster_and_no_team_salary(start):
     result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
     assert rows(result) == [f"PNH,{NOW},9074,two-way,,0,0,,,"]
     # 30 days after he signs (rule T11)
-    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,,,"]
+    assert rows(result, name="trade_facts.csv") == ["9074,no,0,0,no,2027-01-27,T11,none,no,none,none,,,,,"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Herons signed Dexter Coalbrook to a two-way deal"
     assert changed["pay"] == [] and all(fact["state"] == "confirmed" for fact in facts(result))
@@ -162,7 +162,7 @@ def test_a_two_way_player_moved_to_a_regular_deal(start, line):
     result = fine(run(*day_of(line, caps=[claim], years=0), start, {}))
     # $1,478,099 for two years in the league less his $819,340 also counts for the tax
     assert rows(result, "9017") == [f"HCG,{NOW},9017,active,819340,0,658759,,not reported,"]
-    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,,,0"]
+    assert rows(result, "9017", "trade_facts.csv") == ["9017,yes,0,0,no,2027-03-28,T17,none,no,none,none,,,,0,"]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls moved Ignatius Birdsong from a two-way deal to a regular one"
     assert changed["pay"][0]["was"] is None

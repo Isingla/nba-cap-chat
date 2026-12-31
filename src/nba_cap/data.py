@@ -132,7 +132,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 16
+FORMAT = 17
 NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")

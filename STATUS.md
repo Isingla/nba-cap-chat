@@ -19,9 +19,9 @@ Updated: 2026-12-31
 
 ## Done
 - Audit of the old analyzer: keep its ideas, wins formula and 2026-27 cap figures. Rebuild the data, rules and grade.
-- CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-31: 58 to build now, 13 later, 12
+- CBA rules list, approved by Ishaan 2026-12-26 and extended 2026-12-28 to 2026-12-31: 59 to build now, 13 later, 12
   skipped. In [rules/](rules/README.md) since 2026-12-29 (#16), with links and quotes added for the skipped ones. All
-  83 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
+  84 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.

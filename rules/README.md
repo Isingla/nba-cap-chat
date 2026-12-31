@@ -2,7 +2,7 @@
 
 # The rules we use
 
-83 NBA rules on trades, signings and free agency: 58 now, 13 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+84 NBA rules on trades, signings and free agency: 59 now, 13 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -37,6 +37,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **S14. Restricted free agents:** Whether a team can sign an offer sheet with only the minimum exception. The CBA’s meaning of “Room” leaves it out, but Hoops Rumors says the Knicks’ offer to Moussa Cisse in July 2026 used it. They also had their taxpayer mid-level then. We say “can’t tell”. Whether a team can match with a bi-annual exception. The CBA’s meaning of “Room” says yes, and no second source does, so we say “likely”. For a mid-level Hoops Rumors agrees with the CBA, though we found no real case of it.
 - **S16. Claiming a waived player:** Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. We check it at the claim, and say so. That the extra $250,000 allowed in a trade also counts for a claim. The NBA's own summary says it outright, "players acquired by trade or waiver claim", for a trade exception and for cap room. The $100,000 for the injured player exception is in the CBA for a player a team acquires, and the summary says that includes a claim. Both come from the league, so it's one source. Hoops Rumors says only that the room or exception has to cover his salary. A claim that needs the extra is "likely legal". Whether his unlikely bonuses have to fit when a team uses cap room or a trade exception. No source says it outright for a claim. Our own call is below.
 - **S17. What a waived player still counts:** The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found. Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed. Whether a player option counts. It depends on the contract's own words.
+- **S18. Two-way player to a regular deal:** When exactly on the last day the team has to be done. Hoops Rumors also says April 11. That it has to be before the game starts is only in the CBA text. That a team can't use Bird rights to pay him more while the two-way deal runs. This is our reading of the CBA. Hoops Rumors leaves them out of its list of ways, but no source says it outright. Whether the league pays part of the minimum when a two-season two-way deal is moved to a regular one in its second season. It only matters for a player with three or more years in the league.
 - **L9. Waive and stretch:** Whether a buyout alone stops a trade. The CBA names signings and claims for a buyout, and "sign or acquire" for a stretch, so we say it does not. That is our reading, and the answer says so. The first day he can come back after a buyout. We use the same day a year later. A stretch when the deal had an option nobody had picked up. The CBA counts "any Option Year", so we count it and say "likely not legal". We found no outside source that applies it to an unused option. A buyout when the deal had such an option. The CBA doesn't say if that year counts, so once a year has passed we say "can't tell".
 - **L16. Bigger extension after a trade:** The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it.
 - **L18. League bans on getting a player:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement. Whether a ban stops a team from matching an offer sheet. No source says so. It's our reading, also that a team can match once a ban has ended. We found no real case.
@@ -853,6 +854,31 @@ If nobody claims a waived player, his team keeps counting what it still owes him
 - **Not confirmed:** Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed.
 - **Not confirmed:** Whether a player option counts. It depends on the contract's own words.
 - **Blind second answer:** agrees. 2026-12-30. It added the limit on one-year minimum deals, which ours had missed. A second blind pass the same day agreed on the limit, the extra day for late waivers and that unearned bonuses come off
+
+### S18. Two-way player to a regular deal
+
+Only the team a player is on a two-way deal with can give him a regular one. It can do that alone with the option in his two-way deal: the minimum, for exactly what is left of that deal. For more money or more seasons he has to agree. Either way he skips waivers, and the two-way deal ends that day.
+
+- **Kind:** signing. **Season:** 2026-27
+- **Numbers for 2026-27:** The last day is April 11, the day of every team's last regular-season game, before it starts (S15)
+- **How long a new deal can be:** up to four seasons with cap room or the full mid-level, three with the room mid-level, and two with the minimum, the smaller mid-level or the bi-annual. It uses up the exception and can bring a hard cap, like any other signing (S3, S7, S8, L4).
+- **Pay:** it counts by the days left in the season, with the day of the move paid at the new rate (S8).
+- **Roster:** he takes one of the 15 regular spots, so a full team has to waive someone. His two-way spot opens up.
+- **Tax and aprons:** someone with under two years in the league counts as the 2-year minimum there only if he signed his two-way deal as a free agent. One who signed it with the team that held his draft rights counts for just his salary (M3).
+- **Trades:** he waits like a new signing (T17).
+- **Example:** a team gives its two-way player a four-year deal with the full mid-level. He has to agree, and the team is hard-capped at the first apron. A minimum deal for the rest of his one-season two-way deal wouldn't need his yes
+- **Not legal:** Another team signs him while he is on a two-way deal. A three-year deal at the minimum
+- **Quote (the team's option):** "Player’s Compensation shall be equal to the Player’s applicable Minimum Player Salary for a term equal to the remainder of the original term of this Contract beginning on the date such option is exercised" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote (only his own team):** "the Team that is the party to the Two-Way Contract shall be the only Team with which the Two-Way Player may negotiate or sign a Standard NBA Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote (a new deal):** "upon execution of the Standard NBA Contract, the prior Two-Way Contract between the Team and player will immediately be rendered null and void" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote (tax and aprons):** "provided that such Two-Way Player’s Two-Way Contract was: (i) signed by the player as a Free Agent" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (when he has to agree):** "the player must agree to the terms — a team can’t complete that sort of deal unilaterally" ([source](https://www.hoopsrumors.com/2026/11/2026-27-nba-two-way-contract-conversions.html))
+- **Source:** [CBA Article II 11(f), 11(g)](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html); [CBA Article VII 2(d)(1)(i)(F)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, two-way conversions 2026-27](https://www.hoopsrumors.com/2026/11/2026-27-nba-two-way-contract-conversions.html); [cbaguide](https://cbaguide.com/contractanatomy/contracttypes/)
+- **Not confirmed:** When exactly on the last day the team has to be done. Hoops Rumors also says April 11. That it has to be before the game starts is only in the CBA text.
+- **Not confirmed:** That a team can't use Bird rights to pay him more while the two-way deal runs. This is our reading of the CBA. Hoops Rumors leaves them out of its list of ways, but no source says it outright.
+- **Not confirmed:** Whether the league pays part of the minimum when a two-season two-way deal is moved to a regular one in its second season. It only matters for a player with three or more years in the league.
+- **Blind second answer:** agrees. 2026-12-31
 
 ### L17. July freeze on trades
 

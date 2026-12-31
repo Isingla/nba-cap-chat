@@ -49,7 +49,8 @@ def _offer(move: dict) -> list[str]:
     )  # not known if it's his minimum and his years aren't
     if deal["at_minimum"]:
         pays = f"his minimum, {pays}," if pays else "his minimum"
-    said = f"The {move['team']['name']} sign {name} for {_seasons(deal['seasons'])}, paid {pays} this season"
+    does = f"move {name} from his two-way deal to a regular one" if move["from_two_way"] else f"sign {name}"
+    said = f"The {move['team']['name']} {does} for {_seasons(deal['seasons'])}, paid {pays} this season"
     if deal["unlikely_bonuses"]:
         said += f" plus {_money(deal['unlikely_bonuses'])} in unlikely bonuses, which have to fit too (rule S11)"
     lines = [f"{said}."]
@@ -67,7 +68,35 @@ def _offer(move: dict) -> list[str]:
         lines.append(f"  He counts for {_money(deal['counts'])}. The league pays the rest (rule S8).")
     if deal["top_up"]:
         lines.append(f"  He counts for {_money(deal['top_up'])} more in the tax and apron totals (rule M3).")
-    return lines
+    lines += _maybe_top_up(move)
+    return [lines[0], *_two_way_route(move), *lines[1:]]
+
+
+def _maybe_top_up(move: dict) -> list[str]:
+    if not move["deal"]["maybe_top_up"]:
+        return []
+    more = _money(move["deal"]["maybe_top_up"])
+    return [
+        f"  He may count for {more} more in the tax and apron totals. He does if he signed his two-way deal as a free "
+        "agent, and not if he signed it as the team's own draft pick. We don't know which (rule M3)."
+    ]
+
+
+def _two_way_route(move: dict) -> list[str]:
+    """Whether the team can move him to a regular deal alone, or he has to agree."""
+    if not (his := move["from_two_way"]):
+        return []
+    alone = "Without his yes, the team can only give him the minimum for exactly what is left of his two-way deal."
+    only = f" Only {his['one_source']} says when his two-way deal ends." if his["one_source"] else ""
+    likely = "likely " * bool(only)
+    said = {
+        "option": f"The team can {likely}do this alone, with the option in his two-way deal. He doesn't have to agree.",
+        "new deal": f"This is {likely}a new deal, so he has to agree to it. {alone}",
+        "not known": f"{alone} We don't know when that ends, so we can't say if he has to agree to this one.",
+    }[his["how"]]
+    if his["how"] == "new deal" and not (move["deal"]["at_minimum"] and move["deal"]["seasons"] <= 2):
+        said, only = said.replace("likely ", ""), ""  # whenever his two-way deal ends
+    return [f"  {said}{only} He skips waivers either way (rule {his['rule']})."]
 
 
 def _name_offer(offer: dict) -> str:
@@ -115,7 +144,8 @@ def _most_offer(move: dict) -> list[str]:
             "over the line": f"A dollar more would put the team over the {line}",
         }[stop["why"]]
         lines.append(f"  {why} (rule {stop['rule']}).")
-    return lines
+    lines += _maybe_top_up(move)
+    return [lines[0], *_two_way_route(move), *lines[1:]]
 
 
 def _held_up_on(part: dict) -> list[str]:
@@ -264,6 +294,10 @@ def _check(check: dict, move: dict) -> list[str]:
         if check["result"] == "broken":
             return [f"NOT LEGAL: the team would have too many players, and not enough others to waive {rule}."]
         return [f"Note: {check['note']} {rule}."] if check["note"] and check["result"] == "pass" else []
+    if check["about"] == "two-way":
+        theirs = check["team"]["name"]
+        only = f"{name} is on a two-way deal with the {theirs}, so only they can sign him to a regular one"
+        return [f"NOT LEGAL: {only} {rule}."]
     if check["about"] == "date":
         if check["rule"] == "L18":
             return [_league_ban(check)]
