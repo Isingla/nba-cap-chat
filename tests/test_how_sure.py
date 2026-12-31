@@ -652,7 +652,7 @@ def test_a_call_one_team_needs_does_not_change_how_another_matches(one_side, ask
     with (league.folder / "players.csv").open("a") as file:
         file.write("".join(f"{9200 + i},Extra Player{i}\n" for i in range(8)))
     path = league.folder / "trade_facts.csv"
-    known = [f"{id_},no,0,0,no,none,,none,no,none,none,,,made up\n" for id_ in range(9018, 9028)]
+    known = [f"{id_},no,0,0,no,none,,none,no,none,none,,,,made up\n" for id_ in range(9018, 9028)]
     path.write_text("".join([row for row in path.open() if not "9018" <= row[:4] <= "9027"] + known))
 
     def herons(lock):

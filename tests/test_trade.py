@@ -365,12 +365,12 @@ def test_the_order_of_the_teams_changes_nothing(ask, one, two):
 # Things we don't know, and rules we don't check yet. Each has to stop a legal trade from being called legal.
 SWAP = ("Gulls", "9006", "Goats", "9053")  # $12,000,000 for $13,000,000, and legal
 FACTS = "minimum_deal likely_bonus trade_bonus rookie_extension tradeable_from wait_rule combine_from can_veto "
-FACTS += "cannot_go_to traded_away_by max_percent pay_last_season"
+FACTS += "cannot_go_to traded_away_by max_percent pay_last_season two_way_ends"
 
 
 def facts(player, **changed):
     usual = dict(
-        zip(FACTS.split(), ["no", "0", "0", "no", "none", "", "none", "no", "none", "none", "", ""], strict=True)
+        zip(FACTS.split(), ["no", "0", "0", "no", "none", "", "none", "no", "none", "none", "", "", ""], strict=True)
     )
     row = [usual | changed][0]
     return ("trade_facts.csv", *(f"{player},{','.join(r[c] for c in FACTS.split())},made up" for r in (usual, row)))

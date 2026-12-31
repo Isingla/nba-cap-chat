@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 13. It goes up when this page changes in a way old data can't follow |
+| `format` | 14. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -218,6 +218,7 @@ no row is the same as a row of empty cells.
 | `traded_away_by` | The teams that traded him away since the day after the last Finals game, or `none` (rule L13, by-law 4.05(b)). Write each with the day of the trade, such as `LAL:2026-07-10`, with spaces between them and the last trade last. A team that did it twice is there once, with its last trade. Without the day the answer can't name it. Once he is waived, take out the team that traded him to the one that waived him, and put `:waived` after any others, such as `LAL:2026-07-10:waived`. If only his draft rights were traded, before he signed, put `:rights` after it. Both give "likely legal" |
 | `max_percent` | For a player with a trade bonus, the percent of the cap that sets his maximum: 25, 30 or 35 by years in the league, or anything from 25 to 35 if his deal has a higher maximum (rule T9). Only matters near the maximum |
 | `pay_last_season` | His salary last season. A trade bonus can lift him to 105% of it (rule T9). Only matters near the maximum |
+| `two_way_ends` | The last season of his two-way deal: this one or the next, such as `2026-27`. After the regular season one that ends this season can't be traded (rule T10). Empty if we don't know, and for everyone who isn't on a two-way deal |
 | `source` | Never empty |
 
 ## bonuses.csv
@@ -328,7 +329,7 @@ What the job does with each kind of move:
 | Waiver | His pay becomes dead money, his contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. If he was claimed by the time the job runs, the claim covers both |
 | Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. Picks a team could have sent are marked unclear |
 | Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
-| Two-way deal | The roster, and no team salary |
+| Two-way deal | The roster, and no team salary. `two_way_ends` stays empty, because the log doesn't say how long the deal is. A person fills it in once that is known |
 | 10-day deal | The minimum for the days it lasts: ten, or until the team has played three games if that is longer (rule L14). The log has no line for its end, so the job works it out from the team's schedule. It takes him off the roster the day after, and what it paid still counts. He was neither bought out nor stretched, and `let_go.csv` says so |
 | Two-way turned into a regular deal | Like a signing. The tax top-up is 0 if his team held his draft rights, which the log doesn't say, so that is in `to_check` |
 | Claim | Every season of his deal moves to the new team, and his old team owes nothing. His `let_go.csv` row goes too |
