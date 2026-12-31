@@ -25,9 +25,7 @@ Updated: 2026-12-31
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
   dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
-- Skills and workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) has the order, `.claude/rules/skills.md` says which skill to use.
-- Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's, trade exceptions match Hoops
-  Rumors. Which teams kept their rights rests on one source.
+- Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
 - Decided 2026-12-30: a trade that leaves over 15 players is "legal, if the team first waives a player it isn't trading" (T15).
 - Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
   nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
@@ -72,11 +70,12 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #25, #28 and #77 are
-  done. Next: #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can offer). #26 is due 2027-04-12. Then #75 (yearly
-  cash limit), then #76 (draft rights). Real teams load once `NBA_CAP_DATA` is set (format 8).
-- Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on
-  cap sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16).
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #26, #28 and #77 are done.
+  Next: #27 (waive and claim) and #29 (a team's own free agents), then #30 (the most a team can offer). Then #75 (cash limit) and #76 (draft rights). By
+  2027-04-12 build L1 and fill in `postseason.csv`. Real teams load once `NBA_CAP_DATA` is set (format 9).
+- Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
+  sites). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
+  12 to June 30 a deal that could end can't be traded (T10), nor a playoff roster (T21), and what next season's aprons could change is "can't tell" (L1).
   "Likely" verdicts cover only partly published bonuses, some protection on picks (P4, P5) and T19. Cash is "can't tell" until #75. A protected pick can
   have a fallback: "2029 first top-4 protected, then 2030 second". "Two years after" wording and putting a pick off by choice can't be typed yet.
 - Signings (#28, 2026-12-31): `uv run cap sign Gulls Dovetail 5,477,000 2`, or `minimum` as the salary. It names the way that limits the team least, any
@@ -92,7 +91,7 @@ Updated: 2026-12-31
 
 ## Waiting on Ishaan
 - What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
-- The audit's 26 plan changes, one at a time.
+- The audit's 26 plan changes, one at a time. Two new tickets after #26: L1, and picking up an option as part of the trade (T10).
 
 ## Still unknown
 - Whether the sources' terms let us publish the contracts, picks and team status data.

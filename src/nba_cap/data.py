@@ -77,6 +77,7 @@ class League:
     bonuses: tuple[assets.Bonus, ...]
     team_results: dict[tuple[str, str], assets.TeamResult]
     free_agents: dict[str, assets.FreeAgent]
+    postseason: dict[tuple[str, str], assets.Postseason]
 
     @property
     def season(self) -> str:
@@ -98,7 +99,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 8
+FORMAT = 9
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
@@ -249,6 +250,8 @@ def load(folder: Path) -> League:
     team_results = assets.team_results(tables["team_results.csv"], teams)
     playing = {player for player, season in signed if season == now}
     free_agents = assets.free_agents(tables["free_agents.csv"], teams, players, playing)
+    two_way = {(s.team, s.player, s.season): s.status == "two-way" for _, s in salaries}
+    postseason = assets.postseason(tables["postseason.csv"], teams, as_of, two_way)
     if problems:
         raise BadData(problems)
     return League(
@@ -262,4 +265,5 @@ def load(folder: Path) -> League:
         bonuses=bonuses,
         team_results=team_results,
         free_agents=free_agents,
+        postseason=postseason,
     )

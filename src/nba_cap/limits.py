@@ -3,12 +3,12 @@
 from collections.abc import Sequence
 from math import inf
 
-from . import dates
+from . import after_season, dates
 from .assets import CapException
 from .data import League
 from .facts import FIRST, SECOND
 from .matching import Amount, Doubt, Range
-from .sheet import FACT_NAMES, LINE_NAMES
+from .sheet import FACT_NAMES
 
 USED_TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out taking back more", missing=True)
 # Rule T15.
@@ -58,8 +58,12 @@ def roster_check(league: League, before: dict, after: dict, amounts: dict) -> di
     was, now = (len(sheet["players"]) for sheet in (before, after))
     two_was, two_now = (len(sheet["two_way"]) for sheet in (before, after))
     check = {"rule": "T15", "about": "roster", "result": "pass", "players": now, "two_way": two_now}
+    is_over = dates.after_season(league.day, amounts)
     check |= {"too_many": 0, "too_many_two_way": 0, "note": None, "unclear": []}
-    if not dates.in_season(league.day, amounts):
+    # By-laws 6.03: a team in the playoffs keeps the season's limits until its last game.
+    playing = after_season.still_playing(league, before["team"]["id"]) if is_over else None
+    strict = playing or dates.in_season(league.day, amounts)
+    if not strict:
         too_many, two_too_many = max(0, now + two_now - MOST_BEFORE_SEASON), 0
         grew = two_grew = now + two_now > was + two_was
     else:
@@ -67,7 +71,7 @@ def roster_check(league: League, before: dict, after: dict, amounts: dict) -> di
         grew, two_grew = now > was, two_now > two_was
         if now < FEWEST_FOR_LONG:
             check["note"] = f"it has to get back to {FEWEST_FOR_LONG} players, within two weeks of dropping below that"
-    if dates.after_season(league.day, amounts) and not too_many and now > MOST_STANDARD and grew:
+    if is_over and playing is None and not too_many and now > MOST_STANDARD and grew:
         what = f"whether its season is over. Once it is, it can have {MOST_BEFORE_SEASON} players"
         return check | {"result": "unclear", "unclear": [Doubt("T15", what, missing=True)]}
     already_over = (too_many and not grew) or (two_too_many and not two_grew)
@@ -76,7 +80,7 @@ def roster_check(league: League, before: dict, after: dict, amounts: dict) -> di
             len({p["player"] for p in before[kind]} & {p["player"] for p in after[kind]})
             for kind in ("players", "two_way")
         )
-        if not dates.in_season(league.day, amounts):  # one limit for both kinds, so either can be waived
+        if not strict:  # one limit for both kinds, so either can be waived
             stay += two_stay
         result = "waive first" if too_many <= stay and two_too_many <= two_stay else "broken"
         return check | {"result": result, "too_many": too_many, "too_many_two_way": two_too_many}
@@ -128,12 +132,6 @@ def verdict(*, broken: bool = False, likely_broken: bool = False, unclear: bool 
 def plain(doubts: Sequence[Doubt]) -> list[dict]:
     kept = dict.fromkeys(doubts)
     return [{"rule": d.rule, "what": d.what, "missing_fact": d.missing, "link": d.link} for d in kept]
-
-
-def new_lock(before: dict, line: str | None) -> bool:
-    order = list(LINE_NAMES)
-    now = before["hard_cap"]["line"]
-    return line is not None and (now is None or order.index(line) < order.index(now))
 
 
 def under_cap(sheet: dict) -> int | None:

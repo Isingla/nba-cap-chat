@@ -57,6 +57,10 @@ def draft_year(season: str) -> int:
     return int(season[:4]) + 1
 
 
+def season_after(season: str) -> str:
+    return season_of(season_start(f"{int(season[:4]) + 1}"))
+
+
 def seasons_before(season: str, how_many: int) -> list[str]:
     start = int(season[:4])
     return [f"{year}-{(year + 1) % 100:02d}" for year in range(start - 1, start - 1 - how_many, -1)]
