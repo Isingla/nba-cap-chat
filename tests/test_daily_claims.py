@@ -38,7 +38,8 @@ def test_the_new_team_takes_over_the_contract(start):
     # a minimum deal of one or two seasons fits the minimum exception
     for name in ("exceptions.csv", "hard_caps.csv", "free_agents.csv"):
         assert result.files[name] == start[name]
-    assert not result.report["to_check"]
+    (check,) = result.report["to_check"]  # nobody in the made-up league knows it
+    assert "How long Montague Saltmarsh has been in the league" in check
 
 
 def test_a_claim_ends_the_ban_on_trading_for_him(start):
@@ -87,7 +88,8 @@ def test_what_paid_for_a_claim_is_being_checked_until_somebody_says(start):
     big, small = [line for line in result.files["exceptions.csv"].splitlines() if line.startswith(f"HCG,{NOW},trade")]
     assert ",6500000," in big and "still being checked" in big
     assert small in start["exceptions.csv"]  # too small for him
-    assert not result.report["to_check"]  # whatever it was, the Gulls are locked under the first apron already
+    # Whatever it was, the Gulls are locked under the first apron already
+    assert ["How long" in one for one in result.report["to_check"]] == [True]
 
 
 def test_two_sources_say_a_trade_exception_took_him(start):
@@ -232,3 +234,9 @@ def test_new_years_day_can_be_a_holiday_in_december():
     """January 1, 2028 is a Saturday, so December 31 is the holiday. Day 30 then moves on to Monday, January 3."""
     amounts = {"regular_season_starts": "2027-10-19"}
     assert claim_wait(date(2027, 12, 1), amounts) == date(2028, 1, 4)
+
+
+def test_a_claimed_player_keeps_the_years_only_the_day_knew(start):
+    result = fine(run(*claimed(years=5), start, {}))
+    assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[-1] == "5"
+    assert not result.report["to_check"]

@@ -792,20 +792,23 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
 
 def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, League]:
     """The answer, and the league after he signs, the way _sign has them. If only one source has his years in the
-    league, it's also worked out for every other number, and an answer that could change is only likely."""
+    league, it's also worked out for every other number, and an answer that could change says it rests on that."""
     move, after = _sign(league, offer, all_ways)
-    free = league.free_agents.get(offer.player)
-    if not free or not free.years_by or move["verdict"] == limits.CANT_TELL:
+    free, amounts = league.free_agents.get(offer.player), figures(league.season)
+    if not free or not free.years_by or not amounts:
         return move, after
 
     def with_years(years: int) -> str:
         one = league.free_agents | {offer.player: replace(free, years=years, years_by="")}
         return _side(_sign(replace(league, free_agents=one), offer)[0]["verdict"])
 
-    every = range(len(figures(league.season)["full_minimum_by_years"]))
-    fact = years_fact(league, free).plain()
+    every = range(len(amounts["full_minimum_by_years"]))
     if all(with_years(years) == _side(move["verdict"]) for years in every if years != free.years):
+        fact = years_fact(league, free, "S8").plain()  # it can still change his minimum
         return move | {"also_unconfirmed": [*move["also_unconfirmed"], fact]}, after
+    # Above the most anyone's minimum can be, only his maximum goes by his years
+    small = offer.salary == MINIMUM or offer.salary <= amounts["highest_minimum"]
+    fact = years_fact(league, free, "S8" if small else "S9").plain()
     sure = {limits.LEGAL: "likely legal", "not legal": "likely not legal"}
     return move | {"verdict": sure.get(move["verdict"], move["verdict"]), "rests_on": [*move["rests_on"], fact]}, after
 

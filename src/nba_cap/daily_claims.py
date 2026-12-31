@@ -136,6 +136,9 @@ class _Claim(Deal):
         senders = {trade["team"] for trade in self._his("last_trades.csv", traded_to=self.waived.team)}
         away = after_waiver(from_a_cell(known), senders) if known else traded_away_by(self.now, self.line)
         row |= {"combine_from": combine, "traded_away_by": in_a_cell(away)}
+        row["years"] = row["years"] or self.now.years(self.line.player)
+        if not row["years"]:
+            self.to_check.append(self.now.ask_years(self.name))
         self._fact("trade_facts.csv", "add", row, "T16", confirmed=False)
 
     def _free(self) -> League:

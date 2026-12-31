@@ -85,11 +85,12 @@ def _two_way_end_fact(league: League, player: str) -> Fact:
     return Fact(_two_way_end_key(player), "T10", what, None, own.two_way_ends_by, ())
 
 
-def years_fact(league: League, free: FreeAgent) -> Fact:
-    """That he has been in the league as long as the one source that says so has it."""
+def years_fact(league: League, free: FreeAgent, rule: str) -> Fact:
+    """That he has been in the league as long as the one source that says so has it. The rule is S8 if they set
+    his minimum here, and S9 if his maximum."""
     count = f"{free.years} year{'s' * (free.years != 1)}"
     what = f"that {league.players[free.player].name} has been in the league for {count}"
-    return Fact(("years", free.player), "S8", what, None, free.years_by, ())
+    return Fact(("years", free.player), rule, what, None, free.years_by, ())
 
 
 def _exception_key(e: CapException) -> tuple[str, ...]:

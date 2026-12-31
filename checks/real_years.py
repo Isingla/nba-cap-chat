@@ -70,5 +70,8 @@ if __name__ == "__main__":
         moves = list(at_once.map(lambda pair: let_go_and_signed(data, day, *pair), asked))
     years = {row["player_id"]: row["years"] for row in read(data / "trade_facts.csv")}
     found = problems(asked, moves, years, minimums)
-    print("\n".join(found) or f"A player of each of {len(asked)} real teams can be signed for the minimum of his years")
+    print(
+        "\n".join(found)
+        or f"A player of each of {len(asked)} real teams gets an answer about the minimum for his years"
+    )
     sys.exit(1 if found else 0)

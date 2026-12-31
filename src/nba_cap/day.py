@@ -125,7 +125,7 @@ class Now:
         return rows(self.files, name, **where)
 
     def years(self, player: str) -> str:
-        """His years in the league from our files, or else from the day's sources. "" if nobody has them."""
+        """His years in the league as our files write them, or else from the day's sources. "" if nobody has them."""
         for name in ("trade_facts.csv", "free_agents.csv"):
             for row in self.rows(name, player_id=player):
                 if row["years"]:
@@ -133,9 +133,16 @@ class Now:
         return str(self.seen.years.get(player, ""))
 
     def sure_years(self, player: str) -> int | None:
-        """The same as a number, to work out pay with. None while only one source has it."""
+        """The same as a number, to work out pay with. If our files only have one source, the day's decide."""
         found = self.years(player)
-        return int(found) if found.isdecimal() else None
+        return int(found) if found.isdecimal() else self.seen.years.get(player)
+
+    def ask_years(self, name: str) -> str:
+        """What a person has to look up when nobody has them."""
+        return (
+            f"How long {name} has been in the league. Without that, nobody can sign him in our "
+            "answers once he is let go (rule S8)"
+        )
 
     def contract(self, player: str) -> list[Salary]:
         """His rows from the team he plays for now, this season's first."""

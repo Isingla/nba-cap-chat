@@ -838,6 +838,18 @@ def test_years_from_one_source_stay_marked_when_he_signs_and_when_he_is_waived(s
     assert cell(result.files, "free_agents.csv", "9101,").startswith('9101,"8, only Dunks and Threes",')
 
 
+def test_years_from_one_source_set_his_pay_once_the_day_has_them_too(start):
+    """The Goats can only pay him the minimum, and nobody printed how much."""
+    marked = edited(start, "9101,8,", '9101,"8, only Dunks and Threes",', "free_agents.csv")
+
+    def pay(files, years):
+        return fine(run(*day_of(signed("Contract", team="RDG", player="9101"), years=years), files, {})).report[
+            "changed"
+        ]
+
+    assert pay(marked, 8) == pay(start, None) != pay(marked, None)
+
+
 def test_a_signing_of_someone_whose_years_nobody_has_asks_for_them(start):
     result = fine(run(*day_of(signed("Two-Way Contract")), start, {}))
     assert ["has been in the league" in what for what in result.report["to_check"]] == [True]

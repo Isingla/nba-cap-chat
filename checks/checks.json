@@ -99,7 +99,7 @@
     {
       "id": "real-years",
       "step": 3,
-      "what": "Through the real command line: a player each of the 30 real teams lets go can be signed for the minimum of his years in the league",
+      "what": "Through the real command line: for a player each of the 30 real teams lets go, the next team gets an answer about the minimum for his years in the league, never can't tell",
       "starts_with": [],
       "commands": [["python3", "checks/real_years.py"]]
     },

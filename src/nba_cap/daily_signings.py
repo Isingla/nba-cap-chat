@@ -393,10 +393,7 @@ class _Signing(Deal):
         row |= {"traded_away_by": in_a_cell(away), "max_percent": "", "two_way_ends": ""}
         row |= {"years": (years := self.now.years(self.line.player))}
         if not years:
-            self.to_check.append(
-                f"How long {self.name} has been in the league. Without that, nobody can sign him in our "
-                "answers once he is let go (rule S8)"
-            )
+            self.to_check.append(self.now.ask_years(self.name))
         self._fact("trade_facts.csv", "add", row | {"pay_last_season": "" if last is None else last}, rule, confirmed)
 
     def _paid_with(self, judged: Judged, seasons: int, by_scale: bool) -> None:

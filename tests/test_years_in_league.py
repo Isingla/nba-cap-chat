@@ -93,9 +93,17 @@ def test_the_answer_names_the_one_source(words, league):
         league(*edit)
     line = ["scenario", "waive", "Gulls", "9014", "then", "sign", "Herons", "9014"]
     more = ["1", "--on", "2027-01-05", "--data", league.folder]
-    assert "in the league for 7 years (rule S8). That is only from Dunks and Threes." in words(*line, "49488300", *more)
+    assert "in the league for 7 years (rule S9). That is only from Dunks and Threes." in words(*line, "49488300", *more)
     said = words(*line, "minimum", *more)
     assert "only from Dunks and Threes. Another number can't change the verdict, but it can change what a min" in said
+
+
+def test_cant_tell_for_another_reason_still_names_the_one_source(plan):
+    # The Miners' own salaries aren't all known
+    sign = ("sign", "Miners", "9014", "minimum", "1", "--on", "2027-01-05")
+    move = plan(("waive", "Gulls", "9014"), sign, edits=[ONE_SOURCE])["moves"][1]
+    assert move["verdict"] == "can't tell"
+    assert "7 years" in move["also_unconfirmed"][0]["what"]
 
 
 def test_a_free_agents_years_can_rest_on_one_source_too(sign):
