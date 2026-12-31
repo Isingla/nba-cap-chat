@@ -9,7 +9,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
-from . import trade_back
+from . import trade_back, two_way_seasons
 from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
 from .facts import FIRST, last_day, season_after, season_of, season_start
@@ -208,6 +208,8 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
         found += [ban for ban in _trade_bans(league, to, salary.player, amounts) if isinstance(ban, dict)]
         if ban := league_ban(league, to, salary.player):
             found.append(ban | {"about": "trade date"})
+        if isinstance(ban := two_way_seasons.ban(league, to, salary.player), dict):
+            found.append(ban | {"about": "trade date"})
     return found
 
 
@@ -231,6 +233,8 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
             what = f"whether the {league.teams[to].name} already traded {name} away this season"
             doubts.append(Doubt("L13", what, missing=True))
         doubts += [ban for ban in _trade_bans(league, to, salary.player, amounts) if isinstance(ban, Doubt)]
+        if isinstance(ban := two_way_seasons.ban(league, to, salary.player), Doubt):
+            doubts.append(ban)
     return doubts
 
 

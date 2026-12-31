@@ -15,6 +15,7 @@ from .words import (
     _money,
     _not_legal,
     _our_calls,
+    _too_many_seasons,
     next_season_total,
 )
 
@@ -146,6 +147,8 @@ def _not_allowed(check: dict, move: dict) -> str:
         )
     if check["rule"] == "L18":
         return _league_ban(check)
+    if check["rule"] == "L19":
+        return _too_many_seasons(check)
     if check["rule"] == "L9":
         return f"{_not_legal(check)}: {no_return(check)} (rule {check['rule']})."
     if check["why"] == "not on waivers":

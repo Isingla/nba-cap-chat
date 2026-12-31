@@ -97,6 +97,13 @@
       "commands": [["python3", "checks/real_bans.py"]]
     },
     {
+      "id": "real-two-way-seasons",
+      "step": 3,
+      "what": "Through the real command line: a team where a real two-way player has already had three two-way seasons can't trade for or claim him, and another team isn't stopped",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_two_way_seasons.py"]]
+    },
+    {
       "id": "real-most",
       "step": 3,
       "what": "Through the real command line: the most each of the 30 real teams can offer a free agent is legal when typed in, and a dollar more isn't",

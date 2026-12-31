@@ -535,7 +535,7 @@ def _on_waivers(line: Line, now: Now) -> list[dict]:
         if row["status"] != "waived" and row["season"] >= now.league.season
     ]
     about = next(iter(now.rows("trade_facts.csv", player_id=line.player)), {})
-    facts = {"minimum_deal": about.get("minimum_deal", ""), "likely_bonus": about.get("likely_bonus", "")}
+    facts = {column: about.get(column, "") for column in ("minimum_deal", "likely_bonus", "two_way_ends")}
     blank = dict.fromkeys(facts, "")
     return [
         {column: value for column, value in row.items() if column != "source"}
