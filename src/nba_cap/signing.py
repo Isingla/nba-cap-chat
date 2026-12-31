@@ -1,4 +1,4 @@
-"""Can a team sign a free agent, and with which tool? Rules S1 to S15.
+"""Can a team sign a free agent, and with which tool? Rules S1 to S16 and S18.
 
 Each tool is a way to sign him. A way works, doesn't, or is unclear because of a fact we don't have. The one that limits
 the team least comes first. What a player's own team can do on top, and what it can do when he signs somewhere else, is
@@ -149,8 +149,8 @@ def _read(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> _Deal
     if not at_minimum:
         counts, top_up = pays, max(0, _minimum(2, league, amounts) - pays) if free.years < 2 else 0
     length = offer.seasons, offer.sure_seasons
-    maybe = top_up if free.signed_free is None else 0
-    top_up = top_up if free.signed_free else 0
+    maybe = top_up if free.signed_as_free_agent is None else 0
+    top_up = top_up if free.signed_as_free_agent else 0
     return _Deal(pays, counts, offer.unlikely, top_up, at_minimum, *length, offer.raise_percent, maybe)
 
 

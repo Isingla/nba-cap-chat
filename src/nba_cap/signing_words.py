@@ -68,8 +68,7 @@ def _offer(move: dict) -> list[str]:
         lines.append(f"  He counts for {_money(deal['counts'])}. The league pays the rest (rule S8).")
     if deal["top_up"]:
         lines.append(f"  He counts for {_money(deal['top_up'])} more in the tax and apron totals (rule M3).")
-    lines += _maybe_top_up(move)
-    return [lines[0], *_two_way_route(move), *lines[1:]]
+    return _with_two_way(lines, move)
 
 
 def _maybe_top_up(move: dict) -> list[str]:
@@ -94,9 +93,18 @@ def _two_way_route(move: dict) -> list[str]:
         "new deal": f"This is {likely}a new deal, so he has to agree to it. {alone}",
         "not known": f"{alone} We don't know when that ends, so we can't say if he has to agree to this one.",
     }[his["how"]]
-    if his["how"] == "new deal" and not (move["deal"]["at_minimum"] and move["deal"]["seasons"] <= 2):
-        said, only = said.replace("likely ", ""), ""  # whenever his two-way deal ends
-    return [f"  {said}{only} He skips waivers either way (rule {his['rule']})."]
+    lines = [f"  {said}{only} He skips waivers either way (rule {his['rule']})."]
+    if move["most_offer"] or move["verdict"] == "not legal":
+        rights = "This counts on the team having no Bird rights to use while his two-way deal runs"
+        lines.append(
+            f"  {rights}. That is our reading of the CBA, and no source says it outright (rule {his['rule']})."
+        )
+    return lines
+
+
+def _with_two_way(lines: list[str], move: dict) -> list[str]:
+    """What only matters for a team's own two-way player, around the rest."""
+    return [lines[0], *_two_way_route(move), *lines[1:], *_maybe_top_up(move)]
 
 
 def _name_offer(offer: dict) -> str:
@@ -144,8 +152,7 @@ def _most_offer(move: dict) -> list[str]:
             "over the line": f"A dollar more would put the team over the {line}",
         }[stop["why"]]
         lines.append(f"  {why} (rule {stop['rule']}).")
-    lines += _maybe_top_up(move)
-    return [lines[0], *_two_way_route(move), *lines[1:]]
+    return _with_two_way(lines, move)
 
 
 def _held_up_on(part: dict) -> list[str]:

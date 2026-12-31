@@ -68,11 +68,14 @@ def test_an_end_only_one_source_has_is_named(sign, words, league):
 
 
 @pytest.mark.parametrize("extra", [["--option"], []])
-def test_more_money_or_an_option_is_always_a_new_deal(sign, extra):
+def test_more_money_or_an_option_is_always_a_new_deal(sign, words, league, extra):
     """Whenever his two-way deal ends."""
+    league("trade_facts.csv", *facts("9062", ends=f'"{THIS}, only BALLDONTLIE"', years=2)[1:])
     pay = "minimum" if extra else 1_600_000
     move = sign("Goats", "9062", pay, 2, *extra, edits=[goats_at(210_000_000)])
     assert (move["verdict"], how(move)) == ("legal", "new deal")
+    said = words("sign", "Goats", "9062", pay, 2, *extra, "--data", league.folder)
+    assert "This is a new deal" in said and "BALLDONTLIE" not in said
 
 
 def test_no_other_team_can_sign_him(sign, ask, words):
@@ -191,10 +194,32 @@ def test_a_trade_afterwards_says_the_first_day_he_can_go(plan):
         assert (answer["moves"][1]["verdict"], wait["result"], wait["first_day"]) == ("not legal", "broken", first)
 
 
-def test_an_answer_that_is_not_legal_leaves_him_on_his_two_way_deal(plan):
-    answer = plan(("sign", "Goats", "9062", "minimum", "3"), ("sign", "Goats", "9062", "minimum", "1"), code=0)
-    assert answer["moves"][0]["verdict"] == "not legal"
-    assert len(answer["moves"]) == 1 or how(answer["moves"][1]) == "not known"
+def test_a_later_move_only_doubts_what_an_unknown_top_up_can_change(plan):
+    """The Gulls have over $7,000,000 left under the first apron, and it can't add that much."""
+    moves = ("waive", "Gulls", "9013"), ("sign", "Gulls", "9017", "minimum", "1")
+    answer = plan(*moves, ("sign", "Gulls", "Dovetail", "minimum", "1"), edits=[birdsong("")])
+    assert answer["moves"][2]["verdict"] == "legal"
+
+
+def test_waiving_him_afterwards_goes_by_the_day_he_moved(plan):
+    """In a buyout he keeps at least one day on the team and two on waivers: three of 174 days of $2,449,421."""
+    answer = plan(("sign", "Goats", "9062", "minimum", "1"), ("waive", "Goats", "9062"))
+    assert answer["moves"][1]["dead_money"][0]["least"] == 42_231
+
+
+@pytest.mark.parametrize(("seasons", "unsure"), [("1", True), ("2", False)])
+def test_a_one_season_deal_may_give_him_a_veto(plan, seasons, unsure):
+    """Rule T14: it does if he was with the team last season too, and nobody has said if he was."""
+    trade = ("trade", "Goats", "9062", "Herons", "2028 second", "--on", "2027-02-10")
+    answer = plan(("sign", "Goats", "9062", "minimum", seasons), trade)
+    assert ("T14" in str(answer["moves"][1])) is unsure
+
+
+def test_no_bird_rights_even_if_we_do_not_know_the_teams_holds(sign, words, league):
+    move = sign("Goats", "9062", 20_000_000, 2, edits=[("holds.csv", "RDG,2026-27,,none,,,,,,made up\n", "")])
+    assert (move["verdict"], doubts(move)) == ("not legal", set())
+    said = words("sign", "Goats", "9062", 20_000_000, 2, "--data", league.folder)
+    assert "no Bird rights to use while his two-way deal runs. That is our reading" in said
 
 
 def test_a_reported_move_is_checked_the_same_way(ask, league):

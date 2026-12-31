@@ -5,7 +5,6 @@ pay for it and its real salary. Today, one two-way player of each team is tried 
 deal is the team's own option, and the next team can't sign him.
 """
 
-import csv
 import subprocess
 import sys
 import tempfile
@@ -13,9 +12,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from private import folder_or_stop
+from real_most import LEGAL, read
 from real_moves import run_move
 
-LEGAL = ("legal", "likely legal", "we say legal")
 WAYS = {
     "non-taxpayer mid-level exception": "S4",
     "taxpayer mid-level exception": "S5",
@@ -24,11 +23,6 @@ WAYS = {
     "minimum exception": "S8",
     "cap room": "S1",
 }
-
-
-def read(path: Path) -> list[dict]:
-    with path.open(newline="", encoding="utf-8") as file:
-        return list(csv.DictReader(file))
 
 
 def moved_up(data: Path) -> list[dict]:
@@ -66,6 +60,7 @@ def real_move(data: Path, line: dict) -> str | None:
             raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
         rows = [row for row in read(Path(folder) / "salaries.csv") if row["player_id"] == player]
         if not any(row["status"] == "two-way" and row["team"] == team for row in rows):
+            print(f"Left out {line['id']}: {player} was no longer on a two-way deal with {team} just before it")
             return None
         if not signed or not his or not his[0]["cap_hit"]:
             return f"{line['id']}: what he signed for isn't in signings.csv and salaries.csv"
@@ -104,7 +99,7 @@ if __name__ == "__main__":
         found = [said for said in moved if said]
         found += [said for one in at_once.map(lambda pair: today(data, *pair), asked) for said in one]
     if not moved:
-        found.append("no real move to try, but there was one on September 21, 2026")
+        found.append("no real move to try. Either there are none yet this season, or the log is read wrong")
     print(
         "\n".join(found)
         or f"Every real move ({len(moved)}) comes out legal, with the real pay. Tried for {len(asked)} teams"

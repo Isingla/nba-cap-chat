@@ -284,7 +284,7 @@ class FreeAgent:
     unknown: frozenset[str] = frozenset(("waived",))
     years_by: str = ""  # whose word his years are, while only one source has them
     off_two_way: bool = False  # his own team is moving him from a two-way deal to a regular one (rule S18)
-    signed_free: bool | None = True  # rule M3: whether he signed that two-way deal as a free agent
+    signed_as_free_agent: bool | None = True  # rule M3: for a two-way deal, if he signed that one so
 
 
 def free_agents(rows: list[Row], players: Collection[str], signed: Collection[str]) -> dict[str, FreeAgent]:

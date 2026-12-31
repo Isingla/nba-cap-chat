@@ -215,7 +215,9 @@ class _Signing(Deal):
         self.free = now.league.free_agents.get(line.player) or FreeAgent(line.player)
         self.free = replace(self.free, years=now.sure_years(line.player), years_by="")
         if deal == STANDARD:  # rule M3: what he adds for the tax goes by how he signed his two-way deal
-            self.free = replace(self.free, signed_free=trade_facts_of(now.league, line.player).two_way_free_agent)
+            self.free = replace(
+                self.free, signed_as_free_agent=trade_facts_of(now.league, line.player).two_way_free_agent
+            )
 
     def done(self) -> Done:
         if self.new:
@@ -311,7 +313,7 @@ class _Signing(Deal):
         free = signing_wait(self.day) if minimum else self._wait(judged)
         self._trade_facts(free, rule, "yes" if minimum else "", 0 if minimum else "", judged.confirmed)
         self._paid_with(judged, len(seasons), by_scale)
-        if self.free.signed_free is None and on_scale.two_years > judged.amount and (self.free.years or 0) < 2:
+        if self.free.signed_as_free_agent is None and on_scale.two_years > judged.amount and (self.free.years or 0) < 2:
             self.to_check.append(
                 f"What {self.name} adds for the tax. "
                 f"It's 0 if the {self.team} held his draft rights when he first signed"
@@ -353,7 +355,7 @@ class _Signing(Deal):
         So does a two-way player who was one when he signed that deal. For a draft pick his own team signed it's 0. If
         we don't know which, it counts and a person is asked.
         """
-        if self.free.signed_free is False:
+        if self.free.signed_as_free_agent is False:
             return 0
         gap = max(0, on_scale.two_years - amount)
         if self.free.years is None:

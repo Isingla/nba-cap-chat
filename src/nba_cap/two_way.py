@@ -38,7 +38,7 @@ def ready(league: League, team: str, player: str) -> League:
         pay_last_season=facts.pay_last_season,
         unknown=frozenset(),
         off_two_way=True,
-        signed_free=facts.two_way_free_agent,
+        signed_as_free_agent=facts.two_way_free_agent,
     )
     kept = tuple(s for s in league.salaries if s.player != player or s.status != "two-way")
     return replace(league, salaries=kept, free_agents=league.free_agents | {player: free})
@@ -48,12 +48,13 @@ def route(league: League, player: str, move: dict) -> dict:
     """Which of the two ways this deal is: "option" if the team can do it alone, "new deal" if he has to agree, or "not
     known" if we don't know when his two-way deal ends. The option is a minimum deal for exactly what is left of it.
 
-    one_source is whose word that end is, while only one source has it.
+    one_source is whose word that end is, while only one source has it and the answer rests on it.
     """
     facts, new = trade_facts_of(league, player), move["deal"]
-    about = {"rule": "S18", "ends": facts.two_way_ends, "one_source": facts.two_way_ends_by or None}
+    about = {"rule": "S18", "ends": facts.two_way_ends, "one_source": None}
     if not new["at_minimum"] or new["option"] or new["seasons"] > 2:  # a two-way deal never covers more than two
         return about | {"how": "new deal"}
+    about |= {"one_source": facts.two_way_ends_by or None}
     if not facts.two_way_ends:
         return about | {"how": "not known"}
     left = 1 if facts.two_way_ends == league.season else 2
