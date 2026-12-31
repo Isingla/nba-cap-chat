@@ -167,6 +167,7 @@ def test_a_10_day_deal_that_is_over_stays_as_dead_money(start):
     later = ("2027-01-07", ten[1])
     result = fine(run(*later, start, first.records))  # December 28 to January 6 are ten days
     assert rows(result) == [f"PNH,{NOW},9074,waived,140771,0,0,,yes,"]
+    assert f"PNH,{FREE},2027-01-06,no,no,{NOW},," in result.files["let_go.csv"]  # nothing to buy out (rule L9)
     assert rows(result, name="trade_facts.csv") == [] and list(result.records) == ["2026-12-28", "2027-01-07"]
     assert result.report["changed"][0]["what"] == "Dexter Coalbrook's 10-day deal with the Herons ended"
     assert run("2027-01-06", ten[1], start, first.records).report["changed"] == []
@@ -390,7 +391,7 @@ def test_signing_a_player_waived_from_a_big_deal_locks_the_team(start, pay, lock
     lock = f"PNH,{NOW},first apron,S13,Signed "
     assert (lock in result.files["hard_caps.csv"]) == locked
     assert (f"PNH,{NOW},none" in result.files["hard_caps.csv"]) != locked
-    assert not result.report["to_check"]
+    assert ["L9" in one for one in result.report["to_check"]] == [True]  # only how the Miners let him go
 
 
 def test_that_lock_does_not_wait_for_what_he_is_paid(start):
@@ -401,7 +402,7 @@ def test_that_lock_does_not_wait_for_what_he_is_paid(start):
 
 def test_a_signing_our_rules_would_not_allow_is_pointed_out(start):
     result = fine(run(*from_the_miners("RDG"), start, {}))  # the Goats are above the first apron
-    (check,) = result.report["to_check"]
+    (check,) = [one for one in result.report["to_check"] if "L9" not in one]
     assert "The Goats signed" in check and "our rules say they couldn't" in check
     assert result.files["hard_caps.csv"] == start["hard_caps.csv"]
 

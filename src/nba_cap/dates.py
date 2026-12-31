@@ -1,4 +1,4 @@
-"""Who can be traded on a day, and the first day a trade could happen. Rules T10 to T14, T16 and T17.
+"""Who can be traded on a day, and the first day a trade could happen. Rules L9, T10 to T14, T16 and T17.
 
 The data holds each player's own days (docs/DATA-FORMAT.md). The league's days come from the figures for the season.
 """
@@ -7,10 +7,11 @@ from calendar import monthrange
 from collections.abc import Iterable, Sequence
 from datetime import date, datetime, time, timedelta
 
-from .assets import CapException, TradeFacts
+from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
 from .facts import FIRST, last_day, season_after, season_of, season_start
 from .matching import Doubt
+from .unconfirmed import let_go_fact
 
 
 def day_in_words(day: date) -> str:
@@ -134,6 +135,8 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
         if to in own.cannot_go_to:
             team = league.teams[to].name
             found.append(check | {"rule": "T14", "why": "offer sheet", "first_day": None, "offer_from": team})
+        if isinstance(ban := getting_back(league, to, salary.player, trade=True), dict):
+            found.append(ban)
     return found
 
 
@@ -157,6 +160,8 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
         elif to in own.traded_away_by:
             what = f"the {league.teams[to].name} traded {name} away this season and may not be able to get him back"
             doubts.append(Doubt("L13", what))
+        if isinstance(ban := getting_back(league, to, salary.player, trade=True), Doubt):
+            doubts.append(ban)
     return doubts
 
 
@@ -228,21 +233,56 @@ def return_ban(league: League, team: str, player: str) -> dict | Doubt | None:
     return max(bans, key=lambda check: check["first_day"], default=None) or next(iter(doubts), None)
 
 
-def still_owed(league: League, team: str, player: str) -> tuple[list[Doubt], list[dict]]:
-    """Rule L9: a team that bought a player out, or spread what it owes him, can't get him back for at least a year.
+def _bans(one: LetGo, *, trade: bool) -> list[tuple[str, date, bool]]:
+    """Rule L9: what stops the team, the first day it no longer does, and if that day could still be a later one.
 
-    The data has what it still owes him, not whether it did either. Owing him next season too is a sign that it did, so
-    that is a doubt. Owing him only this season is how any waiver looks, so that is only said.
+    A stretch stops it until the July 1 after the deal's last season, for trades too (CBA VII 7(d)(6)). A buyout stops
+    a signing or a claim until then or a year after the deal ended, whichever is later (VII 7(d)(5)).
     """
-    owed = [s.season for s in league.salaries if (s.team, s.player, s.status) == (team, player, "waived")]
-    if not owed:
-        return [], []
-    names = f"the {league.teams[team].name}", league.players[player].name
-    what = "whether {} bought {} out or spread what they owe him when they let him go. "
-    what = what.format(*names) + "Then they can't sign or claim him for at least a year"
-    if max(owed) > league.season:
-        return [Doubt("L9", what, missing=True)], []
-    return [], [{"rule": "L9", "what": what, "changes": []}]
+    year, july = a_year_on(one.ended), _july_after(one.deal_ends) if one.deal_ends else None
+    found = [("stretched him", july, False)] if one.stretched and july else []
+    if one.bought_out and not trade:
+        found.append(("bought him out", max(year, july or year), july is None))
+    return found
+
+
+def _could_be_barred(one: LetGo, day: date, *, trade: bool) -> bool:
+    """Whether something we don't know about how he left could stop the team on this day."""
+    year, july = a_year_on(one.ended), _july_after(one.deal_ends) if one.deal_ends else None
+    by_stretch = one.stretched is not False and (july is None or day < july)
+    by_buyout = one.bought_out is not False and not trade and (july is None or day < max(year, july))
+    return by_stretch or by_buyout
+
+
+def getting_back(league: League, team: str, player: str, *, trade: bool = False) -> dict | Doubt | None:
+    """Rule L9: a team can't get back a player it bought out or stretched, until a day that the CBA sets.
+
+    The answer is the broken check, a doubt, or None if nothing stops it. A team that owes him money and has no row in
+    let_go.csv is a doubt, because it could have done either.
+    """
+    rows = [one for one in league.let_go if (one.team, one.player) == (team, player)]
+    old, name = f"the {league.teams[team].name}", league.players[player].name
+    bans = [(one, *ban) for one in rows for ban in _bans(one, trade=trade) if league.day < ban[1]]
+    if bans:
+        one, why, first, at_least = max(bans, key=lambda ban: (not ban[0].going_by, ban[2]))
+        did = {"stretched him": f"stretched what they owe {name}", "bought him out": f"bought {name} out"}[why]
+        check = {"rule": "L9", "about": "trade date" if trade else "date", "why": why, "result": "broken"}
+        check |= {"first_day": first.isoformat(), "at_least": at_least, "ended": one.ended.isoformat()}
+        check |= {"player": player, "name": name, "by": league.teams[team].name, "rests_on": []}
+        if one.going_by:
+            check |= {"result": "likely broken", "rests_on": [let_go_fact(league, one, did).plain()]}
+        return check
+    unsure = [one for one in rows if _could_be_barred(one, league.day, trade=trade)]
+    now = {"team": team, "player": player, "status": "waived"}
+    pays = any(s.season >= league.season for s in league.salaries if now.items() <= vars(s).items())
+    if not unsure and (rows or not pays):
+        return None
+    if unsure and all(one.stretched or one.bought_out for one in unsure):
+        what = f"when the deal that {name} had with {old} ends. They have to wait at least until the July 1 after that"
+    else:
+        did = "stretched what they owe {}" if trade else "bought {} out or stretched what they owe him"
+        what = f"whether {old} {did.format(name)}. Then they have to wait to get him back"
+    return Doubt("L9", what, missing=True)
 
 
 def combine_days(league: League, sent: Sequence[Salary]) -> dict[str, date]:

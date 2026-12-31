@@ -8,7 +8,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, replace
 from math import inf
 
-from .assets import CapException
+from .assets import CapException, LetGo
 from .data import League, Salary
 from .judge import MINIMUM, site
 from .matching import Doubt, Range
@@ -16,12 +16,12 @@ from .matching import Doubt, Range
 
 @dataclass(frozen=True)
 class Fact:
-    """key names it in League.trusted. amount is our number, and source says whose it is."""
+    """key names it in League.trusted. amount is our number, or None for a fact without one. source says whose it is."""
 
     key: tuple[str, ...]
     rule: str
     what: str
-    amount: int
+    amount: int | None
     source: str
     links: tuple[str, ...]
 
@@ -41,6 +41,12 @@ def _sites(source: str) -> str:
 
 def _salary_key(s: Salary) -> tuple[str, ...]:
     return "salary", s.player, s.season, s.team if s.status == "waived" else ""
+
+
+def let_go_fact(league: League, one: LetGo, did: str) -> Fact:
+    """That a team bought a player out or stretched him, when that isn't confirmed. did is which, in words."""
+    what = f"that the {league.teams[one.team].name} {did}"
+    return Fact(("let go", one.team, one.player), "L9", what, None, one.going_by, _links(one.source))
 
 
 def _exception_key(e: CapException) -> tuple[str, ...]:

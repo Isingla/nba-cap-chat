@@ -1,4 +1,4 @@
-"""Waiving a player, and claiming one another team waived. Rules S16, S17, L13 and T16.
+"""Waiving a player, and claiming one another team waived. Rules S16, S17, L9, L13 and T16.
 
 A claim is not a signing: the new team takes over the whole contract, and the old one then owes nothing. So the deal
 itself is never checked, only whether the team can pay for it and whether it is allowed to have him.
@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from math import inf
 
 from . import after_season, bonuses, dates, leans, limits
-from .assets import FreeAgent, TradeFacts
+from .assets import FreeAgent, LetGo, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
@@ -174,6 +174,7 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
         on_waivers=league.on_waivers | {player: Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus)},
         trade_facts={p: f for p, f in league.trade_facts.items() if p != player},
         last_trades=trades,
+        let_go=(*league.let_go, LetGo(now.team, player, _clears(league.day), False, False, contract[-1].season)),
     )
 
 
@@ -436,6 +437,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
     verdict = limits.verdict([result, *other, *[limits.LIKELY] * bool(readings)])
     if "not legal" in verdict:
         named = [] if verdict == "not legal" else named
+        named += [fact for check in move["checks"] for fact in check.get("rests_on", ())]
         move |= {"verdict": verdict, "rests_on": named, "after": None, "combine_from": None, "conditions": []}
         return move, league
     move |= {"verdict": verdict, "rests_on": [*readings, *named]}
@@ -456,7 +458,7 @@ class _Worked:
 def _work_out(league: League, team: str, held: Waived, clears: date, move: dict, all_ways: bool) -> Tried[_Worked]:
     """move is the answer so far. The league has him on waivers, and his old team owes him nothing."""
     player, amounts = held.contract[0].player, figures(league.season)
-    ban = dates.return_ban(league, team, player)
+    bans = [ban(league, team, player) for ban in (dates.getting_back, dates.return_ban)]
     his, rows = _what_he_counts(league, held, team, amounts)
     sheet, two_way = cap_sheet(league, league.teams[team]), rows[0].status == "two-way"
     before = limits.apron(sheet, (), ranges_on(league, team))
@@ -480,10 +482,8 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
     after = cap_sheet(new, league.teams[team])
     roster = limits.roster_check(league, sheet, after, amounts)
 
-    checks, unclear, rests_on = [ban] if isinstance(ban, dict) else [], [*roster["unclear"]], []
-    unclear += [ban] if isinstance(ban, Doubt) else []
-    owed, said = dates.still_owed(league, team, player)
-    unclear += owed
+    checks, rests_on = [ban for ban in bans if isinstance(ban, dict)], []
+    unclear = [*roster["unclear"], *(ban for ban in bans if isinstance(ban, Doubt))]
     maybe = [doubt for way in ways if way.result == "unclear" for doubt in way.doubts]
     unclear += maybe if not works else []
     if best:
@@ -501,7 +501,7 @@ def _work_out(league: League, team: str, held: Waived, clears: date, move: dict,
         "checks": checks,
         "unclear": limits.plain(unclear),
         "notes": notes,
-        "not_counted_yet": [*said, LEAGUE_BAN, DISPUTED_PAY],
+        "not_counted_yet": [LEAGUE_BAN, DISPUTED_PAY],
         "rests_on": limits.plain(rests_on),
         "way": _said(league, best) if best else None,
         "other_ways": [_said(league, way) for way in works[1:]] if all_ways else [],

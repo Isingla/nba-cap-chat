@@ -105,6 +105,7 @@ COLUMNS = {
         *["checking", "minimum_deal", "likely_bonus", "source"],
     ],
     "last_trades.csv": ["player_id", "team", "traded_to", "day", "waived", "deal_ends", "source"],
+    "let_go.csv": ["team", "player_id", "ended", "stretched", "bought_out", "deal_ends", "going_by", "source"],
     "holds.csv": [
         *["team", "season", "player_id", "hold", "pay", "years", "offer", "declined_rookie_option", "rights", "source"]
     ],
@@ -328,6 +329,39 @@ def last_trades(rows: list[Row], teams: Collection[str], players: Collection[str
         if team == to:
             row.bad("team and traded_to are the same team")
         found.append(LastTrade(row.known("player_id", players, "players.csv"), team, to, day, waived, ends))
+    return tuple(found)
+
+
+@dataclass(frozen=True)
+class LetGo:
+    """How a team let a player go, for the ban on getting him back (rule L9). None is something we don't know.
+
+    ended is the day his deal ended, which is when he cleared waivers. deal_ends is its last season. going_by is whose
+    word it is while it isn't confirmed.
+    """
+
+    team: str
+    player: str
+    ended: date
+    stretched: bool | None
+    bought_out: bool | None
+    deal_ends: str | None = None
+    going_by: str = ""
+    source: str = ""
+
+
+def let_go(rows: list[Row], teams: Collection[str], players: Collection[str]) -> tuple[LetGo, ...]:
+    unique(rows, "team", "player_id", "ended")
+    found = []
+    for row in rows:
+        ways = [YES_NO.get(row.one_of(column, (*YES_NO, ""))) for column in ("stretched", "bought_out")]
+        if row.cells["going_by"] and True not in ways:
+            row.bad("going_by says whose word it is that he was stretched or bought out, and neither says yes")
+        team, player = row.known("team", teams, "teams.csv"), row.known("player_id", players, "players.csv")
+        ended, ends = row.day("ended"), row.season("deal_ends") if row.cells["deal_ends"] else None
+        if ended and ends and ends < season_of(ended):
+            row.bad("deal_ends is a season that was over before his deal ended")
+        found.append(LetGo(team, player, ended, *ways, ends, row.cells["going_by"], row.text("source")))
     return tuple(found)
 
 

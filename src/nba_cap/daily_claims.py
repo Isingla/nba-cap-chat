@@ -83,6 +83,9 @@ class _Claim(Deal):
             self._fact("free_agents.csv", "remove", {"player_id": self.line.player}, "S16")
         for row in off_waivers(self.line.player, self.now):
             self._fact("on_waivers.csv", "remove", row, "S16")
+        for row in self.now.rows("let_go.csv", player_id=self.line.player, team=self.waived.team):
+            if row["ended"] >= self.waived.day:  # he was claimed, so that deal never ended
+                self._fact("let_go.csv", "remove", {k: row[k] for k in ("team", "player_id", "ended")}, "S16")
         if self.then is self.now.files:  # his waiver is one move with this
             contract = self.now.contract(self.line.player)
             if trade := waived_after_trade(self.line.player, self.waived.team, self.waived.day, contract, self.now):

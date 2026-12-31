@@ -19,6 +19,7 @@ from . import announced, daily_again, daily_claims, daily_extensions, daily_sign
 from .assets import LOCKED_UNDER, TradeFacts
 from .daily_deals import off_waivers, waived_after_trade
 from .data import BadData, League, Salary
+from .dates import deal_ends
 from .day import AskOwner, Done, Evidence, Line, Now, Payroll, PickSaid, Rosters, Said, Term, pay_report, rows
 from .dead_money import DAYS_ON_WAIVERS, dead_money
 from .facts import season_of
@@ -326,6 +327,15 @@ def _waiver(line: Line, now: Now) -> Done | None:
     if change := waived_after_trade(line.player, line.team, line.day, contract, now):
         facts.append({"file": "last_trades.csv", **change, "state": "confirmed", "rule": "L13"} | checked)
     to_check = []
+    if contract[0].status == "active":  # a two-way deal has nothing to buy out or stretch
+        last = {"team": line.team, "player_id": line.player, "ended": clears, "deal_ends": deal_ends(contract) or ""}
+        last |= dict.fromkeys(("stretched", "bought_out", "going_by"), "")
+        facts.append({"file": "let_go.csv", "add": last} | about)
+        ask = (
+            f"Did the {league.teams[line.team].name} buy {league.players[line.player].name} out, or stretch what they "
+        )
+        ask += "owe him? Until let_go.csv says so, we can't tell if they can get him back (rule L9)"
+        to_check.append(ask if last["deal_ends"] else f"{ask}. An option leaves the last season of his deal open too")
     if "traded_away_by" in league.trade_facts.get(line.player, TradeFacts()).unknown:
         to_check.append("whether the team that traded him away has to wait to get him back (rule L13)")
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"

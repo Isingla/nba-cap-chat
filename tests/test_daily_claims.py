@@ -144,6 +144,15 @@ def test_the_old_contract_is_off_waivers_once_he_is_claimed(start):
     assert ",9064," not in second.files["on_waivers.csv"]
 
 
+def test_a_claimed_player_was_not_bought_out_or_stretched(start):
+    """His old team owes him nothing, and his deal goes on, so nothing keeps it from getting him back (rule L9)."""
+    _, evidence = claimed("9064", by="HCM")
+    first = run("2026-12-28", evidence, start, {})
+    assert "PNH,9064,2026-12-30,,,2026-27,," in first.files["let_go.csv"]
+    for records in ({}, first.records):
+        assert ",9064," not in run("2026-12-31", evidence, start, records).files["let_go.csv"]
+
+
 def test_the_record_names_both_lines_of_the_log(start):
     result = run(*claimed(), start, {})
     assert set(result.records) == {"2026-12-29"}

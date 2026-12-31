@@ -7,7 +7,7 @@ import pytest
     ("file", "old", "new", "says"),
     [
         ("league.json", "2026-12-26", "26 Dec", "league.json: as_of"),
-        ("league.json", '"format": 11', '"format": 8', "league.json: format"),
+        ("league.json", '"format": 12', '"format": 8', "league.json: format"),
         ("league.json", '"made_up": true', '"made_up": "no"', "league.json: made_up"),
         ("teams.csv", "team,city,name", "team,town,name", "teams.csv: needs the columns"),
         ("teams.csv", "LKF,", "HCG,", "teams.csv line 4: team HCG is already on line 2"),
@@ -184,6 +184,21 @@ import pytest
         ("last_trades.csv", "2026-02-03,,", "2026-02-03,2026-02-01,", "line 2: waived is before the day of the trade"),
         ("last_trades.csv", "2026-02-03,,", "2026-02-03,,2026-27", "line 2: deal_ends has to be empty"),
         ("last_trades.csv", "2026-02-03,,", "2026-02-03,2026-02-05,2026", "line 2: deal_ends is '2026'"),
+        ("let_go.csv", "HCG,9016,", "XYZ,9016,", "let_go.csv line 2: team XYZ"),
+        ("let_go.csv", "2025-08-29,yes", "2025-08-29,maybe", "let_go.csv line 2: stretched is 'maybe'"),
+        ("let_go.csv", "2025-08-29,yes", ",yes", "let_go.csv line 2: ended is ''"),
+        (
+            "let_go.csv",
+            "2026-09-01,no,no,2026-27,",
+            "2026-09-01,no,no,2026-27,A reporter",
+            "line 3: going_by says whose",
+        ),
+        (
+            "let_go.csv",
+            "2026-09-01,no,no,2026-27",
+            "2026-09-01,no,no,2025-26",
+            "line 3: deal_ends is a season that was",
+        ),
         (
             "january_10.csv",
             ",source\n",

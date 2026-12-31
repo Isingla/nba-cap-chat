@@ -82,7 +82,10 @@ def signing(line: Line, now: Now) -> Done:
     contract = now.contract(line.player)
     ends_first = []
     if contract and contract[0].team == line.team and contract[0].status == "active" and on_10_days(now, line):
-        ends_first, contract = _ended_facts(_latest_deal(now, line.player, line.team, line.day, line.id), now), []
+        ends_first, contract = (
+            _ended_facts(_latest_deal(now, line.player, line.team, line.day, line.id), now, line.day),
+            [],
+        )
     from_two_way = bool(contract) and contract[0].status == "two-way" and contract[0].team == line.team
     if (contract and not from_two_way) or (from_two_way and deal in (TWO_WAY, TEN_DAY)):
         raise AskOwner(f"He already plays for the {now.league.teams[contract[0].team].name} in our data")
@@ -126,7 +129,7 @@ def ended(line: Line, now: Now) -> Done | None:
         return None
     team, name = now.league.teams[line.team].name, now.league.players[line.player].name
     what = f"{name}'s 10-day deal with the {team} ended"
-    move = {"what": what, "official": [_deal_link(line, now)], "facts": _ended_facts(line, now)}
+    move = {"what": what, "official": [_deal_link(line, now)], "facts": _ended_facts(line, now, line.day)}
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": []}
     years, before = now.seen.years.get(line.player), now.before(line.id)
     if years is None and before:  # the list of free agents had them, until he signed
@@ -159,8 +162,8 @@ def _deal_link(line: Line, now: Now) -> str:
     return f"{now.seen.log_link}#{line.id.replace(' ', '-')}"
 
 
-def _ended_facts(deal: Line, now: Now) -> list[dict]:
-    """What a 10-day deal paid still counts once it's over."""
+def _ended_facts(deal: Line, now: Now, over: str) -> list[dict]:
+    """What a 10-day deal paid still counts once it's over. over is the first day he isn't on it."""
     player, team = deal.player, deal.team
     (row,) = now.rows("salaries.csv", player_id=player, team=team, season=now.league.season, status="active")
     about = {"sources": [_deal_link(deal, now)], "checked": now.today}
@@ -168,7 +171,12 @@ def _ended_facts(deal: Line, now: Now) -> list[dict]:
     state = {"state": "being checked" if row["checking"] else "confirmed", "rule": "L14"}
     paid = {"file": "salaries.csv", "change": find, "from": {"status": "active"}, "to": {"status": "waived"}}
     gone = {"file": "trade_facts.csv", "remove": {"player_id": player}, "state": "confirmed", "rule": "L14"}
-    return [paid | state | about] + ([gone | about] if player in now.league.trade_facts else [])
+    # It ended by itself, so there was nothing to buy out or stretch (rule L9)
+    last = (date.fromisoformat(over) - timedelta(days=1)).isoformat()
+    how = {"team": team, "player_id": player, "ended": last, "stretched": "no", "bought_out": "no"}
+    how |= {"deal_ends": now.league.season, "going_by": ""}
+    left = {"file": "let_go.csv", "add": how, "state": "confirmed", "rule": "L14"}
+    return [paid | state | about, left | about] + ([gone | about] if player in now.league.trade_facts else [])
 
 
 def _last_of(total: Said) -> str:

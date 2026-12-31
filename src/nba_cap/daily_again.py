@@ -132,6 +132,8 @@ def _better(old: dict, new: dict) -> bool:
     for fact in old["facts"]:
         if fact["state"] != CHECKING:
             good = any(_same_or_filled(fact, other) for other in sure)
+        elif fact["file"] == "let_go.csv":  # a person wrote it, and the job never knows it
+            good = any(_same_or_filled(fact, other) for other in unsure)
         elif fact["file"] == "salaries.csv":
             good = any(_as_good(fact, other) for other in new["facts"])
         elif "add" in fact:  # an exception from a trade

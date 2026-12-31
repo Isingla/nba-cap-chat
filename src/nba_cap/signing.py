@@ -467,7 +467,8 @@ def _buyout(league: League, free: FreeAgent, amounts: dict) -> bool | Doubt:
 def _date_checks(
     league: League, offer: Offer, free: FreeAgent, deal: _Deal, amounts: dict, offer_sheet: bool = False
 ) -> list[dict]:
-    """Rule S15, rule S16 for a player still on waivers, L13 for one the team traded away, and S14 for an offer sheet.
+    """Rule S15, rule S16 for a player still on waivers, L9 and L13 for one the team let go or traded away, and S14
+    for an offer sheet.
 
     An offer sheet can be signed from July 1, during the freeze (II 15).
     """
@@ -482,8 +483,7 @@ def _date_checks(
         found.append({"rule": "S15", "why": "moratorium", "first_day": opens.isoformat()})
     if free.free_from and day < free.free_from:
         found.append({"rule": "S16", "why": "on waivers", "first_day": free.free_from.isoformat()})
-    ban = dates.return_ban(league, offer.team, offer.player)
-    found += [ban] if isinstance(ban, dict) else []
+    found += [ban for ban in _bans(league, offer) if isinstance(ban, dict)]
     return [{"about": "date", "result": "broken"} | check for check in found]
 
 
@@ -701,9 +701,12 @@ def _status_doubts(league: League, offer: Offer) -> list[Doubt]:
     if hold and hold.team != offer.team and hold.offer is None:
         what = f"whether {name} is a restricted free agent, whose old team gets a day or two to match an offer"
         doubts.append(Doubt("S14", what, missing=True))
-    ban = dates.return_ban(league, offer.team, offer.player)
-    owed, _ = dates.still_owed(league, offer.team, offer.player)
-    return [*doubts, *owed, *([ban] if isinstance(ban, Doubt) else [])]
+    return doubts + [ban for ban in _bans(league, offer) if isinstance(ban, Doubt)]
+
+
+def _bans(league: League, offer: Offer) -> list[dict | Doubt | None]:
+    """What the rules on getting back a player the team bought out, stretched (L9) or traded away (L13) say."""
+    return [ban(league, offer.team, offer.player) for ban in (dates.getting_back, dates.return_ban)]
 
 
 def _assumed_years(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> int | None:
@@ -771,10 +774,11 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
     found = surest if surest.way == "pass" and surest.move["way"] else weighed.best
     result = limits.how_sure(found.way, rests_on=bool(rests_on), our_call=weighed.is_our_call("way"))
     move = found.move | {"leans": [leans.plain(question) for question in weighed.leans]}
-    move |= {"rests_on": [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []}
+    named = [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []
+    move |= {"rests_on": named + [fact for check in move["checks"] for fact in check.get("rests_on", ())]}
     other = [check["result"] for check in move["checks"]] + [limits.UNCLEAR] * bool(move["unclear"])
     move["verdict"] = limits.verdict([result, *other])
-    if move["verdict"] == "not legal":
+    if "not legal" in move["verdict"]:
         days = [check["first_day"] for check in move["checks"] if "first_day" in check]
         if days and None not in days and max(days) <= last_day(league.season).isoformat():
             then, _ = sign(replace(league, day=date.fromisoformat(max(days))), offer)
@@ -822,7 +826,7 @@ def _work_out(
     restricted_by = standing.restricted_by
     checks = [*_date_checks(league, offer, free, deal, amounts, offer_sheet=restricted_by is not None), *deal_checks]
     checks += [roster | {"unclear": limits.plain(roster["unclear"])}]
-    broken = any(check["result"] == "broken" for check in checks)
+    broken = any(check["result"] == limits.BROKEN for check in checks)  # one that only likely is can't hide the money
     way = "pass" if works or broken else limits.UNCLEAR
     if not broken and not works:
         maybe = [doubt for way in ways if way.result == "unclear" for doubt in way.doubts]
@@ -847,7 +851,7 @@ def _work_out(
         "way": _said(league, best, deal) if best else None,
         "other_ways": [_said(league, way, deal) for way in works[1:]] if all_ways else [],
         "more_ways": 0 if all_ways else len(works[1:]),
-        "not_counted_yet": [*dates.still_owed(league, offer.team, offer.player)[1], DISPUTED_PAY],
+        "not_counted_yet": [DISPUTED_PAY],
     }
     if best:
         move["lock"] = _lock(ways, best, sheet, buyout)

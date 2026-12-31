@@ -1,7 +1,7 @@
 """Turn a signing's answer into words. Every number comes from the answer. Nothing is worked out here."""
 
 from .sheet import LINE_NAMES
-from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _our_calls
+from .words import _after, _basis, _day, _doubt, _is_legal, _let_go, _list, _money, _not_legal, _our_calls
 
 TOOLS = {
     "S1": "cap room",
@@ -111,6 +111,12 @@ def _tried(way: dict) -> str:
     return f"  {name} (rule {way['rule']}): {', and '.join(why)}."
 
 
+def no_return(check: dict) -> str:
+    """Why a team can't sign or claim a player it let go, and until when."""
+    more = ", and maybe later. We don't know the last season of that deal" * check["at_least"]
+    return f"{_let_go(check)} They can't sign or claim him before {_day(check['first_day'])}{more}"
+
+
 def _check(check: dict, move: dict) -> list[str]:
     name, rule, why = move["player"]["name"], f"(rule {check['rule']})", check.get("why")
     if check["about"] == "roster":
@@ -120,6 +126,8 @@ def _check(check: dict, move: dict) -> list[str]:
     if check["about"] == "date":
         day = check.get("last_day") or check["first_day"]
         when = _day(day) if day else ""
+        if check["rule"] == "L9":
+            return [f"{_not_legal(check)}: {no_return(check)} {rule}."]
         said = {
             "season over": "nobody can sign from the team's last game of the regular season until June 30",
             "moratorium": f"a deal like this can't be signed until noon ET on {when}",
@@ -215,7 +223,7 @@ def signing(move: dict) -> list[str]:
     if not move["deal"]:
         return said
     checks = {check["about"]: check for check in move["checks"]}
-    broken = any(check["result"] == "broken" for check in move["checks"])
+    broken = any("broken" in check["result"] for check in move["checks"])
     lines = [line for check in move["checks"] for line in _check(check, move)]
     for note in move["notes"]:
         said_of = NOTES[note["note"]].format(day=_day(note["day"]) if note.get("day") else "")
@@ -232,8 +240,9 @@ def signing(move: dict) -> list[str]:
                 f"{more} more way{'s' * (more > 1)} would work. --all-ways shows {'them' if more > 1 else 'it'}."
             )
     elif not way:
-        no_way = move["verdict"].upper()
-        lines.append(f"{no_way}: the team has no way to pay this." if "NOT" in no_way else "No way surely works.")
+        no_way = "not legal" in move["verdict"] and all(way["result"] == "broken" for way in move["tried"])
+        nothing = f"{move['verdict'].upper()}: the team has no way to pay this."
+        lines.append(nothing if no_way else "No way surely works.")
         lines += map(_tried, move["tried"])
     if move["match"] and not broken:
         lines += _match(move["match"])

@@ -485,3 +485,54 @@ def test_a_waived_player_whose_trades_nobody_knows_is_something_to_check(start):
     start = edited(start, row, unknown, "trade_facts.csv")
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
     assert any("L13" in one for one in result.report["to_check"])
+
+
+# How he was let go (rule L9)
+
+
+def test_a_waiver_asks_whether_he_was_bought_out_or_stretched(start, tmp_path, ask):
+    """The log doesn't say. He clears waivers two days later, and until someone answers his team can't tell."""
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
+    assert f"PNH,{SALTMARSH},2026-12-30,,,2026-27,,{LOG}" in result.files["let_go.csv"]
+    (asked,) = [one for one in result.report["to_check"] if "L9" in one]
+    assert "Did the Herons buy Montague Saltmarsh out, or stretch what they owe him?" in asked
+    for name, text in result.files.items():
+        (tmp_path / name).write_text(text)
+    (move,) = ask("sign", "Herons", SALTMARSH, "minimum", 1, "--on", "2026-12-31", "--data", tmp_path)["moves"]
+    assert (move["verdict"], [d["rule"] for d in move["unclear"] if d["rule"] == "L9"]) == ("can't tell", ["L9"])
+
+
+def answered(state, going_by, **more):
+    """A person's answer to that question, as a move in a record."""
+    fact = {"file": "let_go.csv", "change": {"team": "PNH", "player_id": SALTMARSH, "ended": "2026-12-30"}}
+    fact |= {"from": {"bought_out": "", "stretched": ""}, "to": {"bought_out": "yes", "stretched": "no"}}
+    if going_by:
+        fact["from"]["going_by"], fact["to"]["going_by"] = "", going_by
+    fact |= {"state": state, "sources": [NEWS, CAPS], "checked": "2026-12-30"} | more
+    return {"what": "The Herons bought Montague Saltmarsh out", "official": [NEWS], "facts": [fact]}
+
+
+def test_the_answer_can_be_added_later_and_stays(start):
+    """The pay is still being checked, so the job looks at the waiver again the next day, and leaves the answer be."""
+    first = run(*saved("2026-12-29", WAIVED, caps=1_500_000), start, {})
+    moves = json.loads(first.records["2026-12-28"])["moves"]
+    records = {"2026-12-28": json.dumps({"moves": [*moves, answered("being checked", "A reporter")]})}
+    day, evidence = saved("2026-12-30", WAIVED, story=OWED, caps=OWED)
+    again = run(day, evidence | {"again": ["Waive 7"]}, start, records)
+    assert again.report["failed"] == []
+    assert f"PNH,{SALTMARSH},2026-12-30,no,yes,2026-27,A reporter," in again.files["let_go.csv"]
+    assert f"PNH,2026-27,{SALTMARSH},waived,{OWED}" in again.files["salaries.csv"]
+
+
+@pytest.mark.parametrize(("state", "going_by"), [("being checked", ""), ("confirmed", "A reporter")])
+def test_an_answer_says_whose_word_it_is_only_while_it_is_being_checked(start, state, going_by):
+    first = run(*saved("2026-12-29", WAIVED), start, {})
+    moves = json.loads(first.records["2026-12-28"])["moves"]
+    records = {"2026-12-28": json.dumps({"moves": [*moves, answered(state, going_by)]})}
+    assert "going_by has to" in run(*saved("2026-12-29"), start, records).report["failed"][0]
+
+
+def test_a_two_way_player_leaves_nothing_to_ask(start):
+    result = run(*saved("2026-12-29", line("Waive 8", "2026-12-28", team="HCG", player=TWO_WAY)), start, {})
+    assert result.files["let_go.csv"] == start["let_go.csv"]
+    assert result.report["changed"] and not any("L9" in one for one in result.report["to_check"])

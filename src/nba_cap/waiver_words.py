@@ -1,8 +1,8 @@
 """Turn the answer about a waiver or a claim into words. Every number comes from the answer."""
 
 from .sheet import LINE_NAMES
-from .signing_words import TOOLS, _legal_if
-from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _our_calls
+from .signing_words import TOOLS, _legal_if, no_return
+from .words import _after, _basis, _day, _doubt, _is_legal, _list, _money, _not_legal, _our_calls
 
 WAYS = TOOLS | {"T3": "a trade exception"}
 
@@ -123,6 +123,8 @@ def _not_allowed(check: dict, move: dict) -> str:
         return (
             f"NOT LEGAL: the team would have too many players, and not enough others to waive (rule {check['rule']})."
         )
+    if check["rule"] == "L9":
+        return f"{_not_legal(check)}: {no_return(check)} (rule {check['rule']})."
     if check["why"] == "not on waivers":
         cleared = f"He cleared waivers on {_day(check['cleared'])}" if check["cleared"] else "He isn't on waivers"
         said = f"{cleared}, so {name} can only be signed, not claimed"
@@ -176,7 +178,7 @@ def _offer(move: dict) -> list[str]:
 def claiming(move: dict) -> list[str]:
     legal, way = _is_legal(move["verdict"]), move["way"]
     said = _head(move, _legal_if(move["conditions"]) if legal else "")
-    broken = [check for check in move["checks"] if check["result"] == "broken"]
+    broken = [check for check in move["checks"] if "broken" in check["result"]]
     lines = [_not_allowed(check, move) for check in broken]
     if not move["from_team"]:  # he can't be claimed at all, or we don't know what he is paid
         return [*said, *(f"  {line}" for line in lines), *[""] * bool(lines)]

@@ -382,27 +382,6 @@ def test_every_rule_it_names_has_a_kind_and_a_link(ask):
         assert all(rule["kind"] and rule["link"].startswith("https://") for rule in answer["rules"].values())
 
 
-HELD_BY_GULLS = tuple(
-    ("salaries.csv", f"HCG,{season},9016,waived", f"HCG,{season},9104,waived") for season in ("2026-27", "2027-28")
-)
-
-
-def test_a_team_that_still_owes_him_may_have_spread_his_pay_and_then_cannot_have_him(move):
-    """A team that spread what it owes a player, or bought him out, can't sign or claim him for at least a year (CBA
-    VII 7(d)(5) and 7(d)(6)(iii)(B)). The data doesn't say which it did, only that it owes him next season too."""
-    for kind, *more in (("claim",), ("sign", "minimum", "1", "--on", "2026-12-29")):
-        answer = move(kind, "Gulls", "Quimby", *more, edits=HELD_BY_GULLS if kind == "claim" else ())
-        assert answer["verdict"] == "can't tell"
-        assert [doubt["rule"] for doubt in answer["unclear"]] == ["L9"]
-
-
-def test_money_owed_only_this_season_is_a_note(move):
-    was, later = HELD_BY_GULLS
-    answer = move("claim", "Gulls", "Quimby", edits=[was, (later[0], later[1] + ",4000000,,,,,,made up\n", "")])
-    assert answer["verdict"] == "legal"
-    assert "L9" in [part["rule"] for part in answer["not_counted_yet"]]
-
-
 # What the reviews of this code found
 
 
