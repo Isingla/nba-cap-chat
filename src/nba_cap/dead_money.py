@@ -89,12 +89,13 @@ def _terms(guaranteed: str, waived: date) -> str:
 def _guaranteed(salary: Salary, charge: int, waived: date, all_guaranteed: date) -> int:
     """The guaranteed part of this season's pay. If nobody has said, it's the most it could be."""
     terms = "yes" if waived >= all_guaranteed else _terms(salary.guaranteed, waived)
-    return {"no": 0, "partly": min(_part(salary), charge)}.get(terms, charge)
+    return {"no": 0, "partly": min(part_of(salary.guaranteed) or 0, charge)}.get(terms, charge)
 
 
-def _part(salary: Salary) -> int:
-    part = PART.match(salary.guaranteed)
-    return int(part[1].replace(",", "")) if part else 0
+def part_of(guaranteed: str) -> int | None:
+    """The dollars in "partly, $1,000,000". None if it isn't an amount."""
+    part = PART.match(guaranteed)
+    return int(part[1].replace(",", "")) if part else None
 
 
 def _later(salary: Salary, waived: date, bonus: int) -> Limits:
@@ -102,5 +103,7 @@ def _later(salary: Salary, waived: date, bonus: int) -> Limits:
     if salary.option.startswith("team") and "picked up" not in salary.option:
         return Limits(0, 0, 0)
     terms = _terms(salary.guaranteed, waived)
-    sure = {"no": 0, "partly": _part(salary)}.get(terms, None if salary.cap_hit is None else salary.cap_hit - bonus)
+    sure = {"no": 0, "partly": part_of(salary.guaranteed)}.get(
+        terms, None if salary.cap_hit is None else salary.cap_hit - bonus
+    )
     return Limits(0, sure, sure)

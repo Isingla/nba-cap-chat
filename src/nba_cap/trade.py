@@ -900,7 +900,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         team["next_season"] = next_season.with_line(team["next_season"], SECOND if ours else line, amounts, ours)
     move |= {"teams": teams, "unclear": plain(unclear), "not_counted_yet": [DISPUTED_PAY]}
     move["notes"] = [*dates.freeze_notes(league.day, amounts), *touch.notes(deal), *options.notes(league, deal)]
-    move["notes"] += _taken_as_guaranteed(league, sent, amounts)
+    move["notes"] += _taken_as_guaranteed(options.apply(league, deal, amounts), sent, amounts)
     if any(t["checks"][0]["result"] == UNCLEAR for t in teams):
         move["not_counted_yet"] = [DISPUTED_PAY, NEW_EXCEPTIONS]
     bought_out = [
@@ -944,7 +944,7 @@ def _taken_as_guaranteed(league: League, sent: Sequence[Salary], amounts: dict) 
     """The players who may count for less than we say, because nobody said how much of a made-up deal is guaranteed.
 
     That is about next season's pay once the season is over (rule T20), and this season's before all of it is guaranteed
-    (rule L2).
+    (rule L2). league has the options decided the way this trade does. Someone whose deal could end can't be traded.
     """
     if dates.after_season(league.day, amounts):
         rule, season = "T20", season_after(league.season)
@@ -960,6 +960,7 @@ def _taken_as_guaranteed(league: League, sent: Sequence[Salary], amounts: dict) 
         }
         for s in sent
         if (s.player, season) in league.taken_as_guaranteed
+        and not (rule == "T20" and dates.could_end(league, s.player))
     ]
 
 

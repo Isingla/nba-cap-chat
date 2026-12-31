@@ -7,7 +7,7 @@ from math import inf
 from .bonuses import Arrival, bonuses_in, protected
 from .data import HardCap, League, Salary
 from .dates import after_season, could_end
-from .dead_money import PART
+from .dead_money import part_of
 from .facts import day_in_words, figures, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
@@ -30,8 +30,8 @@ def _guaranteed(league: League, later: Salary) -> int | None:
     part = protected(later, league.day)
     if part == NO_PART_GUARANTEED:
         return bonuses_in(league, later)
-    if later.cap_hit is None and (amount := PART.match(later.guaranteed)):  # next season's minimum isn't out yet
-        return int(amount[1].replace(",", "")) + bonuses_in(league, later)
+    if part is None and later.cap_hit is None and (amount := part_of(later.guaranteed)) is not None:
+        return amount + bonuses_in(league, later)  # next season's minimum isn't out yet, but this part of it is known
     if later.share_of_cap and part == 1:
         # The cap never falls (Article VII 2(a)), so that share of this season's is the least he can be paid
         least = int(figures(league.season)["cap"] * min(later.share_of_cap) / 100)

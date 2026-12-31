@@ -5,6 +5,7 @@ player waived that day is on waivers through December 28, so he has earned 3 of 
 """
 
 import pytest
+from conftest import NO_CASH_YET
 from test_scenario import sheet, verdicts
 
 THREE = ("sign", "Herons", "Dovetail", "3,000,000", "2")
@@ -57,7 +58,7 @@ def test_with_nothing_typed_it_all_stays_and_the_waiver_says_why(plan, words, le
     assert left(answer) == {NOW: 3_000_000, NEXT: 3_000_000}
     assert taken_as_guaranteed(answer["moves"][1]) == [[NOW, NEXT]]
     said = words("scenario", *THREE, "then", *WAIVE)
-    assert "Nobody said how much of his pay for 2026-27 and 2027-28 is guaranteed, so this counts all of it" in said
+    assert "Nobody said how much of his pay for 2026-27 and 2027-28 is guaranteed, so this takes all of it" in said
 
 
 @pytest.mark.parametrize(
@@ -75,8 +76,8 @@ def test_only_seasons_that_rest_on_a_guess_are_named(plan, guarantees, day, seas
 
 
 def test_a_player_already_on_a_team_is_never_a_guess(plan):
-    answer = plan(("waive", "Goats", "9051"), WAIVE_REAL := ("waive", "Goats", "9053"))
-    assert WAIVE_REAL and [taken_as_guaranteed(move) for move in answer["moves"]] == [[], []]
+    answer = plan(("waive", "Goats", "9051"), ("waive", "Goats", "9053"))
+    assert [taken_as_guaranteed(move) for move in answer["moves"]] == [[], []]
 
 
 def test_a_guarantee_changes_nothing_before_he_is_waived(ask):
@@ -133,6 +134,14 @@ def test_a_guarantee_on_a_minimum_deal_goes_by_the_minimum(sign, plan):
     assert "is more than he can be paid in 2027-28" in question["problem"]
     answer = plan(signed((NOW, "no"), (NEXT, "$1,000,000"), deal=deal), WAIVE)
     assert left(answer)[NEXT] == 1_000_000
+
+
+def test_a_minimum_salary_with_a_raise_goes_by_what_it_comes_to(sign):
+    # 5% more than $2,156,394 is $2,264,214. With a raise it isn't a minimum deal, so next season's pay is known
+    deal = ("Dovetail", "minimum", "2", "--raise", "5", "--guaranteed", NEXT)
+    assert sign("Herons", *deal, "$2,264,213")["verdict"] == "legal"
+    (question,) = sign("Herons", *deal, "$2,264,215", code=1)
+    assert "is more than he is paid in 2027-28, which is $2,264,214" in question["problem"]
 
 
 # What the signing says back
@@ -195,6 +204,12 @@ def test_after_the_season_a_minimum_deal_counts_for_what_was_typed_too(after_sea
     assert sends(move) == 1_000_000
 
 
+def test_a_trade_that_turns_his_option_down_says_nothing_about_that_season(after_season, plan):
+    swap = ("trade", "Herons", "Dovetail with his option turned down", "Goats", "2029 second", "--on", "2027-05-05")
+    move = plan((*THREE, "--option"), swap)["moves"][1]
+    assert move["verdict"] == "not legal" and not [note for note in move["notes"] if "nobody said" in note["what"]]
+
+
 # What carries over to a new team
 
 
@@ -202,7 +217,8 @@ def test_a_team_that_claims_him_takes_the_guarantee_over(plan):
     guessed = plan(THREE, WAIVE, ("claim", "Gulls", "Dovetail"), code=0)
     typed = plan(signed((NOW, "no"), (NEXT, "no")), WAIVE, ("claim", "Gulls", "Dovetail"))
     assert [part["guaranteed"] for part in typed["moves"][2]["contract"]] == ["no", "no"]
-    assert [part["guaranteed"] for part in guessed["moves"][2]["contract"]] == ["yes", "yes"]
+    assert [part["guarantee_is_a_guess"] for part in guessed["moves"][2]["contract"]] == [True, True]
+    assert not any(part["guarantee_is_a_guess"] for part in typed["moves"][2]["contract"])
 
 
 def test_a_new_deal_starts_over(plan):
@@ -216,3 +232,18 @@ def test_an_option_year_typed_as_not_guaranteed_stays_that_way_once_picked_up(af
     swap = ("trade", "Herons", "Dovetail with his option picked up", "Goats", "2029 second", "--on", "2027-05-05")
     move = plan(signed((NEXT, "no"), deal=deal), swap)["moves"][1]
     assert sends(move) == 0
+
+
+@pytest.mark.parametrize(("typed", "notes"), [((), ["L2"]), (((NOW, "yes"),), [])])
+def test_a_trade_before_january_8_says_when_this_seasons_guarantee_is_a_guess(plan, typed, notes):
+    # Signed in September, so he can be traded from December 15 (rule T11)
+    answer = plan(
+        signed(*typed),
+        ("trade", "Herons", "Dovetail", "Goats", "2029 second", "--on", "2026-12-20"),
+        edits=[
+            ("league.json", '"2026-12-26"', '"2026-09-10"'),
+            ("hard_caps.csv", "2026-12-15", "2026-07-08"),
+            *NO_CASH_YET,
+        ],
+    )
+    assert [note["rule"] for note in answer["moves"][1]["notes"] if "nobody said" in note["what"]] == notes

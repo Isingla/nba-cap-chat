@@ -18,7 +18,7 @@ from .any_years import DEPENDS, combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
-from .dead_money import PART
+from .dead_money import part_of
 from .facts import FIRST, MOST_UNLIKELY, SECOND, figures, last_day, season_after
 from .matching import Amount, Doubt, Range
 from .own import Standing
@@ -143,11 +143,15 @@ def minimum_deal(years: int, seasons: int, league: League, amounts: dict) -> tup
     return pays, counts, max(0, two_years - counts) if years < 2 else 0
 
 
+def _is_minimum_deal(offer: Offer, minimum: int) -> bool:
+    raises = offer.raise_percent and offer.seasons > 1
+    return offer.salary in (MINIMUM, minimum) and not offer.unlikely and not raises
+
+
 def _read(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> _Deal:
     minimum, counts, top_up = minimum_deal(free.years, offer.seasons, league, amounts)
     pays = minimum if offer.salary == MINIMUM else offer.salary
-    raises = offer.raise_percent and offer.seasons > 1
-    at_minimum = pays == minimum and not offer.unlikely and not raises
+    at_minimum = _is_minimum_deal(offer, minimum)
     if not at_minimum:
         counts, top_up = pays, max(0, _minimum(2, league, amounts) - pays) if free.years < 2 else 0
     length = offer.seasons, offer.sure_seasons
@@ -182,9 +186,9 @@ def pay_each_season(league: League, offer: Offer) -> list[tuple[int, bool]]:
     years = hold.years if years is None and hold else years
     known, years = years is not None, len(scale) - 1 if years is None else years
     minimum = _minimum(years, league, amounts)
-    at_minimum = offer.salary == MINIMUM or offer.salary == minimum and not offer.unlikely and not offer.raise_percent
-    if not at_minimum:
-        return [(_paid_in(offer.salary, offer.raise_percent, i), True) for i in range(offer.seasons)]
+    if not _is_minimum_deal(offer, minimum):
+        pays, exact = (minimum, known) if offer.salary == MINIMUM else (offer.salary, True)
+        return [(_paid_in(pays, offer.raise_percent, i), exact) for i in range(offer.seasons)]
     later = [scale[min(years + i, len(scale) - 1)] * MOST_THE_CAP_RISES**i // 100**i for i in range(1, offer.seasons)]
     return [(minimum, known), *((most, False) for most in later)]
 
@@ -704,8 +708,8 @@ def _as_typed(league: League, offer: Offer, amounts: dict) -> dict | None:
         if season not in typed:
             not_said.append(season)
             continue
-        part = PART.match(typed[season])
-        how, amount = ("partly", int(part[1].replace(",", ""))) if part else (typed[season], None)
+        amount = part_of(typed[season])
+        how = typed[season] if amount is None else "partly"
         said.append({"season": season, "guaranteed": how, "amount": amount})
     day = amounts["full_pay_counts_from"] if typed.get(league.season, "yes") != "yes" else None
     return {"typed": said, "not_said": not_said, "all_counts_from": day}

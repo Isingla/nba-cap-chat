@@ -57,8 +57,9 @@ def _amount(part: dict) -> str:
 
 NOTES = {
     "pay gets guaranteed": "After {day} his whole pay for the season counts, so waiving him later frees nothing",
-    "taken as guaranteed": "Nobody said how much of his pay for {seasons} is guaranteed, so this counts all of it. If "
-    "less is, less may stay. You can say it with the signing, like --guaranteed {last} no",
+    "taken as guaranteed": "Nobody said how much of his pay for {seasons} is guaranteed, so this takes all of it as "
+    "guaranteed. If less is, less may stay. You can say how much when you type a signing with a salary, like "
+    "--guaranteed {last} no",
     "has to refill": "The team is short of players then: {what}",
     "may lock": "He was let go from a deal above the full mid-level. Signing him would lock the team under the first "
     "apron. The CBA's words lean toward no lock for a claim, but no source says it outright",
