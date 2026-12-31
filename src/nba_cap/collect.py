@@ -16,7 +16,7 @@ from typing import NamedTuple
 from urllib.parse import quote
 
 from . import announced as announcements
-from . import daily, daily_again, message, pages, records, rosters, team_news
+from . import daily, daily_again, message, pages, records, results, rosters, team_news
 from .cleared import says_he_cleared
 from .data import BadData, League
 from .facts import last_day, season_start
@@ -25,6 +25,7 @@ from .links import FILE as LINKS
 from .links import Links
 from .names import exact, slug
 from .pages import CLEARED, NEW_YORK
+from .standings import FILE as GAMES
 from .ten_days import is_ten_day, length
 from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, TEAMS_HOST, NotRead
 
@@ -64,6 +65,7 @@ class Day:
 
     evidence: dict
     raw: dict[str, str] = field(default_factory=dict)
+    games: str | None = None  # the new games.csv, if it changed
 
 
 class _Reader:
@@ -109,13 +111,15 @@ def collect(
     different: set[str] | None = None,
     read_before: dict[str, dict] | None = None,
     missing_before: Collection[str] = (),
+    games: str | None = None,
 ) -> Day:
     """Read the log, the teams' news, and then only the pages about the teams and players in moves that are new, or in
     again: the league's names for moves with something that is still being checked.
 
     announced is the moves the log missed. different is what the last comparison of every roster found. None means that
     another one isn't due. read_before has the teams' stories from the last run, by their links, and missing_before has
-    the announced moves that weren't in the log on an earlier day.
+    the announced moves that weren't in the log on an earlier day. games is the text of games.csv.
+    Without it no results are read.
     """
     reader = _Reader(read, sizes, league.season)
     evidence = {"log": None, "stories": [], "pages": [], "experience": {}, "again": []}
@@ -174,8 +178,13 @@ def collect(
             evidence["team_news"] = _team_news(
                 reader, league, links, teams, day, [*log.lines, *announced], read_before or {}, missing_before
             )
+    new_games = None
+    if log and games is not None:
+        new_games, said = results.read(reader, league.season, day, teams.keys(), games)
+        if said:
+            evidence["results"] = said
     evidence |= {"unmatched": links.unmatched, "not_read": reader.not_read, "sizes": reader.sizes}
-    return Day(evidence, reader.raw)
+    return Day(evidence, reader.raw, new_games)
 
 
 def _schedules(
@@ -434,7 +443,7 @@ def update(
     is new. links is the real player_links.csv, and the links made by hand there count in every run. announced is the
     real announced.csv. rights_trades are the trades of draft rights that a person wrote down.
     """
-    day = today(now)
+    day, start = today(now), _with_games(start, practice)
     known = records.read(practice / "moves") if (practice / "moves").is_dir() else dict(real)
     try:
         files = records.build(start, known)
@@ -463,7 +472,10 @@ def update(
         different=(last.different if last else set()) if rosters.is_due(day, last) else None,
         read_before=_last_stories(practice, day),
         missing_before=_missing_before(practice, day),
+        games=start[GAMES],
     )
+    if found.games:
+        start = start | {GAMES: found.games}
     if rights_trades:
         found.evidence["rights_trades"] = list(rights_trades)
     folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")
@@ -500,7 +512,7 @@ def undo(practice: Path, day: str, today: str, start: dict[str, str]) -> list[st
     if day not in known:
         raise BadData([f"there is no record for {day}"])
     moves = json.loads(known.pop(day))["moves"]
-    files = records.build(start, known)
+    files = records.build(_with_games(start, practice), known)
     undone = _kept(practice / UNDONE) | {id_: today for move in moves for id_ in daily.names_of(move)}
     (practice / "moves" / f"{day}.json").unlink()
     for name, text in files.items():
@@ -510,6 +522,12 @@ def undo(practice: Path, day: str, today: str, start: dict[str, str]) -> list[st
     linked.keep_only(start["players.csv"] + files["players.csv"])
     _write(practice / LINKS, linked.text())
     return [move["what"] for move in moves]
+
+
+def _with_games(start: dict[str, str], practice: Path) -> dict[str, str]:
+    """games.csv doesn't come from the records. The copy's own is the newest, and it's never built again."""
+    kept = practice / GAMES
+    return start | {GAMES: kept.read_text(encoding="utf-8")} if kept.is_file() else start
 
 
 def _kept(path: Path) -> dict:

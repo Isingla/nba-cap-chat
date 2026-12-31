@@ -2662,7 +2662,8 @@
         "**Works, with a second-apron hard cap:** A trade exception that came from a sign-and-trade (M4).",
         "**Doesn’t work:** Bird rights, or the taxpayer mid-level. The CBA lets teams use that one only to sign players.",
         "**Two-way players:** Need no room, only a two-way spot.",
-        "**Who wins:** Until November 30, last season’s record decides.",
+        "**Who wins:** The claiming team with the lowest winning percentage, not the fewest wins. Through November 30 that is last season’s record, and from December 1 this season’s. It goes by the day he was waived, not the day of the claim. The NBA Cup final doesn’t count.",
+        "**Same percentage:** The worse record in the claiming teams’ regular-season games against each other. If that is even, or they haven’t played, a coin toss. Winning a claim doesn’t move a team down the order.",
         "**Goes with:** T16 (no trade for 30 days), T13 (no combining for two months), L13 (getting a player back)."
       ],
       "must_block": "On January 15, 2027 a team over the second apron, with only the minimum exception left, claims a player making $5,000,000. The highest minimum salary is $3,876,529",
@@ -2679,6 +2680,11 @@
         {
           "text": "the claiming Member with the lowest team standing at the time the waiver was requested shall be entitled to acquire the rights to such Player",
           "about": "who wins",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
+          "text": "the tie shall be determined, if possible, on the basis of the Regular Season Games between the two (2) or more Teams during the current Season",
+          "about": "same percentage",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
@@ -2706,6 +2712,10 @@
           "url": "https://cbaguide.com/transactions/waivers/"
         },
         {
+          "name": "Hoops Rumors, waiver order from December 1, 2026",
+          "url": "https://www.hoopsrumors.com/2026/12/nba-waiver-order-now-based-on-2026-27-records.html"
+        },
+        {
           "name": "Hoops Rumors, 2026-27 figures",
           "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
         },
@@ -2717,7 +2727,10 @@
       "not_confirmed": [
         "Whether the room has to be there when he is claimed or when the claim is won. Hoops Rumors says a full team can open the roster spot after winning. We check it at the claim, and say so.",
         "That the extra $250,000 allowed in a trade also counts for a claim. The NBA's own summary says it outright, \"players acquired by trade or waiver claim\", for a trade exception and for cap room. The $100,000 for the injured player exception is in the CBA for a player a team acquires, and the summary says that includes a claim. Both come from the league, so it's one source. Hoops Rumors says only that the room or exception has to cover his salary. A claim that needs the extra is \"likely legal\".",
-        "Whether his unlikely bonuses have to fit when a team uses cap room or a trade exception. No source says it outright for a claim. Our own call is below."
+        "Whether his unlikely bonuses have to fit when a team uses cap room or a trade exception. No source says it outright for a claim. Our own call is below.",
+        "Whether games on the day he was waived count. The by-laws say the standing \"at the time the waiver was requested\", and no other source gives the moment. We don't know the hour, so we count games through the day before, and say so if that day's games change the order.",
+        "What happens with three or more claiming teams on the same percentage when one of them hasn't played the others, or when two are still even after that. The by-laws and cbaguide compare the tied teams' games against each other, and stop there. It also goes by which of them claim. We only put a team ahead if it is ahead whichever of the tied teams claim, and otherwise say that it depends on their games.",
+        "That winning a claim doesn't move a team down the order. Hoops Rumors says so, and the by-laws have no such step."
       ],
       "second_check": {
         "result": "agrees",

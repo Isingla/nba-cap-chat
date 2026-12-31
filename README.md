@@ -32,7 +32,7 @@ same data format, so update both together.
 | `cap sign TEAM PLAYER SALARY YEARS` | Checks signing a free agent, or moving a team's own two-way player to a regular deal | A verdict, which exception or cap room pays for it, what's left of that, any new hard cap, and the most the team can pay if it fails |
 | `cap sign TEAM PLAYER` | Finds the most a team can offer him | The amount, the number of seasons and what pays for it. If that brings a new hard cap, also the most without one |
 | `cap waive TEAM PLAYER` | Checks letting a player go | A verdict, the dead money for each season, how low a buyout could take it, and when he clears waivers |
-| `cap claim TEAM PLAYER` | Checks claiming a player off waivers, or what would happen if his team waived him | A verdict, what pays for him, the deadline to claim him, and when he can be traded |
+| `cap claim TEAM PLAYER` | Checks claiming a player off waivers, or what would happen if his team waived him | A verdict, what pays for him, the deadline to claim him, which teams come first if they claim him too, and when he can be traded |
 | `cap reported NAME` | Checks a trade or signing that's in the news but not official | Who reported it and the link, then the same answer as `trade` or `sign` |
 | `cap scenario MOVE then MOVE` | Checks several moves in a row | Each move's answer, then every team's totals at the start and the end |
 | `cap extend`, `cap sign-and-trade` | Nothing yet | Always "can't tell" |
