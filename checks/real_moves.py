@@ -278,6 +278,8 @@ SIGNINGS = [
     (("Gulls", "Dovetail", "minimum", "1", "--on", "2027-04-12"), "not legal", "S8", None, {"S15"}, None),
     # Nobody knows how long Pemberley has been in the league, so nobody knows his minimum
     (("Goats", "Pemberley", "minimum", "1"), "can't tell", None, None, set(), None),
+    # But nobody can be paid more than $57,736,350, and the Herons only have $4,000,000
+    (("Herons", "Pemberley", "$60,000,000", "2"), "not legal", None, 60_000_000, set(), None),
 ]
 
 # The most a team can offer, by hand from the same articles: the verdict, the salary, the seasons, the rule that pays,

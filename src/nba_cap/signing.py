@@ -13,6 +13,7 @@ from itertools import product
 from math import inf
 
 from . import dates, leans, limits, own
+from .any_years import DEPENDS, combine
 from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
@@ -444,12 +445,17 @@ def _limits_least(league: League, way: _Way) -> tuple:
     )
 
 
-def _said(league: League, way: _Way, deal: _Deal) -> dict:
-    """One way in plain data."""
+def _said(league: League, way: _Way, deal: _Deal, years_known: bool = True) -> dict:
+    """One way in plain data. What its rights to him allow goes by his years, so without those it gives no amount."""
     tool, rule = way.tool, way.tool.rule
     has_limit = tool.limit != inf and rule != "S8"
     too_big = tool.limit == inf and any(one["why"] == "too much" for one in way.why)  # for the most it can ever hold
     named = [{"player": p, "name": league.players[p].name} for p in tool.renounces]
+    why_not = list(way.why)
+    if rule == "S3" and not years_known:
+        has_limit = too_big = False
+        too_much = {"why": DEPENDS, "by": None, "line": None}
+        why_not = [too_much if one["why"] == "too much" else one for one in why_not]
     return {
         "rule": rule,
         "result": way.result,
@@ -470,7 +476,7 @@ def _said(league: League, way: _Way, deal: _Deal) -> dict:
         ],
         "renounces": named,
         "barred_by": tool.barred_by or ("S13" if any(one["why"] == "barred" for one in way.why) else None),
-        "why_not": list(way.why),
+        "why_not": why_not,
         "unclear": limits.plain(way.doubts),
     }
 
@@ -802,7 +808,7 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         one = league.free_agents | {offer.player: replace(free, years=years, years_by="")}
         return _side(_sign(replace(league, free_agents=one), offer)[0]["verdict"])
 
-    every = range(len(amounts["full_minimum_by_years"]))
+    every = _years_he_may_have(league, offer.player, amounts)
     if all(with_years(years) == _side(move["verdict"]) for years in every if years != free.years):
         fact = years_fact(league, free, "S8").plain()  # it can still change his minimum
         return move | {"also_unconfirmed": [*move["also_unconfirmed"], fact]}, after
@@ -838,7 +844,10 @@ def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, L
         what = f"how long {name} has been in the league, which sets the least and the most he can be paid"
         doubts = [Doubt(rule, what, missing=True) for rule in ("S8", "S9")]
         doubts = doubts[: 1 if offer.salary == MINIMUM else 2]
-        return move | limits.not_worked_out(league, offer.team, offer.player, doubts), league
+        found = move | limits.not_worked_out(league, offer.team, offer.player, doubts)
+        if found["verdict"] == limits.CANT_TELL and (never := _never_legal(league, offer, amounts)):
+            found = never | {"first_day": _first_day(league, offer, never)}
+        return found, league
     years_known = free.years is not None
     free = replace(free, years=years, pay_last_season=own.last_pay(his_hold, free.pay_last_season))
     facts = facts_for(league, [offer.team])
@@ -858,13 +867,39 @@ def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, L
     if move["verdict"] != limits.CANT_TELL:
         move["also_unconfirmed"] = also_unconfirmed(facts, rests_on)
     if "not legal" in move["verdict"]:
-        days = [check["first_day"] for check in move["checks"] if "first_day" in check]
-        if days and None not in days and max(days) <= last_day(league.season).isoformat():
-            then, _ = sign(replace(league, day=date.fromisoformat(max(days))), offer)
-            move["first_day"] = {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
-    if "not legal" in move["verdict"]:
+        move |= {"first_day": _first_day(league, offer, move)}
         return move | {"after": None, "conditions": [], "match": None, "counted_as": None}, league
     return move, replace(found.after, trusted=league.trusted, leaning=league.leaning)
+
+
+def _first_day(league: League, offer: Offer, move: dict) -> dict | None:
+    """The first day an offer that isn't legal gets past every rule about dates, and what it would be then."""
+    days = [check["first_day"] for check in move["checks"] if "first_day" in check]
+    if not days or None in days or max(days) > last_day(league.season).isoformat():
+        return None
+    then, _ = sign(replace(league, day=date.fromisoformat(max(days))), offer)
+    return {"day": max(days), "verdict": then["verdict"], "conditions": then["conditions"]}
+
+
+def _years_he_may_have(league: League, player: str, amounts: dict) -> range:
+    """Every number of years that could be his when we don't know it. From the last one on nothing changes. A player a
+    team holds has finished a season, so he has at least one, unless he is a draft pick who hasn't signed yet."""
+    hold = own.hold_on(league, player)
+    return range(1 if hold and hold.kind != "first-round pick" else 0, len(amounts["full_minimum_by_years"]))
+
+
+def _never_legal(league: League, offer: Offer, amounts: dict) -> dict | None:
+    """The answer for a player whose years in the league we don't know, if it isn't legal for any number of them."""
+    free, moves = league.free_agents[offer.player], []
+    for years in _years_he_may_have(league, offer.player, amounts):
+        one = replace(league, free_agents=league.free_agents | {offer.player: replace(free, years=years)})
+        moves.append(sign(one, offer)[0])
+        if "not legal" not in moves[-1]["verdict"]:
+            return None
+    if not (found := combine(moves)):
+        return None
+    small = offer.salary == MINIMUM or offer.salary <= amounts["highest_minimum"]
+    return found | {"notes": [*found["notes"], {"rule": "S8" if small else "S9", "note": "any years"}]}
 
 
 @dataclass(frozen=True)
@@ -934,10 +969,10 @@ def _work_out(
         "unclear": limits.plain(unclear),
         "checks": checks,
         "notes": _notes(league, free, amounts),
-        "tried": [_said(league, way, deal) for way in ways if way.result != "works"],
-        "way": _said(league, best, deal) if best else None,
-        "way_if_off": _said(league, instead, deal) if instead else None,
-        "other_ways": [_said(league, way, deal) for way in works[1:]] if all_ways else [],
+        "tried": [_said(league, way, deal, years_known) for way in ways if way.result != "works"],
+        "way": _said(league, best, deal, years_known) if best else None,
+        "way_if_off": _said(league, instead, deal, years_known) if instead else None,
+        "other_ways": [_said(league, way, deal, years_known) for way in works[1:]] if all_ways else [],
         "more_ways": 0 if all_ways else len(works[1:]),
         "not_counted_yet": [DISPUTED_PAY],
     }
@@ -956,7 +991,8 @@ def _work_out(
         move["fix"] = None if too_short else _fix(tried(usual_most), deal, least, most)
         if not move["fix"] and deal.uses > minimum and known and not unsure and not restricted_by:
             move["fix"] = _minimum_fix(league, sheet, offer, free, deal, amounts)
-        if move["fix"] and _more_by_our_call(ways, move["fix"]["most"]):
+        by_years = move["fix"] and move["fix"]["rights"] and not known  # then we can't say how much that is
+        if by_years or move["fix"] and _more_by_our_call(ways, move["fix"]["most"]):
             move["fix"] = None
     if roster["result"] == "waive first":
         about = {"rule": "T15", "team": offer.team, "name": league.teams[offer.team].name}
@@ -977,7 +1013,7 @@ def _work_out(
     results = [way, *(check["result"] for check in checks), *[limits.UNCLEAR] * bool(unclear)]
     questions = tuple(doubt.question for doubt in unclear if doubt.question)
     cost = best.lock_size if best else 0
-    move["counted_as"] = _said(league, perhaps, deal) if perhaps else None
+    move["counted_as"] = _said(league, perhaps, deal, years_known) if perhaps else None
     worked = _Worked(move, way, signed if counted else league)
     return Tried(worked, limits.verdict(results), {"way": way}, questions, cost)
 
@@ -988,7 +1024,7 @@ def turning_points(league: League, team: str, player: str, seasons: int) -> set[
     years in the league, they're the ones for any number of years."""
     amounts, free, hold = figures(league.season), league.free_agents[player], own.hold_on(league, player)
     years = hold.years if free.years is None and hold else free.years
-    any_years = range(len(amounts["full_minimum_by_years"])) if years is None else [years]
+    any_years = _years_he_may_have(league, player, amounts) if years is None else [years]
     league = trusting(league, facts_for(league, [team]))
     return set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
 
@@ -1099,7 +1135,7 @@ def _can_match(
         can, doubts = "not sure", roster["unclear"]
     return _blank_match(league, team.id, until) | {
         "can": can,
-        "way": _said(whole, best, deal) if can == "yes" else None,
+        "way": _said(whole, best, deal, years is not None) if can == "yes" else None,
         "one_source": can == "yes" and best.tool.rule == MATCHES_BY_TEXT_ONLY,
         "waives_first": roster["result"] == "waive first" and can != "no",
         "not_shrunk": whole.day != league.day and can != "no",
@@ -1164,6 +1200,7 @@ def rules_in(move: dict) -> set[str]:
         rules |= {"S10"} | ({"S11"} if deal["unlikely_bonuses"] else set())
         rules |= {"S8"} if deal["at_minimum"] else set()
         rules |= {"M3"} if deal["top_up"] else set()
+    rules |= {rule for check in move["checks"] for rule in check.get("rules", ())}
     if move["lock"]:
         rules.add(move["lock"]["rule"])
     if match := move["match"]:
