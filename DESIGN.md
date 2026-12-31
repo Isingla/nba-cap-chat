@@ -11,12 +11,12 @@ colors:
   quiet-gray: "#8b8b93"
   hairline: "#262626"
   line-strong: "#55555b"
-  gain-green: "#45eca4"
-  loss-pink: "#ff68a0"
+  gain-green: "#25cb64"
+  loss-red: "#ff3b3f"
   cap-line: "#ededee"
-  tax-line: "#eceb8a"
-  first-apron-line: "#ffa8d5"
-  second-apron-line: "#ff68a0"
+  tax-line: "#ffd21f"
+  first-apron-line: "#ff8a1a"
+  second-apron-line: "#ff3b3f"
 typography:
   verdict:
     fontFamily: "Geist, sans-serif"
@@ -103,7 +103,7 @@ sentence to explain itself, the screen is wrong.
 
 **Key Characteristics:**
 - Pure black, thin lines, no boxes around content.
-- Two colors carry meaning: mint green for a gain, pink-red for a loss or a broken rule.
+- Two colors carry meaning: green for a gain, red for a loss or a broken rule.
 - Each team has its own color, and it only ever means that team.
 - Numbers are in one number font and line up.
 - The ball is the one showpiece. Everything else stays quiet.
@@ -126,24 +126,27 @@ Black and gray, with color only where it says something.
 These nine are the only grays. A new one needs a reason.
 
 ### Meaning
-- **Gain Green** (#45eca4): legal, a gain, underpaid.
-- **Loss Pink** (#ff68a0): not legal, a loss, overpaid, over a line.
+- **Gain Green** (#25cb64): legal, a gain, underpaid.
+- **Loss Red** (#ff3b3f): not legal, a loss, overpaid, over a line.
 
 ### Payroll lines
-- **Cap** (#ededee), **Tax** (#eceb8a), **1st apron** (#ffa8d5), **2nd apron** (#ff68a0). The same color for the same line
+- **Cap** (#ededee), **Tax** (#ffd21f), **1st apron** (#ff8a1a), **2nd apron** (#ff3b3f). The same color for the same line
   when a chart shows several, always with its name. Where the names only fit in a
   key below, the 2nd apron is drawn thicker. A chart with only one line draws it white.
 
 ### Named Rules
-**The Never Color Alone Rule.** Green and pink-red always come with a plus or minus sign, a word, or a direction.
+**The Never Color Alone Rule.** Green and red always come with a plus or minus sign, a word, or a direction.
 
 **The Team Color Rule.** A team's color marks its dot, its bars and its part of the ball. It never means good or bad, and it
 never colors text.
 
-**The Clear Of Teams Rule.** None of our own colors sits close to a team's (decided 2026-12-31). Teams use every plain red, blue,
-gold, orange and green, so ours are the ones left over: mint, pink-red, pale yellow, pink and white. Each is at least 0.12 from
-every color in the table below, measured in OKLab. Check a new color against the table before using it. Next to a
-red team, the part over a line is also set apart by a thin black gap.
+**The Full Strength Rule.** Good, bad and the payroll lines use strong, plain colors, never pastel (decided 2026-12-31). Red reads
+as bad and yellow, orange, red read as getting worse, so we keep them even though a few teams use nearly the same: the Trail
+Blazers' first color, and second colors such as the Thunder's red and the Knicks' orange. Our green and white stay clear of all 30.
+
+**The Stand Apart Rule.** Because of those teams, a line or an over-the-line part never relies on color. A payroll line sticks
+out above and below the bar, with a thin black gap on each side, over a darker part of the bar. The part over a line has the
+same black gap. Check a new chart with the Trail Blazers, Thunder, Knicks and Heat before calling it done.
 
 **The Two Teams Rule.** Every team shows its first color. If two teams in one answer look alike (under 0.12 apart in OKLab), one
 of them shows its second color, whichever is clearest. Three or more teams that all clash may use a lighter or darker shade.
@@ -224,7 +227,7 @@ on things people press or type in.
 ### The ball
 The verdict sits inside a see-through ball drawn in thin lines. Each team colors its share and a white seam joins them.
 - **Legal:** whole, thin green line under the word.
-- **Not legal:** the halves are pulled apart with pink-red edges, thin pink-red line under the word.
+- **Not legal:** the halves are pulled apart with red edges, thin red line under the word.
 - **Likely:** dotted seam and dashed underline. **We say:** double seam and double underline. **Can't tell:** a gray ball.
 - One team colors the whole ball. Cap rules and league questions have no ball.
 
@@ -253,7 +256,7 @@ The date turns white and says how old the data is, once it is three days old.
 A word a casual fan may not know gets a dotted underline. A tap opens a small card with the plain meaning and the rule.
 
 ### Pick and cash cards
-Small separate cards with a thin border, 12px text, one line each. A blocked pick gets a pink-red border.
+Small separate cards with a thin border, 12px text, one line each. A blocked pick gets a red border.
 
 ### Share cards
 Tall and wide. Two teams get a half each in their own color, with a line down the middle and the ball on it. Three or more
@@ -289,7 +292,7 @@ Tabs are plain text, with a thin white line under the chosen one. No filled butt
 
 ### Kept on purpose
 A review asked about these. They stay:
-- A higher payroll is pink-red even on a legal trade, because it costs the team room. The sign says which way it went.
+- A higher payroll is red even on a legal trade, because it costs the team room. The sign says which way it went.
 - There's no text or names inside bars, even though that means reading a name above the bar.
 - A trade that isn't legal shows no wins. The next step is fixing it.
 - The verdict ball has no gradient or shine. It's lines only.
