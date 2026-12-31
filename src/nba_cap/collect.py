@@ -71,16 +71,20 @@ class _Reader:
         self.raw: dict[str, str] = {}
         self.not_read: list[str] = []
 
-    def page(self, what: str, url: str, name: str, parse: Callable[[str], object], kind: str = "page") -> object | None:
-        """The parsed page, or None after saying why not. The text is saved either way."""
+    def page(
+        self, what: str, url: str, name: str, parse: Callable[[str], object], kind: str = "page", *, keep: bool = True
+    ) -> object | None:
+        """The parsed page, or None after saying why not. The text is saved either way, unless it isn't ours to keep."""
         try:
-            self.raw[name] = self.read(url)
-            found = parse(self.raw[name])
+            text = self.read(url)
+            if keep:
+                self.raw[name] = text
+            found = parse(text)
             if (size := getattr(found, "size", None)) is not None:
                 self.fits(name if kind == "log" else f"{self.season} {name}", size, kind)  # a new season's starts small
             return found
         except (NotRead, pages.Changed) as error:
-            self.not_read.append(f"{what} wasn't used: {error}")
+            self.not_read.append(f"{what} wasn't used: {error}{'' if keep else f'. {url}'}")
             return None
 
     def fits(self, key: str, size: int, kind: str) -> None:
@@ -105,8 +109,8 @@ def collect(
     read_before: dict[str, dict] | None = None,
     missing_before: Collection[str] = (),
 ) -> Day:
-    """Read the log, and then only the pages about the teams and players in moves that are new, or in again: the
-    league's names for moves with something that is still being checked.
+    """Read the log, the teams' news, and then only the pages about the teams and players in moves that are new, or in
+    again: the league's names for moves with something that is still being checked.
 
     announced is the moves the log missed. different is what the last comparison of every roster found. None means that
     another one isn't due. read_before has the teams' stories from the last run, by their links, and missing_before has
@@ -256,7 +260,7 @@ def _team_news(
     before: dict[str, dict],
     missing: Collection[str],
 ) -> dict:
-    """What the teams say about their own moves, and Hoops Rumors' stories that say a team has confirmed one. Whole
+    """What the teams say about their own moves, and Hoops Rumors' stories that say a team has announced one. Whole
     pages aren't kept: only each story's title, link and days, and the sentences that are used."""
     listed, stories, elsewhere = {}, [], []
     for code, ids in teams.items():
@@ -266,23 +270,23 @@ def _team_news(
         names = team_news.called(team.city, team.name)
         what = f"The {team.name}' news page"
         name = f"{TEAMS_HOST}-{code}"
-        page = _unkept(reader, what, url, name, pages.team_news)
+        page = reader.page(what, url, name, pages.team_news, "news", keep=False)
         if not page:
             continue
         listed[code] = page.stories
         for story in page.stories:
             if not team_news.is_recent(story["published"], day) or not team_news.TITLE.search(story["title"]):
                 continue
-            kept = before.get(story["link"], {})
-            if kept.get("changed") == story["changed"]:
+            kept = before.get(story["link"])
+            if kept and kept["changed"] == story["changed"]:
                 said = kept["said"]
             else:
                 about = f'The {team.name}\' story "{story["title"]}"'
-                text = _unkept(reader, about, story["link"], "", pages.announcement)
+                text = reader.page(about, story["link"], "", pages.announcement, keep=False)
                 if text is None:
                     continue
                 said = team_news.said(story["title"], text, names, story["published"])
-            moves = team_news.moves(said, links.names, links.teams, names, code)
+            moves = team_news.moves(said, links.names, links.teams, names, code, story["published"])
             stories.append(story | {"team": code, "said": said, "moves": [vars(one) for one in moves]})
     url = f"https://{NEWS_HOST}/transactions"
     read = partial(pages.stories, host=NEWS_HOST)
@@ -290,24 +294,12 @@ def _team_news(
         every = {code: team.name for code, team in league.teams.items()}
         for story in found.stories:
             if team_news.is_recent(story["published"], day):
-                moves = team_news.confirmed(story, every, links.names)
+                moves = team_news.made_official(story, every, links.names)
                 about = {part: story[part] for part in ("title", "link", "published")}
                 elsewhere.append(about | {"moves": [vars(one) for one in moves]})
     reader.raw["team-news.json"] = _json(listed)
     news = {"stories": stories, "elsewhere": elsewhere, "before": sorted(missing)}
     return news | {"missing": sorted(team_news.missing(news, lines))}
-
-
-def _unkept(reader: _Reader, what: str, url: str, name: str, parse: Callable[[str], object]) -> object | None:
-    """Like a reader's page, but the text isn't saved."""
-    try:
-        found = parse(reader.read(url))
-        if (size := getattr(found, "size", None)) is not None:
-            reader.fits(f"{reader.season} {name}", size, "news")
-        return found
-    except (NotRead, pages.Changed) as error:
-        reader.not_read.append(f"{what} wasn't used: {error}. {url}")
-        return None
 
 
 def _team_pages(
@@ -458,7 +450,7 @@ def update(
         again={id_ for one in daily_again.still_open(files, known) for id_ in one.log},
         announced=missed,
         different=(last.different if last else set()) if rosters.is_due(day, last) else None,
-        read_before=_last_stories(practice),
+        read_before=_last_stories(practice, day),
         missing_before=_missing_before(practice, day),
     )
     folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")
@@ -568,16 +560,18 @@ def _news_from(path: Path) -> dict:
         return {}
 
 
-def _last_stories(practice: Path) -> dict[str, dict]:
-    """The teams' stories from the last run that read them, so nobody is asked for the same page every day."""
-    for path in sorted(practice.glob("saved-days/*/*/evidence.json"), reverse=True):
-        if news := _news_from(path):
-            return {story["link"]: story for story in news["stories"]}
-    return {}
+def _recent_news(practice: Path, day: str) -> list[tuple[str, dict]]:
+    """What the teams' pages said on each run a story can still be from, the oldest first."""
+    since = (date.fromisoformat(day) - timedelta(days=team_news.LOOK_BACK)).isoformat()
+    paths = sorted(practice.glob("saved-days/*/*/evidence.json"))
+    return [(path.parts[-3], _news_from(path)) for path in paths if since <= path.parts[-3] <= day]
+
+
+def _last_stories(practice: Path, day: str) -> dict[str, dict]:
+    """The teams' stories that were read before, as they were the last time, so no page is asked for every day."""
+    return {story["link"]: story for _, news in _recent_news(practice, day) for story in news.get("stories", [])}
 
 
 def _missing_before(practice: Path, day: str) -> set[str]:
     """The announced moves that the log didn't have on an earlier day."""
-    since = (date.fromisoformat(day) - timedelta(days=team_news.LOOK_BACK)).isoformat()
-    paths = practice.glob("saved-days/*/*/evidence.json")
-    return {one for path in paths if since <= path.parts[-3] < day for one in _news_from(path).get("missing", [])}
+    return {one for on, news in _recent_news(practice, day) if on < day for one in news.get("missing", [])}

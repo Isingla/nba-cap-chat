@@ -453,7 +453,7 @@ def team_news(text: str) -> NewsPage:
             continue
         try:
             story = {"title": " ".join(html.unescape(one["title"]).split()), "link": link}
-            story |= {"published": one["date"], "changed": one["modified"]}
+            story |= {"published": one["date"], "changed": one.get("modified") or one["date"]}
             certain = datetime.fromisoformat(one["date"]).tzinfo is not None
         except (KeyError, TypeError, ValueError):
             raise Changed("a story has no title or day") from None

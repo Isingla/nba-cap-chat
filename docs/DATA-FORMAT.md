@@ -305,7 +305,7 @@ online. `made-up-days/` has examples, and the real ones are in the private repo,
 | `announced` | Can be left out. Moves the log missed, as lines like the log's, each with the `link` of the announcement. One the log has too is ignored |
 | `rosters` | Can be left out. Where a site has every player: `source`, `link`, `rows` (`player_id`, or empty if his name fits nobody, `name` and `team`), `before` (who was already different the last time, by id or name) and `stories` (the newest one about each of them). The live job adds `different`, who is now |
 | `schedules` | Can be left out. One for each team with a 10-day deal: `source`, `link`, `team` and `games`, the days it plays, by the date in the United States. A game that was put off and has no new day isn't in it |
-| `team_news` | Can be left out. What teams announced: `stories` from their own pages (`team`, `title`, `link`, `published`, `changed`, `said`, the sentences used, and `moves`), `elsewhere`, Hoops Rumors' stories in which a team confirmed a move, and `before`, the moves that already weren't in the log on an earlier day. The live job adds `missing`, which ones aren't today |
+| `team_news` | Can be left out. What teams announced: `stories` from their own pages (`team`, `title`, `link`, `published`, `changed`, `said`, the sentences used, and `moves`), `elsewhere`, Hoops Rumors' stories that say a team announced a move, and `before`, the moves that already weren't in the log on an earlier day. The live job adds `missing`, which ones aren't today |
 | `experience` | Years in the league, by player id. Only a minimum deal needs it. Without it, a waived player on one shows the least he can count |
 
 A claim or a row has `player_id`, `team`, `season`, `amount` and `what`: `dead money`, or `salary` if the page still has him
@@ -382,7 +382,7 @@ below), and the command is `python3 run_day.py`. The league files there are a wh
 | `told.json` | What the owner has been told, so that it's said once, and since when each move is open |
 | `undone.json` | Moves a person took out, by the league's name, with the day. The job leaves them out. Delete a line to let it try again |
 
-It reads the log, then only the pages for teams and players in moves that are new or still being checked, and the schedule of each team that signed a 10-day deal in the last 30 days. Once a week it also reads BALLDONTLIE's list
+It reads the log and every team's news page, then only the pages for teams and players in moves that are new or still being checked, and the schedule of each team that signed a 10-day deal in the last 30 days. Once a week it also reads BALLDONTLIE's list
 of every player and compares all rosters. A new difference is looked at again the next day and only then reported, because the
 log can be a day behind. Someone the log moved in the last three days is left out. A difference never changes a roster. `src/nba_cap/pages.py` has a reader for each
 source, and `src/nba_cap/web.py` lists the only five sites it may ask, follows robots.txt and waits 3 seconds between pages.
@@ -398,6 +398,8 @@ its link and a finished line for `announced.csv`. It only reports: a person chec
 - Teams often don't name the kind of deal. The line then has the log's usual name, and says so. From 2023-24 to December 2026 the log called every
   deal signed during the season two-way, 10-day, rest-of-season or an extension, also one for several years.
 - In September and October it also finds training camp signings, which the log leaves out.
+- Some wordings aren't understood, such as a list of moves or "X has signed with the Herons", and a trade or extension only Hoops Rumors has isn't in the report.
+- The day is New York's date of the story, or the day the team gives for the move.
 - A page that is down, moved, has no stories or lost most of them is in `not_read`. It's never taken as no news.
 - Not every move is on these pages, and some reach back only a week. The 76ers and Nets post few stories there. So this finds more, but not all.
 - Whole pages aren't saved, only titles, links, days and the sentences used. What nba.com's terms say is in `docs/research/nba-com-terms.md`.

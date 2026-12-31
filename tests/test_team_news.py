@@ -10,7 +10,7 @@ import json
 import pytest
 from test_collect import ANNOUNCED, EVERYONE, IDS, LOG, NOW, SITES, job, listed, log, move, on, saved, where  # noqa: F401
 
-from nba_cap import collect
+from nba_cap import collect, team_news
 from nba_cap.collect import TEAMS
 from nba_cap.web import NotRead
 
@@ -343,3 +343,121 @@ def test_every_team_has_a_news_page():
 def test_a_link_to_a_reported_deal_is_not_accepted(job, link):  # noqa: F811
     report = job(announced=ANNOUNCED.replace("https://www.nba.com/herons/news/saltmarsh", link))
     assert "reported deals" in report["failed"][0] and job.asked == []
+
+
+SIGNED, WAIVED = ["signing", "PNH", "9074"], ["waive", "PNH", "9073"]
+TWO_WAY = "The Pinewood Herons have signed guard Dexter Coalbrook to a two-way contract"
+
+
+@pytest.mark.parametrize(
+    ("text", "moves"),
+    [
+        (f"{TWO_WAY} and Montague Saltmarsh has been waived.", [SIGNED, WAIVED]),
+        (f"{TWO_WAY}, while guard Montague Saltmarsh was waived.", [SIGNED, WAIVED]),
+        (f"{TWO_WAY} and that Montague Saltmarsh was waived.", [SIGNED, WAIVED]),
+        ("The Herons announced today that guard Montague Saltmarsh has been waived.", [WAIVED]),
+        (f"{TWO_WAY} to replace Montague Saltmarsh.", [SIGNED]),
+        (f"{TWO_WAY}. Montague Saltmarsh has been waived by the Goats.", [SIGNED]),
+        ("The Herons have waived Montague Saltmarsh to make room for Dexter Coalbrook.", [WAIVED]),
+        ("The Herons have waived Montague Saltmarsh and will sign Dexter Coalbrook.", [WAIVED]),
+        ("PINEWOOD, May 12, 2027 – The Pinewood Herons have waived guard Montague Saltmarsh.", [WAIVED]),
+        ("The Herons have waived Montague Saltmarsh, who was drafted in 2024 and signed in October.", [WAIVED]),
+        ("The Herons announced the signing of guard Dexter Coalbrook to a two-way contract.", [SIGNED]),
+        ("The Herons were awarded guard Dexter Coalbrook on a waiver claim.", [["claim", "PNH", "9074"]]),
+        ("The Herons claimed Dexter Coalbrook off waivers from the Milton Gulls.", [["claim", "PNH", "9074"]]),
+    ],
+)
+def test_only_the_players_the_team_moved_get_a_line(news, text, moves):
+    assert [line(one)[1:4] for one in news("Herons Sign or Waive", text)] == moves
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The Windy Pinewood Herons have signed guard Dexter Coalbrook to a contract.",  # a G League team
+        "The Herons signed guard Dexter Coalbrook in October.",
+        "The Herons waived guard Montague Saltmarsh earlier this season.",
+        "The Herons have waived guard Montague Saltmarsh, sources say.",
+        "The Herons announced that Dexter Coalbrook will sign a two-way contract.",
+    ],
+)
+def test_another_team_or_an_old_move_gives_nothing(news, text):
+    assert news("Herons Sign or Waive", text) == []
+
+
+def test_initials_and_saints_do_not_end_a_sentence(news):
+    news.job.start["players.csv"] += "9998,A.J. Fenwick\n"
+    text = "The Herons have signed guard A.J. Fenwick, a senior at St. Olave's, to a two-way contract."
+    (found,) = news("Herons Sign Fenwick", text)
+    assert line(found)[3] == "9998" and "to a Two-Way Contract." in line(found)[5]
+
+
+def test_the_day_the_team_gives_comes_before_the_day_of_the_story(news):
+    (found,) = news("Herons Waive Saltmarsh", "The Herons waived guard Montague Saltmarsh on December 26.")
+    assert line(found)[0] == "2026-12-26"
+
+
+def test_an_injury_report_can_have_a_move_in_it(news):
+    assert len(news("Injury Report: Herons Waive Saltmarsh")) == 1
+
+
+def test_a_link_the_file_would_refuse_gives_no_line(news):
+    told = post("Herons Sign Coalbrook", "herons-reach-agreement-with-coalbrook")
+    sites = {PAGE: page(told), told["permalink"]: words(TWO_WAY + ".")}
+    (found,) = news(sites=sites)
+    assert "reads like a reported deal" in found and "add this line" not in found
+
+
+def test_a_story_without_a_day_of_change_is_still_read(news):
+    told = post("Herons Waive Montague Saltmarsh") | {"modified": None}
+    assert len(news(sites={PAGE: page(told)})) == 1
+
+
+def test_a_page_that_was_down_for_a_day_does_not_have_its_stories_read_again(news):
+    news()
+    news.job(on(31), more=news.job.more | {PAGE: NotRead("it's down")})
+    news.job(on(1), more=news.job.more)
+    assert news.job.asked.count(f"{PAGE}/move") == 1
+
+
+def test_a_second_ten_day_deal_waits_for_its_own_second_day(news):
+    text = "The Herons have signed guard Dexter Coalbrook to a 10-day contract."
+    news("Herons Sign Coalbrook", text, at="2026-12-20T17:00:00Z")
+    both = page(post("Herons Sign Coalbrook", "second", "2026-12-30T17:00:00Z"))
+    job = news.job  # noqa: F811
+    report = job(on(31), more=job.more | {PAGE: both, f"{PAGE}/second": words(text)})
+    assert report["announcements"] == []
+
+
+def test_what_he_did_before_is_not_the_kind_of_deal(news):
+    who = "who was waived by the Goats and signed with the Milton Gulls"
+    (found,) = news("Herons Sign Coalbrook", f"The Herons have signed Dexter Coalbrook, {who}, to a two-way contract.")
+    assert "to a Two-Way Contract." in line(found)[5]
+
+
+def test_a_rumor_that_says_when_it_was_official_counts(news):
+    text = "Montague Saltmarsh's exit wasn't final until Sunday, the Herons stated in a press release."
+    assert len(news(sites={MOVES: rumors(rumor("Herons Waive Saltmarsh", text)), PAGE: page(GAME)})) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The Herons have not officially announced it, but Montague Saltmarsh was let go, a source says.",
+        "Montague Saltmarsh was let go. The Herons are expected to announce it on Monday.",
+    ],
+)
+def test_a_rumor_the_team_has_yet_to_announce_gives_nothing(news, text):
+    sites = {MOVES: rumors(rumor("Herons Waive Saltmarsh", text)), PAGE: page(GAME)}
+    assert news(sites=sites) == []
+
+
+def test_a_hoops_rumors_move_the_log_has_is_not_reported(news):
+    """It can move a story up days after the move."""
+    story = rumor("Herons Waive Saltmarsh", "Montague Saltmarsh was let go, the Herons announced.")
+    waived = move(7, "2026-12-24", 9073, "montague-saltmarsh")
+    assert news(sites={MOVES: rumors(story), PAGE: page(GAME), LOG: log(waived)}) == []
+
+
+def test_a_team_can_use_its_nickname():
+    assert team_news.called("Philadelphia", "76ers") == ("76ers", "Philadelphia", "Sixers")
