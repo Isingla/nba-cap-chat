@@ -30,6 +30,13 @@ def files(folder: Path) -> list[Path]:
     return [path for name in sorted(set(names)) if name and (path := folder / name).is_file()]
 
 
+def python(root: Path) -> list[str]:
+    """This Python, and the one uv made for the checks, with every package in it. uv's can be another version."""
+    config = root / ".venv" / "pyvenv.cfg"
+    packages = (path.as_posix() for path in (root / ".venv").glob("lib/*/site-packages/*.dist-info"))
+    return [sys.version, config.read_text() if config.is_file() else "", *sorted(packages)]
+
+
 def key(root: Path) -> str | None:
     """A code for everything the checks read. None if we can't be sure of that, and then nothing is remembered."""
     data = os.environ.get(SETTING)
@@ -37,7 +44,7 @@ def key(root: Path) -> str | None:
     if os.environ.get("CI") or not all((folder / ".git").exists() for folder in folders):
         return None
     settings = {name: value for name, value in os.environ.items() if name.startswith(SETTINGS)}
-    code = hashlib.sha256(json.dumps([today(), sys.version, sorted(settings.items())]).encode())
+    code = hashlib.sha256(json.dumps([today(), python(root), sorted(settings.items())]).encode())
     for folder in folders:
         for path in files(folder):
             content = hashlib.sha256(path.read_bytes()).hexdigest()
