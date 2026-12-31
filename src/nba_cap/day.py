@@ -159,6 +159,7 @@ class Done:
     move: dict
     about: dict
     to_check: list[str] = field(default_factory=list)
+    cleared: tuple[str, ...] | None = None  # links that show he cleared waivers. None if we don't know
 
 
 class AskOwner(Exception):

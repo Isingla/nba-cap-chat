@@ -235,7 +235,8 @@ The verdict sits inside a see-through ball drawn in thin lines. Each team colors
 - **Payroll bar:** white and team color for players, gray stripes for dead money, plain gray for top-ups, and the closest
   line marked with how far over or under it the team is.
 - **Likely range:** a bar that fades at both ends, strongest in the middle, with a white mark at our estimate.
-- **Which pay chart:** the ladder of pay words when the question is about his pay, two bars everywhere else.
+- **Which pay chart:** the ladder of pay words when the question is about his pay and he's overpaid or underpaid, two
+  bars everywhere else.
 - **Pay against play:** white is pay, the team's color is play. The estimate is big and the range is small under it.
 - **Long lists:** draw everyone as thin lines, let people drag a window, and list the names under it.
 

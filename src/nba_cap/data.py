@@ -54,6 +54,11 @@ class Salary:
     bonus_guess: int | None = None  # next season's unlikely bonuses go by this one's from before a new team judged them
 
     @property
+    def can_be_claimed(self) -> bool:
+        """Is it dead money that is $0 if another team claimed him, and we don't know yet that nobody did?"""
+        return self.guaranteed.startswith(UNLESS_CLAIMED)
+
+    @property
     def pay_cell(self) -> str:
         """cap_hit as the file has it."""
         if self.cap_hit is not None:
@@ -146,6 +151,9 @@ class BadData(Exception):
 
 
 FORMAT = 19
+# In guaranteed, for what a team owes someone it waived, until he has cleared waivers. A claim makes it $0 (rule S16).
+UNLESS_CLAIMED = "yes unless he was claimed"  # and nothing else about the amount is in doubt
+UNSURE_UNLESS_CLAIMED = f"{UNLESS_CLAIMED}. The amount isn't sure either"
 NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirmed could still be far off
 STATUSES = {"active", "waived", "two-way"}
 SHARE = re.compile(r"(\d+(?:\.\d+)?)%(?: to (\d+(?:\.\d+)?)%)?")
@@ -217,6 +225,8 @@ def _salary(row: Row, teams: Collection[str], players: Collection[str], statuses
         row.bad("checking says where cap_hit comes from, and cap_hit is empty")
     if salary.just_changed and not salary.checking:
         row.bad("just_changed is only for pay that isn't confirmed, and checking is empty")
+    if salary.can_be_claimed and (salary.status != "waived" or not salary.checking):
+        row.bad(f"guaranteed says '{UNLESS_CLAIMED}', which is only for dead money that isn't confirmed")
     return salary
 
 

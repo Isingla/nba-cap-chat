@@ -235,7 +235,7 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     own = sum(h["amount"] or 0 for h in held if h["player"] == offer.player)  # his own hold goes when he signs
     gap = amounts["cap"] - sheet["team_salary"]["at_least"] + own + (sheet["empty_spots"]["amount"] or 0)
     unconfirmed = ranges_on(league, offer.team)
-    up, down = (sum(getattr(r, way) for r in unconfirmed) for way in ("up", "down"))
+    up, down = (sum(getattr(r, way) for r in unconfirmed) for way in ("up", "room"))
 
     def empty(renounced: Sequence[str]) -> int:
         """Rule M6: the empty spots once he fills one and those rights are gone, before the season."""

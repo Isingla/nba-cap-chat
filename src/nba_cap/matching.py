@@ -34,6 +34,12 @@ class Range:
     doubt: Doubt
     down: float = 0
     up: float = 0
+    top_up: float = 0  # the part of down that only the tax and the aprons count, so it opens no cap room
+
+    @property
+    def room(self) -> float:
+        """How much cap room there could be on top of what we have."""
+        return self.down - self.top_up
 
 
 @dataclass(frozen=True)

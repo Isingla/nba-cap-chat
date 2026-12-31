@@ -48,6 +48,12 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
         (
             "salaries.csv",
             "39600000,,,player option,,,,made up",
+            "39600000,,,player option,yes unless he was claimed,Capsheets,,made up",
+            "guaranteed says 'yes unless he was claimed', which is only for dead money that isn't confirmed",
+        ),
+        (
+            "salaries.csv",
+            "39600000,,,player option,,,,made up",
             "39600000,,,player option,,Capsheets,soon,made up",
             "just_changed is 'soon'",
         ),

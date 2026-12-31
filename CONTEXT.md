@@ -41,6 +41,30 @@ _Avoid_: Maybe, unknown, warning
 The exact rule behind a verdict: what kind of rule it is, its name and a link to its source.
 _Avoid_: Reference, footnote
 
+**Details**:
+The part of an answer that stays closed until someone taps it. It holds the rule, the sources and the exact figures.
+_Avoid_: More info, fine print
+
+**What we checked**:
+The line on top of an answer that says how we read the question. A tap on any part changes it.
+_Avoid_: Interpretation, summary
+
+**Form**:
+What the AI fills in from a typed question: the kind of answer and the teams, players, picks, pay and day in it.
+_Avoid_: Prompt, query
+
+**Builder**:
+The page where someone picks teams, players and picks by tapping instead of typing. It needs no AI.
+_Avoid_: Trade machine
+
+**Pay words**:
+Superstar, star, high-end starter, starter, rotation player and bench player. The same words for what a player is paid and how he plays.
+_Avoid_: Tier, grade
+
+**Likely range**:
+The low and high ends around one of our estimates. The estimate is never shown without it.
+_Avoid_: Margin of error, confidence interval
+
 ## Moves
 
 **Move**:
@@ -67,6 +91,10 @@ _Avoid_: Baseline, snapshot, base data
 **Scenario**:
 One or more made-up moves in order, starting from the real rosters.
 _Avoid_: Simulation, chain, session
+
+**Checkpoint**:
+A saved point in a chat, made each time someone tries a move. Going back to it brings back the teams as they stood then.
+_Avoid_: Undo, version, save
 
 **Official**:
 Announced by a team or the league, or in the NBA's transaction log. Only official moves change the real rosters.
@@ -106,8 +134,13 @@ What a team can spend without an exception, once holds and unused exceptions are
 _Avoid_: Cap space
 
 **Exception**:
-A right to sign or trade for a player while over the cap, up to an amount and a last day.
+A right to sign or trade for a player while over the cap, up to an amount and a last day. On screen we never say "exception": one
+from a trade is "trade credit", and one for signing players is "free agent money".
 _Avoid_: Slot, MLE, TPE
+
+**Hard spending limit**:
+The apron a team can't go over until June 30, because of a move it made. In our notes and code it's a hard cap.
+_Avoid_: Hard cap on screen
 
 **Hold**:
 The amount that counts against cap room for an unsigned player a team still has rights to.

@@ -24,7 +24,7 @@ Updated: 2026-12-31
   84 have a blind second answer, except T15's newest part. Every quote is matched to a saved copy in the private folder's `sources/`. What isn't
   confirmed is at the top of the list, such as each team in a big trade having to deal with two others (cap sites only).
 - Data for all 30 teams, checked 2026-12-26: contracts, 420 draft picks for 2027-2033, and hard caps, exceptions, trade
-  dates and no-trade clauses. As of 2026-12-28. It stays in the private repo `nba-cap-data` until the sources' terms are cleared.
+  dates and no-trade clauses. As of 2026-12-28. Decided 2026-12-31: the site shows all of it, and the player ranking, and we deal with it if a source objects. The raw data stays in the private repo `nba-cap-data`.
 - Cap sheets checked on all 30 teams 2026-12-30 (#19): tax bills are within $14 of JJNBA's. Which teams kept rights rests on one source.
 - Decided 2026-12-26: specs and tickets are GitHub issues (`docs/agents/`), Claude does the git work, Ishaan merges, and
   nothing on GitHub credits or mentions Claude (`checks/credits.py`, `.github/workflows/footer.yml`).
@@ -47,7 +47,7 @@ Updated: 2026-12-31
   season counts as a minus for drafted and traded players alike, and not playing counts as zero. Our own work, so not
   confirmed by a second source: the exact cuts and the second-round values.
 - Decided 2026-12-29: the site says in plain words what a player is paid against how he plays, never "surplus" or "+24% of the cap". How he plays is our
-  estimate with its range under it (2026-12-31, docs/PRODUCT.md). How the site looks is saved in `DESIGN.md` (2026-12-31). Percent of the cap beat percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test,
+  estimate with its range under it (2026-12-31, docs/PRODUCT.md). How the site looks is in `DESIGN.md`, what the chat page does is in `docs/CHAT-PAGE.md`, and how its AI works is in `docs/CHAT-AI.md` (both interviews finished 2026-12-31). Percent of the cap beat percent of his own pay on 3,525 past contract forecasts (labels right 81% against 78%). Our own test,
   run once.
 - Decided 2026-12-29: the player ranking stays as it is. Our top 30 shares 22 names with EPM, 19 with Basketball
   Reference's formula, which we ran ourselves, and 18 with DARKO. It is built from EPM, so that match isn't independent.
@@ -66,7 +66,7 @@ Updated: 2026-12-31
   contender, middle or rebuilding labels with reasons on team pages, researched before step 4 (docs/PRODUCT.md).
 
 ## Next
-- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #31, #61, #77, #80, #84, #92, #93, #94, #95, #96, #107, #108, #109, #121, #127, #132, #134, #75, #76, #136, #137, #138, #140, #147 and #149 are done.
+- Building the rules engine (step 3). Answers: docs/PRODUCT.md, `CONTEXT.md`, `docs/adr/`. Spec: #15, tickets #16 to #33. #16 to #31, #61, #77, #80, #84, #92, #93, #94, #95, #96, #107, #108, #109, #121, #127, #132, #134, #75, #76, #136, #137, #138, #140, #147, #149 and #159 are done.
   Every command, what it gives and what goes together is in [README.md](README.md) (2026-12-31). Next: #81 (protection added to a pick, data format 20). Real teams load once `NBA_CAP_DATA` is set (format 19). By 2027-04-12 fill in `postseason.csv`.
 - Trades: `uv run cap trade Gulls "9006 to Goats" Goats "9053 to Herons" Herons "9067 to Gulls" --on 2027-01-15`, any number of teams (T19 is only on cap
   sites). With three or more, a team that only sends or only gets is "likely not legal" (T19), and top-12 to top-15 protection on a 2030 or later first is "can't tell" (P4, #80, 2026-12-31). Trade bonuses count, and other bonuses are judged by each team's own last season. A waiver claim blocks trades through day 30 (T16). From April
@@ -86,15 +86,15 @@ Updated: 2026-12-31
   the private repo does a whole run: read the sources, look again at what's open, check, save one commit and print the message. `saves_to` in `daily.json` says where, now `practice`.
   It does waivers, trades, signings, extensions and claims. This season's 4 trades and 42 other moves, done again, match our file within $2.
   Since #58 it compares all 30 rosters once a week, does announced moves the log missed (`announced.csv`) and guarantees pay on January 10. Claims and two-way conversions rest on
-  made-up tests. Since #101 (2026-12-31) it reads all 30 teams' nba.com news pages each morning. An announcement the log lacks is reported on the second day with a line for `announced.csv`, and a person adds it. Of 60 real players or trades in 40 announcements, 8 aren't in the log, all training camp signings. Some teams' pages miss moves. Most new pay stays open until #54 (parked). Since #98 (2026-12-31) a 10-day deal ends by the team's schedule. BALLDONTLIE's and Basketball Reference's had the same 133 games for February 12 to March 7. Next: #54, then #106 (salaries unconfirmed from the start). The trial (#59) has to start by about 2027-01-27.
+  made-up tests. Since #101 (2026-12-31) it reads all 30 teams' nba.com news pages each morning. An announcement the log lacks is reported on the second day with a line for `announced.csv`, and a person adds it. Of 60 real players or trades in 40 announcements, 8 aren't in the log, all training camp signings. Some teams' pages miss moves. Most new pay stays open until #54 (parked). Since #98 (2026-12-31) a 10-day deal ends by the team's schedule. BALLDONTLIE's and Basketball Reference's had the same 133 games for February 12 to March 7. Since #159 (2026-12-31) what a team owes a waived player is "being checked" until he has cleared waivers, because a claim makes it $0: a source says so, he signs somewhere, or the log shows no claim two days after his waivers end. Ishaan agreed to the two days on 2026-12-31. The log has all 55 claims on Hoops Rumors' lists since 2018. How late one can show up isn't confirmed, and the trial measures it. Next: #54, then #106 (salaries unconfirmed from the start). The trial (#59) has to start by about 2027-01-27.
 - Before step 4: refit all the constants together on the EPM seasons downloaded 2026-12-26, all on one day. Score wins and money separately. Publish no letter grade until it
   passes on real past trades. A player with no forecast counts as zero wins today: fix that first (docs/PRODUCT.md). Just before the refit, check ageing (keep players who left
   the league in, look at award winners 31 and older) and compare our 2 and 3 season forecasts with an outside model.
-
 ## Waiting on Ishaan
-- What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too.
+- `/to-spec` for the chat page and its AI, as one spec. `/to-tickets` can wait for step 4.
+- What the site starts with: only what's legal and what it does to the cap (our pick), or trade winners too. Look again after step 4.
 - The audit's 26 plan changes, one at a time.
 
 ## Still unknown
-- Whether the sources' terms let us publish the contracts, picks and team status data, and the exact rule for contender, middle and rebuilding teams.
+- The exact rule for contender, middle and rebuilding teams.
 - A few open items in the private data, such as eight draft picks. Each one has a note there saying why, and so has whether a waived player's new pay lowers his old team's tax total.

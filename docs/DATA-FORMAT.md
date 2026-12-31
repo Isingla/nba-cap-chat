@@ -362,6 +362,9 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
   is then "likely legal" or "likely not legal". How far off it can be depends on `checking`, `just_changed` and the season
   (`off_by` in `src/nba_cap/unconfirmed.py`). An exception says it in `unclear`, and the `amount` beside that has to be our best
   figure. A pick says it in `unclear` too, and is "can't tell".
+- What a team owes someone it waived is $0 if another team claims him (rule S16). Until we know he cleared, `guaranteed` says
+  `yes unless he was claimed`, and `checking` has the source of the amount. $0 is then tried, and nothing higher. If the amount
+  itself isn't sure either, it's `yes unless he was claimed. The amount isn't sure either`, and the usual range up is tried too.
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
 - In `let_go.csv` and `draft_rights.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
 
@@ -395,12 +398,13 @@ it got the amount from. If anything is missing or can't be read, or the log is e
 | `exception` | What the team paid him with: `minimum`, `full mid-level`, `taxpayer mid-level`, `room mid-level`, `bi-annual`, `disabled player`, `trade`, `cap room` or `bird rights` |
 | `option` | `none`, `player option`, `team option` or `mutual option`, for that season |
 | `guaranteed` | `yes`, `no` or `partly, $1,000,000`, and it can end with `, until 2027-01-10` |
+| `cleared waivers` | The day he was waived, once a source says outright that he cleared. The live job finds this in Hoops Rumors' stories by itself (`src/nba_cap/cleared.py`) |
 
 What the job does with each kind of move:
 
 | Move | What changes |
 |---|---|
-| Waiver | His pay becomes dead money, his contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. If he was claimed by the time the job runs, the claim covers both |
+| Waiver | His pay becomes dead money. It is being checked until we know he cleared waivers, even if two sites print it: a source says so, the log shows him signing as a free agent, or it shows no claim two days after his waivers end (`QUIET_DAYS` in `src/nba_cap/daily.py`). His contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. If he was claimed by the time the job runs, the claim covers both |
 | Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. Picks a team could have sent are marked unclear |
 | Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
 | Two-way deal | The roster, and no team salary. `two_way_ends` stays empty, because the log doesn't say how long the deal is. A person fills it in once that is known, and `two_way_free_agent` too for someone with under two years in the league |
@@ -431,7 +435,7 @@ that day, the job takes the guarantee back and works out the move first.
 
 Until rule T16 is confirmed, `to_check` also says when a claimed player is traded before the first day we allow.
 
-The report has `changed`, `looked_again` (recorded moves that got a better number, and if they're `settled` now), `open` (every
+The report has `changed`, `looked_again` (recorded moves that got a better number, if they're `settled` now, and if all that's new is that he cleared waivers, `only_cleared`), `open` (every
 move that is still being checked, with what is open and how many picks), `to_check` (moves that went in with something only a person can settle, such as which pick moved), `needs_owner` (moves the job can't do), `ahead_of_the_log` (a site shows a player as waived and the log
 doesn't, so he stays), `payrolls` (teams whose total isn't the site's, and which players differ), `locks` (teams a site has under another apron), `rosters` (players a site has somewhere else than we do), `announcements` (moves a team announced that the log doesn't have), `unmatched` (names that fit
 no player or more than one), `not_read` (sources that were down, changed or much smaller than last time) and `failed`.
@@ -479,7 +483,7 @@ its link and a finished line for `announced.csv`. It only reports: a person chec
 - Not every move is on these pages, and some reach back only a week. The 76ers and Nets post few stories there. So this finds more, but not all.
 - Whole pages aren't saved, only titles, links, days and the sentences used. What nba.com's terms say is in `docs/research/nba-com-terms.md`.
 
-Nobody reads the amounts out of the stories yet, so their `claims` are empty until #54.
+Nobody reads the amounts out of the stories yet, so until #54 their `claims` can only say `cleared waivers`.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and

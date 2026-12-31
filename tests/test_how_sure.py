@@ -8,7 +8,7 @@ import pytest
 from test_signing_own import hold
 
 from nba_cap import facts, leans
-from nba_cap.data import load
+from nba_cap.data import UNLESS_CLAIMED, load
 from nba_cap.unconfirmed import off_by
 
 M = 1_000_000
@@ -780,3 +780,44 @@ def test_a_trade_that_is_likely_not_legal_has_a_first_day_too(one_side, ask, wor
     )
     assert move["first_day"]["verdict"] in (then, "legal")
     assert "January 15, 2027" in words("trade", *one_side.sides, "--data", folder)
+
+
+# What a team owes a player who hasn't cleared waivers: $0 if another team claims him (rule S16)
+
+CLAIMED = "dead money is right, and not $0 because another team claimed him"
+LINE = 221_686_000  # the second apron, which the Goats can't go over
+
+
+@pytest.mark.parametrize(
+    ("before", "verdict"),
+    [
+        (LINE, "legal"),  # a claim can only lower it, so this isn't in doubt
+        (LINE + 1, "likely not legal"),
+        (LINE + 6_000_000, "likely not legal"),  # without the $6,000,000 they are exactly on the line
+        (LINE + 6_000_001, "not legal"),
+    ],
+)
+def test_a_trade_tries_what_a_claim_would_do_to_dead_money(one_side, ask, league, before, verdict):
+    """The usual range would be $600,000."""
+    one_side(before - 6 * M, [20 * M], [20 * M], lock=SECOND_LOCK)
+    with (league.folder / "salaries.csv").open("a") as file:
+        file.write(f"RDG,2026-27,9061,waived,6000000,0,0,,{UNLESS_CLAIMED},Capsheets,,made up\n")
+    (move,) = ask("trade", *one_side.sides, "--data", league.folder)["moves"]
+    assert move["verdict"] == verdict
+    named = [(fact["what"].endswith(CLAIMED), fact["figure"]["amount"]) for fact in team(move, GOATS)["rests_on"]]
+    assert named == [(True, 6 * M)] * verdict.startswith("likely")
+
+
+@pytest.mark.parametrize(
+    ("more", "verdict"),
+    [(2_446_342, "legal"), (2_446_343, "likely not legal"), (6_446_342, "likely not legal"), (6_446_343, "not legal")],
+)
+def test_a_signing_tries_it_too(ask, league, more, verdict):
+    """With this deal the Gulls are $2,446,342 under the first apron, $4,000,000 of it for Pennyfeather, and they can't
+    go over it."""
+    row = "HCG,2026-27,9016,waived,4000000,0,0,,"
+    league("salaries.csv", row + ",,", f"{row}{UNLESS_CLAIMED},Capsheets,")
+    league("salaries.csv", "HCG,2026-27,9001,active,48000000", f"HCG,2026-27,9001,active,{48 * M + more}")
+    (move,) = ask("sign", "Gulls", "Dovetail", "5,477,000", 2, "--data", league.folder)["moves"]
+    assert move["verdict"] == verdict
+    assert [fact["what"].endswith(CLAIMED) for fact in move["rests_on"]] == [True] * verdict.startswith("likely")
