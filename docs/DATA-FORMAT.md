@@ -23,7 +23,7 @@ Three rules hold everywhere:
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 9. It goes up when this page changes in a way old data can't follow |
+| `format` | 10. It goes up when this page changes in a way old data can't follow |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -123,6 +123,7 @@ Only the current season's rows count. A team without one shows as "we don't know
 | `years` | Years in the league. It sets his minimum and maximum |
 | `offer` | For a restricted free agent, his qualifying offer or the offer his team is matching, if that is bigger |
 | `declined_rookie_option` | What the option year would have paid, if his team turned down the third or fourth year of his rookie deal. Never for an option a player turned down |
+| `rights` | For `minimum` and `two-way` only: which Bird rights the team has to him, `full bird`, `early bird` or `non-bird` (rule S2). Empty if we don't know, and then `cap sign` only counts on non-Bird ones. For the other kinds it stays empty, because `hold` already says it |
 | `source` | Never empty |
 
 ## picks.csv

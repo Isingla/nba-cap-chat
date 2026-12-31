@@ -251,15 +251,15 @@ def test_a_season_nobody_mentions_still_gets_a_row(start):
 
 def held(files, team):
     """The same league where this team still had rights to Coalbrook."""
-    old = f"{team},{NOW},,none,,,,,made up"
-    return edited(files, old, f"{team},{NOW},9074,non-bird,5000000,9,0,,made up", "holds.csv")
+    old = f"{team},{NOW},,none,,,,,,made up"
+    return edited(files, old, f"{team},{NOW},9074,non-bird,5000000,9,0,,,made up", "holds.csv")
 
 
 @pytest.mark.parametrize("team", ["PNH", "RDG"])  # his new team and another one
 def test_signing_ends_the_hold_on_him(start, team):
     result = fine(run(*day_of(signed("Two-Way Contract")), held(start, team), {}))
     assert "9074" not in result.files["holds.csv"]
-    assert f"{team},{NOW},,none,,,,," in result.files["holds.csv"]  # it is known to have none left
+    assert f"{team},{NOW},,none,,,,,," in result.files["holds.csv"]  # it is known to have none left
 
 
 # The exception a team used, and the lock that comes with it

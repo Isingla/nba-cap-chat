@@ -99,7 +99,7 @@ class BadData(Exception):
         self.problems = problems
 
 
-FORMAT = 9
+FORMAT = 10
 STATUSES = {"active", "waived", "two-way"}
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
 GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
