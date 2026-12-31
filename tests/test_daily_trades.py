@@ -238,6 +238,15 @@ def test_two_sites_can_show_that_he_gave_some_of_it_up(bonus):
     assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"] == ("700000", "2027-12-28", False)
 
 
+def test_his_new_pay_can_show_that_the_old_amount_was_off(bonus):
+    """He was really paid $12,600,000, so with 105/174 of 10% he now counts for $13,360,345."""
+    files = edited(bonus, "salaries.csv", "9006,active,12000000,0,0,,yes,,", "9006,active,12000000,0,0,,yes,Capsheets,")
+    paid = pay("RDG", FAIRWEATHER, 13_360_345)
+    result = run(*saved(*SWAP, story=[paid], caps={"RDG": ([paid], "none")}), files, {})
+    (row,) = rows(result, "salaries.csv", player_id=FAIRWEATHER)
+    assert (row["cap_hit"], row["checking"]) == ("13360345", "")
+
+
 def test_his_next_season_is_settled_once_this_one_is(bonus):
     """With $10,000,000 more next season his bonus is 10% of that plus the $7,241,379 left now. Half counts in each."""
     row = "HCG,2026-27,9006,active,12000000,0,0,,yes,,made up\n"
@@ -384,6 +393,17 @@ def test_a_lock_that_is_not_sure_is_never_saved_as_one(unlocked):
     done(result)
     assert rows(result, "hard_caps.csv", team="HCG") == []
     assert any("The Gulls are probably locked under the first apron" in one for one in result.report["to_check"])
+
+
+def test_a_lock_that_unconfirmed_pay_could_bring_is_asked_about(unlocked):
+    """$12.9M for $13M brings the Gulls no lock by our number. If Whitlock is paid more they need the bigger matching
+    rule (T1), which does."""
+    old = "9053,active,13000000,0,0,,yes,,"
+    files = edited(unlocked, "salaries.csv", old, old[:-1] + "Capsheets,")
+    files = edited(files, "salaries.csv", "9006,active,12000000", "9006,active,12900000")
+    result = run(*saved(*SWAP), files, {})
+    assert rows(result, "hard_caps.csv", team="HCG") == []
+    assert any("The Gulls could be locked under the first apron" in one for one in result.report["to_check"])
 
 
 def test_a_lock_the_teams_page_does_not_show_is_not_confirmed(unlocked):
