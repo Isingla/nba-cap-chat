@@ -22,7 +22,15 @@ from .matching import Amount, Doubt, Range
 from .own import Standing
 from .room import empty_spots, left_after_shrinking, maximum
 from .sheet import DISPUTED_PAY, cap_sheet
-from .unconfirmed import also_unconfirmed, exception_can_be_used, exception_is_open, facts_for, ranges_on, trusting
+from .unconfirmed import (
+    also_unconfirmed,
+    exception_can_be_used,
+    exception_is_open,
+    facts_for,
+    ranges_on,
+    trusting,
+    years_fact,
+)
 
 MINIMUM = "minimum"  # an offer of whatever his minimum is
 MOST_SEASONS = {"S1": 4, "S4": 4, "S5": 2, "S6": 3, "S7": 2, "S8": 2, "L15": 1}
@@ -551,7 +559,7 @@ def _deal_checks(
             if free.years > 4:
                 what += ", and only ever changed teams by trade in his first four seasons"
             doubts.append(Doubt("S9", what, missing=True))
-        elif free.pay_last_season is None:
+        elif free.pay_last_season is None and (free.years or not years_known):  # a newcomer had no last season
             doubts.append(Doubt("S9", "what he was paid last season, which can raise his maximum", missing=True))
         else:
             broken("S9", "over his maximum", most, deal.pays + deal.unlikely - most)
@@ -669,9 +677,10 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
     if (held := league.on_waivers.get(offer.player)) and held.facts and "traded_away_by" not in held.facts.unknown:
         away = held.facts.traded_away_by
         facts = replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
-    years = league.free_agents[offer.player].years if offer.player in league.free_agents else None
-    if years is None and his_hold:
-        years = his_hold.years
+    if free := league.free_agents.get(offer.player):
+        facts = replace(facts, years=free.years, years_by=free.years_by)
+    if facts.years is None and his_hold:
+        facts = replace(facts, years=his_hold.years)
     return replace(
         league,
         salaries=(*league.salaries, *rows),
@@ -681,7 +690,6 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         trade_facts=league.trade_facts | {offer.player: facts},
         free_agents={p: f for p, f in league.free_agents.items() if p != offer.player},
         bonuses=tuple(b for b in league.bonuses if b.player != offer.player),  # those were in his old contract
-        years=league.years if years is None else (*league.years, (offer.player, years)),
         on_waivers={p: w for p, w in league.on_waivers.items() if p != offer.player},
     )
 
@@ -789,6 +797,33 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
 
 
 def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, League]:
+    """The answer, and the league after he signs, the way _sign has them. If only one source has his years in the
+    league, it's also worked out for every other number, and an answer that could change says it rests on that."""
+    move, after = _sign(league, offer, all_ways)
+    free, amounts = league.free_agents.get(offer.player), figures(league.season)
+    if not free or not free.years_by or not amounts:
+        return move, after
+
+    def with_years(years: int) -> str:
+        one = league.free_agents | {offer.player: replace(free, years=years, years_by="")}
+        return _side(_sign(replace(league, free_agents=one), offer)[0]["verdict"])
+
+    every = _years_he_may_have(league, offer.player, amounts)
+    if all(with_years(years) == _side(move["verdict"]) for years in every if years != free.years):
+        fact = years_fact(league, free, "S8").plain()  # it can still change his minimum
+        return move | {"also_unconfirmed": [*move["also_unconfirmed"], fact]}, after
+    # Above the most anyone's minimum can be, only his maximum goes by his years
+    small = offer.salary == MINIMUM or offer.salary <= amounts["highest_minimum"]
+    fact = years_fact(league, free, "S8" if small else "S9").plain()
+    sure = {limits.LEGAL: "likely legal", "not legal": "likely not legal"}
+    return move | {"verdict": sure.get(move["verdict"], move["verdict"]), "rests_on": [*move["rests_on"], fact]}, after
+
+
+def _side(verdict: str) -> str:
+    return next((side for side in ("not legal", limits.LEGAL) if side in verdict), verdict)
+
+
+def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, League]:
     """The answer, and the league after he signs. If that isn't legal, or nothing could pay for it, it stays as it was.
 
     If we can't tell whether any way works, counted_as is the one the league after it goes by: of those that may work,

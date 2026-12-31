@@ -445,7 +445,7 @@ def _waiver(line: Line, now: Now) -> Done | None:
             gone = {"team": line.team, "season": row.season, "player_id": line.player, "status": "two-way"}
             facts.append({"file": "salaries.csv", "remove": gone, "state": "confirmed", "rule": "M2"} | checked)
     else:
-        for season, row, judged in _judged(line, contract, league, seen):
+        for season, row, judged in _judged(line, contract, now):
             fact = _pay_fact(line, season, row, _top_up(row, judged, league), judged, checked)
             if "remove" in fact:  # what the contract says is the other half of why nothing counts
                 fact["sources"] = [*links[season], *(link for link in checked["sources"] if link not in links[season])]
@@ -458,7 +458,7 @@ def _waiver(line: Line, now: Now) -> Done | None:
         gone = {"player_id": line.player, "season": bonus.season, "amount": bonus.amount, "condition": bonus.condition}
         facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
     clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
-    facts.append(_can_be_signed(line, now, contract[0], seen.years.get(line.player), clears) | checked)
+    facts.append(_can_be_signed(line, now, contract[0], clears) | checked)
     about = {"state": "confirmed", "rule": "S16"} | checked
     facts += [{"file": "on_waivers.csv", "remove": row} | about for row in off_waivers(line.player, now)]
     for row in _on_waivers(line, now):
@@ -487,13 +487,13 @@ def _waiver(line: Line, now: Now) -> Done | None:
     return Done(move, about, to_check)
 
 
-def _can_be_signed(line: Line, now: Now, row: Salary, years: int | None, clears: str) -> dict:
+def _can_be_signed(line: Line, now: Now, row: Salary, clears: str) -> dict:
     """His new row in the list of players who can be signed. What the day's sources don't say stays empty."""
     league = now.league
     last = league.trade_facts.get(line.player, TradeFacts()).pay_last_season
     about = {
         "player_id": line.player,
-        "years": "" if years is None else years,
+        "years": now.years(line.player),
         "pay_last_season": "" if last is None else last,
     }
     about |= {"waived": line.day, "free_from": clears}
@@ -518,8 +518,9 @@ def _on_waivers(line: Line, now: Now) -> list[dict]:
     ]
 
 
-def _judged(line: Line, contract: list[Salary], league: League, seen: Evidence) -> list[tuple]:
+def _judged(line: Line, contract: list[Salary], now: Now) -> list[tuple]:
     """What he counts in each season: the season, his row, the limits and the judged amount."""
+    league, seen = now.league, now.seen
     trade_facts = league.trade_facts.get(line.player, TradeFacts())
     waived = date.fromisoformat(line.day)
     later: dict[str, int] = {}
@@ -531,7 +532,7 @@ def _judged(line: Line, contract: list[Salary], league: League, seen: Evidence) 
         trade_facts,
         waived,
         signed=_signed(line, seen.lines),
-        years=seen.years.get(line.player),
+        years=now.sure_years(line.player),
         later_bonuses=later,
     )
     rows = {salary.season: salary for salary in contract}

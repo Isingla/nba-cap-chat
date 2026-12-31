@@ -91,6 +91,15 @@ def test_a_waived_player_can_be_signed_once_he_clears(start):
     assert f"\n9073,,,2026-12-28,2026-12-30,2449421,{LOG}\n" in result.files["free_agents.csv"]
 
 
+def test_the_years_in_our_data_count_when_no_source_has_them(start):
+    """They set his dead money too. Without them the least he can count would be all we know."""
+    row = "9073,yes,0,0,no,none,,none,no,none,none,,,,"
+    start = edited(start, row, f"{row}9", "trade_facts.csv")
+    result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED, years=None), start, {})
+    assert rows(result.files) == [f"PNH,2026-27,9073,waived,{OWED},0,0,,yes,"]
+    assert "\n9073,9,," in result.files["free_agents.csv"]
+
+
 def test_what_he_was_paid_is_kept_for_a_team_that_claims_him(start):
     """Someone could still claim him, so the contract he had stays in the data next to the dead money."""
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})

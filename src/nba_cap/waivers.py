@@ -92,8 +92,10 @@ def _dead_money(league: League, contract: Sequence[Salary]) -> dict[str, Limits]
         if bonus.player == player and bonus.counts:
             later[bonus.season] = later.get(bonus.season, 0) + bonus.amount
     facts = dates.trade_facts_of(league, player)
+    years = None if facts.years_by else facts.years
     found = [
-        dead_money(contract, facts, league.day, signed=day, later_bonuses=later) for day in _signed_days(league, facts)
+        dead_money(contract, facts, league.day, signed=day, years=years, later_bonuses=later)
+        for day in _signed_days(league, facts)
     ]
     first, last = found[0], found[-1]
     if first == last:
@@ -166,7 +168,8 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
             replace(row, cap_hit=amount, unlikely_bonus=0 if row.unlikely_bonus else row.unlikely_bonus, **gone)
         )
     facts, known = dates.trade_facts_of(league, player), league.free_agents.get(player, FreeAgent(player))
-    known = replace(known, years=dict(league.years).get(player, known.years))
+    if facts.years is not None:
+        known = replace(known, years=facts.years, years_by=facts.years_by)
     pay = 0 if now.status == "two-way" else now.cap_hit
     free = replace(known, pay_last_season=facts.pay_last_season, waived=league.day, free_from=_clears(league.day))
     ends = dates.deal_ends(contract)
@@ -618,6 +621,8 @@ def _won(
     wait = dates.claim_wait(clears, amounts)
     if not facts.tradeable_from or facts.tradeable_from < wait:  # one he already had goes on if it's longer
         facts = replace(facts, tradeable_from=wait, wait_rule="T16")
+    if facts.years is None and (free := league.free_agents.get(player)):
+        facts = replace(facts, years=free.years, years_by=free.years_by)
     if facts.likely_bonus is not None:
         facts = replace(facts, likely_bonus=facts.likely_bonus + likely_bonus_change(his.changes))
     return replace(

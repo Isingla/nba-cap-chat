@@ -31,14 +31,15 @@ def test_the_new_team_takes_over_the_contract(start):
     assert rows(result, MINIMUM_PLAYER) == [f"HCG,{NOW},9073,active,2449421,0,0,,yes,"]
     # Day 30 is January 28, so he can be traded the day after (T16), and combined from two months on (T13)
     assert rows(result, MINIMUM_PLAYER, "trade_facts.csv") == [
-        "9073,yes,0,0,no,2027-01-29,T16,2027-03-01,no,none,none,,,"
+        "9073,yes,0,0,no,2027-01-29,T16,2027-03-01,no,none,none,,,,"
     ]
     (changed,) = result.report["changed"]
     assert changed["what"] == "The Gulls claimed Montague Saltmarsh off waivers from the Herons"
     # a minimum deal of one or two seasons fits the minimum exception
     for name in ("exceptions.csv", "hard_caps.csv", "free_agents.csv"):
         assert result.files[name] == start[name]
-    assert not result.report["to_check"]
+    (check,) = result.report["to_check"]  # nobody in the made-up league knows it
+    assert "How long Montague Saltmarsh has been in the league" in check
 
 
 def test_a_claim_ends_the_ban_on_trading_for_him(start):
@@ -72,11 +73,11 @@ def test_every_season_moves_with_him(start):
 
 
 def test_a_two_way_player_can_be_claimed(start):
-    """It is still the same deal, so it ends when it did."""
+    """It is still the same deal, so it ends when it did, and his years in the league go with him."""
     was = "9017,no,0,0,no,none,,none,no,none,none,,,"
-    start = edited(start, f"{was},", f"{was}2027-28,", "trade_facts.csv")
+    start = edited(start, f"{was},", f"{was}2027-28,4", "trade_facts.csv")
     result = fine(run(*claimed("9017", by="PNH", of="HCG"), start, {}))
-    assert rows(result, "9017", "trade_facts.csv")[0].endswith(",2027-28")
+    assert rows(result, "9017", "trade_facts.csv")[0].endswith(",2027-28,4")
     assert rows(result, "9017") == [f"PNH,{NOW},9017,two-way,,,,,,"]
     assert result.files["exceptions.csv"] == start["exceptions.csv"]
 
@@ -87,7 +88,8 @@ def test_what_paid_for_a_claim_is_being_checked_until_somebody_says(start):
     big, small = [line for line in result.files["exceptions.csv"].splitlines() if line.startswith(f"HCG,{NOW},trade")]
     assert ",6500000," in big and "still being checked" in big
     assert small in start["exceptions.csv"]  # too small for him
-    assert not result.report["to_check"]  # whatever it was, the Gulls are locked under the first apron already
+    # Whatever it was, the Gulls are locked under the first apron already
+    assert ["How long" in one for one in result.report["to_check"]] == [True]
 
 
 def test_two_sources_say_a_trade_exception_took_him(start):
@@ -302,3 +304,9 @@ def test_new_years_day_can_be_a_holiday_in_december():
     """January 1, 2028 is a Saturday, so December 31 is the holiday. Day 30 then moves on to Monday, January 3."""
     amounts = {"regular_season_starts": "2027-10-19"}
     assert claim_wait(date(2027, 12, 1), amounts) == date(2028, 1, 4)
+
+
+def test_a_claimed_player_keeps_the_years_only_the_day_knew(start):
+    result = fine(run(*claimed(years=5), start, {}))
+    assert rows(result, MINIMUM_PLAYER, "trade_facts.csv")[0].split(",")[-1] == "5"
+    assert not result.report["to_check"]

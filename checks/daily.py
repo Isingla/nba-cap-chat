@@ -95,10 +95,15 @@ SIGNED = {
 }
 SIGNING_REPORT = {
     "to_check": [
+        # Nobody in the made-up league has said how long these two have been in it (#137)
+        "Signing 12, 2026-12-31: How long Nolan Ashgrove has been in the league. Without that, nobody "
+        "can sign him in our answers once he is let go (rule S8)",
         "ConvertedSigning 17, 2027-01-04: What Ignatius Birdsong adds for the tax. It's 0 if the Gulls held his draft "
         "rights when he first signed",
         "Signing 15, 2027-01-04: What the Miners used to sign Fergus Quimby. It could be the taxpayer mid-level, so "
         "the team could be locked under an apron",
+        "AwardOnWaivers 19, 2027-01-06: How long Montague Saltmarsh has been in the league. Without that, nobody "
+        "can sign him in our answers once he is let go (rule S8)",
     ],
     "needs_owner": [],
     "failed": [],

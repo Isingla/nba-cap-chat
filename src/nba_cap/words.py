@@ -516,6 +516,12 @@ def _also_unconfirmed(facts: list[dict], what: str = "the verdict") -> list[str]
     said = []
     for fact in facts:
         figure = fact["figure"]
+        if figure["amount"] is None:  # his years in the league
+            said.append(
+                f"It isn't confirmed {fact['what']}: that is only from {figure['source']}. Another number can't change "
+                f"{what}, but it can change what a minimum deal pays (rule {fact['rule']})."
+            )
+            continue
         links = f" {' '.join(figure['links'])}" if figure["links"] else ""
         said.append(
             f"{fact['what']}, {_money(figure['amount'])} from {figure['source']}{links}, isn't confirmed, but it would "
