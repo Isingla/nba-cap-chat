@@ -22,7 +22,7 @@ NOT_LISTED = (
     "He isn't on our list of draft rights. He may have signed or been given up. Or only one old list has him, and we "
     "leave those out"
 )
-HOLD_UNKNOWN = "a hold of 120% of his rookie scale pay for {name}, because we don't know if he is under contract abroad"
+HOLD_UNKNOWN = "a hold of 120% of his rookie scale pay for {name}, because we don't know if it counts now. It doesn't while he is under contract abroad"
 
 
 def sent(deal: Deal) -> list[tuple[str, str, Rights]]:

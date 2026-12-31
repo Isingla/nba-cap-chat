@@ -320,8 +320,9 @@ def test_draft_rights_being_checked_have_to_say_whose_word_it_is(start):
     away = {"team": "PNH", "since": "2026-12-28", "traded_away_by": "HCG:2026-12-28:rights"}
     was = {"team": "HCG", "since": "2025-06-26", "traded_away_by": "none"}
     sent = fact("draft_rights.csv", change={"player_id": "9305"}, **{"from": was}, to=away)
-    assert "9305,PNH,2025,50,2026-12-28,,,HCG:2026-12-28:rights," in build(start, {"2026-12-28": day(sent)})[
-        "draft_rights.csv"
-    ]
+    assert (
+        "9305,PNH,2025,50,2026-12-28,,,HCG:2026-12-28:rights,"
+        in build(start, {"2026-12-28": day(sent)})["draft_rights.csv"]
+    )
     said = problems(start, {"2026-12-28": day(sent | {"state": "being checked", "sources": LINKS[:1]})})
     assert "is being checked, so going_by has to say whose word it is" in said
