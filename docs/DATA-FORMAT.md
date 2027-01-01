@@ -712,7 +712,7 @@ injured players and the trade that sends such a player (L15), and later seasons 
 
 What a pick turns into if it never arrives is left out of the list, so such a second-round pick is `for a person`. So is a pick whose words fit two answers.
 
-What it doesn't look at: bonuses, vetoes, and the other columns and files, such as a pick's `frozen`. `compared.json` counts the rows the job changed there in `rest`.
+What it doesn't look at: bonuses, vetoes, and the other columns and files, such as a pick's `frozen` and all of `departures.csv` and `let_go.csv`. `compared.json` counts the rows the job changed there in `rest`.
 
 | Status | What it means |
 |---|---|
