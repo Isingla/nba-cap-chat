@@ -466,11 +466,8 @@ def _stories_by_hand(reader: _Reader, what: str, line: dict, name: str, address:
     if slug(news.name) not in (short, short + ending if ending else address):
         reader.not_read.append(f"{what} wasn't used: {LINKS} says it's {address}, and that is about {news.name}")
         return [], name
-    called = (
-        news.name
-        if slug(news.name) != short
-        else f"{news.name} {_PRINTED.get(ending[1:], ending[1:].upper())}".rstrip()
-    )
+    missing = _PRINTED.get(ending[1:], ending[1:].upper()) if slug(news.name) == short else ""
+    called = f"{news.name} {missing}".rstrip()
     return [story | {"claims": []} for story in _recent(news, line["day"])], called
 
 

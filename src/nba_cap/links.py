@@ -9,8 +9,8 @@ from .data import BadData
 from .names import exact
 
 FILE = "player_links.csv"
-# theirs is the site's id for him, or the name if it has no ids. For Hoops Rumors it's the end of his page's address, and
-# only a person adds one.
+# theirs is the site's id for him, or the name if it has no ids. For Hoops Rumors it's the end of his page's
+# address, and only a person adds one.
 COLUMNS = ("source", "theirs", "player_id", "how")
 BY_NAME, BY_HAND = "name", "by hand"
 
