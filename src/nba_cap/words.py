@@ -323,7 +323,7 @@ def _player(player: dict) -> list[str]:
     return [*said, ""]
 
 
-def _question(question: dict) -> list[str]:
+def question_in_words(question: dict) -> list[str]:
     asked, about, options = question["asked"], question["about"], question["options"]
     about = "player with draft rights" if about == "draft rights" else about
     if question["problem"] == "fits several":
@@ -338,13 +338,16 @@ def _question(question: dict) -> list[str]:
         ]
     else:
         said = [f'No {about} is called "{asked}".' + (" Did you mean:" if options else "")]
+    none_likelier = len(options) > 1 and not question["likeliest"] and question["about"] in ("player", "team")
+    none_likelier = none_likelier and question["problem"] in ("fits several", "not found")
     for option in options[:MOST_CHOICES]:
         team = f", {option['team']}" if option.get("team") else ""
-        said.append(f"  {option['name']}{team} ({option['id']})")
+        likeliest = ", the likeliest" * (option["id"] == question["likeliest"])
+        said.append(f"  {option['name']}{team} ({option['id']}){likeliest}")
     if len(options) > MOST_CHOICES:
         said.append(f"  and {len(options) - MOST_CHOICES} more. Type more of the name.")
     elif options:
-        said.append("Type the full name, or the id in brackets.")
+        said.append("None is likelier than the others. " * none_likelier + "Type the full name, or the id in brackets.")
     if question["about"] == "draft rights" and options and question["problem"] == "not found":
         said.append("If you mean someone else, he isn't on our list, so we can't tell who holds his draft rights.")
     return said
@@ -1021,7 +1024,13 @@ def _counts(team: dict) -> list[str]:
             )
         if bonus := player["trade_bonus"]:
             most, uncut = bonus["adds"] + bonus["gives_up"], _money(bonus["before_maximum"])
-            if not most:
+            if not most and not bonus["size_known"] and bonus["unclear"]:
+                line = f"We don't know what {name}'s trade bonus adds this season"
+            elif not most and not bonus["size_known"] and not bonus["at_maximum"]:
+                line = f"{name} has a trade bonus, and none of it counts this season"
+            elif not most and not bonus["size_known"]:
+                line = f"{name}'s trade bonus adds nothing, because he is already at his maximum salary"
+            elif not most:
                 line = (
                     f"{name}'s trade bonus would be {uncut} this season, but he is at his maximum, so it adds nothing"
                 )
@@ -1031,13 +1040,16 @@ def _counts(team: dict) -> list[str]:
             else:
                 adds = _money(bonus["adds"]) if bonus["adds"] else "nothing"
                 line = f"{name}'s trade bonus adds {adds} to his salary this season, only on the {here}"
-                if most < bonus["before_maximum"]:
+                if most < bonus["before_maximum"] and not bonus["size_known"]:
+                    line += ". It would be more without his maximum salary"
+                elif most < bonus["before_maximum"]:
                     line += f". It is cut from {uncut} to {_money(most)} by his maximum salary"
                 if bonus["gives_up"]:
                     line += f". This is after giving up {_money(bonus['gives_up'])}"
             said.append(f"{line} (rule T9).")
-            if bonus["unclear"] and most:
-                said.append(f"The size of that bonus is our best figure. {' '.join(map(_doubt, bonus['unclear']))}")
+            if bonus["unclear"] and (most or not bonus["size_known"]):
+                best = "The size of that bonus is our best figure. " if most else ""
+                said.append(f"{best}{' '.join(map(_doubt, bonus['unclear']))}")
         for part in player["bonuses"]:
             would, does = ("would", "counts") if part["counts"] else ("wouldn't", "doesn't count")
             said.append(
@@ -1109,7 +1121,7 @@ def in_words(answer: dict) -> str:
 
     by_kind = {"sign": signing, "waive": waiving, "claim": claiming}
 
-    questions = [line for question in answer["questions"] for line in [*_question(question), ""]]
+    questions = [line for question in answer["questions"] for line in [*question_in_words(question), ""]]
     count = answer["scenario"]["moves"]
     in_a_row = count > 1
     said = scenario_words.summary(answer["scenario"]) if in_a_row else questions

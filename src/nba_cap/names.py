@@ -8,6 +8,7 @@ from collections.abc import Sequence
 # Letters that don't split into a plain letter and an accent.
 LETTERS = str.maketrans({"đ": "d", "ð": "d", "ø": "o", "ł": "l", "ı": "i", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th"})
 SHORT = {"la": "los angeles"}  # the league's own names use both, for its two teams there
+CLEARLY_CLOSER = 0.1  # how much closer a spelling has to be, of 1, which is the same name. Our own pick
 SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
 
 
@@ -135,12 +136,43 @@ def exact(printed: str, names: dict[str, str]) -> tuple[list[str], list[str]]:
     return same, [id_ for id_ in close if base in (wanted, plain[id_])]  # Jr. and III are two people
 
 
+def closeness(typed: str, name: str) -> float:
+    """How alike two spellings are, from 0 to 1. Only a last name or a first name is enough."""
+    wanted, plain = _plain(typed), _plain(name)
+    return max(difflib.SequenceMatcher(None, wanted, one).ratio() for one in (plain, *plain.split()) or ("",))
+
+
+def exactly(typed: str, names: dict[str, list[str]]) -> bool:
+    """Whether this is someone's id, whole name or nickname, and not only a part of a name."""
+    wanted = _plain(typed)
+    return bool(wanted) and any(
+        wanted in (_plain(id_), *map(_plain, known), *(_without_suffix(_plain(name)) for name in known))
+        for id_, known in names.items()
+    )
+
+
+def about_as_close(typed: str, some: dict[str, list[str]], everyone: dict[str, list[str]]) -> bool:
+    """Whether some of the names have a close spelling, and nobody else's is clearly closer."""
+
+    def best(names: dict[str, list[str]]) -> float:
+        return max((closeness(typed, name) for id_ in find(typed, names)[1] for name in names[id_]), default=0)
+
+    return (ours := best(some)) > 0 and ours >= best(everyone) - CLEARLY_CLOSER
+
+
 def find(typed: str, names: dict[str, list[str]]) -> tuple[list[str], list[str]]:
     """Return the ids that fit, and close spellings if none do. names maps each id to its names, the full one first.
 
-    An id or a whole name comes first. After that, every typed word has to start a word of the full name.
+    An id or a whole name comes first. After that, every typed word has to start a word of the full name. "the" in
+    front counts only if it's part of a name.
     """
-    wanted = _plain(typed)
+    fits, close = _find(_plain(typed), names)
+    if not fits and (without := _plain(typed).removeprefix("the ")) != _plain(typed):
+        return _find(without, names)
+    return fits, close
+
+
+def _find(wanted: str, names: dict[str, list[str]]) -> tuple[list[str], list[str]]:
     if not wanted:
         return [], []
     for id_ in names:

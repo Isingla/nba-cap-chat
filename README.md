@@ -36,6 +36,7 @@ is older than the data, it says so and stops. If the data is a step behind, answ
 | `cap claim TEAM PLAYER` | Checks claiming a player off waivers, or what would happen if his team waived him | A verdict, what pays for him, the deadline to claim him, which teams come first if they claim him too, and when he can be traded |
 | `cap reported NAME` | Checks a trade or signing that's in the news but not official | Who reported it and the link, then the same answer as `trade` or `sign` |
 | `cap scenario MOVE then MOVE` | Checks several moves in a row | Each move's answer, then every team's totals at the start and the end |
+| `cap form FILE` | Answers a filled-in form, the way the chat will | The same answer as the typed command, for each question on the form. A form that doesn't fit gets a question back |
 | `cap extend`, `cap sign-and-trade` | Nothing yet | Always "can't tell" |
 
 Nothing is ever saved. Every move is made up, and the rosters stay as they are. `uv run cap COMMAND --help` shows the exact wording.
@@ -56,7 +57,8 @@ Every move gets one of these. If its rules come out differently, the one highest
 At the end, "Not counted yet" is what we leave out, "Rules used" has a link for each rule, and the last line is the day the data is from.
 The rule numbers, such as T1, are in the [rules list](rules/README.md).
 
-If a name fits more than one team or player, `cap` lists them instead of guessing. Type the full name or the id in brackets, such as `9002`.
+If a name fits more than one team or player, `cap` lists them instead of guessing, and marks the likeliest if there is one. Type the full name or the id in
+brackets, such as `9002`. Common nicknames work too. They are in `src/nba_cap/nicknames.json`.
 
 ## Add to a command
 | Add | Works with | What it does |
@@ -166,12 +168,27 @@ Outside a scenario, two commands that go well together:
 - `cap sheet TEAM` and then `cap trade` or `cap sign`: the sheet shows which exceptions and picks there are to use.
 - `cap sign TEAM PLAYER` and then `cap sign TEAM PLAYER SALARY YEARS`: find the most, then try your own offer.
 
+## Answer a form
+A form says what someone asked. The chat's AI, example questions and taps all hand one over, and `src/nba_cap/form.py` says what can be on it.
+A name is as typed, and empty text or 0 means nobody said it. Save this as `form.json`:
+
+    {"left_out": false, "questions": [{"kind": "moves", "lined_up": "new", "asks": "legal", "moves": [
+      {"move": "trade", "when": "", "sides": [
+        {"team": "Gulls", "sends": [{"what": "player", "player": "Jasper Fairweather", "option": "", "to": ""}]},
+        {"team": "", "sends": [{"what": "player", "player": "Abner Whitlock", "option": "", "to": ""}]}]}]}]}
+
+    uv run cap form form.json                                       # LEGAL. It fills in the Goats, who have Whitlock
+
+It answers trades, signings, reported moves and several of those in a row. Anything else comes back as "not in this version yet" or "we don't
+do this" with its topic, as "off topic" or "trick", or as a question when it isn't clear. `-` instead of a file reads the form from what is piped in.
+
 ## Use it from other code
 `--json` prints `moves`, `scenario`, `started_from`, `cap_sheets`, `players`, `reported`, `questions` and `rules`. An unanswered question,
 such as a name that fits two players, is in `questions`. If the data can't be loaded, you get `error` and `problems` instead.
 
 The command ends with 0 for any answer, "not legal" included, 1 if a name or the data has to be cleared up first, and 2 if it was typed
-wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data. The chatbot and the website will call it too.
+wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data, and `answer_form()` in `src/nba_cap/form_answers.py` is for a form. The chatbot
+and the website will call that one.
 
 ## What's in this repo
 | Where | What it holds |

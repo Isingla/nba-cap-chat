@@ -12,6 +12,10 @@ interview on 2026-12-31. "Our pick" marks a detail Ishaan heard and didn't objec
 - It gets only the message and the moves lined up so far. Never an address, a device, private data or a key.
 - It passes names on as typed. Our data finds the player and his team, because an AI's own memory of rosters is old. Nicknames come from a list we keep.
 - Our code checks the form before using it. A form that doesn't fit is a question back, never a guess.
+- The form is written once, in `src/nba_cap/form.py`, and `cap form` answers one on the command line (#241, 2027-01-01). What it fills in by itself, and says so (our
+  picks): the team a player is on, the fewest seasons the deal can have when nobody said how many, and this season's pay from a total for the whole deal.
+- A name that fits several is a question, with the likeliest marked: clearly the closest spelling, then who the move can be about, then someone paid at least twice as much
+  as the next one (our pick). If none is, it says so.
 
 ## Reading a question
 - **Every answer shows what we checked,** in one short line on top. A tap on any part changes it, and the answer runs again without the AI. In a trade the

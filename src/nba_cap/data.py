@@ -176,7 +176,7 @@ NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirme
 STATUSES = {"active", "waived", "two-way"}
 SHARE = re.compile(r"(\d+(?:\.\d+)?)%(?: to (\d+(?:\.\d+)?)%)?")
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
-GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
+GUARANTEED = re.compile(r"((yes|no|partly|not reported|at least \$\d[\d,]*)\b.*)?")
 COLUMNS = {  # in format 21. A new file or column goes in format-changes/, not here
     "teams.csv": ["team", "city", "name"],
     "players.csv": ["player_id", "name"],

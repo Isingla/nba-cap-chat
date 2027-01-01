@@ -12,6 +12,7 @@ from .judge import Limits
 
 NOT_CLEARED = "We're waiting for him to clear waivers. If a team claims him, his old team owes $0"
 PART = re.compile(r"partly, \$([\d,]+)")
+AT_LEAST = re.compile(r"at least \$([\d,]+)")  # his contract says that the guaranteed part can grow
 UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 
 
@@ -105,6 +106,12 @@ def part_of(guaranteed: str) -> int | None:
     return int(part[1].replace(",", "")) if part else None
 
 
+def at_least(guaranteed: str) -> int:
+    """The dollars in "at least $1,000,000", a guaranteed part that can still grow. 0 if it isn't one."""
+    part = AT_LEAST.match(guaranteed)
+    return int(part[1].replace(",", "")) if part else 0
+
+
 def guaranteed_in_writing(
     contract: Sequence[Salary], waived: date, as_of: date, amounts: dict, guessed: Collection[str]
 ) -> tuple[float, float]:
@@ -126,7 +133,7 @@ def guaranteed_in_writing(
         if row.season in guessed or terms == "yes" and now and not until and as_of >= date.fromisoformat(by_league):
             terms = "unknown"
         sure = {"no": 0, "partly": part_of(row.guaranteed) or 0, "yes": whole}.get(terms)
-        least += 0 if sure in (None, inf) else sure
+        least += at_least(row.guaranteed) if sure is None else 0 if sure == inf else sure
         most += whole if sure is None else sure
     return least, most
 
@@ -139,4 +146,5 @@ def _later(salary: Salary, waived: date, bonus: int) -> Limits:
     sure = {"no": 0, "partly": part_of(salary.guaranteed)}.get(
         terms, None if salary.cap_hit is None else salary.cap_hit - bonus
     )
-    return Limits(0, sure, sure)
+    grows = terms == "unknown" and at_least(salary.guaranteed)  # then nobody knows how much of it, so none is best
+    return Limits(0, sure, None if grows else sure)

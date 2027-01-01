@@ -9,6 +9,7 @@ from . import draft_rights, reported
 from .data import League
 from .dates import next_open_day
 from .facts import cite, day_in_words, figures, last_day
+from .likeliest import likeliest
 from .limits import LEGAL
 from .most import AskedMost, most_offer
 from .names import find
@@ -22,6 +23,8 @@ from .typed import known_names, read_offer, read_trade
 from .waivers import claim, waive
 from .waivers import rules_in as waiver_rules
 
+# From the league, the move, how to look a name up and where questions go, to the move. None if it's a question first
+Reads = Callable[[League, dict, Callable, list[dict]], dict | None]
 NOT_CHECKED = {
     "extend": "extensions",
     "sign-and-trade": "sign-and-trades",
@@ -36,10 +39,12 @@ def answer(
     moves: Sequence[dict] = (),
     all_ways: bool = False,
     clock: datetime | None = None,
+    read: Reads | None = None,
 ) -> dict:
     """Answer in plain data: dollars are whole numbers, dates are text, and None is something we don't know.
 
     teams and players are names as a person typed them. A name that fits several, or none, comes back in "questions".
+    Its "likeliest" is the id of the option a person most likely means, or None if none is likelier.
     moves is one made-up move, or several in the order they happen. Each one is checked against where the ones before it
     left the teams. It stops at the first one that isn't legal, or that has something to clear up, and "scenario" says
     which. Nothing is ever saved: the real rosters stay as they are. started_from has the cap sheets of the teams in the
@@ -67,6 +72,10 @@ def answer(
     A later move with no day is on the day of the one before it.
     Without a clock, and always for a made-up league, today is the day the rosters are from.
 
+    read is for moves in another shape, such as a form's (form_answers.py), where "move" says which kind it is. It turns
+    each one into a move from the list above. It gets the league as the moves before it left it, because who is on which
+    team can hang on them.
+
     "data" has "not_yet" only if the data is behind this code: what each missing format change adds, by its name. If a
     verdict could depend on one, no verdict is sure, and each move has "data_behind".
     """
@@ -92,7 +101,7 @@ def answer(
     now = league.as_of
     if clock and not league.made_up:
         now = max(now, next_open_day(clock, figures(league.season)))
-    done = _line_up(league, moves, _Typed(pick, questions, team_names, player_names), now, all_ways)
+    done = _line_up(league, moves, _Typed(pick, questions, team_names, player_names, read), now, all_ways)
     asked_for = [id_ for typed in teams for id_ in pick(done.after, typed, "team", team_names)]
     found = [
         _contracts(done.after, id_) for typed in players for id_ in pick(done.after, typed, "player", player_names)
@@ -105,12 +114,10 @@ def answer(
     # "He isn't on that team" is about someone too, but a spelling that comes close isn't
     said = [q["options"] for q in questions if q["about"] == "player" and q["problem"] != "not found"]
     asked_about += [options[0]["id"] for options in said if len(options) == 1]
+    _mark_likeliest(done.after, questions)
     rules = set().union(*map(rules_used, sheets), *(move["rules"] for move in done.checked))
-    about = {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()}
-    if league.not_yet:  # so no answer can leave it out without a word, whatever the move's own code says
-        about["not_yet"] = {name: change.adds for name, change in league.not_yet.items()}
     return {
-        "data": about,
+        "data": about_data(league),
         "moves": done.checked,
         "scenario": done.scenario,
         "started_from": before,
@@ -122,6 +129,19 @@ def answer(
     }
 
 
+def _mark_likeliest(league: League, questions: list[dict], kind: str | None = None) -> None:
+    for question in questions:
+        if "likeliest" not in question:
+            question["likeliest"] = likeliest(league, question, kind)
+
+
+def about_data(league: League) -> dict:
+    about = {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()}
+    if league.not_yet:  # so no answer can leave it out without a word, whatever the move's own code says
+        about["not_yet"] = {name: change.adds for name, change in league.not_yet.items()}
+    return about
+
+
 @dataclass(frozen=True)
 class _Typed:
     """What reading a move needs: how to look a name up, and where to put what has to be cleared up first."""
@@ -130,6 +150,7 @@ class _Typed:
     questions: list[dict]
     team_names: dict[str, list[str]]
     player_names: dict[str, list[str]]
+    read: Reads | None
 
 
 @dataclass(frozen=True)
@@ -145,9 +166,15 @@ def _line_up(league: League, moves: Sequence[dict], typed: _Typed, now: date, al
     checked, teams, stopped, earliest = [], [], None, now
     for number, move in enumerate(moves, 1):
         why = "question"
-        if day := _day(league, move.get("day"), earliest, typed.questions, follows=number > 1):
+        if typed.read:
+            kind = move["move"]
+            move = typed.read(league, move, partial(typed.pick, league), typed.questions)
+            _mark_likeliest(league, typed.questions, kind)
+        if move and (day := _day(league, move.get("day"), earliest, typed.questions, follows=number > 1)):
             before = replace(league, day=day)
-            if found := _check(before, move, typed, all_ways):
+            found = _check(before, move, typed, all_ways)
+            _mark_likeliest(before, typed.questions, move["kind"])
+            if found:
                 result, after, touched = found
                 result = _as_sure_as_the_data(before, result)
                 result |= {"number": number, "builds_on": builds_on(checked)}
