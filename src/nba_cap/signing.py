@@ -1368,6 +1368,8 @@ def rules_in(move: dict) -> set[str]:
         rules |= {"S17"} if deal["guaranteed"] else set()
         rules |= {"M3"} if deal["top_up"] or deal["maybe_top_up"] else set()
     rules |= {rule for check in move["checks"] for rule in check.get("rules", ())}
+    if fix := move["fix"]:
+        rules |= {fact["rule"] for fact in fix.get("rests_on", ())}
     if move["lock"]:
         rules.add(move["lock"]["rule"])
     if his := move["from_two_way"]:

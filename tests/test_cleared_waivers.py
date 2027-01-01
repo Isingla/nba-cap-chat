@@ -112,6 +112,7 @@ def test_only_a_waived_player_can_have_it(ask, league, cell):
 def test_the_offer_that_would_work_is_only_likely_legal(sign, words):
     offer = ("sign", "Gulls", "Quimby", "60,000,000", 1, *AFTER)
     assert "That would only likely be legal, because it isn't confirmed that no team claimed" in words(*offer)
+    assert "S16" in sign(*offer[1:])["rules"]
     assert "rests_on" not in sign(*offer[1:], edits=[DONE])["fix"]
 
 
