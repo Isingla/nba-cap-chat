@@ -45,6 +45,7 @@ from .day import (
     Term,
     pay_report,
     rows,
+    without_later,
 )
 from .dead_money import DAYS_ON_WAIVERS, NOT_CLEARED, dead_money
 from .facts import figures, season_of
@@ -421,7 +422,8 @@ def _move(line: Line, now: Now) -> Done | None:
     }
     if line.kind not in kinds:
         raise AskOwner("The job doesn't handle this kind of move yet")
-    return kinds[line.kind](line, now)
+    done = kinds[line.kind](line, now)
+    return done and without_later(done, now.files)
 
 
 def _extends(line: Line) -> bool:

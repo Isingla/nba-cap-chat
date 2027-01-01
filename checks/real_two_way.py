@@ -11,7 +11,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from private import folder_or_stop
+from private import folder_or_stop, verdict
 from real_most import LEGAL, read
 from real_moves import run_move
 
@@ -79,8 +79,8 @@ def today(data: Path, season: str, team: str, player: str, other: str) -> list[s
     found = []
     if not mine["from_two_way"] or mine["from_two_way"]["how"] != ("option" if ends else "not known"):
         found.append(f"{team}, {player}: the minimum for what is left should be the team's option")
-    if theirs["verdict"] != "not legal" or theirs["checks"][0]["rule"] != "S18":
-        found.append(f"{other}, {player}: {theirs['verdict']}, but he is on a two-way deal with {team}")
+    if verdict(theirs) != "not legal" or theirs["checks"][0]["rule"] != "S18":
+        found.append(f"{other}, {player}: {verdict(theirs)}, but he is on a two-way deal with {team}")
     return found
 
 

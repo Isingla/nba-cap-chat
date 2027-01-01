@@ -6,14 +6,13 @@ which his team has just waived him.
 """
 
 import json
-import shutil
 import sys
 import tempfile
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from private import folder_or_stop
+from private import copy_league, folder_or_stop, verdict
 from real_bans import read, write
 from real_moves import run_move
 
@@ -22,8 +21,7 @@ MOST = 3
 
 def on_waivers(data: Path, folder: Path, player: str, day: str) -> None:
     """Copy the league into folder, with him waived that day."""
-    for path in [*data.glob("*.csv"), data / "league.json"]:
-        shutil.copy(path, folder)
+    copy_league(data, folder)
     salaries, facts = read(folder / "salaries.csv"), read(folder / "trade_facts.csv")
     (deal,) = [row for row in salaries if row["player_id"] == player]
     (fact,) = [row for row in facts if row["player_id"] == player]
@@ -56,8 +54,8 @@ def problems_with(data: Path, player: str, now: str, spent: str, day: str) -> li
             }
             for kind, move in moves.items():
                 wanted = "broken" if team == spent else None
-                if result(move) != wanted or (wanted and move["verdict"] != "not legal"):
-                    found.append(f"{player}, {kind} by {team}: got {move['verdict']}, {move['checks']}")
+                if result(move) != wanted or (wanted and verdict(move) != "not legal"):
+                    found.append(f"{player}, {kind} by {team}: got {verdict(move)}, {move['checks']}")
     return found
 
 

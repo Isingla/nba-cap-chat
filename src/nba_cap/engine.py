@@ -9,6 +9,7 @@ from . import draft_rights, reported
 from .data import League
 from .dates import next_open_day
 from .facts import cite, day_in_words, figures, last_day
+from .limits import LEGAL
 from .most import most_offer
 from .names import find
 from .scenario import builds_on, in_short, settled
@@ -64,6 +65,9 @@ def answer(
     league keeps its own. After the trade deadline has passed that day, a trade with no day is checked on the next one.
     A later move with no day is on the day of the one before it.
     Without a clock, and always for a made-up league, today is the day the rosters are from.
+
+    "data" has "not_yet" only if the data is behind this code: what each missing format change adds, by its name. If a
+    verdict could depend on one, no verdict is sure, and each move has "data_behind".
     """
     questions = []
     team_names, player_names = known_names(league)
@@ -101,8 +105,11 @@ def answer(
     said = [q["options"] for q in questions if q["about"] == "player" and q["problem"] != "not found"]
     asked_about += [options[0]["id"] for options in said if len(options) == 1]
     rules = set().union(*map(rules_used, sheets), *(move["rules"] for move in done.checked))
+    about = {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()}
+    if league.not_yet:  # so no answer can leave it out without a word, whatever the move's own code says
+        about["not_yet"] = {name: change.adds for name, change in league.not_yet.items()}
     return {
-        "data": {"name": league.name, "made_up": league.made_up, "as_of": league.as_of.isoformat()},
+        "data": about,
         "moves": done.checked,
         "scenario": done.scenario,
         "started_from": before,
@@ -141,6 +148,7 @@ def _line_up(league: League, moves: Sequence[dict], typed: _Typed, now: date, al
             before = replace(league, day=day)
             if found := _check(before, move, typed, all_ways):
                 result, after, touched = found
+                result = _as_sure_as_the_data(before, result)
                 result |= {"number": number, "builds_on": builds_on(checked)}
                 result |= {"assumes_todays_rosters": day > now, "left_out": after is before}
                 checked.append(result)
@@ -152,6 +160,28 @@ def _line_up(league: League, moves: Sequence[dict], typed: _Typed, now: date, al
         stopped = {"move": number, "why": why}
         break
     return _Done(checked, teams, league, in_short(league, len(moves), stopped, now, earliest))
+
+
+SURE = {LEGAL: "likely legal", "not legal": "likely not legal"}
+
+
+def _as_sure_as_the_data(league: League, move: dict) -> dict:
+    """No verdict is sure while the data lacks something that one could depend on.
+
+    That goes for every move, because the code for one kind can forget to ask. "data_behind" then says what the data
+    lacks, and the verdict from what is there. A move has it only on such data.
+    """
+    if not (lacks := [change.adds for change in league.not_yet.values() if not change.no_verdict]):
+        return move
+
+    def less_sure(part: object) -> object:
+        if isinstance(part, list | tuple):
+            return [less_sure(one) for one in part]
+        if not isinstance(part, dict):
+            return part
+        return {name: SURE.get(one, one) if name == "verdict" else less_sure(one) for name, one in part.items()}
+
+    return less_sure(move) | {"data_behind": {"lacks": lacks, "verdict": move["verdict"]}}
 
 
 def _check(league: League, move: dict, typed: _Typed, all_ways: bool) -> tuple[dict, League, list[str]] | None:
