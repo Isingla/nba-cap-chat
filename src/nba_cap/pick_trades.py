@@ -7,12 +7,14 @@ Stepien rule asks what could happen, so it looks for a way that leaves a team wi
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from functools import reduce
 from itertools import product
 
 from .assets import PLACES, LinkedFirsts, OnceOwned, Pick
 from .data import League
 from .draft_rights import drafted
 from .facts import draft_year
+from .landings import MAYBE, SURE, UNKNOWN, Box, Places, places, stretches
 from .leans import LEGAL, settled
 from .matching import Doubt
 from .parcels import Asset, Cash, Deal, Key, Parcel, PickSent, Rights
@@ -24,6 +26,9 @@ ROUNDS = {1: "first", 2: "second"}
 FIRST_PLACES = (1, 31)  # where each round starts
 GONE_FIRST = Doubt("P5", "what is owed if older terms send a pick to another team before its protection counts", True)
 NOT_LINKED = Doubt("P5", "how the picks it could still get are linked", missing=True)
+NO_PLACES = Doubt("P5", "where the picks land when older terms decide who gets them", missing=True)
+NOT_TOGETHER = Doubt("P5", "if two picks in the same draft can land that way together", missing=True)
+CAN, NEVER, NOT_KNOWN = "can", "never", "not known"  # can a pick ever arrive?
 CBA_101 = "https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf"  # question 100
 TWO_GUIDES = "two cap guides with nearly the same words, so probably from one league source, and no official text"
 FIRST_BACK = "P6-first-back-and-cash"  # a question in rules/rules.json that we have a lean on
@@ -31,16 +36,20 @@ FIRST_BACK = "P6-first-back-and-cash"  # a question in rules/rules.json that we 
 
 @dataclass(frozen=True)
 class _Way:
-    """One way some picks can turn out: who gets each one without this trade, and with it."""
+    """One way some picks can turn out: who gets each one without this trade, and with it. boxes is where they land."""
 
     before: dict[Key, str]
     after: dict[Key, str]
     doubt: Doubt | None = None
+    boxes: tuple[Box, ...] = (Box(),)
 
 
 @dataclass
 class _Group:
+    """settled_with has the picks that older terms settle together, for each group this one was made from."""
+
     ways: list[_Way]
+    settled_with: tuple[frozenset[Key], ...] = ()
     touched: bool = field(default=False)
 
 
@@ -131,24 +140,39 @@ def _groups(league: League) -> list[_Group]:
         keys = [(team, year, 1) for team, year in group.picks]
         linked.update(keys)
         open_ = [p for key in keys if (p := find_pick(league, key)) and p.unclear]
-        whose = and_([_whose(league, p) for p in open_] or [""])
+        whose = and_([_whose(league, p) for p in open_ or filter(None, (find_pick(league, key) for key in keys))])
         doubt = Doubt("P5", f"who gets the {whose}. {' '.join(p.unclear for p in open_)}".rstrip(". "), missing=True)
         ways = [dict(zip(keys, owners, strict=True)) for owners, _ in group.ways]
-        groups.append(
-            _Group([_Way(w, w, doubt if unclear else None) for w, (_, unclear) in zip(ways, group.ways, strict=True)])
-        )
+        lands = group.lands or [(Box(),)] * len(ways)
+        every = zip(ways, group.ways, lands, strict=True)
+        found = [_Way(w, w, doubt if unclear else None, boxes) for w, (_, unclear), boxes in every]
+        groups.append(_Group(found, (frozenset(keys),)))
     for pick in league.picks:
         key = (pick.team, pick.year, pick.round)
         if key not in linked:
             settled = pick.owner or pick.taken_away
             doubt = None if settled or pick.round == 2 else NOT_LINKED  # only rule P1 asks, and it's about firsts
             owners = [pick.owner or ""] if settled else pick.could_go_to
-            groups.append(_Group([_Way({key: owner}, {key: owner}, doubt) for owner in owners]))
+            ways = [{key: owner} for owner in owners]
+            groups.append(_Group([_Way(w, w, doubt, (_where(pick, *w.values()),)) for w in ways]))
     return groups
 
 
+def _where(pick: Pick, owner: str) -> Box:
+    """Where a pick lands when this team gets it, for one that isn't in linked_firsts.csv."""
+    key = (pick.team, pick.year, pick.round)
+    if not pick.could_go_to:
+        return Box(((key, places(*PLACES[pick.round])),))
+    his = _mine(pick, owner) if owner != pick.team else None
+    return Box(((key, places(*his.still_at)),), frozenset({key})) if his and his.still_at else Box()
+
+
 def _unique(ways: list[_Way]) -> list[_Way]:
-    kept = {(tuple(w.before.items()), tuple(w.after.items()), w.doubt): w for w in ways}
+    kept: dict[tuple, _Way] = {}
+    for way in ways:
+        same = tuple(way.before.items()), tuple(way.after.items()), way.doubt
+        boxes = kept[same].boxes + way.boxes if same in kept else way.boxes
+        kept[same] = replace(way, boxes=tuple(dict.fromkeys(boxes)))
     return list(kept.values())
 
 
@@ -161,39 +185,155 @@ def _join(groups: list[_Group], keys: Sequence[Key]) -> _Group:
                 {k: v for w in chosen for k, v in w.before.items()},
                 {k: v for w in chosen for k, v in w.after.items()},
                 next((w.doubt for w in chosen if w.doubt), None),
+                tuple(_all_of(boxes) for boxes in product(*(w.boxes for w in chosen))),
             )
             for chosen in product(*(part.ways for part in parts))
         ]
-        groups[:] = [g for g in groups if g not in parts] + [_Group(ways)]
+        groups[:] = [g for g in groups if g not in parts] + [
+            _Group(ways, tuple(one for part in parts for one in part.settled_with))
+        ]
         parts = groups[-1:]
-    parts[0].touched = True
     return parts[0]
 
 
-def _move(groups: list[_Group], asset: PickSent, giver: str, taker: str, keeps_none: bool) -> None:
+def _all_of(boxes: Sequence[Box]) -> Box:
+    return reduce(Box.and_, boxes)
+
+
+def _landing(group: _Group, way: _Way, asked: Sequence[tuple[Key, Places]]) -> list[tuple[_Way, bool]]:
+    """The part of a way where each of these picks lands in the places asked for, and if we know where they can land.
+    Nothing if it can't happen. It's in two if some of it is sure and some isn't."""
+    found: dict[str, list[Box]] = {}
+    for box in way.boxes:
+        how_sure = {SURE}
+        for key, to in asked:
+            if not (part := box.narrow(key, to, group.settled_with)):
+                break
+            box = part[0]
+            how_sure.add(part[1])
+        else:
+            found.setdefault(max(how_sure, key=(SURE, MAYBE, UNKNOWN).index), []).append(box)
+    doubts = {SURE: None, MAYBE: NOT_TOGETHER, UNKNOWN: NO_PLACES}
+    return [
+        (replace(way, doubt=way.doubt or doubts[how], boxes=tuple(boxes)), how != UNKNOWN)
+        for how, boxes in found.items()
+    ]
+
+
+def _kept_at(asset: PickSent) -> Places:
+    return places(*asset.protected) if asset.protected else 0
+
+
+def _plays(group: _Group, asset: PickSent, giver: str) -> list[tuple[_Way, list[Key], bool]]:
+    """Every way a pick and what comes after it can turn out: which picks go each time, and if we know that they can.
+
+    A pick lands in one place. Older terms say who would have it there, and its protection says if it stays."""
+    found = []
+    for way, (goes, stays) in product(group.ways, asset.plays()):
+
+        def his(pick: PickSent, way: _Way = way) -> list[Key]:
+            return [key for key in pick.keys() if way.before.get(key) == giver]
+
+        picks = [one for one in goes if isinstance(one, PickSent)]
+        every = places(*PLACES[1]) | places(*PLACES[2])
+        asked = [(key, every & ~_kept_at(pick)) for pick in picks if pick.protected for key in his(pick)]
+        asked += [(key, _kept_at(pick)) for pick in stays for key in his(pick)]
+        give = [key for pick in picks for key in his(pick)]
+        # Staying because of its protection is one thing. No source says what happens if it was never the team's
+        gone = give and any(giver not in [way.before.get(k, giver) for k in pick.keys()] for pick in stays)
+        for part, known in _landing(group, way, asked):
+            found.append((replace(part, doubt=GONE_FIRST if gone and not way.doubt else part.doubt), give, known))
+    return found
+
+
+def _move(groups: list[_Group], asset: PickSent, giver: str, taker: str) -> None:
     theirs = asset.keys(theirs=True)
     ours = [key for step in asset.steps() for key in step.keys()]
     known = {key for g in groups for key in g.ways[0].before}
     if asset.swap and not (theirs and set(ours + theirs) <= known) or not known & set(ours):
         return
     group, ways = _join(groups, [key for key in ours + theirs if key in known]), []
+    group.touched = True
+    if not asset.swap:
+        for way, give, _ in _plays(group, asset, giver):
+            ways.append(replace(way, after=way.after | dict.fromkeys(give, taker)))
+        group.ways = _unique(ways)
+        return
     for way in group.ways:
-        if asset.swap:
-            give = {key: taker for key in ours if way.before[key] == giver}
-            back = {key: giver for key in theirs if way.before[key] == taker}
-            give = dict([*list(give.items())[:1], *list(back.items())[:1]]) if give and back else {}
-            ways += [replace(way, after=way.after | give), way]
-            continue
-        for outcome in asset.outcomes():
-            picks = [one for one in outcome if isinstance(one, PickSent)]
-            give = {key: taker for pick in picks for key in pick.keys() if way.before.get(key) == giver}
-            skipped = asset.steps()[: asset.steps().index(picks[0])] if picks else asset.steps()
-            # Staying because of its protection is one thing. No source says what happens if it was never the team's
-            gone = give and any(giver not in [way.before.get(k, giver) for k in pick.keys()] for pick in skipped)
-            ways.append(replace(way, after=way.after | give, doubt=way.doubt or (GONE_FIRST if gone else None)))
-    if keeps_none:
-        ways = [way for way in ways if way.after[asset.keys()[0]] != giver]
+        give = [key for key in ours if way.before[key] == giver][:1]
+        back = [key for key in theirs if way.before[key] == taker][:1]
+        if give and back:
+            swapped = way.after | dict.fromkeys(give, taker) | dict.fromkeys(back, giver)
+            outside = places(*PLACES[asset.round]) & ~_kept_at(asset)
+            asked = [(give[0], outside)] if asset.protected else []
+            ways += [replace(part, after=swapped) for part, _ in _landing(group, way, asked)]
+        ways.append(way)
     group.ways = _unique(ways)
+
+
+def _can_arrive(league: League, groups: list[_Group], team: str, asset: PickSent) -> dict[PickSent, str]:
+    """Can each of these picks ever reach the other team, by older terms and the new protection together? A pick with
+    older terms can be protected exactly where the team still has it, and then it never goes."""
+    steps = asset.steps()
+    found = dict.fromkeys(steps, CAN)
+    open_ = [step for step in steps if _on_older_terms(league, team, step)]
+    if asset.swap or not open_ or not any(step.protected for step in steps):
+        return found
+    plays = _plays(_join([*groups], [key for step in steps for key in step.keys()]), asset, team)
+    for step in open_:
+        goes = [known for _, give, known in plays if set(give) & set(step.keys())]
+        found[step] = CAN if any(goes) else NOT_KNOWN if goes else NEVER
+    return found
+
+
+def _on_older_terms(league: League, team: str, asset: PickSent) -> bool:
+    return any(team in pick.could_go_to for key in asset.keys() if (pick := find_pick(league, key)))
+
+
+def arrives(league: League, team: str, asset: PickSent) -> str:
+    """CAN, NEVER or NOT_KNOWN, for a pick and everything it can turn into together."""
+    if asset.promised():  # the cash still goes if the pick stays
+        return CAN
+    if not asset.protected:
+        return CAN
+    every = _can_arrive(league, _groups(league), team, asset).values()
+    return next(one for one in (CAN, NOT_KNOWN, NEVER) if one in every)
+
+
+def _never_arrives(league: League, groups: list[_Group], team: str, asset: PickSent) -> dict[PickSent, dict]:
+    """Rule P5 for every pick here that can't reach the other team, or that we can't tell for."""
+    found = {}
+    for step, can in _can_arrive(league, groups, team, asset).items():
+        if can == CAN:
+            continue
+        name = _bare_name(league, team, step)
+        if can == NOT_KNOWN:
+            what = f"whether the {name} can ever arrive: our data doesn't say where it lands when older terms leave it "
+            what += f"with the {league.teams[team].name}"
+            found[step] = _result("P5", unclear=[Doubt("P5", what, missing=True)])
+            continue
+        picks = [pick for key in step.keys() if (pick := find_pick(league, key)) and team in pick.could_go_to]
+        others = sorted({league.teams[t].name for pick in picks for t in pick.could_go_to if t != team})
+        left = _left(groups, team, step)
+        what = "whether it can send a pick that can never arrive"
+        if left and not left & ~_kept_at(step):
+            what += f": it only still has the {name} at {and_(stretches(left), 'or')}, and the protection keeps all of "
+            what += f"that. Anywhere else, older terms send it to the {and_(others, 'or')}"
+        else:
+            what += f": whenever the {name} would go here, older terms send it to the {and_(others, 'or')}"
+        found[step] = _result("P5", unclear=[Doubt("P5", f"{what}. No source covers it", missing=True)])
+    return found
+
+
+def _left(groups: list[_Group], team: str, asset: PickSent) -> Places:
+    """Every place where the team still has this pick, as far as we know."""
+    found = 0
+    for group in groups:
+        for way in group.ways:
+            for key in (key for key in asset.keys() if way.before.get(key) == team):
+                for box in way.boxes:
+                    found |= box.of(key) or 0
+    return found
 
 
 def _new_terms(league: League, pick: Pick, moved: list[tuple[str, str, PickSent]]) -> str:
@@ -268,16 +408,6 @@ def _overlap(one: tuple[int, int], other: tuple[int, int]) -> tuple[int, int] | 
     return (low, high) if low <= high else None
 
 
-def _keeps_none(league: League, team: str, asset: PickSent) -> bool:
-    """Is its protection only about places where an earlier trade already sent the pick to someone else? Then all the
-    team had left of it goes."""
-    if not asset.protected or asset.swap or len(asset.of) > 1:
-        return False
-    pick = find_pick(league, asset.keys()[0])
-    his = _mine(pick, team) if pick and not pick.owner and pick.team != team else None
-    return bool(his and his.still_at and not _overlap(his.still_at, asset.protected))
-
-
 def _once_owned_after(
     pick: Pick, could: Sequence[str], moved: list[tuple[str, str, PickSent]]
 ) -> tuple[OnceOwned, ...] | None:
@@ -327,11 +457,11 @@ def _settle(league: League, groups: list[_Group], moved: list[tuple[str, str, Pi
         unlinked = any(way.doubt == NOT_LINKED for way in group.ways)
         firsts = [key for key in still_open if key[2] == 1]
         if firsts and not unlinked:
-            ends: dict[tuple[str, ...], bool] = {}
+            ends: dict[tuple[tuple[str, ...], bool], dict[Box, None]] = {}
             for way in group.ways:
-                owners = tuple(way.after[key] for key in firsts)
-                ends[owners] = ends.get(owners, True) and way.doubt is not None
-            new.append(LinkedFirsts(tuple(key[:2] for key in firsts), tuple(ends.items())))
+                end = tuple(way.after[key] for key in firsts), way.doubt is not None
+                ends.setdefault(end, {}).update(dict.fromkeys(box.only(firsts) for box in way.boxes))
+            new.append(LinkedFirsts(tuple(key[:2] for key in firsts), tuple(ends), tuple(map(tuple, ends.values()))))
     kept = [g for g in league.linked_firsts if (*g.picks[0], 1) not in dropped]
     picks = tuple(changed.get((p.team, p.year, p.round), p) for p in league.picks)
     return replace(league, picks=picks, linked_firsts=(*kept, *new))
@@ -633,11 +763,15 @@ def _may_be_gone(groups: list[_Group], asset: PickSent, giver: str) -> bool:
     return False
 
 
-def _step_checks(league: League, giver: str, taker: str, asset: PickSent, later: bool, amounts: dict) -> list[dict]:
-    """Rules P2 to P5 for one pick. later is for one that only goes if a pick before it stays."""
+def _step_checks(
+    league: League, giver: str, taker: str, asset: PickSent, later: bool, never: dict | None, amounts: dict
+) -> list[dict]:
+    """Rules P2 to P5 for one pick. later is for one that only goes if a pick before it stays, and never is the check
+    for one that may never arrive."""
     found = [_how_far(league, asset, amounts)]
     if found[0]["result"] == "pass":
-        found.append(_owns(league, giver, asset, later))
+        owns = _owns(league, giver, asset, later)
+        found.append(never if never and owns["result"] == "pass" else owns)
         found += [_can_swap(league, taker, asset)] if asset.swap else []
     if asset.round == 1:
         found.append(_frozen(league, giver, taker, asset, later))
@@ -651,12 +785,13 @@ def check(league: League, deal: Deal, amounts: dict) -> tuple[dict[str, list[dic
     """The pick checks for each team, and the league with the picks moved."""
     moved = [(p.giver, p.taker, a) for p in deal.parcels for a in p.assets if isinstance(a, PickSent)]
     groups = _groups(league)
+    never = [_never_arrives(league, groups, giver, asset) for giver, _, asset in moved]
     for giver, taker, asset in moved:
-        _move(groups, asset, giver, taker, _keeps_none(league, giver, asset))
+        _move(groups, asset, giver, taker)
     checks: dict[str, list[dict]] = {team: [] for team in deal.teams}
-    for giver, taker, asset in moved:
+    for (giver, taker, asset), dead in zip(moved, never, strict=True):
         for step in asset.steps():
-            checks[giver] += _step_checks(league, giver, taker, step, step is not asset, amounts)
+            checks[giver] += _step_checks(league, giver, taker, step, step is not asset, dead.get(step), amounts)
         if _may_be_gone(groups, asset, giver):
             checks[giver].append(_result("P5", unclear=[GONE_FIRST]))
     for team in deal.teams:

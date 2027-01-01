@@ -38,12 +38,19 @@ class PickSent:
         """The cash that only goes if a pick stays."""
         return [cash for step in self.steps() for cash in step.cash]
 
-    def outcomes(self) -> list[list["PickSent | Cash"]]:
-        """Every way it can turn out: what goes each time. Protected with nothing after it can end with nothing."""
+    def plays(self) -> list[tuple[list["PickSent | Cash"], list["PickSent"]]]:
+        """Every way it can turn out: what goes each time, and the protected picks that stay for it."""
         if not self.protected:
-            return [[self]]
-        later = product(*(pick.outcomes() for pick in self.otherwise))
-        return [[self], *([*(one for ones in way for one in ones), *self.cash] for way in later)]
+            return [([self], [])]
+        found: list[tuple[list[PickSent | Cash], list[PickSent]]] = [([self], [])]
+        for way in product(*(pick.plays() for pick in self.otherwise)):
+            goes = [one for went, _ in way for one in went]
+            found.append(([*goes, *self.cash], [self, *(one for _, stayed in way for one in stayed)]))
+        return found
+
+    def outcomes(self) -> list[list["PickSent | Cash"]]:
+        """What goes in every way it can turn out. Protected with nothing after it can end with nothing."""
+        return [goes for goes, _ in self.plays()]
 
 
 @dataclass(frozen=True)

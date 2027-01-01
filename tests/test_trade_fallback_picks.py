@@ -23,7 +23,9 @@ FALLBACK = "2028 first top-10 protected, then 2029 first"
 def league(league):
     for old, new in OWNED.items():
         league("picks.csv", old, new)
-    league("linked_firsts.csv", "HCG-2028 LKF-2028,HCG LKF|LKF HCG,\nHCM-2027,HCM|LKF,\n", "")
+    league(
+        "linked_firsts.csv", "HCG-2028 LKF-2028,HCG LKF|LKF HCG,,1-29 2-30|2-30 1-29\nHCM-2027,HCM|LKF,,1-5|6-30\n", ""
+    )
     path = league.folder / "picks.csv"
     rows = [f"{t},{y},{r},{t},,,no,,made up,\n" for t in TEAMS.values() for y in range(2029, 2034) for r in (1, 2)]
     path.write_text(path.read_text() + "".join(rows))
@@ -87,7 +89,7 @@ def test_a_pick_held_only_on_terms_as_a_later_step_gives_cant_tell(trade):
     """No source says if that counts as adding protection. The Foxes get the Miners' 2029 first only at 11-30."""
     terms = [
         ("picks.csv", "HCM,2029,1,HCM,,", "HCM,2029,1,,HCM LKF,Foxes get it at 11-30"),
-        ("linked_firsts.csv", "PNH-2028,", "HCM-2029,HCM|LKF,\nPNH-2028,"),
+        ("linked_firsts.csv", "PNH-2028,", "HCM-2029,HCM|LKF,,1-10|11-30\nPNH-2028,"),
     ]
     sends = "Vanterpool, 2028 first top-4 protected, then 2029 first from the Miners"
     move = trade("Foxes", sends, "Gulls", "Cormac Thistlewood", edits=terms)
@@ -321,7 +323,7 @@ def test_a_first_that_older_terms_may_send_elsewhere_gives_cant_tell_about_what_
     """The Miners get the Foxes' 2028 first at 11-30. Do the Gulls then get the 2029 first? No source says."""
     terms = [
         ("picks.csv", "LKF,2028,1,LKF,,", "LKF,2028,1,,HCM LKF,Miners get it at 11-30"),
-        ("linked_firsts.csv", "PNH-2028,", "LKF-2028,HCM|LKF,\nPNH-2028,"),
+        ("linked_firsts.csv", "PNH-2028,", "LKF-2028,HCM|LKF,,11-30|1-10\nPNH-2028,"),
     ]
     move = trade("Foxes", f"Vanterpool, {FALLBACK}", "Gulls", "Cormac Thistlewood", edits=terms)
     assert (move["verdict"], results(move, "Foxes", "P1")) == ("can't tell", ["unclear"])
@@ -333,7 +335,7 @@ def test_whichever_of_two_firsts_a_team_gets_can_come_first(ask, league):
     """The Gulls always get one of two 2028 firsts. If it stays, they still have it, so nothing is unclear."""
     league("picks.csv", "HCG,2028,1,HCG,,", "HCG,2028,1,,HCG LKF,Gulls get the better of the two")
     league("picks.csv", "LKF,2028,1,LKF,,", "LKF,2028,1,,HCG LKF,Gulls get the better of the two")
-    league("linked_firsts.csv", "PNH-2028,", "HCG-2028 LKF-2028,HCG LKF|LKF HCG,\nPNH-2028,")
+    league("linked_firsts.csv", "PNH-2028,", "HCG-2028 LKF-2028,HCG LKF|LKF HCG,,1-29 2-30|2-30 1-29\nPNH-2028,")
     sides = ("Gulls", "2028 first top-4 protected, then 2030 first", "Herons", "2033 second")
     (move,) = ask("trade", *sides, "--data", league.folder)["moves"]
     assert results(move, "Gulls", "P1") == ["broken"]  # the Goats have their 2027 first
@@ -361,7 +363,7 @@ def test_who_gets_it_can_be_said_before_what_it_turns_into(ask, league):
             "2028 first from the Foxes top-10 protected, then 2030 second",
             [
                 ("picks.csv", "LKF,2028,1,LKF,,", "LKF,2028,1,,HCM LKF,Miners get it at 11-30"),
-                ("linked_firsts.csv", "PNH-2028,", "LKF-2028,HCM|LKF,\nPNH-2028,"),
+                ("linked_firsts.csv", "PNH-2028,", "LKF-2028,HCM|LKF,,11-30|1-10\nPNH-2028,"),
                 holds("HCM,2028,1"),
             ],
         ),

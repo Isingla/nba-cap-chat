@@ -308,6 +308,20 @@ file lists every way each group can turn out. It has no `source`, because it fol
 | `picks` | The picks in one group, such as `HCG-2028 LKF-2028`: whose pick it was at first, and the draft. A pick is in one group at most. Put picks together if one landing somewhere changes who gets another, in the same year or a later one |
 | `ways` | Every way they can turn out, with `\|` between them. Each way has one owner for each pick, in the same order, such as `HCG LKF\|LKF HCG` |
 | `unclear_ways` | The same, for ways that are only there because sources disagree or nobody has published it |
+| `landings` | Where the picks land each way, for protection that's added later (rules P1 and P5). See below. Empty means not known. The change `pick-landings` (#97) |
+
+`landings` has one entry for each way, in the same order: first those in `ways`, then those in `unclear_ways`, with `\|` between them. In each entry:
+
+| Part | What it means |
+|---|---|
+| `1-5 1-30` | One set of places for each pick, in the order of `picks`. Any mix of them gives this way |
+| `1-5+20-30` | A set with a hole in it |
+| `1-5 1-30/6-30 1-5` | The way comes from either of these. Together they have to cover every draft order that gives this way, and nothing else |
+| `?1-5 1-30` | Those places only give this way because sources disagree, or nobody has published the terms |
+
+Two picks never land in the same place, so a mix where they would is ignored. With `landings` empty, a trade that adds protection to one of
+the picks is "can't tell" wherever it matters. So it is for a second that's still open, because nothing says yet where those land. Loading stops
+if an entry doesn't fit its group.
 
 The ways have to give each pick exactly the teams in its `could_go_to`. An open first that isn't in any group is allowed.
 A trade that rests on it is then "can't tell". When a pick moves, change its row here too.

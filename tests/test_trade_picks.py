@@ -105,7 +105,7 @@ def test_a_pick_it_gets_in_one_of_two_years_is_not_enough(trade):
     linked = [
         ("picks.csv", "LKF,2029,1,LKF,,", "LKF,2029,1,,HCG LKF,Gulls get it at 9-30"),
         ("picks.csv", "LKF,2030,1,LKF,,", "LKF,2030,1,,HCG LKF,Gulls get it if they don't get the 2029 first"),
-        ("linked_firsts.csv", "HCM-2027,", "LKF-2029 LKF-2030,HCG LKF|LKF HCG,\nHCM-2027,"),
+        ("linked_firsts.csv", "HCM-2027,", "LKF-2029 LKF-2030,HCG LKF|LKF HCG,,9-30 1-30|1-8 1-30\nHCM-2027,"),
     ]
     move = trade("Foxes", "9033, 2031 first", "Gulls", "9006", edits=linked)
     assert pick_rules(move, "Foxes") == {"P1"}
@@ -113,7 +113,7 @@ def test_a_pick_it_gets_in_one_of_two_years_is_not_enough(trade):
 
 
 def test_not_knowing_how_picks_are_linked_is_said(trade):
-    unlinked = [("linked_firsts.csv", "HCG-2028 LKF-2028,HCG LKF|LKF HCG,\n", "")]
+    unlinked = [("linked_firsts.csv", "HCG-2028 LKF-2028,HCG LKF|LKF HCG,,1-29 2-30|2-30 1-29\n", "")]
     move = trade("Foxes", "Vanterpool, own 2027 first", "Gulls", "Cormac Thistlewood", edits=unlinked)
     assert (move["verdict"], open_rules(move, "LKF")) == ("can't tell", {"P1"})
     assert "how the picks it could still get are linked" in doubts(move, "Foxes")[0]

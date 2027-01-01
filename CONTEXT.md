@@ -190,6 +190,14 @@ _Avoid_: Conditional cash, backup cash
 Picks where one landing somewhere changes who gets another, so they are settled together.
 _Avoid_: Pick chain, conditional group
 
+**Landing places**:
+The places in the draft where a pick can land for one way its linked picks turn out. Older terms and new protection are judged by the same place.
+_Avoid_: Range, slots
+
+**Pick that can never arrive**:
+A traded pick that stays wherever the team still has it, because new protection covers all that older terms leave.
+_Avoid_: Dead pick, void pick
+
 **Unclear pick**:
 A pick whose owner sources disagree on or haven't published. A pick that only depends on where it lands isn't unclear.
 _Avoid_: Disputed, conditional
