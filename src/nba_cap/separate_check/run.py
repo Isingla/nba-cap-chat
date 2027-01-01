@@ -7,11 +7,11 @@ answers that are already saved. Both only write in the folder they're given, one
 import hashlib
 import json
 from collections.abc import Callable, Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import SHARED, gather
-from .compare import Job, compare
+from .compare import NOTHING, Job, compare
 from .plain import Files
 from .sites import NEW_YORK
 from .work import work_out
@@ -20,22 +20,20 @@ ANSWERS, SOURCES, COMPARED = "answers.json", "sources.json", "compared.json"
 
 
 def check(
-    folder: Path,
-    start: Files,
-    now: datetime,
-    read: Callable[[str], str],
-    teams: Mapping[str, Mapping[str, str]],
-    stories_since: str = "",
+    folder: Path, start: Files, now: datetime, read: Callable[[str], str], teams: Mapping[str, Mapping[str, str]]
 ) -> Path:
     """Read the sources, work everything out and save it. Gives back the folder of this time."""
-    local = now.astimezone(NEW_YORK)
-    last = max(
-        (json.loads(path.read_text(encoding="utf-8"))["log_size"] for path in folder.glob(f"*/*/{SOURCES}")), default=0
-    )
-    found = gather.read_all(local.date().isoformat(), start, read, teams, log_size=last, stories_since=stories_since)
-    answers = work_out(start, found)
-    mine = folder / local.date().isoformat() / local.strftime("%H%M%S")
-    mine.mkdir(parents=True)  # never over an earlier one
+    sizes = (json.loads(path.read_text(encoding="utf-8"))["log_size"] for path in folder.glob(f"*/*/{SOURCES}"))
+    today = now.astimezone(NEW_YORK).date().isoformat()
+    return keep(folder, start, now, gather.read_all(today, start, read, teams, log_size=max(sizes, default=0)))
+
+
+def keep(folder: Path, start: Files, now: datetime, found: dict) -> Path:
+    """Work everything out from sources that were read, and save both."""
+    answers, when = work_out(start, found), now.astimezone(NEW_YORK)
+    while (mine := folder / when.date().isoformat() / when.strftime("%H%M%S")).exists():  # never over an earlier one
+        when += timedelta(seconds=1)
+    mine.mkdir(parents=True)
     _save(mine / SOURCES, found)
     about = {
         "saved_at": now.isoformat(timespec="seconds"),
@@ -59,10 +57,10 @@ def job_in(folder: Path) -> Job:
     for path in sorted((folder / "moves").glob("*.json")):
         for move in json.loads(path.read_text(encoding="utf-8"))["moves"]:
             recorded |= dict.fromkeys(move.get("log", []), path.stem)
-    asked: dict[str, None] = {}
+    asked: list[str] = []
     log, day = "", ""
     for report in sorted((folder / "saved-days").glob("*/*/report.json")):
-        asked |= dict.fromkeys(json.loads(report.read_text(encoding="utf-8"))["needs_owner"])
+        asked = json.loads(report.read_text(encoding="utf-8"))["needs_owner"]  # it asks again in every run
         day, raw = report.parts[-3], report.with_name("nba-log.json")
         log = raw.read_text(encoding="utf-8") if raw.is_file() else ""
     return Job(files, recorded, tuple(asked), log, day)
@@ -77,9 +75,21 @@ def compare_saved(mine: Path, start: Files, job: Job, now: datetime) -> dict:
     about = {"compared_at": now.isoformat(timespec="seconds"), "answers_saved_at": answers["saved_at"]}
     about |= {"answers": hashlib.sha256(text.encode()).hexdigest(), "job_ran_on": job.day}
     found = about | {"shared_with_the_job": answers["shared_with_the_job"], "not_read": answers["not_read"]}
-    found |= compare(answers, start, job)
+    newer = _newer(answers, job)
+    found |= NOTHING | {"why": newer} if newer else compare(answers, start, job)
     _save(mine / COMPARED, found)
     return found
+
+
+def _newer(answers: dict, job: Job) -> list[str]:
+    """Moves the job's log had and ours didn't yet. Then the job can be right about something we haven't seen."""
+    if not job.log or answers["moves"] is None:
+        return []
+    lines = [row for row in json.loads(job.log) if row["TRANSACTION_DATE"][:10] >= answers["start"]]
+    late = {row["GroupSort"] for row in lines} - {move["id"] for move in answers["moves"]}
+    return [
+        f"the job has read {one} in the log, and the check read it before that. Check again" for one in sorted(late)
+    ]
 
 
 def _save(path: Path, data: dict) -> None:

@@ -15,16 +15,23 @@ LOOK_BACK = 10  # days of stories to compare with the log
 MOST_PAGES = 15  # of Hoops Rumors' moves
 FRESH = 6  # days after a waiver that a story can still say he cleared
 SMALLEST = 0.999  # of the log's size the last time. It only grows
-TEN_DAY = re.compile(r"10-Day Contract\.?$")
-# In the title of a story about a move.
-VERBS = re.compile(
-    r"\b(re-?sign(?:s|ed)?|sign(?:s|ed)?|waive[sd]?|claim(?:s|ed)?|acquire[sd]?|trade[sd]?|convert(?:s|ed)?|exten(?:d|ds|ded|sion)"
-    r"|release[sd]?|part(?:s|ed)? ways|ink(?:s|ed)?|add(?:s|ed)?|buy(?:s|ing)? out|bought out)\b",
-    re.I,
-)
+NEAR = 4  # days between a story and its move in the log
+TEN_DAY = re.compile(r"\b10-Day\b", re.I)
+# What a title says was done, and what the log calls that.
+SIGNED, TRADED = {"signing", "conversion"}, {"trade"}
+SAYS = {
+    r"re-?sign(?:s|ed)?|sign(?:s|ed)?|ink(?:s|ed)?|brings? back|brought back|exten(?:d|ds|ded|sion)": SIGNED,
+    r"convert(?:s|ed)?|promote[sd]?|elevate[sd]?": SIGNED,
+    r"waive[sd]?|release[sd]?|cuts?|part(?:s|ed)? ways|buy(?:s|ing)? out|bought out|buyout|terminate[sd]?": {"waive"},
+    r"claim(?:s|ed)?": {"claim"},
+    r"trade[sd]?|deal(?:s|t)?|send(?:s)?|sent|swap(?:s|ped)?": TRADED,
+    r"acquire[sd]?|lands?|landed|gets?|add(?:s|ed)?": {*SIGNED, *TRADED, "claim"},
+}
+VERBS = re.compile("|".join(rf"\b(?P<k{n}>{words})\b" for n, words in enumerate(SAYS)), re.I)
 PLAN = re.compile(
     r"\b(?:to|could|may|might|expected|nearing|agree\w*|plan\w*|will|would|considering|interest\w*|rumors?)"
-    r" (?:re-?sign|sign|waive|claim|acquire|trade|convert|extend|release|part|ink|add|buy)\b"
+    r"(?: to)?(?: be)? (?:re-?sign|sign|waive|claim|acquire|trade|convert|extend|release|part|ink|add|buy|cut"
+    r"|promote|land|bring|get|send|deal)(?:e?d)?\b"
     r"|\b(?:agree\w*|expected|nearing)\b",
     re.I,
 )
@@ -109,6 +116,34 @@ def named(text: str, known: Mapping[str, str]) -> list[str]:
     return [player for player, name in known.items() if f" {plain(name)} " in words]
 
 
+def _said(words: str) -> list[tuple[int, set[str]]]:
+    """Each thing a title or a sentence says was done: where in it, and what the log calls it. A plan is empty."""
+    plans = [(found.start(), found.end()) for found in PLAN.finditer(words)]
+    done = [(start, set()) for start, _ in plans]
+    for found in VERBS.finditer(words):
+        if not any(start <= found.start() < end for start, end in plans):
+            done.append((found.start(), list(SAYS.values())[int(found.lastgroup[1:])]))
+    return sorted(done, key=lambda one: one[0])
+
+
+def moved(words: str) -> bool:
+    """Does it say that something was done, and not only planned?"""
+    return any(kinds for _, kinds in _said(words))
+
+
+def said_of(words: str, name: str) -> set[str]:
+    """What it says was done to this player: the last thing before his name, or the first one if he comes before all."""
+    done = _said(words)
+    place = re.search(rf"\b{re.escape(name.split()[-1])}\b", words, re.I)
+    if not place:  # a name that the site spells in another way
+        last = plain(name).split()[-1]
+        place = next((one for one in re.finditer(r"[^\W\d_]+", words) if plain(one[0]) == last), None)
+    if not place:
+        return set().union(*(kinds for _, kinds in done))
+    before = [kinds for start, kinds in done if start < place.start()]
+    return before[-1] if before else done[0][1] if done else set()
+
+
 def _from_teams(
     page: Callable, teams: Mapping, names: Mapping, known: Mapping[str, str], log: list[dict], first: str
 ) -> list[dict]:
@@ -118,10 +153,12 @@ def _from_teams(
         if not ids.get("news"):
             continue
         for story in page(f"The {names[team]}' news", f"https://www.nba.com/{ids['news']}", sites.team_stories) or []:
-            if story["day"] < first or not VERBS.search(story["title"]) or PLAN.search(story["title"]):
+            if story["day"] < first or not moved(story["title"]):
                 continue
             about = {"where": "team", "team": team, "sentence": ""} | story | {"players": named(story["title"], known)}
-            if not about["players"] or not all(in_log(log, player, story["day"]) for player in about["players"]):
+            if not about["players"] or not all(
+                in_log(log, player, story["day"], said_of(story["title"], known[player])) for player in about["players"]
+            ):
                 text = page(f'"{story["title"]}"', story["link"], sites.team_story) or []
                 said = next((part for part in text if SAYS_SO.search(part)), "")
                 if not said:  # "Sign up for the newsletter", or a story about a trade from long ago
@@ -138,7 +175,7 @@ def _from_rumors(page: Callable, known: Mapping[str, str], first: str) -> list[d
         url = MOVES + (f"/page/{number}" if number > 1 else "")
         stories = page("Hoops Rumors' page of moves", url, sites.rumors)
         for story in stories or []:
-            if story["day"] < first or not VERBS.search(story["title"]) or PLAN.search(story["title"]):
+            if story["day"] < first or not moved(story["title"]):
                 continue
             last = {name: plain(name).split()[-1] for name in story["players"]}
             title = plain(story["title"]).split()
@@ -153,6 +190,8 @@ def _from_rumors(page: Callable, known: Mapping[str, str], first: str) -> list[d
     return found
 
 
-def in_log(log: list[dict], player: str, day: str) -> list[dict]:
-    """His moves in the log within four days of a story."""
-    return [line for line in log if line["player"] == player and apart(line["day"], day) <= 4]
+def in_log(log: list[dict], player: str, day: str, kinds: set[str]) -> list[dict]:
+    """His moves of these kinds in the log near the day of a story."""
+    return [
+        line for line in log if line["player"] == player and line["kind"] in kinds and apart(line["day"], day) <= NEAR
+    ]

@@ -7,13 +7,16 @@ or a move it missed. Something the check can't work out never counts as the same
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import partial
 
 from .plain import Files, apart, dollars, plain, rows
-from .work import GOES
+from .work import GOES, SECOND, TERMS
 
 SAME, DIFFERENT, ONLY_JOB, ONLY_CHECK = "same", "different", "only the job has it", "only the check has it"
 CHECKING, NOT_CHECKED, PERSON = "being checked", "not checked", "for a person"
+MONEY = ("cap_hit", "unlikely_bonus", "min_top_up")
 STATUSES = (SAME, DIFFERENT, ONLY_JOB, ONLY_CHECK, CHECKING, NOT_CHECKED, PERSON)
+NOTHING = {"compared": False, "why": [], "facts": [], "counts": {}, "serious": [], "rest": {}}
 LATE = 2  # days that a move can take to show up in the log
 
 
@@ -23,7 +26,7 @@ class Job:
 
     files: Files
     recorded: dict[str, str]
-    asked: tuple[str, ...] = ()  # moves it left to a person, as its report says it
+    asked: tuple[str, ...] = ()  # moves it left to a person, as its last report says it
     log: str = ""  # the league's log as it was when the job last ran
     day: str = ""  # the day it last ran
 
@@ -55,11 +58,14 @@ def _exception(row: dict[str, str]) -> tuple[str, str, str]:
 
 def _exceptions(files: Files) -> dict[tuple, tuple[int | None, bool]]:
     """What is left of each trade exception, and if that is still being checked."""
-    return {
-        _exception(row): (dollars(row["amount"]) if row["status"] == "available" else 0, bool(row["unclear"]))
-        for row in rows(files, "exceptions.csv")
-        if row["exception"] == "trade"
-    }
+    found: dict[tuple, tuple[int | None, bool]] = {}
+    for row in rows(files, "exceptions.csv"):
+        if row["exception"] == "trade":  # one that is there twice counts twice, so that shows
+            amount, checking = found.get(_exception(row), (0, False))
+            mine = dollars(row["amount"]) if row["status"] == "available" else 0
+            total = None if None in (amount, mine) else amount + mine
+            found[_exception(row)] = total, checking or bool(row["unclear"])
+    return found
 
 
 def _owed(files: Files) -> dict[tuple, tuple[int | None, bool]]:
@@ -82,6 +88,9 @@ def _values(table: _Table, about: list) -> tuple[object, bool]:
     if what == "waivers end":
         free = [row["free_from"] for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
         return (free[0] if free else "nothing"), False
+    if what == "cleared":
+        free = [row.get("cleared", "") for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
+        return ("nothing" if not free or not free[0] else "yes" if free[0] == "yes" else "not yet"), False
     if what == "owed":
         if _team(files, about[2], table.season).startswith(about[1]):
             return "he is still on the team", False
@@ -101,7 +110,10 @@ def _fits(one: object, other: object) -> bool:
 def _judge(table: _Table, fact: dict, missed: dict[str, str]) -> None:
     about, check = fact["about"], fact.get("value")
     job, checking = _values(table, about)
-    add = lambda status, note="", **more: table.add(about, fact["name"], status, job, check, note, **more)  # noqa: E731
+
+    def add(status: str, note: str = "", *, serious: bool = False) -> None:
+        table.add(about, fact["name"], status, job, check, note, serious=serious)
+
     if fact["move"] in missed and not (job == check and about[0] == "team"):
         add(ONLY_CHECK, missed[fact["move"]])
     elif why := fact.get("not_checked"):
@@ -113,6 +125,8 @@ def _judge(table: _Table, fact: dict, missed: dict[str, str]) -> None:
             add(DIFFERENT, f"it can only be from {least:,} to {most:,}", serious=True)
         else:
             add(NOT_CHECKED, why)
+    elif about[0] == "cleared" and job == "not yet":
+        add(CHECKING, "the job says it isn't known yet")
     elif checking:
         add(CHECKING, "the two have the same" if _fits(job, check) else "the two differ so far")
     elif not _fits(job, check):
@@ -128,8 +142,9 @@ def _moves(table: _Table, answers: dict) -> dict[str, str]:
     job, missed = table.job, {}
     for move in answers["moves"]:
         words, about = " ".join(move["words"]), ["move", move["id"]]
-        if move["id"] in job.recorded:
-            table.add(about, words, SAME, "recorded", "in the log")
+        if day := job.recorded.get(move["id"]):
+            right = day == move["day"]
+            table.add(about, words, SAME if right else DIFFERENT, f"on {day}", f"on {move['day']}", serious=not right)
             continue
         asked = any(re.match(rf"{re.escape(move['id'])}\b", one) for one in job.asked)
         new = job.log and f'"{move["id"]}"' not in job.log and job.day and apart(move["day"], job.day) <= LATE
@@ -223,46 +238,154 @@ def _only_the_job(table: _Table, answers: dict, names: dict[str, str]) -> None:
             table.add(about, "", CHECKING if checking else ONLY_JOB, amount, was, note, serious=not checking)
 
 
+def _terms(files: Files, player: str, season: str) -> list[dict]:
+    """His rows from this season on, apart from dead money."""
+    mine = [row for row in rows(files, "salaries.csv") if row["player_id"] == player and row["season"] >= season]
+    return sorted((row for row in mine if row["status"] != "waived"), key=lambda row: (row["season"], row["team"]))
+
+
+def _contracts(table: _Table, answers: dict, names: dict[str, str], missed: dict[str, str]) -> None:
+    """Every season of every deal. One that was traded or claimed goes along as it is, and nobody else's changes."""
+    facts = {tuple(fact["about"]): fact for fact in answers["facts"]}
+    everyone = {row["player_id"] for files in (table.start, table.job.files) for row in rows(files, "salaries.csv")}
+    for player in sorted(everyone):
+        was, now = (_terms(files, player, table.season) for files in (table.start, table.job.files))
+        fact, where = facts.get(("contract", player)), facts.get(("team", player))
+        name = names.get(player, player)
+        if (where or fact or {}).get("move") in missed:
+            continue
+        if fact is None and where is not None:  # a new deal, or he is gone
+            gone = where.get("value") == GOES
+            for row in now:
+                if row["season"] > table.season:
+                    about, note = ["pay", row["team"], player, row["season"]], "he is gone" if gone else SECOND
+                    table.add(about, name, ONLY_JOB if gone else NOT_CHECKED, _deal(row), None, note, serious=gone)
+            continue
+        here = _team(table.job.files, player, table.season)
+        if here != (where["value"] if where else _team(table.start, player, table.season)):
+            continue  # a wrong team has a row of its own
+        want = [dict(zip(("season", *TERMS), one, strict=True)) for one in fact["value"]] if fact else was
+        if fact or where:
+            want = [row | {"team": here.partition(",")[0]} for row in want]
+        _seasons(table, player, name, want, now, fact or {})
+
+
+def _deal(row: dict) -> str:
+    extra = "".join(f" + {row[part]}" for part in MONEY[1:] if row[part] not in ("", "0"))
+    return f"{row['team']} {row['status']} {row['cap_hit'] or 'no amount'}{extra}"
+
+
+def _seasons(table: _Table, player: str, name: str, want: list[dict], now: list[dict], fact: dict) -> None:
+    """One deal, season by season."""
+    fine = True
+    for season in sorted({row["season"] for row in (*want, *now)}):
+        mine, theirs = ([row for row in part if row["season"] == season] for part in (want, now))
+
+        def same(*columns: str, one: list = mine, other: list = theirs) -> bool:
+            return [[row[part] for part in columns] for row in one] == [
+                [row[part] for part in columns] for row in other
+            ]
+
+        add = partial(table.add, ["contract", player, season], name)
+        values = " and ".join(map(_deal, theirs)) or "nothing", " and ".join(map(_deal, mine)) or "nothing"
+        if same("team", "status", *MONEY, "option", "guaranteed"):
+            continue
+        open_option = bool(mine) and "option" in mine[0]["option"] and "picked up" not in mine[0]["option"]
+        turned_down = not theirs and open_option
+        if turned_down or same("team", "status", *MONEY):
+            terms = (" and ".join(f"{r['option']} {r['guaranteed']}".strip() for r in part) for part in (theirs, mine))
+            note = "an option or a guarantee changed, and the log never shows that"
+            table.add(["terms", player, season], name, ONLY_JOB, *terms, note)
+            continue
+        fine = False
+        if season > fact.get("new_after", "9999"):
+            add(NOT_CHECKED, *values, "he signed an extension, and " + SECOND)
+        elif not same("team", "status"):
+            add(
+                DIFFERENT if fact else ONLY_JOB,
+                *values,
+                "a season of his deal is missing, extra or with another team",
+                serious=True,
+            )
+        elif why := fact.get("not_checked"):
+            add(NOT_CHECKED, *values, why)
+        elif any(row["checking"] for row in theirs):
+            add(CHECKING, *values, "what the deal pays")
+        else:
+            add(DIFFERENT if fact else ONLY_JOB, *values, "what the deal pays", serious=True)
+    if fact and fine:
+        seasons = ", ".join(row["season"] for row in want)
+        table.add(["contract", player], name, SAME, seasons, seasons, "every season of his deal")
+
+
+def _others(table: _Table, answers: dict) -> None:
+    """Exceptions that don't come from trades. What a team used is for the second trial, but one without a move that
+    could use any can't have less than before."""
+
+    def them(files: Files) -> Counter:
+        found = [row for row in rows(files, "exceptions.csv") if row["exception"] != "trade"]
+        return Counter((r["team"], r["exception"], f"{r['status']} {r['amount']}".strip(), r["expires"]) for r in found)
+
+    used = {fact["about"][1] for fact in answers["facts"] if fact["about"][0] in ("pay", "trade exceptions")}
+    old, new = them(table.start), them(table.job.files)
+    for team, kind in sorted({one[:2] for one in (new - old) + (old - new)}):
+        job, check = (", ".join(one[2] for one in part.elements() if one[:2] == (team, kind)) for part in (new, old))
+        about, maybe = ["exception", team, kind], team in used or kind == "disabled player"
+        note = SECOND if team in used else "the team has no move that could use or change it"
+        if kind == "disabled player":
+            note = "the league gives these out, and the log never shows it"
+        table.add(
+            about, "", NOT_CHECKED if maybe else ONLY_JOB, job or "nothing", check or "nothing", note, serious=not maybe
+        )
+
+
 def _locks(table: _Table, answers: dict) -> None:
     """A hard cap is never settled by two answers that agree, so the check doesn't work one out. It only says when a
-    trade may have brought one and the job has none that is as strict."""
+    move may have brought one and the job has none that is as strict."""
 
-    def them(files: Files) -> set[tuple]:
-        return {
-            (row["team"], row["hard_cap"], row["rule_id"], row["cause"], row["date"])
-            for row in rows(files, "hard_caps.csv")
-        }
+    def them(files: Files) -> Counter:
+        columns = ("team", "hard_cap", "rule_id", "cause", "date", "season")
+        return Counter(tuple(row[part] for part in columns) for row in rows(files, "hard_caps.csv"))
 
     old, new = them(table.start), them(table.job.files)
-    for team, cap, rule, cause, day in sorted(new - old):
-        note = "a person has to confirm every new hard cap"
-        table.add(["hard cap", team, rule, day], cause, PERSON, cap, None, note)
-    for team in sorted({one[0] for one in old - new} - {one[0] for one in new - old}):
-        table.add(
-            ["hard cap", team], "", PERSON, "taken out", None, "a person has to confirm every change of a hard cap"
-        )
-    for team, cap, how in (
-        (*one["about"][1:], one["how"]) for one in answers["facts"] if one["about"][0] == "may lock"
-    ):
+    teams = {one[0] for one in new}
+    for team, cap, rule, cause, day, season in sorted((new - old).elements()):
+        about = ["hard cap", team, rule, day, season]
+        table.add(about, cause, PERSON, cap, None, "a person has to confirm every new hard cap")
+    for team, cap, rule, cause, day, season in sorted((old - new).elements()):
+        if cap != "none" or team not in teams:
+            about = ["hard cap", team, rule, day, season]
+            table.add(about, cause, PERSON, "taken out", cap, "a person has to confirm every change of a hard cap")
+    minimum = {row["player_id"] for row in rows(table.job.files, "trade_facts.csv") if row["minimum_deal"] == "yes"}
+    for fact in answers["facts"]:
+        what, team, *rest = fact["about"]
+        if what == "may lock":
+            cap, how = rest[0], fact["how"]
+        elif what == "pay" and rest[0] not in minimum:
+            cap, how = "first or second apron", f"{fact['name']} signed for more than the minimum, or nobody knows"
+        else:
+            continue
         has = {one[1] for one in new if one[0] == team}
         if not has & ({"first apron"} if cap == "first apron" else {"first apron", "second apron"}):
-            note = f"the trade may have brought a {cap} hard cap, because {how}"
+            note = f"the move may have brought a {cap} hard cap, because {how}"
             table.add(["hard cap", team], "", PERSON, " and ".join(sorted(has)) or "nothing", None, note)
 
 
 def compare(answers: dict, start: Files, job: Job) -> dict:
     """Every fact that either one has. rest counts the rows the job changed in files the check doesn't look at."""
     if answers["moves"] is None:
-        return {"compared": False, "why": answers["not_read"], "facts": [], "counts": {}, "serious": [], "rest": {}}
+        return NOTHING | {"why": answers["not_read"]}
     table = _Table(answers["season"], start, job)
     missed = _moves(table, answers)
     for fact in answers["facts"]:
-        if fact["about"][0] not in ("trade exceptions", "may lock"):
+        if fact["about"][0] not in ("trade exceptions", "may lock", "contract"):
             _judge(table, fact, missed)
-        elif fact.get("not_checked"):
+        elif fact["about"][0] == "trade exceptions" and fact.get("not_checked"):
             table.add(fact["about"], "", NOT_CHECKED, None, None, fact["not_checked"])
     names = {row["player_id"]: row["name"] for files in (start, job.files) for row in rows(files, "players.csv")}
     _only_the_job(table, answers, names)
+    _contracts(table, answers, names, missed)
+    _others(table, answers)
     _outside(table, answers)
     _locks(table, answers)
     looked_at = {"salaries.csv", "exceptions.csv", "hard_caps.csv", "league.json", "games.csv"}
@@ -280,10 +403,9 @@ def compare(answers: dict, start: Files, job: Job) -> dict:
 def in_words(found: dict) -> str:
     """Everything that isn't the same, and how many are."""
     if not found["compared"]:
-        return "Nothing was compared, because the check couldn't read the log:\n" + "\n".join(
-            f"- {one}" for one in found["why"]
-        )
+        return "Nothing was compared:\n" + "\n".join(f"- {one}" for one in found["why"])
     lines = [", ".join(f"{count} {status}" for status, count in found["counts"].items())]
+    lines += [f"- NOT READ, so something can be missing here: {one}" for one in found.get("not_read", [])]
     for status in STATUSES[1:]:
         for row in (row for row in found["facts"] if row["status"] == status):
             about = " ".join(str(part) for part in row["about"])
@@ -293,6 +415,8 @@ def in_words(found: dict) -> str:
     if found["rest"]:
         rest = ", ".join(f"{count} in {name}" for name, count in found["rest"].items())
         lines.append(f"Rows the job changed that nothing here looks at: {rest}")
+    if shared := found.get("shared_with_the_job"):
+        lines.append("Both use these, so a mistake there is in both: " + "; ".join(shared))
     return "\n".join(lines)
 
 
