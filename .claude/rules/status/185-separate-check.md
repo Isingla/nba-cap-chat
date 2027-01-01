@@ -6,7 +6,7 @@ Updated: 2027-01-01
 - On this season's 76 real moves since opening night nothing is different from our data. 191 facts are the same, and 76 of those
   only say that the move is in both. `python3 separate_check.py season` in the private repo fails on anything it can't explain.
 - Live on 2026-12-31 next to the daily job, with the new Davis trade: nothing different.
-- Three fresh reviews planted about 120 mistakes. The ones that got past it are tests now.
+- Fresh reviews planted about 120 mistakes. The ones that got past it are tests now.
 - Not independent: both read the same log and the same Capsheets pages, so a mistake there is in both.
 - For the trial's report (#59): a wrong amount that the job still calls "being checked" isn't serious here, and picks, holds and trade
   dates aren't checked. Run the check on the same day as the job, or nothing is compared.

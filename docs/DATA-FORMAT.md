@@ -655,7 +655,7 @@ What stays `not checked`, each with its reason: what a new deal, an extension or
 trade exceptions after a trade bonus, cap room, pay that wasn't guaranteed (L2) or a rookie extension (L12), a player one team waived twice, exceptions for
 injured players, and later seasons that could be given up or stretched.
 
-What it doesn't look at: picks, holds, bonuses, dates in `trade_facts.csv` and the other files. `compared.json` counts the rows the job changed there in `rest`.
+What it doesn't look at: picks, holds, rookie extensions, bonuses, dates in `trade_facts.csv` and the other files. `compared.json` counts the rows the job changed there in `rest`.
 
 | Status | What it means |
 |---|---|
@@ -666,7 +666,8 @@ What it doesn't look at: picks, holds, bonuses, dates in `trade_facts.csv` and t
 | `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these |
 
 `serious` is a wrong fact that the job calls confirmed, a move it missed or put on the wrong day, or a change with no move behind it. Nothing is compared
-without the log, or when the job ran on a later day or read more of the log than the check.
+without the log, or when the two ran on different days or the job read more of the log than the check. A change that fits a move a person added by hand
+(`announced.csv`) is `for a person`, not serious, until the log has that move on the same day.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and
