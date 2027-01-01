@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 
 from ..facts import figures
+from .besides import Besides, name_of
 from .exceptions import Books, Coming, TooMany, after_move
 from .gather import NEAR, TEN_DAY, in_log, players, said_of
 from .plain import Files, after, apart, dollars, plain, rows
@@ -70,6 +71,7 @@ class Work:
             deal = self.waived.setdefault(row["player_id"], (line, Deal(row["team"], "regular", about=row)))[1]
             deal.pay[row["season"]] = row
             deal.kind = "two-way" if row["status"] == "two-way" else "regular"
+        self.besides = Besides(start, read, self.money, self.names, self.facts, self.fact)
         self.books: dict[str, Books] = {}
         self.last: dict[str, dict] = {}  # each of those teams' last move
         self.judged_again = {
@@ -102,7 +104,10 @@ class Work:
 
     def run(self) -> None:
         lines = [line for line in self.read["log"] if line["day"] >= self.as_of]
-        for day in sorted({line["day"] for line in lines}):
+        unlogged = self.besides.not_in_the_log(self.as_of)
+        for day in sorted({line["day"] for line in lines} | {one["day"] for one in unlogged}):
+            for number, one in enumerate(one for one in unlogged if one["day"] == day):
+                self.only_listed(one, number)
             todays = sorted((line for line in lines if line["day"] == day), key=lambda line: ORDER.index(line["kind"]))
             trades: dict[str, list[dict]] = {}
             for line in todays:
@@ -130,6 +135,13 @@ class Work:
         self.settle()
         for team, books in self.books.items():
             self.exceptions(team, books)
+
+    def only_listed(self, listed: dict, number: int) -> None:
+        """A trade on Hoops Rumors' list that the log doesn't have, such as one of draft rights for cash."""
+        line = {"id": f"Listed {listed['day']} {number + 1}", "day": listed["day"]}
+        words = ". ".join(f"{team} acquire {what}" for team, what in listed["gets"].items())
+        self.fact(line, ("listed trade", line["id"]), value=None, how=words)
+        self.besides.moved(line, listed, unlogged=True)
 
     def place(self, line: dict, player: str, deal: Deal | None) -> None:
         if deal:
@@ -163,6 +175,7 @@ class Work:
         self.place(line, player, None)
         if not deal:  # the starting point was made after this move
             return
+        self.besides.gone(line, team)
         self.waived[player] = (line, deal)
         self.fact(line, ("waivers end", player), value=after(line["day"], WAIVERS), how="two days (rule S16)")
         if deal.kind == "10-day":
@@ -181,6 +194,7 @@ class Work:
                 "value": None,
                 "not_checked": f"{line['team']} claimed him, and we don't know what kind of deal he had",
             }
+            self.besides.claimed(line, room=True)
             return
         for season in sorted({*deal.pay, self.season}) if deal.kind == "regular" else []:
             about = ("owed", old["team"], player, season)
@@ -189,6 +203,7 @@ class Work:
         new = deal.moved_to(line["team"])
         self.place(line, player, new)
         self.contract(line, player)
+        self.besides.claimed(line, room=self._may_have_room(line["team"]))
         if deal.kind == "regular":
             self.book(line, line["team"], {}, [(player, new)])
 
@@ -201,6 +216,7 @@ class Work:
         if words.endswith("Extension"):
             if deal := self.deals.get(line["player"]):
                 deal.extended = True
+                self.besides.extended(line)
                 self.contract(line, line["player"])
             return
         kind = "two-way" if "Two-Way" in words else "10-day" if TEN_DAY.search(words) else "regular"
@@ -213,6 +229,7 @@ class Work:
         about = {"years": self.years.get(line["player"], "")}
         was = self.waived.get(line["player"])
         self.place(line, line["player"], Deal(line["team"], kind, {}, about, line["day"], SECOND, new=True))
+        self.besides.signed(line, kind)
         if kind != "two-way":
             self.fact(line, ("pay", line["team"], line["player"], self.season), not_checked=SECOND)
             old_pay = dollars(was[1].pay.get(self.season, {}).get("cap_hit", "")) if was else None
@@ -245,6 +262,10 @@ class Work:
                 name = f"Made by trading {self.names[player]} to {line['team']}"
                 sent[line["from"]][(name, after_a_year(line["day"]))] = deal
                 got[line["team"]].append((player, self.deals[player]))
+        self.besides.trade(pieces)
+        for line in moves:
+            two_way = self.deals[line["player"]].kind == "two-way"
+            self.besides.traded(line, two_way=two_way, room=self._may_have_room(line["team"]))
         for team in teams:
             self.may_lock(pieces[0], team, list(sent[team].values()), got[team])
             self.book(pieces[0], team, sent[team], got[team])
@@ -263,6 +284,10 @@ class Work:
             why = "it got someone paid more than anyone it sent, so it may have combined players (T4)"
             self.fact(line, ("may lock", team, "second apron"), value=None, how=why)
 
+    def _may_have_room(self, team: str) -> bool:
+        """Could the team have used cap room? Then it's under the cap afterwards, or barely over (T6)."""
+        return self.total(team)[0][0] < self.money["cap"] + self.money["matching_extra"]
+
     def _is_on(self, player: str, team: str) -> bool:
         return player in self.deals and self.deals[player].team == team
 
@@ -278,9 +303,11 @@ class Work:
             if self.today <= last:
                 continue
             self.place(line, player, None)
+            no_schedule = "" if games else "we couldn't read if his team had played three games"
+            self.besides.gone(line | {"player": player}, deal.team, no_schedule)
             self.fact(line, ("owed", deal.team, player, self.season), not_checked=TEN_DAY_PAY)
             if not games:
-                self.facts[("team", player)]["not_checked"] = "we couldn't read if his team had played three games"
+                self.facts[("team", player)]["not_checked"] = no_schedule
 
     # What a waived player is owed (rule S17)
 
@@ -616,11 +643,13 @@ def work_out(start: Files, read: dict) -> dict:
     facts = [fact | {"name": _name(fact["about"], work.names)} for fact in work.facts.values()]
     return {
         "start": work.as_of,
+        "today": work.today,
         "moves": list(moves.values()),
         "facts": facts,
         "outside_log": outside_log(read, work.names),
+        "open_picks": work.besides.open_picks(),
     }
 
 
 def _name(about: list, names: dict[str, str]) -> str:
-    return next((names[part] for part in about[1:3] if part in names), "")
+    return name_of(about) or next((names[part] for part in about[1:3] if part in names), "")
