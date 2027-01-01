@@ -42,9 +42,12 @@ def problems(data: Path) -> list[str]:
         named = [note["given"] for note in sign("Pistons", higher, 5)["notes"] if note["note"] == "awards"]
         if over(sign("Pistons", higher, 5)) or named != [AWARD]:
             found.append(f"${higher:,} from the Pistons should be allowed because of {AWARD}, and it names {named}")
-        elsewhere = over(sign("Bulls", higher, 4)).get("awards") or {}
-        if elsewhere.get("because") != "not his own team" or elsewhere.get("given") != AWARD:
-            found.append(f"the Bulls' answer doesn't say that only the Pistons could pay him that: {elsewhere}")
+        # Nobody saved who held whose rights that day, so for the Bulls the answer asks if he had his last deal with them.
+        bulls = sign("Bulls", higher, 4)
+        if bulls["verdict"] == "legal" or not any("had his last deal with" in one["what"] for one in bulls["unclear"]):
+            found.append(
+                f"the Bulls' answer doesn't say that only his last team could pay him that: {bulls['unclear']}"
+            )
         if over(sign("Pistons", higher, 3)).get("awards", {}).get("because") != "needs four seasons":
             found.append("three seasons at his higher maximum should be too short")
     return found

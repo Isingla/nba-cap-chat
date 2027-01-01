@@ -221,7 +221,6 @@ TO_FOXES = ("Foxes", "9037", "Goats", "9052")  # $17,000,000 for $19,000,000
 
 def test_a_playoff_bonus_counts_for_one_team_and_not_the_other(trade, words, league):
     edits = [bonus("9052", 1 * M, "yes"), facts("9052", likely_bonus="1000000")]
-    edits += [("holds.csv", "LKF,2026-27,9107,full bird,6000000,4,0,,,", "LKF,2026-27,,none,,,,,,")]
     move = trade(*TO_FOXES, edits=edits)
     assert (team(move, "RDG")["sends"][0]["salary"], team(move, "LKF")["gets"][0]["salary"]) == (19 * M, 18 * M)
     after = team(move, "LKF")["after"]

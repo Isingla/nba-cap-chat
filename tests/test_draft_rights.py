@@ -159,7 +159,7 @@ def test_getting_rights_back_the_same_season_is_likely_legal(plan, trade):
 
 HELD = [
     ("draft_rights.csv", "LKF,2025,20,2025-06-25,yes", "LKF,2025,20,2025-06-25,no"),
-    ("holds.csv", "LKF,2026-27,9107", "LKF,2026-27,9304,first-round pick,3000000,,,,,made up\nLKF,2026-27,9107"),
+    ("holds.csv", "LKF,2026-27,,none,,,,,,", "LKF,2026-27,9304,first-round pick,3000000,,,,,"),
 ]
 
 
@@ -177,8 +177,7 @@ def test_the_hold_moves_with_the_rights(plan, ask):
     assert new["LKF"]["team_salary"]["amount"] == before["team_salary"]["amount"]
     assert new["PNH"]["team_salary"]["amount"] - old["PNH"]["team_salary"]["amount"] == 3_600_000
     assert [h["name"] for h in new["PNH"]["holds"]["list"]] == ["Florian Wexcombe"]
-    assert new["LKF"]["holds"]["status"] == "known"
-    assert [h["name"] for h in new["LKF"]["holds"]["list"]] == ["Lucian Thornbury"]
+    assert (new["LKF"]["holds"]["status"], new["LKF"]["holds"]["list"]) == ("known", [])
     assert new["PNH"]["apron_salary"] == old["PNH"]["apron_salary"]
     (herons,) = [t for t in answer["moves"][0]["teams"] if t["team"]["id"] == "PNH"]
     assert herons["after"]["team_salary"] == new["PNH"]["team_salary"]

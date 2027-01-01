@@ -302,9 +302,9 @@ MOST = [
 # A team's own free agent, and offer sheets, worked out by hand from the CBA, Articles II 7, VII 5 and 6, and XI 5. Who
 # holds Dovetail and how, his qualifying offer, the signing, the verdict, the rule that pays and if the old team can.
 OWN = [
-    # Full rights: 30% of the cap and 8% raises for five seasons. A dollar more needs awards we have no list of
+    # Full rights: 30% of the cap and 8% raises for five seasons. A dollar more needs awards, and he has none
     ("RDG", "full bird", 0, ("Goats", "Dovetail", "$49,488,300", "5", "--raise", "8"), "legal", "S3", None),
-    ("RDG", "full bird", 0, ("Goats", "Dovetail", "$49,488,301", "5"), "can't tell", "S3", None),
+    ("RDG", "full bird", 0, ("Goats", "Dovetail", "$49,488,301", "5"), "not legal", None, None),
     # Early rights: 175% of $9,000,000, and never for one season plus an option
     ("RDG", "early bird", 0, ("Goats", "Dovetail", "$15,750,000", "4", "--raise", "8"), "legal", "S3", None),
     ("RDG", "early bird", 0, ("Goats", "Dovetail", "$15,750,001", "4"), "not legal", None, None),

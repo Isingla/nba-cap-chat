@@ -79,7 +79,7 @@ def make_league(folder: Path) -> Path:
         columns, rows = _rows(path)
         copies = [
             {column: copied(cell, copy, path.name, column) for column, cell in row.items()}
-            for copy in range(len(COPIES))
+            for copy in range(1 if path.name == "awards.csv" else len(COPIES))  # a season has only so many winners
             for row in rows
         ]
         copies = [
