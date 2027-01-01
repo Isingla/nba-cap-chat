@@ -24,7 +24,7 @@ from . import (
 )
 from .after_trade import with_new_facts
 from .assets import DISABLED, EXCEPTION_KINDS, CapException
-from .bonuses import Arrival, arrives
+from .bonuses import Arrival, arrives, cut_fact
 from .certainty import Tried, Weighed, weigh
 from .data import HardCap, League, Salary
 from .dates import trade_facts_of as _facts
@@ -600,20 +600,22 @@ def _counts(
     uncut is him before he gives up any of his trade bonus. fits_at is what he has to fit at, by rule L12.
     """
     new, old, bonus = arrival.rows[0], league.contract(arrival.rows[0].player), arrival.trade_bonus
-    if not bonus.uncut and not arrival.changes and new.player not in fits_at:
+    counts_bonus = bonus.uncut or not bonus.all_paid
+    if not counts_bonus and not arrival.changes and new.player not in fits_at:
         return None
     adds = bonus.seasons.get(league.season, 0)
     changes = [
         {"rule": "M9", "amount": b.amount, "counts": not b.counts, "condition": b.condition} for b in arrival.changes
     ]
     trade_bonus = {"rule": "T9", "adds": adds, "gives_up": gives_up, "before_maximum": bonus.uncut}
+    trade_bonus |= {"size_known": bonus.all_paid, "at_maximum": bonus.capped}
     trade_bonus["unclear"] = plain([r.doubt for r in uncut.trade_bonus.ranges])
     return {
         "player": new.player,
         "name": league.players[new.player].name,
         "on_old_team": old.cap_hit,
         "on_new_team": new.cap_hit,
-        "trade_bonus": trade_bonus if bonus.uncut else None,
+        "trade_bonus": trade_bonus if counts_bonus else None,
         "bonuses": changes,
         "fits_at": {"rule": "L12", "amount": fits_at[new.player]} if new.player in fits_at else None,
         "old_team": league.teams[old.team].name,
@@ -1033,7 +1035,10 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     facts += (
         cash_limit.facts(league, deal) + draft_rights.facts(league, deal, amounts) + pick_trades.facts(league, deal)
     )
-    facts += injured_player.facts(options.apply(league, deal, amounts), deal)
+    then = options.apply(league, deal, amounts)
+    facts += injured_player.facts(then, deal)
+    players = [player for parcel in deal.parcels for player in parcel.players]
+    facts += [fact for player in players if (fact := cut_fact(then, player, amounts))]
     goes_to = [(player, parcel.taker) for parcel in deal.parcels for player in parcel.players]
     facts += filter(None, (rookie_extensions.pay_fact(league, player) for player, _ in goes_to))
     facts += filter(None, (trade_back.free_again(league, to, player, amounts) for player, to in goes_to))

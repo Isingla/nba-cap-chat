@@ -1024,7 +1024,13 @@ def _counts(team: dict) -> list[str]:
             )
         if bonus := player["trade_bonus"]:
             most, uncut = bonus["adds"] + bonus["gives_up"], _money(bonus["before_maximum"])
-            if not most:
+            if not most and not bonus["size_known"] and bonus["unclear"]:
+                line = f"We don't know what {name}'s trade bonus adds this season"
+            elif not most and not bonus["size_known"] and not bonus["at_maximum"]:
+                line = f"{name} has a trade bonus, and none of it counts this season"
+            elif not most and not bonus["size_known"]:
+                line = f"{name}'s trade bonus adds nothing, because he is already at his maximum salary"
+            elif not most:
                 line = (
                     f"{name}'s trade bonus would be {uncut} this season, but he is at his maximum, so it adds nothing"
                 )
@@ -1034,13 +1040,16 @@ def _counts(team: dict) -> list[str]:
             else:
                 adds = _money(bonus["adds"]) if bonus["adds"] else "nothing"
                 line = f"{name}'s trade bonus adds {adds} to his salary this season, only on the {here}"
-                if most < bonus["before_maximum"]:
+                if most < bonus["before_maximum"] and not bonus["size_known"]:
+                    line += ". It would be more without his maximum salary"
+                elif most < bonus["before_maximum"]:
                     line += f". It is cut from {uncut} to {_money(most)} by his maximum salary"
                 if bonus["gives_up"]:
                     line += f". This is after giving up {_money(bonus['gives_up'])}"
             said.append(f"{line} (rule T9).")
-            if bonus["unclear"] and most:
-                said.append(f"The size of that bonus is our best figure. {' '.join(map(_doubt, bonus['unclear']))}")
+            if bonus["unclear"] and (most or not bonus["size_known"]):
+                best = "The size of that bonus is our best figure. " if most else ""
+                said.append(f"{best}{' '.join(map(_doubt, bonus['unclear']))}")
         for part in player["bonuses"]:
             would, does = ("would", "counts") if part["counts"] else ("wouldn't", "doesn't count")
             said.append(

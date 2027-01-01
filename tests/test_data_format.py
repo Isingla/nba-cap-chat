@@ -159,6 +159,7 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
         ("trade_facts.csv", "9001,no,0,0,no,none,,none,no,none", "9001,no,0,0,no,none,,none,yes,X", "cannot_go_to has"),
         ("trade_facts.csv", "9001,no,0,0,no,none,,none,no,none", "9001,no,0,0,no,none,,none,no,HCG", "can_veto has"),
         ("trade_facts.csv", "9001,no,0,0,", "9001,no,0,15.5,", "line 2: trade_bonus is over 15"),
+        ("trade_facts.csv", "9001,no,0,0,", '9001,no,0,"0, up to 500",', "line 2: trade_bonus has a limit"),
         (
             "trade_facts.csv",
             "9001,no,0,0,no,none,,none,no,none,none,,",
