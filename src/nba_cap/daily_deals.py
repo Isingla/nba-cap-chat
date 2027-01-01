@@ -10,7 +10,7 @@ from datetime import date
 from fractions import Fraction
 
 from . import dates
-from .assets import RIGHTS, CapException, TradedAway, from_a_cell
+from .assets import INJURED_PLAYER, RIGHTS, CapException, TradedAway, from_a_cell
 from .data import NEW_DEAL, HardCap, League, Player, Salary
 from .day import AskOwner, Done, Line, Now, RightsTrade, rows
 from .facts import FIRST, figures, season_of
@@ -183,11 +183,17 @@ class Deal:
                 continue
             cells = _exception_cells(new) | unclear
             if i >= len(before):
-                cells = {"team": new.team, "season": new.season, "locks_under": "", "unclear": ""} | cells
+                cells = {
+                    "team": new.team,
+                    "season": new.season,
+                    "locks_under": "",
+                    "unclear": "",
+                    INJURED_PLAYER: "",
+                } | cells
                 self.facts.append({"file": "exceptions.csv", "add": cells} | about)
             else:
                 old = {column: ours[i][column] for column in cells if str(cells[column]) != ours[i][column]}
-                find = {column: value for column, value in ours[i].items() if column != "source"}
+                find = _finds(ours[i])
                 change = {"change": find, "from": old, "to": {column: cells[column] for column in old}}
                 self.facts.append({"file": "exceptions.csv"} | change | about)
             self._on_january_10(before[i] if i < len(before) else None, new, about)
@@ -253,7 +259,7 @@ class Deal:
         for row in self.now.rows("exceptions.csv", team=self.line.team, season=self.season, status="available"):
             fits = row["exception"] != "trade" or int(row["amount"] or 0) >= trade_from
             if row["exception"] in kinds and fits:
-                find = {column: value for column, value in row.items() if column != "source"}
+                find = _finds(row)
                 old = row["unclear"]
                 change = {"change": find, "from": {"unclear": old}}
                 change |= {"to": {"unclear": f"{old}. {self._why()}" if old else self._why()}}
@@ -280,6 +286,11 @@ def _exception_cells(e: CapException) -> dict:
         "expires": e.expires.isoformat() if e.expires else "",
         "detail": e.detail,
     }
+
+
+def _finds(row: dict[str, str]) -> dict[str, str]:
+    """What names a row of exceptions.csv. A person can fill in the injured player later, so he isn't part of it."""
+    return {column: value for column, value in row.items() if column not in ("source", INJURED_PLAYER)}
 
 
 def end_holds(player: str, now: Now, checked: dict) -> list[dict]:

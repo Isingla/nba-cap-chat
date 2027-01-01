@@ -78,7 +78,7 @@ def fits(one_side, league, ask):
     def run(before, sends, exception=None, seasons=5, total=142_000_000, now=8_000_000, **more):
         one_side(before, sends, [now], **more)
         with (league.folder / "exceptions.csv").open("a") as file:
-            file.write(f"RDG,2026-27,{exception},,made up\n" if exception else "")
+            file.write(f"RDG,2026-27,{exception},,made up,\n" if exception else "")
         league("trade_facts.csv", "9063,no,0,0,no,", "9063,no,0,0,yes,")
         row = f"9063,2027-28,{total // seasons},{total},{seasons},0,,,made up"
         league("rookie_extensions.csv", ROW, f"{ROW}\n{row}")

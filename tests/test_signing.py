@@ -693,13 +693,13 @@ def test_a_team_whose_lock_is_not_known_may_have_used_the_taxpayer_mid_level(sig
         (
             "exceptions.csv",
             "RDG,2026-27,trade,",
-            "RDG,2026-27,bi-annual,available,5477000,2027-04-11,,,,made up\nRDG,2026-27,trade,",
+            "RDG,2026-27,bi-annual,available,5477000,2027-04-11,,,,made up,\nRDG,2026-27,trade,",
         ),
     ]
     move = sign("Goats", "Dovetail", 5_000_000, 1, edits=edits)
     assert move["verdict"] == "not legal" and "barred" in reasons(move, "S7")
     assert sign("Goats", "Hartsock", "minimum", 1)["verdict"] == "not legal"
-    league("exceptions.csv", "RDG,2026-27,taxpayer mid-level,used up,0,2027-04-11,,,,made up\n", "")
+    league("exceptions.csv", "RDG,2026-27,taxpayer mid-level,used up,0,2027-04-11,,,,made up,\n", "")
     move = sign("Goats", "Dovetail", 5_000_000, 1)
     assert (move["verdict"], doubts(move)) == ("can't tell", {"S5"})
     assert "S5" in doubts(sign("Goats", "Hartsock", "minimum", 1))

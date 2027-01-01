@@ -84,8 +84,8 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
         ),
         (
             "exceptions.csv",
-            "used up,0,2027-04-11,,,,made up\nHCG",
-            "used up,5,2027-04-11,,,,made up\nHCG",
+            "used up,0,2027-04-11,,,,made up,\nHCG",
+            "used up,5,2027-04-11,,,,made up,\nHCG",
             "line 2: amount",
         ),
         ("linked_firsts.csv", "HCM-2027,HCM|LKF", "HCM-27,HCM|LKF", "picks has to list picks like PHX-2028"),

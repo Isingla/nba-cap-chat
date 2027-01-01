@@ -390,7 +390,7 @@ def test_not_knowing_which_team_he_cannot_go_to_gives_cant_tell(trade):
 
 def test_a_second_wait_that_only_matters_later_moves_the_first_day(trade):
     """Until January 10 an exception takes the $24,000,000 player, so nobody is combined. By January 15 it's gone."""
-    row = "RDG,2026-27,trade,available,2000000,2027-01-20,first apron,Made by trading Ulysses Thornbury,,made up\n"
+    row = "RDG,2026-27,trade,available,2000000,2027-01-20,first apron,Made by trading Ulysses Thornbury,,made up,\n"
     big = row.replace("2000000,2027-01-20,first apron", "24000000,2027-01-10,none")
     both = facts("9052", tradeable_from="2027-01-15", wait_rule="T11", combine_from="2027-02-03")
     move = trade(*COMBINE, edits=[*ROOM, ("exceptions.csv", row, row + big), both])

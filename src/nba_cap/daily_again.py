@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import league_days
-from .assets import CLEARED, ONCE_OWNED
+from .assets import CLEARED, INJURED_PLAYER, ONCE_OWNED
 from .data import UNLESS_CLAIMED, BadData, League, Salary
 from .day import Done, rows
 from .dead_money import NOT_CLEARED
@@ -377,16 +377,17 @@ def _better(old: dict, new: dict) -> bool:
     # A record from before once_owned lacks that column. One where a person filled it in is different, and stays.
     return all(
         _changes(fact) in ours
-        or _but_who_owned(_changes(fact)) in ours
+        or _without(ONCE_OWNED, _changes(fact)) in ours
+        or _without(INJURED_PLAYER, _changes(fact)) in ours
         or fact["file"] in ("free_agents.csv", EXTENSIONS)
         for fact in unsure
         if fact["file"] != "salaries.csv"
     )
 
 
-def _but_who_owned(change: dict) -> dict:
+def _without(left_out: str, change: dict) -> dict:
     return {
-        part: {column: value for column, value in cells.items() if column != ONCE_OWNED}
+        part: {column: value for column, value in cells.items() if column != left_out}
         if isinstance(cells, dict)
         else cells
         for part, cells in change.items()
@@ -404,8 +405,8 @@ def _changes(fact: dict) -> dict:
 
 def _same_or_filled(old: dict, new: dict, but: str = "") -> bool:
     """Does the new fact do the same, apart from cells that were empty and aren't any more? but is a column that can
-    be different."""
-    was, now = _changes(old), _changes(new)
+    be different. A record from before injured_player lacks that column, and the job never fills it in."""
+    was, now = (_without(INJURED_PLAYER, _changes(fact)) for fact in (old, new))
     for part in ("add", "to"):
         if part in was and part in now:
             blank = [column for column, value in was[part].items() if value == "" and column in now[part]]

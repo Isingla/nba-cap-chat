@@ -815,7 +815,7 @@ def test_signing_again_after_a_10_day_deal_is_not_a_failure_later(start):
 def test_a_team_that_lost_its_mid_level_can_use_the_room_one(start):
     old = f"PNH,{NOW},full mid-level,available,3000000,2027-04-11,,,,"
     start = edited(start, old, f"PNH,{NOW},full mid-level,not available,,,,Lost to cap room,,", "exceptions.csv")
-    start = edited(start, f"PNH,{NOW},bi-annual,available,1000001,2027-04-11,,,,made up\n", "", "exceptions.csv")
+    start = edited(start, f"PNH,{NOW},bi-annual,available,1000001,2027-04-11,,,,made up,\n", "", "exceptions.csv")
     big = "PNH,2026-27,9069,active,6000000"
     start = edited(start, big, big.replace("6000000", "9900000"))  # so there's little room left
     said = [says(amount=3_000_000), says("exception", says="room mid-level")]

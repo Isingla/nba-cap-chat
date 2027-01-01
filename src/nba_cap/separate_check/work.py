@@ -415,6 +415,13 @@ class Work:
         for who, deal in [*((name, deal) for (name, _), deal in sent.items()), *got]:
             if deal.about.get("rookie_extension") == "yes":
                 unsure.append((who, "his rookie extension counts in another way for his new team (rule L12)"))
+        injured = {row.get("injured_player") for row in mine if row["exception"] == "disabled player"} - {"", None}
+        injured = tuple(f"Made by trading {self.names.get(player, player)} to " for player in injured)
+        unsure += [
+            (name, "he may leave no trade exception, because the team got one for his injury (rule L15)")
+            for name, _ in sent
+            if name.startswith(injured)
+        ]
         if unsure and not books.why_not:
             who, why = unsure[0]
             could = ", ".join(name for name, _ in sent)
