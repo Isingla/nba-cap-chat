@@ -170,18 +170,17 @@ def collect(
         ]
         movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
         for line in movers.values():
-            stories = _stories(reader, league, links, line, links.names[line["player_id"]])
+            stories, called = _stories(reader, league, links, line, links.names[line["player_id"]])
             waived = [one for one in new if one["kind"] == "waive" and one["player_id"] == line["player_id"]]
             others = [name for id_, name in links.names.items() if id_ != line["player_id"]]
+            in_a_link = slug(called) if links.page(team_news.RUMORS, line["player_id"]) else _in_full(line, called)
             for story in stories:
                 story["claims"] = [
                     {"player_id": one["player_id"], "team": one["team"], "season": league.season}
                     | {"what": CLEARED, "says": one["day"]}
                     for one in waived
-                    if says_he_cleared(story, links.names[one["player_id"]], one["day"], others)
-                    and not may_be_someone_else(
-                        story, _in_full(line, links.names[one["player_id"]]), _called(league, one["team"])
-                    )
+                    if says_he_cleared(story, called, one["day"], others)
+                    and not may_be_someone_else(story, in_a_link, _called(league, one["team"]))
                 ]
             evidence["stories"] += stories
         evidence["schedules"] = _schedules(reader, league, every, new, day, teams)
@@ -282,7 +281,7 @@ def _compare(
     stories = {}
     for player in sorted(before & now.keys() & league.players.keys()):
         name = league.players[player].name
-        about = _stories(reader, league, links, {"player_id": player, "slug": slug(name), "day": day}, name)
+        about, _ = _stories(reader, league, links, {"player_id": player, "slug": slug(name), "day": day}, name)
         if about:
             stories[player] = {part: about[0][part] for part in ("title", "link")}
     return {"before": sorted(before), "different": sorted(now), "stories": stories}
@@ -423,31 +422,58 @@ def _traded(links: Links, label: str, ends: str, team: str, season: str) -> str 
     return fits[0] if len(fits) == 1 else None  # he may have left the league since, which is nobody's mistake
 
 
-def _stories(reader: _Reader, league: League, links: Links, line: dict, name: str) -> list[dict]:
-    """The stories about him since a month before his move. claims is empty: nobody reads the amounts out of them.
+def _stories(reader: _Reader, league: League, links: Links, line: dict, name: str) -> tuple[list[dict], str]:
+    """The stories about him since a month before his move, and his name in them. claims is empty: nobody reads the
+    amounts out of them.
 
     Hoops Rumors leaves Jr., III and the like out of many addresses, so a page that isn't there is tried without it.
     That one can be his father's, or someone else's with the same name.
     """
-    what, player = f"Hoops Rumors' page for {name}", line["player_id"]
-    full = _in_full(line, name)
+    what, player, full = f"{team_news.RUMORS}' page for {name}", line["player_id"], _in_full(line, name)
+    if address := links.page(team_news.RUMORS, player):
+        return _stories_by_hand(reader, what, line, name, address)
     news = _player_page(reader, what, player, full)
     if not news:
-        return []
+        return [], name
     if not any(exact(news.name, {player: name})):
-        reader.not_read.append(f"{what} wasn't used: it's about {news.name}")
-        return []
-    since = (date.fromisoformat(line["day"]) - timedelta(days=STORY_DAYS)).isoformat()
-    recent = [story for story in news.stories if story["published"][:10] >= since]
+        reader.not_read.append(f"{what} wasn't used: it's about {news.name}. {_add_by_hand(player)}")
+        return [], name
+    recent = _recent(news, line["day"])
     if full != without_ending(full) and not exact(news.name, {player: full})[0]:
         shared = [id_ for id_ in exact(news.name, links.names)[0] if id_ != player]
         teams = [] if shared else [one for team in links.teams.get(player, ()) for one in _called(league, team)]
         his = [story for story in recent or news.stories if _is_his(story["text"], full, teams)]
         if not his:
             reader.not_read.append(f"{what} wasn't used: no story on it shows that {news.name} is him")
-            return []
+            return [], name
         recent = [story for story in recent if story in his]
-    return [story | {"claims": []} for story in recent]
+    return [story | {"claims": []} for story in recent], name
+
+
+_PRINTED = {"jr": "Jr.", "sr": "Sr."}
+
+
+def _stories_by_hand(reader: _Reader, what: str, line: dict, name: str, address: str) -> tuple[list[dict], str]:
+    """The same from the page a person gave. No other address is tried for it. His name is then the site's, with the
+    Jr. or III that the log or our data has, because a relative can have that name too."""
+    news = _read_page(reader, what, line["player_id"], address, or_raise=False)
+    if not news:
+        return [], name
+    ending = next(
+        (has for full in (_in_full(line, name), slug(name)) if (has := full[len(without_ending(full)) :])), ""
+    )
+    short = without_ending(address)
+    if slug(news.name) not in (short, short + ending if ending else address):
+        reader.not_read.append(f"{what} wasn't used: {LINKS} says it's {address}, and that is about {news.name}")
+        return [], name
+    missing = _PRINTED.get(ending[1:], ending[1:].upper()) if slug(news.name) == short else ""
+    called = f"{news.name} {missing}".rstrip()
+    return [story | {"claims": []} for story in _recent(news, line["day"])], called
+
+
+def _recent(news: pages.News, day: str) -> list[dict]:
+    since = (date.fromisoformat(day) - timedelta(days=STORY_DAYS)).isoformat()
+    return [story for story in news.stories if story["published"][:10] >= since]
 
 
 def _in_full(line: dict, name: str) -> str:
@@ -464,19 +490,28 @@ def _called(league: League, team: str) -> tuple[str, ...]:
 def _player_page(reader: _Reader, what: str, player: str, address: str) -> pages.News | None:
     short = without_ending(address)
 
-    def read(link: str, *, or_raise: bool) -> pages.News | None:
-        url, file = PLAYER_PAGE + quote(link, safe=""), f"hoopsrumors-{player}.html"
-        return reader.page(what, url, file, lambda text: pages.stories(text, NEWS_HOST), or_raise=or_raise)
-
-    if address == short:
-        return read(address, or_raise=False)
     try:
-        return read(address, or_raise=True)
+        return _read_page(reader, what, player, address)
     except (NotFound, Moved) as error:
-        if isinstance(error, Moved) and error.to.rstrip("/") != PLAYER_PAGE + quote(short, safe=""):
-            reader.not_read.append(f"{what} wasn't used: {error}")
-            return None
-    return read(short, or_raise=False)
+        to_short = isinstance(error, NotFound) or error.to.rstrip("/") == PLAYER_PAGE + quote(short, safe="")
+        why = error
+    if address != short and to_short:
+        try:
+            return _read_page(reader, what, player, short)
+        except (NotFound, Moved) as error:
+            why = error
+    reader.not_read.append(f"{what} wasn't used: {why}. {_add_by_hand(player)}")
+    return None
+
+
+def _read_page(reader: _Reader, what: str, player: str, address: str, *, or_raise: bool = True) -> pages.News | None:
+    url, file = PLAYER_PAGE + quote(address, safe=""), f"hoopsrumors-{player}.html"
+    return reader.page(what, url, file, lambda text: pages.stories(text, NEWS_HOST), or_raise=or_raise)
+
+
+def _add_by_hand(player: str) -> str:
+    """What to do when the site calls him by another name than the log does."""
+    return f"If he has another page there, add the end of its address to {LINKS} by hand, for player {player}"
 
 
 def _is_his(text: str, full: str, teams: list[str]) -> bool:

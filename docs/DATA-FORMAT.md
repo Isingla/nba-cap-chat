@@ -656,7 +656,7 @@ below), and the command is `python3 run_day.py`. The league files there are a wh
 |---|---|
 | The league files, with each `format-NAME.txt` | The starting point with every record in the practice copy's `moves/` |
 | `moves/` | A copy of the real records, plus the ones the job added |
-| `player_links.csv` | Starts as the real one, and links made by hand in the real one always count. Which player each site means: `source`, `theirs` (the site's id for him, or his name if it has no ids), `player_id` and `how` (`name` if the job linked him, `by hand` if a person did) |
+| `player_links.csv` | Starts as the real one, and links made by hand in the real one always count. Which player each site means: `source`, `theirs` (the site's id for him, or his name if it has no ids, or for Hoops Rumors the end of his page's address), `player_id` and `how` (`name` if the job linked him, `by hand` if a person did) |
 | `saved-days/DAY/TIME/` | One run, by New York time: each page as it came, `evidence.json` (a saved day, plus `read_at` and `sizes`, how many rows each source had) and `report.json`. The log is cut to this season. No run writes over another |
 | `told.json` | What the owner has been told, so that it's said once, and since when each move is open |
 | `undone.json` | Moves a person took out, by the league's name, with the day. The job leaves them out. Delete a line to let it try again |
@@ -694,6 +694,11 @@ on it counts only if it writes his name with the ending, or writes no ending and
 Jimmy Butler's III). The team isn't enough if someone else in our data has the same name without it. If no story counts, `not_read` says so.
 He isn't `cleared waivers` if the story also names someone with another ending, or has his name both with and without the ending. A story
 that never writes the ending has to say that his team waived him. When it isn't clear, he waits for the two days.
+
+**Another first name:** Hoops Rumors calls a few players something else than the log does, such as Ron Holland for Ronald. The report then says
+that his page isn't there, or is about someone else. A person adds a line to the real `player_links.csv`: `Hoops Rumors,ron-holland,1641842,by hand`, where `theirs`
+is the end of the page's address. Only that page is read from then on, and its stories are searched for the site's own name for him. His Jr. or III from the log still
+counts, so a story about a relative with that name doesn't clear him. Look at the page first, because a father can have one too. A line taken out of the real file is gone in the next run.
 
 **Two players with one surname:** if a story also names another player we know of with his surname, a sentence with only the surname clears neither of them.
 One with the full name still does. A shorter or longer first name counts too, such as Ron for Ronald, but not for a coach: Mike Brown isn't Mikel.
