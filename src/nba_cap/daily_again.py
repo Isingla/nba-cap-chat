@@ -186,10 +186,13 @@ def _keep_departures(old: dict, new: dict) -> None:
 
 
 def _keep_required_offer(old: dict, new: dict) -> None:
-    """Keep what the first run said about a second-round pick's required offer. If it asked a person, the answer is in a
-    move of its own, and a row from the job would be there twice."""
-    new["facts"] = [fact for fact in new["facts"] if fact["file"] != OFFERS]
-    new["facts"] += [fact for fact in old["facts"] if fact["file"] == OFFERS]
+    """Keep what the first run said about a second-round pick's required offer, unless that was still being checked and
+    it's confirmed now. If it asked a person, the answer is in a move of its own, and a row from the job would be there
+    twice."""
+    was, now = (next((fact for fact in move["facts"] if fact["file"] == OFFERS), None) for move in (old, new))
+    if was and was["state"] == CHECKING and now and now["state"] != CHECKING:
+        return
+    new["facts"] = [fact for fact in new["facts"] if fact["file"] != OFFERS] + ([was] if was else [])
 
 
 def _keep_extension(old: dict, new: dict) -> None:

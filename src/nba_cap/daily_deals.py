@@ -322,7 +322,9 @@ def departure(now: Now, league: League, contract: Sequence[Salary], how: str) ->
 def required_offer(now: Now, league: League, contract: Sequence[Salary], checked: dict) -> tuple[list[dict], list[str]]:
     """The fact that a waived newcomer never signed a second-round pick's required offer, if his deal shows it, and else
     what a person has to look up (rule L14)."""
-    row, sure, ask = once_waived(league, contract, now.years(contract[0].player))
+    player = contract[0].player
+    converted = any(line.kind == "conversion" and line.player == player for line in now.seen.lines)
+    row, sure, ask = once_waived(league, contract, now.years(player), converted)
     fact = {"file": OFFERS, "add": row, "state": "confirmed" if sure else "being checked", "rule": "L14"}
     return [fact | checked] if row else [], [ask] if ask else []
 

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from math import inf
 
 from . import dates, draft_rights, limits, own, two_way_seasons
-from .assets import TRADED, WAIVED, Departure, FreeAgent, TradeFacts, TwoWaySeason
+from .assets import NO_OFFER, TRADED, WAIVED, Departure, FreeAgent, RequiredOffer, TradeFacts, TwoWaySeason
 from .certainty import named
 from .data import HardCap, League, Salary
 from .facts import FIRST, day_in_words, figures, last_day, season_after, season_start
@@ -290,38 +290,49 @@ def _required_offer(league: League, offer: TwoWayOffer, free: FreeAgent, amounts
         return
     if free.waived and free.waived < season_start(league.season):
         return
-    signed = (league.required_offers or {}).get(offer.player)
-    if signed and signed.team == offer.team:
-        return
-    name, key = league.players[offer.player].name, ("required offer", offer.player)
-    facts, links = (), links_in(signed.source) if signed else ()
-    if signed and signed.team:
-        team = league.teams[signed.team].name
-        did = f"{name} signed the one-season offer the {team} had to make him as a second-round pick"
-        if signed.going_by:
-            facts = (Fact(key, "L14", f"that {did}", None, signed.going_by, links),)
-        waived_by = {one.team for one in league.departures or () if one.player == offer.player and one.how == WAIVED}
-        if signed.team in waived_by:
-            until = season_start(season_after(league.season)).isoformat()
-            found.broken("L14", "required offer", facts, holder=team, first_day=until)
-        elif free.waived and waived_by:  # by another team, which claimed him or traded for him
-            what = f"that other teams can give {name} a two-way deal, because the {team} didn't waive him themselves. "
-            what += f"{did[:1].upper()}{did[1:]}"
-            found.facts.append(Fact(key, "L14", what, None, OUR_READING, ()))
-        else:
-            what = (
-                f"if the {team} waived {name} this season. {did[:1].upper()}{did[1:]}, so if they did, only they can "
-            )
-            found.doubts.append(Doubt("L14", what + "give him a two-way deal this season", missing=True))
+    name, signed = league.players[offer.player].name, (league.required_offers or {}).get(offer.player)
+    if signed and signed.team not in ("", NO_OFFER):
+        if signed.team != offer.team:
+            _other_teams(league, signed, free, found)
         return
     what = (
         f"that {name} isn't a second-round pick who signed the one-season offer a team had to make him, and was then "
     )
     what += "waived by it. If he is, only that team can give him a two-way deal this season"
+    key = ("required offer", offer.player)
     if signed and signed.going_by:
-        found.facts.append(Fact(key, "L14", what, None, signed.going_by, links))
-    elif not signed and free.years == 0:
+        found.facts.append(Fact(key, "L14", what, None, signed.going_by, links_in(signed.source)))
+    elif not (signed and signed.team) and free.years == 0:
         found.facts.append(Fact(key, "L14", what, None, GUESS, ()))
+
+
+def _other_teams(league: League, signed: RequiredOffer, free: FreeAgent, found: _Found) -> None:
+    """The same for a team that didn't make the offer he signed. The CBA doesn't say what a claim or a trade changes:
+    the team that made the offer waived him before a claim, and didn't after a trade."""
+    name, team, key = (
+        league.players[signed.player].name,
+        league.teams[signed.team].name,
+        ("required offer", signed.player),
+    )
+    did = f"{name} signed the one-season offer the {team} had to make him as a second-round pick"
+    so_far = [one for one in league.departures or () if one.player == signed.player and one.how == WAIVED]
+    if his := [one for one in so_far if one.team == signed.team]:
+        facts = []
+        if signed.going_by:
+            facts.append(Fact(key, "L14", f"that {did}", None, signed.going_by, links_in(signed.source)))
+        if all(one.claimed_by for one in his):
+            what = f"that the {team} are still the only team that can give {name} a two-way deal, because another team "
+            what += "claimed him when they waived him"
+            facts.append(Fact(("required offer after a claim", signed.player), "L14", what, None, OUR_READING, ()))
+        until = season_start(season_after(league.season)).isoformat()
+        found.broken("L14", "required offer", facts, holder=team, first_day=until)
+    elif free.waived and so_far:
+        what = f"that other teams can give {name} a two-way deal, because another team waived him and the {team} "
+        what += f"didn't. {did}"
+        found.facts.append(Fact(key, "L14", what, None, OUR_READING, ()))
+    else:
+        what = f"if the {team} waived {name} this season. {did}, so if they did, only they can give him a two-way deal "
+        found.doubts.append(Doubt("L14", what + "this season", missing=True))
 
 
 def _big_deal(league: League, offer: TwoWayOffer, free: FreeAgent, sheet: dict, amounts: dict, found: _Found) -> None:

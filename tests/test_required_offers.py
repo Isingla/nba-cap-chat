@@ -16,6 +16,7 @@ from test_daily_signings import day_of, facts, fine
 from test_two_way_signing import broken, free_agent, gone, told
 
 from nba_cap.daily import run
+from nba_cap.daily_again import _keep_required_offer
 from nba_cap.data import BadData
 from nba_cap.records import build, league_of
 
@@ -79,17 +80,20 @@ def test_one_source_makes_it_likely_and_is_named(sign, offer, team, verdict):
 
 
 def test_another_team_waived_him_after_a_claim(sign):
-    """The rule's words are about a player the team that made the offer waived. It did, and the claim came later."""
+    """The rule's words are about a player whom the team that made the offer waived. It did, but the CBA says nothing
+    about a claim, so it isn't firm."""
     edits = [signed("LKF"), ("departures.csv", "RDG,9061,", "LKF,9102,2026-10-24,waived,HCM,no,0,,,,x\nRDG,9061,")]
     edits += [("departures.csv", "RDG,9061,", "HCM,9102,2026-10-30,waived,,no,0,,,,x\nRDG,9061,")]
-    assert asked(sign, "Gulls", *edits)["verdict"] == "not legal"
+    move = asked(sign, "Gulls", *edits)
+    assert move["verdict"] == "likely not legal" and "claimed him when they waived him" in told(move, "rests_on")[0]
+    assert sign("Foxes", "Applegate", "two-way", 1)["verdict"] == "legal"
 
 
 def test_only_a_team_he_was_traded_to_waived_him(sign):
     """By its words the rule doesn't reach this. That's our reading, so it's likely."""
     traded = ("departures.csv", "RDG,9061,", "LKF,9102,2026-10-24,traded,,no,0,,,,x\nRDG,9061,")
     move = asked(sign, "Gulls", signed("LKF"), traded, waived_by("HCM"))
-    assert move["verdict"] == "likely legal" and "the Foxes didn't waive him" in told(move, "rests_on")[0]
+    assert move["verdict"] == "likely legal" and "the Foxes didn't. Corwin" in told(move, "rests_on")[0]
 
 
 def test_nobody_says_who_waived_him(sign):
@@ -231,6 +235,50 @@ def test_the_answer_of_a_person_stays_when_the_job_looks_again(start):
     again = fine(run(day, evidence | {"again": ["Waive 7"]}, start, records))
     assert [line.split(",")[1] for line in rows(again, SALTMARSH)] == ["PNH"]
     assert again.report["looked_again"][0]["settled"]
+
+
+def test_a_row_nobody_could_fill_in_stays(start):
+    """An empty team is allowed, and the job doesn't add a second row for him."""
+    start = longer(new_here(start)) | {NAME: f"{start[NAME]}{WINTERBOURNE},,,made up\n"}
+    for evidence in (waived(), claimed(WINTERBOURNE)):
+        result = fine(run(*evidence, start, {}))
+        assert rows(result) == [f"{WINTERBOURNE},,,made up"] and asks(result) == []
+
+
+def test_a_deal_that_was_turned_into_a_two_way_deal_can_have_been_the_offer(start):
+    line = moved("conversion", "RDG", "2026-10-15", "9062", "ContractConverted 3")
+    line["text"] = "RDG converted the contract of him to a Two-Way Contract."
+    day, evidence = day_of(line, moved("waive", "RDG", "2026-12-28", "9062", "Waive 11"))
+    result = fine(run(day, evidence, new_here(start, player="9062"), {}))
+    assert rows(result, "9062") == [] and len(asks(result)) == 1
+
+
+def test_a_claim_still_goes_in_after_a_person_confirmed_the_row(start):
+    start = longer(new_here(start), "ESPN")
+    first = fine(run(*waived(), start, {}))
+    fact = {
+        "file": NAME,
+        "change": {"player_id": WINTERBOURNE},
+        "from": {"going_by": "ESPN"},
+        "to": {"going_by": ""},
+        "state": "confirmed",
+    }
+    fact |= {"sources": [LINK, "https://log.example/x"], "checked": "2026-12-29"}
+    move = {"what": "He has a second season", "official": [LINK], "facts": [fact]}
+    records = first.records | {"2026-12-29": json.dumps({"moves": [move]})}
+    result = fine(run(*claimed(WINTERBOURNE, day="2026-12-30"), start, records))
+    assert f"HCG,2026-27,{WINTERBOURNE},active" in result.files["salaries.csv"] and len(rows(result)) == 1
+
+
+@pytest.mark.parametrize(("before", "now", "kept"), [("ESPN", "", ""), ("", "ESPN", ""), ("ESPN", "BBRef", "ESPN")])
+def test_only_a_confirmed_row_takes_the_place_of_an_unsure_one(before, now, kept):
+    def move(by):
+        add = {"player_id": "9070", "team": "none", "going_by": by}
+        return {"facts": [{"file": NAME, "add": add, "state": "being checked" if by else "confirmed"}]}
+
+    new = move(now)
+    _keep_required_offer(move(before), new)
+    assert [fact["add"]["going_by"] for fact in new["facts"]] == [kept]
 
 
 def test_data_without_the_file_still_gets_the_move_and_a_person_is_told(start):

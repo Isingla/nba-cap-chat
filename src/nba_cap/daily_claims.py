@@ -68,7 +68,7 @@ class _Claim(Deal):
     def __init__(self, line: Line, now: Now, waived: Line) -> None:
         super().__init__(line, now)
         self.waived, self.then, self.log = waived, now.files, [waived.id, line.id]
-        self.last_to_check: list[str] = []
+        self.offer_to_check: list[str] = []
         contract = now.contract(line.player)
         if not contract or contract[0].team != waived.team:  # his waiver is in our data already
             self.then, self.log = now.before(waived.id), [line.id]
@@ -107,7 +107,7 @@ class _Claim(Deal):
             self._two_way_season()
         used = self._paid_with() if self.contract[0]["status"] == "active" else None
         self._trade_facts(used)
-        self.to_check += self.last_to_check
+        self.to_check += self.offer_to_check
         old = self.league.teams[self.waived.team].name
         return self._finish(f"The {self.team} claimed {self.name} off waivers from the {old}", self.log)
 
@@ -130,7 +130,7 @@ class _Claim(Deal):
         cells, sure, asks = departure(self.now, replace(league, day=day), contract, WAIVED)
         self._fact("departures.csv", "add", cells | {"claimed_by": self.line.team}, "L14", sure)
         self.to_check += asks
-        offer, self.last_to_check = required_offer(self.now, league, contract, self.checked)
+        offer, self.offer_to_check = required_offer(self.now, league, contract, self.checked)
         self.facts += offer
 
     def _contract(self) -> None:

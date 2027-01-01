@@ -3874,6 +3874,11 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
         },
         {
+          "text": "(B) has a stated term of one (1) Season, and (C) calls for at least the Minimum Player Salary then applicable to the player",
+          "about": "the offer a team has to make a second-round pick, the Required Tender",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+        },
+        {
           "text": "The Offer Sheet cannot be for a Two-Way Contract.",
           "about": "restricted free agents",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
@@ -3928,6 +3933,10 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
         },
         {
+          "name": "CBA Article I 1, Required Tender",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+        },
+        {
           "name": "CBA Article XI 5(b)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         }
@@ -3975,8 +3984,8 @@
         "That only pay the contract itself guarantees counts toward the limit, and not what a player is owed because he was waived after January 10. This is our reading, from one real case: the Pistons waived [Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-to-sign-isaac-jones-to-two-way-contract.html) in February 2026, owed him the season, and signed him to a two-way deal six days later.",
         "The limit to the dollar. We haven't seen the league print it, so between the two numbers we say \"can't tell\".",
         "That the bans on getting a player back (L9, L13, L18) and the rule on players let go from a big deal (S13) reach two-way deals. This is our reading: the CBA's word \"Contract\" covers both kinds. No outside source says it either way. For S13 we say \"likely\".",
-        "The rule about a waived second-round pick is only in the CBA's own text. We found nobody who signed such an offer in 2026-27, so no real case has tested it.",
-        "Whether it still holds when his team traded him, or lost him on a claim, and a later team waived him. The CBA only speaks of a player waived by the team that made the offer, so we say another team is \"likely legal\".",
+        "The rule about a waived second-round pick is only in the CBA's own text. On January 1, 2027 we had found nobody who signed such an offer in 2026-27, so no real case has tested it.",
+        "What a waiver claim or a trade changes, when a later team waives him. The CBA doesn't say. After a claim the team that made the offer did waive him, so we say another team is \"likely not legal\". After a trade it didn't, so we say \"likely legal\". A second reader agreed with both, but was only 65% and 60% sure.",
         "Whether a first-round pick who hasn't signed yet can take a two-way deal from his own team. We say \"can't tell\".",
         "Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters.",
         "Whether the end moves when a game is moved after he signed. The CBA says \"games played by such Team\", and we found no real case. We move it, and the daily update says so."

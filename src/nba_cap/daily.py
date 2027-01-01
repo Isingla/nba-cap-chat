@@ -53,6 +53,7 @@ from .facts import day_in_words, figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import CLEARED, DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
+from .required_offers import FILE as OFFERS
 from .ten_days import Length, is_ten_day, length, noted
 
 PARTS = (
@@ -64,7 +65,7 @@ ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 # claims since October 2018, and the log has them all, on the same day. A late waiver ends a day later: 3 of the log's
 # 73 claims since 2015. How late one can show up isn't known. Ishaan agreed to it on 2026-12-31 (#159).
 QUIET_DAYS = 2
-HOW_HE_LEFT = ("let_go.csv", "departures.csv")  # a person can fill in both after the job did
+HOW_HE_LEFT = ("let_go.csv", "departures.csv", OFFERS)  # a person can fill these in after the job did
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
 
@@ -394,7 +395,7 @@ def _adds_how_he_left(fact: dict) -> bool:
 
 
 def _no_answers(record: str, gone: list[dict]) -> str:
-    """A record without the changes to these rows of let_go.csv and departures.csv."""
+    """A record without the changes to these rows of the files in HOW_HE_LEFT."""
     moves = json.loads(record)["moves"]
     for move in moves:
         move["facts"] = [
