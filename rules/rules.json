@@ -3961,7 +3961,7 @@
       "details": [
         "**His years:** someone with three years in the league can only get one season. Someone with exactly four can too, but only if he spent one of them on a roster for the whole regular season without playing a game. We don't have that, so the answer is \"can't tell\".",
         "**Too much guaranteed pay:** a team that waived a player or traded him away, with more than the limit guaranteed for that season and later ones together, can't give him a two-way deal until the next July 1. Other teams can.",
-        "**A second-round pick** who signed the one-season offer his team had to make him, and was then waived, can only get a two-way deal from that team that season. We don't know who signed such an offer, so for a newcomer who was waived the answer is \"likely\".",
+        "**A second-round pick** who signed the one-season offer his team had to make him, and was then waived, can only get a two-way deal from that team that season. The data says who did (`required_offers.csv`). For a newcomer who was waived and isn't in it, the answer is \"likely\".",
         "**A restricted free agent** can't get a two-way deal from another team, because an offer sheet can't be one (S14).",
         "**Goes with:** T11 (no trade for 30 days), T15 (three two-way players), L19 (three seasons with one team), S18 (moving him to a regular deal).",
         "**What `cap sign` can't do yet:** 10-day deals, and turning a training camp deal into a two-way one. The daily update knows how a 10-day deal ends and what it counts for.",
@@ -3975,7 +3975,8 @@
         "That only pay the contract itself guarantees counts toward the limit, and not what a player is owed because he was waived after January 10. This is our reading, from one real case: the Pistons waived [Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-to-sign-isaac-jones-to-two-way-contract.html) in February 2026, owed him the season, and signed him to a two-way deal six days later.",
         "The limit to the dollar. We haven't seen the league print it, so between the two numbers we say \"can't tell\".",
         "That the bans on getting a player back (L9, L13, L18) and the rule on players let go from a big deal (S13) reach two-way deals. This is our reading: the CBA's word \"Contract\" covers both kinds. No outside source says it either way. For S13 we say \"likely\".",
-        "The rule about a waived second-round pick is only in the CBA's own text.",
+        "The rule about a waived second-round pick is only in the CBA's own text. We found nobody who signed such an offer in 2026-27, so no real case has tested it.",
+        "Whether it still holds when his team traded him, or lost him on a claim, and a later team waived him. The CBA only speaks of a player waived by the team that made the offer, so we say another team is \"likely legal\".",
         "Whether a first-round pick who hasn't signed yet can take a two-way deal from his own team. We say \"can't tell\".",
         "Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters.",
         "Whether the end moves when a game is moved after he signed. The CBA says \"games played by such Team\", and we found no real case. We move it, and the daily update says so."

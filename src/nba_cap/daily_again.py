@@ -17,6 +17,7 @@ from .day import Done, rows
 from .dead_money import NOT_CLEARED
 from .judge import SOURCES
 from .records import build
+from .required_offers import FILE as OFFERS
 from .unconfirmed import printed_off_by
 
 CHECKING = "being checked"
@@ -117,6 +118,7 @@ def look_again(
         _keep_cash(one.move, done.move)
         _keep_let_go(one.move, done.move)
         _keep_departures(one.move, done.move)
+        _keep_required_offer(one.move, done.move)
         _keep_waiting(one.move, done, build(start, before))
         _keep_clearing(one.move, done)
         _keep_extension(one.move, done.move)
@@ -181,6 +183,13 @@ def _keep_departures(old: dict, new: dict) -> None:
             settled = was["state"] != CHECKING and was["add"]["guaranteed"] != ""
             if settled or fact["state"] == CHECKING or fact["add"]["guaranteed"] == "":
                 new["facts"][i] = was
+
+
+def _keep_required_offer(old: dict, new: dict) -> None:
+    """Keep what the first run said about a second-round pick's required offer. If it asked a person, the answer is in a
+    move of its own, and a row from the job would be there twice."""
+    new["facts"] = [fact for fact in new["facts"] if fact["file"] != OFFERS]
+    new["facts"] += [fact for fact in old["facts"] if fact["file"] == OFFERS]
 
 
 def _keep_extension(old: dict, new: dict) -> None:

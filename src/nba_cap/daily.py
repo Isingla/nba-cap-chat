@@ -29,7 +29,7 @@ from . import (
 from .assets import CLEARED as CLEARED_WAIVERS
 from .assets import LOCKED_UNDER, UNUSED_OPTION, WAIVED, TradeFacts, in_a_cell
 from .daily_again import CHECKING, as_record
-from .daily_deals import departure, off_waivers, traded_away_once_waived, waived_after_trade
+from .daily_deals import departure, off_waivers, required_offer, traded_away_once_waived, waived_after_trade
 from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
 from .day import (
@@ -489,6 +489,9 @@ def _waiver(line: Line, now: Now) -> Done | None:
     row, sure, to_check = departure(now, replace(league, day=date.fromisoformat(line.day)), contract, WAIVED)
     facts.append({"file": "departures.csv", "add": row} | about)
     facts[-1] |= {"state": "confirmed" if sure else CHECKING, "rule": "L14"}
+    offer, asks = required_offer(now, league, contract, checked)
+    facts += offer
+    to_check += asks
     if contract[0].status == "active":  # a two-way deal has nothing to buy out or stretch
         last = {"team": line.team, "player_id": line.player, "ended": clears}
         last["deal_ends"] = deal_ends(contract) or contract[-1].season + UNUSED_OPTION

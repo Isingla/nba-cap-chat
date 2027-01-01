@@ -24,7 +24,7 @@ LONGEST = 2  # seasons, II 11(d)
 YEARS = 4  # he needs fewer than this many in the league for the whole deal, II 11(e)(ii)
 WAIT = 30  # days before he can be traded, rule T11
 OUR_READING = "our own reading of the CBA"
-GUESS = "our own guess, because our data doesn't say who signed such an offer"
+GUESS = "our own guess, because our data doesn't say if he signed such an offer"
 DID = {WAIVED: "waived him", TRADED: "traded him away"}
 OTHERS_DID = "our own guess, because four teams have given a player a second two-way deal like this since 2023"
 BANS = ("L9", "L13", "L18")
@@ -284,19 +284,44 @@ def _two_way_guarantee(league: League, offer: TwoWayOffer, low: int) -> Fact:
 
 
 def _required_offer(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:
-    """X 4(d): a second-round pick who signed the one-season offer his team had to make him, and was then waived, can
-    only get a two-way deal from that team this season. Our data doesn't say who signed one, or who had a newcomer
-    before his last team, so that goes for every newcomer waived this season."""
-    if free.years != 0 or not free.waived and "waived" not in free.unknown:
+    """X 4(d): a second-round pick who signed the one-season offer his team had to make him, and was then waived by it,
+    can only get a two-way deal from that team this season."""
+    if not free.waived and "waived" not in free.unknown:
         return
     if free.waived and free.waived < season_start(league.season):
         return
-    name = league.players[offer.player].name
+    signed = (league.required_offers or {}).get(offer.player)
+    if signed and signed.team == offer.team:
+        return
+    name, key = league.players[offer.player].name, ("required offer", offer.player)
+    facts, links = (), links_in(signed.source) if signed else ()
+    if signed and signed.team:
+        team = league.teams[signed.team].name
+        did = f"{name} signed the one-season offer the {team} had to make him as a second-round pick"
+        if signed.going_by:
+            facts = (Fact(key, "L14", f"that {did}", None, signed.going_by, links),)
+        waived_by = {one.team for one in league.departures or () if one.player == offer.player and one.how == WAIVED}
+        if signed.team in waived_by:
+            until = season_start(season_after(league.season)).isoformat()
+            found.broken("L14", "required offer", facts, holder=team, first_day=until)
+        elif free.waived and waived_by:  # by another team, which claimed him or traded for him
+            what = f"that other teams can give {name} a two-way deal, because the {team} didn't waive him themselves. "
+            what += f"{did[:1].upper()}{did[1:]}"
+            found.facts.append(Fact(key, "L14", what, None, OUR_READING, ()))
+        else:
+            what = (
+                f"if the {team} waived {name} this season. {did[:1].upper()}{did[1:]}, so if they did, only they can "
+            )
+            found.doubts.append(Doubt("L14", what + "give him a two-way deal this season", missing=True))
+        return
     what = (
         f"that {name} isn't a second-round pick who signed the one-season offer a team had to make him, and was then "
     )
     what += "waived by it. If he is, only that team can give him a two-way deal this season"
-    found.facts.append(Fact(("required offer", offer.player), "L14", what, None, GUESS, ()))
+    if signed and signed.going_by:
+        found.facts.append(Fact(key, "L14", what, None, signed.going_by, links))
+    elif not signed and free.years == 0:
+        found.facts.append(Fact(key, "L14", what, None, GUESS, ()))
 
 
 def _big_deal(league: League, offer: TwoWayOffer, free: FreeAgent, sheet: dict, amounts: dict, found: _Found) -> None:

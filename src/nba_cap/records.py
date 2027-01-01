@@ -32,8 +32,12 @@ MAIN = {
     "draft_rights.csv": "team",
     "departures.csv": "guaranteed",
     "rookie_extensions.csv": "total",
+    "required_offers.csv": "team",
 }
-GOING_BY = ("departures.csv", "let_go.csv", "draft_rights.csv", "two_way_seasons.csv", "rookie_extensions.csv")
+GOING_BY = (
+    *("departures.csv", "let_go.csv", "draft_rights.csv", "two_way_seasons.csv", "rookie_extensions.csv"),
+    "required_offers.csv",
+)
 ABOUT_THE_AMOUNT = {
     "rookie_extensions.csv": {"going_by", "first_pay", "total"},
     "departures.csv": {"going_by", "guaranteed", "at_least", "at_most"},
