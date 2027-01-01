@@ -158,6 +158,8 @@ def ended(line: Line, now: Now) -> Done | None:
     row = {"player_id": line.player, "years": now.years(line.player)}
     row |= {"pay_last_season": "" if last_pay is None else last_pay}
     row |= _last_waiver(line, now)
+    sure = known is not None and "traded_away_by" not in known.unknown  # who traded him away since the Finals (L13)
+    row["traded_away_by"] = in_a_cell(known.traded_away_by if sure else None)
     checked = {"sources": [now.seen.log_link], "checked": now.today}
     read, to_check = now.seen.lengths[line.id].read, []
     state = "confirmed" if read else "being checked"
@@ -408,6 +410,12 @@ class _Signing(Deal):
             last = known.pay_last_season
         let_go = self.free.waived.isoformat() if self.free.waived else ""
         away = traded_away_by(self.now, self.line, let_go)
+        for listed in self.now.rows("free_agents.csv", player_id=self.line.player):
+            if (said := listed["traded_away_by"]) and away is not None and said != in_a_cell(away):
+                self.to_check.append(
+                    f"Who traded {self.name} away this season. The list of free agents had {said!r}, and the trades we "
+                    f"know of give {in_a_cell(away)!r}, which is what we wrote down (rule L13)"
+                )
         row = {"player_id": self.line.player, "minimum_deal": minimum, "likely_bonus": likely}
         row |= {"trade_bonus": likely, "rookie_extension": "no"}
         row |= {"tradeable_from": free.isoformat() if free else "", "wait_rule": rule if free else ""}

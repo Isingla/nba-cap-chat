@@ -1,8 +1,8 @@
 """Look for every way to match one team's half of a trade, and pick the one that limits it least (rules T1 to T8).
 
 A way is a list of pieces. Each piece puts some incoming players against one tool: one outgoing player (T2), several
-added together (T4), the bigger matching rule (T1), an exception the team already has (T3 or T8) or cap room (T6). No
-player is in two pieces, and no two tools are ever added together for one player (T5).
+added together (T4), the bigger matching rule (T1), an exception the team already has (T3, T8 or L15) or cap room (T6).
+No player is in two pieces, and no two tools are ever added together for one player (T5).
 
 This part knows only numbers. What isn't certain is settled before it gets here, in matching.py.
 """
@@ -44,7 +44,9 @@ class Tool:
     """An exception the team has. takes is what each incoming player would use of it: inf if he can't go in.
 
     extra says if the $250,000 comes on top of the limit, once for everyone in it. with_room is only for the room
-    mid-level, which a team with cap room keeps.
+    mid-level, which a team with cap room keeps. one is for an injured player exception (L15): it takes one player, and
+    what he doesn't use is lost, so using it costs the team nothing it could keep. instead_of is the injured player's
+    place in the case's sent, if he goes out in the same trade.
     """
 
     key: int
@@ -54,6 +56,8 @@ class Tool:
     takes: tuple[float, ...]
     extra: bool = False
     with_room: bool = False
+    one: bool = False
+    instead_of: int | None = None
 
 
 @dataclass(frozen=True)
@@ -82,6 +86,9 @@ class Case:
     minimums: frozenset[int] = frozenset()  # outgoing players of whom only one may be in a group of three or more
     combine_twice: bool = False  # T4 for two groups in one trade, which no source confirms
     room_and_tools: bool = False  # cap room and the room mid-level in one trade, which no source confirms
+    replaced: frozenset[int] = frozenset()  # outgoing players whose injury exception is used: no exception for them
+    maybe_replaced: frozenset[int] = frozenset()  # and the ones for whom we don't know that
+    replaced_can_match: bool = False  # whether their pay can still bring someone back in this trade
 
     @property
     def extra(self) -> int:
@@ -99,9 +106,14 @@ class Case:
         fits = lock is None or max(self.apron, self.next_apron) <= self.limits.line(lock)
         return fits and not (lock == FIRST and self.no_big_rule)
 
+    @property
+    def cannot_match(self) -> frozenset[int]:
+        """Outgoing players whose pay brings nobody back (L15)."""
+        return frozenset() if self.replaced_can_match else self.replaced | self.maybe_replaced
+
     def can_combine(self, sent: tuple[int, ...], back: int) -> bool:
         """May these outgoing players go as one group for this many players? (T13 and L3)"""
-        if len(sent) > 1 and self.alone & set(sent):
+        if self.cannot_match & set(sent) or len(sent) > 1 and self.alone & set(sent):
             return False
         return len(sent) < 3 or back >= len(sent) or len(self.minimums & set(sent)) < 2
 
@@ -122,8 +134,9 @@ class Piece:
 class Way:
     pieces: tuple[Piece, ...]
     cost: int
-    used: float  # how much pay went into exceptions, or what was given up to have cap room
+    used: float  # how much pay went into exceptions that would have kept it, or what was given up to have cap room
     saved: tuple[tuple[int, float], ...]  # each outgoing player who could leave a trade exception, and how big
+    ones: int = 0  # how many injured player exceptions it uses
 
     @property
     def lock(self) -> str | None:
@@ -135,7 +148,8 @@ class Way:
 
         A lock the team already has limits it no further, so it costs nothing."""
         left = sorted((amount for _, amount in self.saved if amount > 0), reverse=True)
-        return self.cost, self.used, [*(-amount for amount in left), 0], LINES.index(self.lock), len(self.pieces)
+        big = [*(-amount for amount in left), 0]
+        return self.cost, self.used, big, self.ones, LINES.index(self.lock), len(self.pieces)
 
     @property
     def kind(self) -> tuple:
@@ -161,10 +175,16 @@ class Found:
 
 @dataclass(frozen=True)
 class _Bin:
+    """takes is what each player fills of it. One that holds a single player is full with anyone who fits in it."""
+
     limit: float
     takes: tuple[float, ...]
     sent: tuple[int, ...] = ()
     tool: Tool | None = None
+
+    @property
+    def one(self) -> bool:
+        return self.tool is not None and self.tool.one
 
 
 class _Steps:
@@ -238,11 +258,12 @@ def _splits(case: Case) -> Iterator[list[tuple[int, ...]]]:
     if not players:
         yield []
         return
-    apart = case.alone | set(sorted(case.minimums - case.alone, key=lambda i: case.sent[i])[:-1])
+    useless = case.alone | case.cannot_match
+    apart = useless | set(sorted(case.minimums - useless, key=lambda i: case.sent[i])[:-1])
     alone, together = [(p,) for p in players], [tuple(players)]
     most = [(p,) for p in sorted(apart)] + [tuple(p for p in players if p not in apart)] * (len(apart) < len(players))
     # Two players on minimum deals can be combined at any time of year. Only three or more players are limited (L3).
-    small = sorted(case.minimums - case.alone, key=lambda i: -case.sent[i])[:2]
+    small = sorted(case.minimums - useless, key=lambda i: -case.sent[i])[:2]
     pair = [tuple(sorted(small)), *((p,) for p in players if p not in small)] if len(small) == 2 else alone
     first = [alone, *(groups for groups in (together, most, pair) if groups != alone)]
     first = [groups for i, groups in enumerate(first) if groups not in first[:i]]
@@ -290,7 +311,8 @@ def _most(case: Case, sent: tuple[int, ...], most: int) -> float:
 
 def _tools(case: Case, most: int) -> list[_Bin]:
     usable = [t for t in case.tools if case.allows(t.lock, most)]
-    return [_Bin(t.limit + case.extra * t.extra, t.takes, tool=t) for t in usable if case.can_match or t.with_room]
+    found = [_Bin(t.limit + case.extra * t.extra, t.takes, tool=t) for t in usable if case.can_match or t.with_room]
+    return [replace(b, takes=tuple(b.limit if p <= b.limit else inf for p in b.takes)) if b.one else b for b in found]
 
 
 def _both(packed: tuple, exceptions: tuple, full: int, group: int) -> tuple[dict, dict]:
@@ -326,9 +348,15 @@ def _finish(case: Case, matched: list[_Bin], where: dict, into: dict, tools: lis
     for piece in pieces:
         if piece.rule == "T2":
             saved[piece.sent[0]] = case.sent[piece.sent[0]] - sum(case.got[i] for i in piece.got)
-    left = tuple(sorted(saved.items())) if case.can_match else ()
-    used = sum(case.got[i] for piece in pieces if piece.tool is not None for i in piece.got)
-    return Way(tuple(pieces), max((case.cost(piece.lock) for piece in pieces), default=0), used, left)
+    left = tuple(sorted((i, a) for i, a in saved.items() if i not in case.replaced)) if case.can_match else ()
+    ones = sum(tools[spot].one for spot in into)
+    cost = max((case.cost(piece.lock) for piece in pieces), default=0)
+    return Way(tuple(pieces), cost, _kept_for_later(case, tools, into), left, ones)
+
+
+def _kept_for_later(case: Case, tools: list[_Bin], into: dict) -> float:
+    """The pay that goes into exceptions that would otherwise have kept it for another day."""
+    return sum(case.got[i] for spot, got in into.items() if not tools[spot].one for i in got)
 
 
 def _keep(best: dict, way: Way | None) -> None:
@@ -349,6 +377,12 @@ def _match(case: Case, most: int, best: dict, steps: _Steps, one_will_do: bool =
     size = max(1, count << count)
     small = steps.take(size)
     exceptions = _pack(tools, count) if small and tools else ([0] + [None] * full, []) if small else None
+    free = sum(b.limit for b in tools if b.one)
+    # For each set of players who fit in exceptions: what they use up of ones that would have kept it, and their pay
+    spent = {}
+    for group in (g for g in range(full + 1) if exceptions and exceptions[0][g] is not None):
+        pay = sum(case.got[i] for i in everyone if group >> i & 1)
+        spent[group] = (_kept_for_later(case, tools, _read(exceptions, group)) if free else pay), pay
     tried_all, done, least = small, 0, inf
     known: dict[tuple[int, ...], float] = {}
     for groups in _splits(case):
@@ -368,7 +402,7 @@ def _match(case: Case, most: int, best: dict, steps: _Steps, one_will_do: bool =
         idle = [_Bin(-1, case.got, sent=g) for g in groups if known[g] < 0]
         bins.sort(key=lambda b: b.limit)
         most_matched = sum(b.limit for b in bins)
-        if total > most_matched + sum(b.limit for b in tools) or total - most_matched > least:
+        if total > most_matched + sum(b.limit for b in tools) or total - most_matched - free > least:
             continue
         if not small or not steps.take(size):
             tried_all = False
@@ -381,15 +415,20 @@ def _match(case: Case, most: int, best: dict, steps: _Steps, one_will_do: bool =
             continue
         packed = _pack(bins, count) if bins else ([0] + [None] * full, [])
         matched = packed[0]
-        fits = [g for g in range(full + 1) if matched[full ^ g] is not None and exceptions[0][g] is not None]
-        fits.sort(key=lambda g: sum(case.got[i] for i in everyone if g >> i & 1))
-        ways = (_finish(case, bins + idle, *_both(packed, exceptions, full, group), tools, most) for group in fits)
-        way = next(filter(None, ways), None)
+        fits = sorted((g for g in spent if matched[full ^ g] is not None), key=spent.get)
+        ways = ((g, _finish(case, bins + idle, *_both(packed, exceptions, full, g), tools, most)) for g in fits)
+        at, way = next(((g, way) for g, way in ways if way), (None, None))
         if way:
             least = min(least, way.used)
             _keep(best, way)
+            # An injured player exception uses up nothing (L15), so several sets can cost the same. The order picks one.
+            for group in fits[fits.index(at) + 1 :] if free else ():
+                if spent[group][0] > spent[at][0]:
+                    break
+                _keep(best, _finish(case, bins + idle, *_both(packed, exceptions, full, group), tools, most))
             # Using exceptions as much as possible is another way teams do it, to save the outgoing players' pay.
-            _keep(best, _finish(case, bins + idle, *_both(packed, exceptions, full, fits[-1]), tools, most))
+            fullest = max(reversed(fits), key=lambda g: spent[g][1])
+            _keep(best, _finish(case, bins + idle, *_both(packed, exceptions, full, fullest), tools, most))
         elif fits:
             tried_all = False
     return tried_all
@@ -413,12 +452,32 @@ def _into_room(case: Case, best: dict) -> None:
         _keep(best, Way(tuple(pieces), 0, used, ()))
 
 
+def _choices(case: Case) -> list[Case]:
+    """The case once for each choice about an injured player who goes out in the same trade: match with his pay, or use
+    the exception for him. It can't do both (L15)."""
+    found = [replace(case, tools=tuple(t for t in case.tools if t.instead_of is None))]
+    for tool in case.tools:
+        if tool.instead_of is not None:
+            plain = replace(tool, instead_of=None)
+            found += [
+                replace(one, tools=(*one.tools, plain), replaced=one.replaced | {tool.instead_of}) for one in found
+            ]
+    return found
+
+
 @lru_cache(maxsize=4096)
 def search(case: Case, steps: int = MOST_STEPS) -> Found:
     """The best way of each kind, the least limiting first."""
+    if len(choices := _choices(case)) > 1:
+        each = [search(one, steps) for one in choices]
+        best = {}
+        for way in (way for found in each for way in found.ways):
+            _keep(best, way)
+        missed = min((found.missed for found in each if found.missed is not None), default=None)
+        return Found(tuple(sorted(best.values(), key=lambda way: way.order)), missed)
     best: dict[tuple, Way] = {}
     if not case.got:
-        saved = tuple(enumerate(case.sent)) if case.can_match else ()
+        saved = tuple((i, pay) for i, pay in enumerate(case.sent) if case.can_match and i not in case.replaced)
         return Found((Way((), 0, 0, saved),))
     _into_room(case, best)
     missed = None
@@ -431,6 +490,8 @@ def search(case: Case, steps: int = MOST_STEPS) -> Found:
 @lru_cache(maxsize=4096)
 def can(case: Case, below: int | None = None) -> bool:
     """Is there a legal way at all, or one that costs less than below? Faster than finding the best one."""
+    if len(choices := _choices(case)) > 1:
+        return any(can(one, below) for one in choices)
     best: dict[tuple, Way] = {}
     _into_room(case, best)
     for most, line in enumerate(LINES):
@@ -447,7 +508,11 @@ def _too_much(bins: list[_Bin], count: int) -> float:
     size = 1 << count
     best: list[float] = [0] + [inf] * (size - 1)
     for b in bins:
-        totals = [sum(b.takes[i] for i in range(count) if group >> i & 1) for group in range(size)]
+        takes = b.tool.takes if b.one else b.takes
+        totals = [
+            inf if b.one and group.bit_count() > 1 else sum(takes[i] for i in range(count) if group >> i & 1)
+            for group in range(size)
+        ]
         after = list(best)
         for group in range(1, size):
             part = group
@@ -464,6 +529,9 @@ def take_less(case: Case) -> tuple[int | None, bool]:
     into, count = sum(case.got), len(case.got)
     if inf in (into, case.apron, *case.sent):
         return None, True
+    if len(choices := _choices(case)) > 1:
+        each = [take_less(one) for one in choices]
+        return min(less for less, _ in each), all(tried_all for _, tried_all in each)
     least, tried_all = into, True
     for line in LINES:
         floor = max(0, case.apron - case.limits.line(line)) if line else 0
@@ -481,7 +549,7 @@ def take_less(case: Case) -> tuple[int | None, bool]:
         for bins in options:
             if count > 8:  # too many to try, so only the sums are compared, one bin at a time
                 tried_all = False
-                over = min((max(0, sum(b.takes) - b.limit) for b in bins), default=inf)
+                over = min((max(0, sum(b.takes) - b.limit) for b in bins if not b.one), default=inf)
             else:
                 gone = _Bin(0, case.got)  # leaving a player out of the trade is a way to take back less too
                 over = _too_much([*bins, gone], count)

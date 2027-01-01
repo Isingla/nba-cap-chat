@@ -5,6 +5,8 @@ $1,357,763, $2,185,116 and $2,449,421 for 0, 1 and 2 years in the league, then $
 are 105 days left. The 10-day amounts, $140,771 and $125,581 with a $15,190 top-up, are ten of the 174 days.
 """
 
+import csv
+import io
 import json
 from datetime import date, timedelta
 
@@ -228,10 +230,10 @@ def test_a_10_day_deal_that_is_over_stays_as_dead_money(start):
 @pytest.mark.parametrize(
     ("before", "after"),
     [
-        (None, "9074,4,,none,,,"),
+        (None, "9074,4,,none,,,,none"),
         (
             ("Waive", "HCG"),
-            "9074,4,,2026-12-26,2026-12-28,two-way,yes",
+            "9074,4,,2026-12-26,2026-12-28,two-way,yes,none",
         ),  # no team owes him anything, so it was a two-way
     ],
 )
@@ -748,6 +750,73 @@ def test_who_may_not_trade_for_him_again(start, lines, cell):
     assert rows(result, name="trade_facts.csv")[0].split(",")[10] == cell
 
 
+@pytest.mark.parametrize(
+    ("cell", "after"),
+    [
+        ("RDG:2026-06-20", "RDG:2026-06-20"),  # the job only reads the log from July 1, so only our list has this one
+        ("none", "none"),
+        ("", ""),  # the log can't settle it either, for the same reason
+    ],
+)
+def test_a_free_agent_we_started_with_takes_along_who_traded_him_away(start, cell, after):
+    begin = edited(start, "9101,8,9000000,none,,,,none", f"9101,8,9000000,none,,,,{cell}", "free_agents.csv")
+    ten_days = signed("10-Day Contract", player="9101")
+    again = signed("Two-Way Contract", "2027-01-08", "9101", id_="Signing 10")
+    first = fine(run(*day_of(ten_days), begin, {}))
+    assert rows(first, "9101", "trade_facts.csv")[0].split(",")[10] == after
+    over = fine(run("2027-01-07", day_of(ten_days)[1], begin, first.records))
+    assert rows(over, "9101", "free_agents.csv") == [f"9101,8,9000000,none,,,,{after}"]
+    last = fine(run("2027-01-09", day_of(ten_days, again)[1], begin, over.records))
+    assert rows(last, "9101", "trade_facts.csv")[0].split(",")[10] == after
+
+
+def crispin(deal, day="2026-12-28", id_="Signing 9"):
+    return signed(deal, day, "9101", id_=id_, name="Crispin Dovetail")
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        [crispin("10-Day Contract"), crispin("10-Day Contract", "2027-01-07", "Signing 10")],
+        [crispin("Two-Way Contract"), converted("2027-01-07") | {"player_id": "9101", "team": "PNH"}],
+    ],
+)
+def test_he_takes_it_along_to_a_second_deal_without_being_a_free_agent_in_between(start, lines):
+    """The log we read doesn't go back to June, so only his first row among the free agents had it."""
+    row = "9101,8,9000000,none,,,,"
+    begin = edited(start, f"{row}none", f"{row}RDG:2026-06-20", "free_agents.csv")
+    result = fine(run(*day_of(*lines, today="2027-01-08"), begin, {}))
+    assert rows(result, "9101", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-20"
+
+
+def test_a_team_that_sent_only_his_rights_is_not_free_when_another_team_waives_him(start):
+    """Nobody held his rights any more when we started, so the Herons, who sign and waive him, never got them."""
+    row = "9101,8,9000000,none,,,,"
+    begin = edited(start, f"{row}none", f"{row}RDG:2026-06-20:rights", "free_agents.csv")
+    waives = moved("waive", "PNH", "2026-12-30") | {"player_id": "9101"}
+    result = fine(run(*day_of(crispin("Two-Way Contract"), waives, today="2026-12-31"), begin, {}))
+    assert rows(result, "9101", "free_agents.csv")[0].split(",")[-1] == "RDG:2026-06-20:waived"
+
+
+def test_in_data_from_before_the_list_had_it_the_log_says_who_traded_him_away(start):
+    old = list(csv.reader(io.StringIO(start["free_agents.csv"])))
+    at, text = old[0].index("traded_away_by"), io.StringIO()
+    csv.writer(text, lineterminator="\n").writerows([*row[:at], *row[at + 1 :]] for row in old)
+    begin = start | {"free_agents.csv": text.getvalue()}
+    del begin["format-free-agent-trades.txt"]
+    lines = [GOATS_GOT | {"player_id": "9101"}, crispin("Two-Way Contract")]
+    result = fine(run(*day_of(*lines), begin, {}))
+    assert rows(result, "9101", "trade_facts.csv")[0].split(",")[10] == "LKF:2026-08-01"
+
+
+def test_an_empty_cell_does_not_count_while_a_team_holds_his_draft_rights(start):
+    """Then the list of draft rights says who sent them, and that is known."""
+    start["free_agents.csv"] += "9301,0,,none,,,,,made up\n"
+    line = signed("Two-Way Contract", player="9301", name="Caspian Thornquist")
+    result = fine(run(*day_of(line), start, {}))
+    assert rows(result, "9301", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:rights"
+
+
 def test_a_waiver_only_our_list_knows_about_ends_the_trade_ban_too(start):
     trade = {"id": "Trade 3", "day": "2026-08-01", "kind": "trade", "team": "LKF", "player_id": "9104"}
     trade |= {"text": "Lakeport Foxes received guard Fergus Quimby from Pinewood Herons."}
@@ -815,7 +884,7 @@ def test_signing_again_after_a_10_day_deal_is_not_a_failure_later(start):
 def test_a_team_that_lost_its_mid_level_can_use_the_room_one(start):
     old = f"PNH,{NOW},full mid-level,available,3000000,2027-04-11,,,,"
     start = edited(start, old, f"PNH,{NOW},full mid-level,not available,,,,Lost to cap room,,", "exceptions.csv")
-    start = edited(start, f"PNH,{NOW},bi-annual,available,1000001,2027-04-11,,,,made up\n", "", "exceptions.csv")
+    start = edited(start, f"PNH,{NOW},bi-annual,available,1000001,2027-04-11,,,,made up,\n", "", "exceptions.csv")
     big = "PNH,2026-27,9069,active,6000000"
     start = edited(start, big, big.replace("6000000", "9900000"))  # so there's little room left
     said = [says(amount=3_000_000), says("exception", says="room mid-level")]
@@ -937,7 +1006,7 @@ def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
     for name in ("hard_caps.csv", "trade_facts.csv"):
         kept = [line for line in start[name].splitlines(keepends=True) if "2026-1" not in line]
         start = start | {name: "".join(kept)}
-    start = edited(start, "9106,12,", "9074,9,1000000,none,,,,made up\n9106,12,", "free_agents.csv")
+    start = edited(start, "9106,12,", "9074,9,1000000,none,,,,none,made up\n9106,12,", "free_agents.csv")
     said = [says(amount=4_000_000), says("exception", says="bird rights")]
     line = signed("Contract", day="2026-10-02")
     result = fine(run(*day_of(line, story=said, caps=said, years=9, today="2026-10-03"), start, {}))

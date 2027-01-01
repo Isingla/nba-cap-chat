@@ -5,7 +5,7 @@ The log never says which pick moved, only "draft consideration", and it never sh
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
@@ -15,7 +15,9 @@ from math import inf
 from . import dates
 from .after_trade import likely_bonus_change
 from .assets import (
+    DISABLED,
     EXCEPTION_KINDS,
+    INJURED_PLAYER,
     LOCKED_UNDER,
     MOST_TRADE_BONUS,
     ONCE_OWNED,
@@ -30,7 +32,9 @@ from .daily_deals import two_way_season
 from .data import TRADE_BONUS, League, Salary, why_far_off
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
 from .facts import figures, season_after, season_of
+from .injured_player import NOT_THE_PLAYER, leaves_none
 from .judge import CAPSHEETS, Claim, Judged, Limits, follows_from, judge
+from .limits import current_exceptions
 from .matching import Range
 from .names import exact
 from .pages import SALARY, TRADE_EXCEPTION
@@ -38,7 +42,7 @@ from .parcels import Deal, Parcel
 from .rookie_extensions import extension_of
 from .trade import EXCEPTION_RULES, trade
 from .trade_back import traded_away
-from .unconfirmed import salary_ranges
+from .unconfirmed import exception_can_be_used, salary_ranges
 
 PICK_LINE = "0"  # the log's player id for a pick
 CHECKING = "We are still checking"
@@ -473,7 +477,8 @@ def _team(move: _Move, league: League, deal: Deal, side: _Side, team: dict) -> N
     if not side.sent and not side.got:
         return
     _new_exceptions(move, deal, side)
-    _used_exceptions(move, league, side)
+    gone = _gone_with_him(move, league, side)
+    _used_exceptions(move, league, side, gone)
     match = team["checks"][0]
     if side.way:
         _lock(move, side, team, match)
@@ -547,6 +552,8 @@ def _new_exceptions(move: _Move, deal: Deal, side: _Side) -> None:
     went_to = {player: parcel.taker for parcel in deal.out_of(side.id) for player in parcel.players}
     new = {e["player"]: e["amount"] for e in side.way["new_exceptions"]} if side.way else {}
     open_ = {e["player"] for e in side.way["new_exceptions"] if e["not_sure_because_of"]} if side.way else set()
+    if side.way:
+        open_ |= {player for player in side.sent if leaves_none(side.way["injured"], player)}
     ends = dates.a_year_on(move.day).isoformat()
     for player in side.sent:
         claims = side.printed.get(player, [])
@@ -566,25 +573,66 @@ def _new_exceptions(move: _Move, deal: Deal, side: _Side) -> None:
         what = f"Made by trading {move.name(player)} to {went_to[player]}"
         row = {"team": side.id, "season": move.league.season, "exception": "trade", "status": "available"}
         row |= {"amount": "" if judged.amount is None else judged.amount, "expires": ends, "locks_under": "none"}
-        move.add("exceptions.csv", {"add": row | {"detail": what, "unclear": _still(judged)}}, judged, "T3")
+        move.add(
+            "exceptions.csv",
+            {"add": row | {"detail": what, "unclear": _still(judged), INJURED_PLAYER: ""}},
+            judged,
+            "T3",
+        )
 
 
-def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
+def _gone_with_him(move: _Move, league: League, side: _Side) -> set[int]:
+    """Rule L15: once the team sends the injured player, the exception for him is gone, whether it used it in the trade
+    or not. Gives the ones that are settled here, by their place in the league's list."""
+    settled = set()
+    for key, e in current_exceptions(league, side.id):
+        usable = e.kind == DISABLED and exception_can_be_used(league, e)
+        if not usable or not side.sent or e.injured_player not in (None, *side.sent):
+            continue
+        if e.status == "used up" and not e.injured_player:
+            continue
+        row = {"team": side.id, "season": e.season, "exception": e.kind, "status": e.status, "detail": e.detail}
+        row |= {"expires": e.expires.isoformat() if e.expires else ""}
+        row |= {"amount": "" if e.amount is None else e.amount} if e.kind == DISABLED else {}  # a team can have two
+        old = {"status": e.status, "amount": e.amount, "expires": row["expires"], "detail": e.detail}
+        old |= {"unclear": e.unclear}
+        if e.status == "used up":
+            new = old | {"unclear": ""}  # used or not, it's gone with him
+        elif e.injured_player:
+            name = move.name(e.injured_player)
+            new = {"status": "not available", "amount": "", "expires": "", "unclear": ""}
+            new |= {"detail": f"Lost when {name} was traded"}
+            move.part(f"The {move.team(side.id)} no longer have the exception for {name}'s injury", None, True)
+        else:
+            new = old | {"unclear": f"{NOT_THE_PLAYER}. {CHECKING}"}
+        _change(move, "exceptions.csv", row, old, new, bool(e.injured_player), "L15")
+        settled.add(key)
+    return settled
+
+
+def _used_exceptions(move: _Move, league: League, side: _Side, settled: Collection[int]) -> None:
     ours = {
         key: e
         for key, e in enumerate(league.exceptions)
         if (e.team, e.season, e.status) == (side.id, league.season, "available")
         and (e.expires is None or e.expires >= move.day)
+        and key not in settled
     }
     amounts = figures(league.season)
     left = _left(side.way) if side.way else {}
     lost = {one["key"] for one in side.way["gives_up"]} if side.way else set()
-    could = [e for e in ours.values() if EXCEPTION_RULES.get(e.kind) in ("T3", "T8")]
+    fits = {key for way in side.ways for key in _left(way)}
+    could = [
+        e
+        for key, e in ours.items()
+        if EXCEPTION_RULES.get(e.kind) in ("T3", "T8") or e.kind == DISABLED and (key in fits or not side.ways)
+    ]
     name_of = move.team(side.id)
     for key, e in ours.items():
         claims = side.printed.get(_made_by(league, e), [])
         row = {"team": side.id, "season": e.season, "exception": e.kind, "status": e.status, "detail": e.detail}
         row |= {"expires": e.expires.isoformat() if e.expires else ""}
+        row |= {"amount": "" if e.amount is None else e.amount} if e.kind == DISABLED else {}  # a team can have two
         old = {"status": e.status, "amount": e.amount, "expires": row["expires"], "detail": e.detail}
         old |= {"unclear": e.unclear}
         name = f"{e.kind} exception{f' ({e.detail})' if e.detail else ''}"
@@ -600,6 +648,10 @@ def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
         if key in left:
             # A site that shows less than before settles which exception it was, and then the rule settles the amount.
             only = len(could) == 1 and all(_left(way).get(key) == left[key] for way in side.ways)
+            if e.kind == DISABLED:  # no site prints that it's gone, only what the players they sent left
+                best = _fits(side.way, league, side.printed)
+                fit = [way for way in side.ways if _fits(way, league, side.printed) == best]
+                only = only or best > 0 and all(key in _left(way) for way in fit)
             settled = (bool(claims) or only) and not _not_sure(side.way, key)
             judged = _judge_exception(side, claims, left[key], side.pay_known and settled)
         elif shrank:

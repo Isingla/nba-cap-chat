@@ -15,7 +15,7 @@ from math import inf
 from . import dates, draft_rights, leans, limits, own, two_way
 from .after_season import MOST_THE_CAP_RISES
 from .any_years import DEPENDS, combine
-from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
+from .assets import DISABLED, EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
 from .dead_money import part_of
@@ -786,13 +786,11 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
 
 def who_traded_him_away(league: League, player: str, facts: TradeFacts) -> TradeFacts:
     """The facts of a new deal with the teams that traded him away since the last Finals, where we know them (L13)."""
-    held, his = league.on_waivers.get(player), league.draft_rights.get(player)
-    if his:
-        away = his.traded_away_by
-    elif held and held.facts and "traded_away_by" not in held.facts.unknown:  # waived by an earlier made-up move
-        away = held.facts.traded_away_by
-    else:
+    # While a team holds his draft rights, that list says it, and his row among the free agents doesn't.
+    his = league.draft_rights.get(player) or league.free_agents.get(player)
+    if not his or his.traded_away_by is None:
         return facts
+    away = his.traded_away_by
     return replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
 
 
@@ -836,9 +834,10 @@ def _after_use(e: CapException, way: _Way, deal: _Deal, league: League, amounts:
     if kind != e.kind:  # a full mid-level used as the taxpayer one, or the other way round
         gap = amounts["full_mid_level"] - amounts["taxpayer_mid_level"]
         size += gap if way.tool.rule == "S4" else -gap
-    left = int(way.tool.limit - deal.uses)
+    left = 0 if e.kind == DISABLED else int(way.tool.limit - deal.uses)  # that one takes one player (rule L15)
     if left <= 0:  # below zero if it's open whether it still has its full amount
-        return replace(e, kind=kind, status="used up", amount=0, on_january_10=None)
+        unclear = "" if e.kind == DISABLED else e.unclear  # the grant was open, and not if some is left
+        return replace(e, kind=kind, status="used up", amount=0, on_january_10=None, unclear=unclear)
     january_10 = date.fromisoformat(amounts["exceptions_shrink_from"])
     was = (size if e.on_january_10 is None or kind != e.kind else e.on_january_10) if league.day >= january_10 else None
     return replace(e, kind=kind, amount=size - deal.uses, on_january_10=was)

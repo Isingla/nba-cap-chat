@@ -137,8 +137,8 @@ def test_later_answers_do_not_mention_moves_that_are_plainly_legal(plan):
 
 def test_a_signing_we_cannot_settle_still_puts_him_on_the_team(plan):
     # Without the exceptions we know, any could pay him this much, and the room mid-level limits them least
-    gone = ("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,,made up\n", "")
-    gone_too = ("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,,made up\n", "")
+    gone = ("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,,made up,\n", "")
+    gone_too = ("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,,made up,\n", "")
     answer = plan(
         ("sign", "Herons", "Dovetail", "5,000,000", "1"), ("waive", "Herons", "Dovetail"), edits=[gone, gone_too]
     )
@@ -421,8 +421,8 @@ def test_a_reported_trade_in_words(words):
 
 
 def test_the_way_an_unsettled_signing_counts_is_said(words, league):
-    league("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,,made up\n", "")
-    league("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,,made up\n", "")
+    league("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,,made up,\n", "")
+    league("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,,made up,\n", "")
     move = ("sign", "Herons", "Dovetail", "5,000,000", "1")
     said = words("scenario", *move, "then", "waive", "Herons", "9073", "--data", league.folder)
     assert "The next moves count Crispin Dovetail as paid with its room mid-level exception (rule S6)." in said

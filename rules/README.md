@@ -2,7 +2,7 @@
 
 # The rules we use
 
-85 NBA rules on trades, signings and free agency: 63 now, 10 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+85 NBA rules on trades, signings and free agency: 64 now, 9 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -49,6 +49,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **L12. Players just given an extension ("poison pill"):** That a trade bonus in the extension comes to nothing when he is already at 120% of his rookie scale amount. Both sides are below. How much a saved exception shrinks when he is taken into it: by what he is paid, or by the average. The CBA doesn't say, so the answer gives the lower amount and says it isn't sure. That this season's unlikely bonuses are added to the average in a full mid-level, room or bi-annual exception. That is our reading.
 - **L13. Getting a player back:** Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to. Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say "likely legal". Getting draft rights back that a team traded away the same season. Hoops Rumors says the rule doesn't reach draft rights. The by-law's words cover players on the draft list too, and we found no real case. We say "likely legal". That it covers two-way players. The by-law makes no exception for them, and we found no other source. The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **L14. Two-way and 10-day contracts:** What a two-way deal guaranteed when a team waives him from it. It can be more than the limit, and then that team can't give him another one this season. In the league's log four teams did since 2023, so we say "likely legal". That only pay the contract itself guarantees counts toward the limit, and not what a player is owed because he was waived after January 10. This is our reading, from one real case: the Pistons waived [Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-to-sign-isaac-jones-to-two-way-contract.html) in February 2026, owed him the season, and signed him to a two-way deal six days later. The limit to the dollar. We haven't seen the league print it, so between the two numbers we say "can't tell". That the bans on getting a player back (L9, L13, L18) and the rule on players let go from a big deal (S13) reach two-way deals. This is our reading: the CBA's word "Contract" covers both kinds. No outside source says it either way. For S13 we say "likely". The rule about a waived second-round pick is only in the CBA's own text. Whether a first-round pick who hasn't signed yet can take a two-way deal from his own team. We say "can't tell". Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters. Whether the end moves when a game is moved after he signed. The CBA says "games played by such Team", and we found no real case. We move it, and the daily update says so.
+- **L15. Injured player exception:** The four questions below. That the $100,000 stays for a team over the first apron. Only the CBA's text says so: the line that takes the $250,000 away doesn't name it. Whether a team can still use it after it waives the injured player. The CBA doesn't name that, and Hoops Rumors says he has to be on the roster. We say "can't tell". That a trade bonus counts against it. That follows from the CBA's words on a player's pay after the trade, and no other source says it.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
 - **X12. Each side must send and get something:** That cash under $110,000 is fine as an extra between two teams. One real trade with seven teams shows it, and one line on Hoops Rumors goes against it. Whether rights to someone picked before the last five drafts are enough. cbaguide wants a player with a real chance of signing in the NBA, or a regular in a good league abroad, and we don't check where he plays. We say "likely legal". Luke Adams of Hoops Rumors guessed [the last seven years](https://www.jotcast.com/chat/hoops-rumors-cap-cba-live-chat-7-4-2024-18735.html) in a July 2024 chat. Real trades in February 2024 and June 2026 went further back, to a 2015 and a 2017 pick. That five drafts is the cutoff. Only cbaguide gives it. We found no trade that goes against it, and count those as "legal". Whether a pick that can never arrive is enough as the only thing a team sends. No source says. Answer "can't tell".
 
@@ -1135,6 +1136,61 @@ Two-way: one or two seasons without an option, for a player with fewer than four
 - **Not confirmed:** Whether the end moves when a game is moved after he signed. The CBA says "games played by such Team", and we found no real case. We move it, and the daily update says so.
 - **Blind second answer:** agrees. 2026-12-31
 
+### L15. Injured player exception
+
+A team that loses a player for the season can get half his salary, up to the mid-level, to replace him. In a trade it takes in one player who is paid up to that and $100,000 more, if his deal ends this season. Nothing is left of it after that.
+
+- **Kind:** salary cap. **Season:** 2026-27
+- **Numbers for 2026-27:** $100,000 more in a trade
+- **Who fits:** one player, with no season after this one on his deal, guaranteed or not. His trade bonus counts.
+- **The $100,000** is still there for a team over the first apron, unlike the $250,000 in T2 and T3. Only the CBA itself says so, so if it turns on that we say "likely".
+- **No hard cap:** using it locks a team under no apron. A team that is locked already still can't go over its line.
+- **In the same trade** other players can come in by matching salaries. One player's pay can't be split over two ways.
+- **The injured player:** if the team trades him first, or he plays again, the exception is gone. Our data can't see that he plays again, so a person changes it. Once it's used, trading him later that season makes no trade exception.
+- **The last day** is March 10.
+- **Which way we show:** if it works as well as matching salaries, we show the exception, because it can't be kept for later and the players sent out then leave bigger trade exceptions. That choice is ours. `--all-ways` shows the others.
+- **Not built yet:** signing a player with it is still "can't tell".
+- **Not legal:** A team over both aprons sends nobody, and takes in a player paid $4,100,001 with a $4,000,000 injured player exception
+- **Quote:** "sign or acquire one Replacement Player to replace a player who, as a result of a Disabling Injury or Illness" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (its size):** "fifty percent (50%) of the Disabled Player’s Salary for the then-current Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (in a trade):** "the Replacement Player must have only one Season remaining on his Player Contract and the Replacement Player’s post-assignment Salary for the Salary Cap Year in which the Replacement Player is acquired may be up to" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (in a trade):** "plus, in either case, $100,000" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (the last day):** "The Exception for a Disabling Injury or Illness shall expire on the March 10 following the date the Exception is granted" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (losing it):** "If the player resumes playing for the Team, or is traded, prior to the Team’s use of its Exception, the Exception shall be extinguished" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (the injured player in a trade):** "no Traded Player Exception shall arise from trading a player during a Salary Cap Year if the Team has previously used (or simultaneously uses) a Disabled Player Exception in respect of such player during such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (what a team over the first apron loses):** "then the $250,000 allowance referenced in each of Sections 6(j)(1)(i)-(v) above shall be reduced to $0" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Source:** [CBA Article VII 6(c), 6(j), 6(m) and 6(n)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
+- **Second source:** [Hoops Rumors, disabled player exception](https://www.hoopsrumors.com/2024/08/hoops-rumors-glossary-disabled-player-exception-3.html); [Hoops Rumors, the 2023-24 ones, with the Grizzlies' trade](https://www.hoopsrumors.com/2023/11/2023-24-nba-disabled-player-exceptions.html); [RealGM, disabled player exception](https://basketball.realgm.com/analysis/240416/CBA-Encyclopedia-Disabled-Player-Exception); [Spotrac, disabled player exception](https://www.spotrac.com/news/_/id/1670/what-is-the-nba-disabled-player-exception)
+- **Not confirmed:** The four questions below.
+- **Not confirmed:** That the $100,000 stays for a team over the first apron. Only the CBA's text says so: the line that takes the $250,000 away doesn't name it.
+- **Not confirmed:** Whether a team can still use it after it waives the injured player. The CBA doesn't name that, and Hoops Rumors says he has to be on the roster. We say "can't tell".
+- **Not confirmed:** That a trade bonus counts against it. That follows from the CBA's words on a player's pay after the trade, and no other source says it.
+- **Not confirmed: likely not legal.** Does a player fit an injured player exception if his only later season is an option nobody has used yet?
+  - **For:** RealGM and Spotrac both say a deal with an option year after this season doesn't fit ([source](https://basketball.realgm.com/analysis/240416/CBA-Encyclopedia-Disabled-Player-Exception)); The CBA counts an option year as a season of the contract wherever a rule counts seasons (Article VII 9(a)(2)) ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+  - **Against:** The exception's own text only says "one Season remaining" and never mentions options ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+  - **What would settle it:** A real trade that puts such a player in one, or the league refusing it. None was found
+  - **The sure way:** have the option turned down before the trade, or match salaries
+  - **Blind second check:** leans the same way. 2027-01-01. It was 93% sure
+- **Not confirmed: likely legal.** Can a team use the exception in the same trade that sends the injured player away?
+  - **For:** The CBA has a rule for a team that "simultaneously uses" the exception while trading him, which would mean nothing if it couldn't (Article VII 6(j)) ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+  - **Against:** Hoops Rumors says a team can't use it if the injured player is no longer on the roster, and doesn't mention the same trade ([source](https://www.hoopsrumors.com/2023/11/2023-24-nba-disabled-player-exceptions.html))
+  - **What would settle it:** A real trade that does it. None was found
+  - **The sure way:** take the new player in with the exception first, and trade the injured player after that
+  - **Blind second check:** leans the same way. 2027-01-01. It was 87% sure
+- **Not confirmed: likely legal.** Can a traded player go into the exception if only his salary fits, and not his unlikely bonuses too?
+  - **For:** For a trade the CBA names only his salary, which by its own definition leaves out unlikely bonuses. For a signing, in the line before, it names both (Article VII 6(c)) ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+  - **Against:** The difference could be an oversight, and no other source mentions it
+  - **What would settle it:** A real trade where only the bonuses are over the limit. None was found
+  - **The sure way:** take a player whose salary and unlikely bonuses fit together
+  - **Blind second check:** leans the same way. 2027-01-01. It was 88% sure
+- **Not confirmed: likely not legal.** Once the exception for an injured player is used, can his own pay still bring someone back in a trade that season?
+  - **For:** The CBA says no Traded Player Exception arises from trading him, and in the CBA that name covers matching salaries in the same trade too (Article VII 6(j)) ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+  - **Against:** Most guides use that name only for a saved trade exception, and none we found says he can't be matched
+  - **What would settle it:** A real trade of such a player later that season. None was found
+  - **The sure way:** match with other players' pay, or trade him before using the exception, which then is lost
+  - **Blind second check:** leans the same way. 2027-01-01. It read it the same way without being asked, and gave no number
+- **Blind second answer:** agrees. 2027-01-01. A new blind check for the build agreed on all of it. It was 88% sure about unlikely bonuses, 93% about an open option and 87% about sending the injured player in the same trade
+
 ### X12. Each side must send and get something
 
 In a two-team trade each team has to send and receive at least one thing: a player, a pick, draft rights, swap rights or $110,000 in cash. Less cash than that is fine next to something else.
@@ -1271,16 +1327,6 @@ For six months after trading for a player, the new team can't renegotiate his de
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2026/02/top-extension-candidates-among-recently-traded-players.html)
 - **Not confirmed:** The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it.
 - **Blind second answer:** agrees. 2026-12-28
-
-### L15. Injured player exception
-
-A team that loses a player for the season can get half his salary, up to the mid-level, to replace him for one season.
-
-- **Kind:** salary cap. **Season:** 2026-27
-- **Why later:** Only a few a year
-- **Quote:** "fifty percent (50%) of the Disabled Player’s Salary for the then-current Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 6(c)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Blind second answer:** agrees. 2026-12-26
 
 ## Skip
 

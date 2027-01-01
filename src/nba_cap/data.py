@@ -415,7 +415,7 @@ def load(folder: Path) -> League:
         if salary.share_of_cap and salary.season <= now:
             row.bad("a share of the cap is only for a season whose cap isn't out yet. Write the dollars")
     signed = {(s.player, s.season) for _, s in salaries if s.status != "waived"}
-    exceptions = assets.exceptions(tables["exceptions.csv"], teams)
+    exceptions = assets.exceptions(tables["exceptions.csv"], teams, players)
     exceptions = assets.on_january_10(tables["january_10.csv"], exceptions)
     holds = assets.holds(tables["holds.csv"], teams, players, signed)
     picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)
@@ -429,7 +429,7 @@ def load(folder: Path) -> League:
     team_results = assets.team_results(tables["team_results.csv"], teams)
     results = standings.read(tables.get(standings.FILE, []), teams)  # without rows, the results aren't known
     playing = {player for player, season in signed if season == now}
-    free_agents = assets.free_agents(tables["free_agents.csv"], players, playing)
+    free_agents = assets.free_agents(tables["free_agents.csv"], teams, players, playing)
     on_waivers = _on_waivers(tables["on_waivers.csv"], teams, players, free_agents, now)
     last_trades = assets.last_trades(tables["last_trades.csv"], teams, players)
     let_go = assets.let_go(tables["let_go.csv"], teams, players)

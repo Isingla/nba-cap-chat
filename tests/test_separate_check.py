@@ -721,11 +721,13 @@ def test_claimed_and_waived_on_one_day_is_on_no_team(world):
     assert facts_of(world)[("team", SALTMARSH)]["value"] == "on no team"
 
 
-@pytest.mark.parametrize("what", ["guaranteed", "rookie extension"])
+@pytest.mark.parametrize("what", ["guaranteed", "rookie extension", "injury"])
 def test_pay_that_counts_in_another_way_leaves_the_exceptions_open(world, start, what):
     if what == "guaranteed":
         row = f"RDG,2026-27,{WHITLOCK},active,13000000,0,0,,"
         start["salaries.csv"] = start["salaries.csv"].replace(row + "yes", row + "no")
+    elif what == "injury":  # the Goats used an exception for him, so he leaves no other one (rule L15)
+        start["exceptions.csv"] += f"RDG,2026-27,disabled player,used up,0,2027-03-10,,,,made up,{WHITLOCK}\n"
     else:
         row = f"{WHITLOCK},no,0,0,"
         start["trade_facts.csv"] = start["trade_facts.csv"].replace(row + "no", row + "yes")

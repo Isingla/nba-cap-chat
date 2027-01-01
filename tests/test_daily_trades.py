@@ -89,6 +89,9 @@ def done(result):
 SWAP = (got(WHITLOCK, "RDG", "HCG"), got(FAIRWEATHER, "HCG", "RDG"))
 
 
+FOR_A_PICK = (got(CHEAP, "RDG", "HCG"), got(PICK, "HCG", "RDG"))
+
+
 GOATS_GOT = pay("RDG", FAIRWEATHER, 12_000_000)
 LEFT = {"RDG": ([GOATS_GOT, exception("RDG", WHITLOCK, 1_000_000)], "none")}
 
@@ -136,6 +139,120 @@ def test_the_last_trade_is_the_one_that_brought_him_here(start):
         ("LKF", "RDG", "2026-01-20", "2026-01-25"),  # that team waived him, so it still counts
         ("HCG", "RDG", DAY, ""),
     ]
+
+
+def injured(start, player, amount=6_000_000, status="available"):
+    """The Goats have an injured player exception. Rule L15."""
+    row = f"RDG,2026-27,disabled player,{status},{amount},2027-03-10,,,,made up,{player}\n"
+    return start | {"exceptions.csv": start["exceptions.csv"] + row}
+
+
+def his_exception(result):
+    (row,) = rows(result, "exceptions.csv", team="RDG", exception="disabled player")
+    return row["status"], row["amount"], row["detail"], row["unclear"]
+
+
+@pytest.mark.parametrize("status", ["available", "asked for"])
+def test_trading_the_injured_player_ends_the_exception_for_him(start, status):
+    """$6,000,000 is too little for Fairweather, so they didn't use it."""
+    result = run(*saved(*SWAP, caps=LEFT), injured(start, WHITLOCK, status=status), {})
+    done(result)
+    assert his_exception(result) == ("not available", "", "Lost when Abner Whitlock was traded", "")
+    assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"] == ("1000000", "2027-12-28", False)
+
+
+def test_one_that_took_a_player_in_is_used_up_whole(start):
+    """Fairweather goes into it, so the Goats keep all of Whitlock's $13,000,000, as the site prints."""
+    caps = {"RDG": ([GOATS_GOT, exception("RDG", WHITLOCK, 13_000_000)], "none")}
+    result = run(*saved(*SWAP, caps=caps), injured(start, CHEAP, 12_500_000), {})
+    done(result)
+    assert his_exception(result) == ("used up", "0", "", "")
+    assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"][0] == "13000000"
+
+
+def test_one_that_the_team_did_not_use_stays_as_it_was(start):
+    result = run(*saved(*SWAP, caps=LEFT), injured(start, CHEAP, 12_500_000), {})
+    done(result)
+    assert his_exception(result) == ("available", "12500000", "", "")
+
+
+def test_nobody_can_count_on_it_while_we_do_not_know_who_it_is_for(start):
+    result = run(*saved(*SWAP, caps=LEFT), injured(start, ""), {})
+    done(result)
+    status, amount, _, unclear = his_exception(result)
+    assert (status, amount) == ("available", "6000000") and "doesn't say who that is" in unclear
+    again = run(*saved(*SWAP, caps=LEFT), injured(start, ""), result.records)
+    assert again.records == result.records
+
+
+def test_it_is_gone_too_if_it_could_have_been_used_in_the_trade_he_left_in(start):
+    """Nobody has settled if that's allowed. Either way nothing is left of it."""
+    result = run(*saved(*SWAP), injured(start, WHITLOCK, 12_500_000), {})
+    done(result)
+    assert his_exception(result)[0::3] == ("not available", "")
+
+
+def test_a_team_with_two_of_them_loses_the_right_one(start):
+    start = injured(injured(start, CHEAP, 12_500_000), WHITLOCK)
+    result = run(*saved(*SWAP, caps=LEFT), start, {})
+    done(result)
+    found = rows(result, "exceptions.csv", team="RDG", exception="disabled player")
+    assert [(row["status"], row["injured_player"]) for row in found] == [
+        ("available", CHEAP),
+        ("not available", WHITLOCK),
+    ]
+
+
+def test_an_injured_player_exception_he_does_not_fit_in_leaves_no_doubt_about_another_one(start):
+    """Cheap is paid $2,837,738, so he only fits in the Gulls' $6,500,000. They have one for an injured player too."""
+    row = "HCG,2026-27,disabled player,available,1000000,2027-03-10,,,,made up,9009\n"
+    start = start | {"exceptions.csv": start["exceptions.csv"] + row}
+    result = run(*saved(*FOR_A_PICK), start, {})
+    without = run(
+        *saved(got(CHEAP, "RDG", "HCG"), got(PICK, "HCG", "RDG")),
+        start | {"exceptions.csv": start["exceptions.csv"].replace(row, "")},
+        {},
+    )
+    assert new_exceptions(result, "HCG") == new_exceptions(without, "HCG")
+
+
+def test_whose_exception_was_used_is_not_known_so_what_he_leaves_is_not_either(start):
+    row = "RDG,2026-27,disabled player,used up,0,2027-03-10,,,,made up,\n"
+    result = run(*saved(*FOR_A_PICK), start | {"exceptions.csv": start["exceptions.csv"] + row}, {})
+    (made,) = [
+        row
+        for text, row in new_exceptions(result, "RDG").items()
+        if text.startswith("Made by trading Cormac Quillfeather")
+    ]
+    assert made[2]
+
+
+def test_one_that_may_be_used_up_is_gone_with_the_injured_player(start):
+    """What he leaves isn't sure: nothing, if the team did use it."""
+    row = f"RDG,2026-27,disabled player,used up,0,2027-03-10,,,It may not be used,made up,{CHEAP}\n"
+    result = run(*saved(*FOR_A_PICK), start | {"exceptions.csv": start["exceptions.csv"] + row}, {})
+    (found,) = rows(result, "exceptions.csv", team="RDG", exception="disabled player")
+    assert (found["status"], found["unclear"]) == ("used up", "")
+    (made,) = [
+        row
+        for text, row in new_exceptions(result, "RDG").items()
+        if text.startswith("Made by trading Cormac Quillfeather")
+    ]
+    assert made[2]
+
+
+def test_a_person_looks_if_his_pay_may_bring_nobody_back(start):
+    row = "RDG,2026-27,disabled player,used up,0,2027-03-10,,,,made up,\n"
+    result = run(*saved(*SWAP), start | {"exceptions.csv": start["exceptions.csv"] + row}, {})
+    assert any("How the salaries match for the Goats" in line for line in result.report["to_check"])
+
+
+def test_a_record_from_before_the_injured_player_was_in_it_is_the_same():
+    old = {"file": "exceptions.csv", "add": {"team": "RDG", "amount": 5}, "state": "confirmed"}
+    new = old | {"add": {"team": "RDG", "amount": 5, "injured_player": ""}}
+    open_ = {"file": "exceptions.csv", "add": {"team": "HCG", "amount": 7}, "state": daily_again.CHECKING}
+    settled = open_ | {"state": "confirmed"}
+    assert daily_again._better({"facts": [old, open_]}, {"facts": [new, settled]})
 
 
 def test_an_exception_no_site_shows_yet_is_our_estimate(start):
@@ -448,7 +565,7 @@ def test_a_two_way_player_only_changes_teams(start):
 
 def test_a_team_with_two_trade_exceptions_of_enough_size_waits(start):
     """Two could have paid for him, so no rule says which one did."""
-    old = "HCG,2026-27,trade,available,6500000,2027-02-05,first apron,Made by trading Dexter Coalbrook,,made up\n"
+    old = "HCG,2026-27,trade,available,6500000,2027-02-05,first apron,Made by trading Dexter Coalbrook,,made up,\n"
     second = old.replace("6500000", "6000000").replace("Dexter Coalbrook", "Edmund Nightingale")
     files = edited(start, "exceptions.csv", old, old + second)
     result = run(*saved(got(CHEAP, "RDG", "HCG")), files, {})

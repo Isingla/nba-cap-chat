@@ -1,0 +1,27 @@
+{
+  "adds": "Which teams traded each free agent away since the last Finals game",
+  "columns": {
+    "free_agents.csv": {
+      "traded_away_by": ""
+    }
+  },
+  "without_it": {
+    "ask": [
+      "scenario",
+      "sign",
+      "Herons",
+      "Dovetail",
+      "3000000",
+      "2",
+      "then",
+      "trade",
+      "Herons",
+      "9101",
+      "Gulls",
+      "2029 second",
+      "--on",
+      "2027-05-01"
+    ],
+    "says": "whether the Gulls already traded Crispin Dovetail away this season"
+  }
+}

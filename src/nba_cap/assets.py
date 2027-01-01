@@ -25,13 +25,14 @@ class ExceptionKind:
     shrinks: bool = True
 
 
+DISABLED = "disabled player"  # what the CBA calls an injured player exception (rule L15)
 # Rule M7 names the ones that use up room. The room mid-level isn't one of them. Rule S12 says which ones shrink.
 EXCEPTION_KINDS = {
     "full mid-level": ExceptionKind("S4", FIRST),
     "taxpayer mid-level": ExceptionKind("S5", SECOND),
     "room mid-level": ExceptionKind("S6", uses_room=False),
     "bi-annual": ExceptionKind("S7", FIRST),
-    "disabled player": ExceptionKind("L15", shrinks=False),
+    DISABLED: ExceptionKind("L15", shrinks=False),
     "trade": ExceptionKind("T3", shrinks=False),
 }
 EXCEPTION_STATUSES = ("available", "asked for", "used up", "not available")
@@ -56,6 +57,7 @@ class CapException:
     unclear: str = ""
     on_january_10: int | None = None  # what was unused that day, if some was used since. Rule S12 needs it
     source: str = ""
+    injured_player: str | None = None  # who an injured player exception is for. None if we don't know
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,7 @@ class LinkedFirsts:
 
 LANDINGS = "landings"  # the column in linked_firsts.csv that the change pick-landings adds
 ONCE_OWNED = "once_owned"  # the column in picks.csv that the change pick-once-owned adds
+INJURED_PLAYER = "injured_player"  # the column in exceptions.csv that the change injured-player adds
 COLUMNS = {
     "exceptions.csv": [
         *["team", "season", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
@@ -171,7 +174,7 @@ COLUMNS = {
 }
 
 
-def _exception(row: Row, teams: Collection[str]) -> CapException:
+def _exception(row: Row, teams: Collection[str], players: Collection[str]) -> CapException:
     team, season = row.known("team", teams, "teams.csv"), row.season()
     name = row.one_of("exception", EXCEPTION_KINDS)
     status = row.one_of("status", EXCEPTION_STATUSES)
@@ -194,6 +197,11 @@ def _exception(row: Row, teams: Collection[str]) -> CapException:
         row.bad("amount has to be 0 when it's used up")
     elif status == "available" and amount == 0:
         row.bad("nothing is left, so status has to be used up")
+    injured = row.cells[INJURED_PLAYER]
+    if name != DISABLED:
+        row.empty([INJURED_PLAYER], "unless it's a disabled player exception")
+    elif injured:
+        row.known(INJURED_PLAYER, players, "players.csv")
     return CapException(
         team,
         season,
@@ -205,14 +213,15 @@ def _exception(row: Row, teams: Collection[str]) -> CapException:
         row.cells["detail"],
         row.cells["unclear"],
         source=row.cells["source"],
+        injured_player=injured or None,
     )
 
 
-def exceptions(rows: list[Row], teams: Collection[str]) -> tuple[CapException, ...]:
-    found = [_exception(row, teams) for row in rows]
+def exceptions(rows: list[Row], teams: Collection[str], players: Collection[str]) -> tuple[CapException, ...]:
+    found = [_exception(row, teams, players) for row in rows]
     first: dict[tuple[str, str, str], str] = {}
     for row, exception in zip(rows, found, strict=True):
-        if exception.kind in ("trade", "disabled player"):  # a team can have several of these
+        if exception.kind in ("trade", DISABLED):  # a team can have several of these
             continue
         kind = "mid-level" if exception.kind.endswith("mid-level") else exception.kind
         place = first.setdefault((exception.team, exception.season, kind), row.place)
@@ -324,9 +333,12 @@ class FreeAgent:
     off_two_way: bool = False  # his own team is moving him from a two-way deal to a regular one (rule S18)
     signed_as_free_agent: bool | None = True  # rule M3: for a two-way deal, if he signed that one so
     not_cleared: str = ""  # what we go by while it isn't confirmed that nobody claimed him (rule S16)
+    traded_away_by: "tuple[TradedAway, ...] | None" = None  # since the last Finals game (rule L13). He takes it along
 
 
-def free_agents(rows: list[Row], players: Collection[str], signed: Collection[str]) -> dict[str, FreeAgent]:
+def free_agents(
+    rows: list[Row], teams: Collection[str], players: Collection[str], signed: Collection[str]
+) -> dict[str, FreeAgent]:
     """signed is every player with a contract this season. He can't be a free agent too."""
     unique(rows, "player_id")
     found = {}
@@ -356,6 +368,7 @@ def free_agents(rows: list[Row], players: Collection[str], signed: Collection[st
             unknown=frozenset() if row.cells["waived"] else frozenset(["waived"]),
             years_by=years_by,
             not_cleared=not_cleared,
+            traded_away_by=_traded_away(row, teams) if row.cells["traded_away_by"] else None,
         )
     return found
 

@@ -130,6 +130,19 @@ def test_two_sources_say_a_trade_exception_took_him(start):
     assert "HCG,2026-27,first apron,S16,Used the trade exception to claim " in result.files["hard_caps.csv"]
 
 
+def test_nothing_is_left_of_an_injured_player_exception_that_took_him(start):
+    """Rule L15. It takes one player, and he is paid $3,612,737 of the $6,000,000."""
+    start["exceptions.csv"] += (
+        f"HCG,{NOW},disabled player,available,6000000,2027-03-10,,,Only one report,made up,9005\n"
+    )
+    said = [says("exception", player=WINTERBOURNE, team="HCG", says="disabled player")]
+    result = fine(run(*claimed(WINTERBOURNE, story=said, caps=said), start, {}))
+    assert exception(result.files, "HCG", "disabled player") == ("used up", "0", "")
+    assert next(r for r in result.files["exceptions.csv"].splitlines() if "disabled player,used up" in r).endswith(
+        ",9005"
+    )
+
+
 def test_a_claim_after_the_season_locks_the_team_next_season_too(start):
     """Rule L1. The Herons waive him on May 4."""
     said = [says("exception", player=WINTERBOURNE, team="HCG", says="trade")]
@@ -228,8 +241,9 @@ THERE_AND_BACK = [
 RIGHTS_TWICE = rights(("RDG", "LKF", "2026-06-24"), player="9017")  # and the Foxes sent them on to the Gulls
 
 
-@pytest.mark.parametrize("next_deal", ["claim", "signing"])
-@pytest.mark.parametrize(
+LATE = "RDG:2026-07-10:waived"
+
+once_he_is_waived = pytest.mark.parametrize(
     ("before", "more", "since", "waived_by", "after"),
     [
         ("RDG:2026-06-24:rights", {}, [], "HCG", "none"),  # the Goats sent his rights to the team that waived him
@@ -242,6 +256,10 @@ RIGHTS_TWICE = rights(("RDG", "LKF", "2026-06-24"), player="9017")  # and the Fo
         ("", {}, [], "HCG", ""),  # nobody has looked, and one waiver doesn't make it none
     ],
 )
+
+
+@pytest.mark.parametrize("next_deal", ["claim", "signing"])
+@once_he_is_waived
 def test_who_is_free_to_trade_for_a_draftee_after_a_waiver(start, before, more, since, waived_by, after, next_deal):
     """By-law 4.05(b). A claim and a new deal after the same waiver say the same."""
     if waived_by == "LKF":  # he plays for the Foxes by now
@@ -255,6 +273,67 @@ def test_who_is_free_to_trade_for_a_draftee_after_a_waiver(start, before, more, 
     result = fine(run(today, evidence | more, begin, {}))
     assert rows(result, "9017")[-1].startswith("PNH,")
     assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == after
+
+
+@once_he_is_waived
+def test_the_list_of_free_agents_says_it_from_the_day_he_is_waived(start, before, more, since, waived_by, after):
+    """The same teams as once he has signed, so a made-up signing says what a real one would (#139)."""
+    if waived_by == "LKF":
+        start = edited(start, "HCG,2026-27,9017,", "LKF,2026-27,9017,")
+        start["last_trades.csv"] += "9017,HCG,LKF,2026-08-01,,,made up\n"
+    begin, lines = drafted(start, before, *since, moved("waive", waived_by, "2026-12-28", "9017", "Waive 11"))
+    today, evidence = day_of(*lines, today="2026-12-29")
+    waived = fine(run(today, evidence | more, begin, {}))
+    assert rows(waived, "9017", "free_agents.csv")[0].split(",")[-1] == after
+    signs = moved("signing", "PNH", "2026-12-30", "9017", "Next 12")
+    signs["text"] = "Pinewood Herons signed Ignatius Birdsong to a Two-Way Contract."
+    signed = fine(run("2026-12-31", day_of(*lines, signs)[1] | more, begin, waived.records))
+    assert rows(signed, "9017", "free_agents.csv") == []
+    assert rows(signed, "9017", "trade_facts.csv")[0].split(",")[10] == after
+
+
+@pytest.fixture
+def rights_found_later(start):
+    """The Gulls waive him, and it looks as if the Goats sent his rights to them. Then a person writes down that the
+    Goats sent them to the Foxes. What each later day has, and the first result."""
+    waives = moved("waive", "HCG", "2026-12-28", "9017", "Waive 11")
+    begin, lines = drafted(start, "RDG:2026-06-24:rights", waives)
+    first = fine(run(*day_of(*lines), begin, {}))
+    assert rows(first, "9017", "free_agents.csv")[0].split(",")[-1] == "none"
+    return begin, lines, first
+
+
+@pytest.mark.parametrize("day", ["2026-12-30", "2027-01-02"])
+def test_looking_again_settles_the_rest_and_asks_about_who_traded_him(rights_found_later, day):
+    """On the second day he has cleared waivers. The cell could be a person's, so the job asks and leaves it."""
+    begin, lines, first = rights_found_later
+    evidence = day_of(*lines)[1] | RIGHTS_TWICE | {"again": ["Waive 11"]}
+    result = fine(run(day, evidence, begin, first.records))
+    row = rows(result, "9017", "free_agents.csv")[0].split(",")
+    assert row[-1] == "none" and (row[-2] == "yes") == (day == "2027-01-02")
+    asked = [one for one in result.report["to_check"] if "RDG:2026-06-24:waived" in one]
+    assert len(asked) == (day == "2027-01-02")
+
+
+def test_what_a_person_put_right_in_his_row_stays_when_it_is_looked_at_again(rights_found_later):
+    begin, lines, first = rights_found_later
+    records = {
+        day: text.replace('"traded_away_by": "none"', f'"traded_away_by": "{LATE}"')
+        for day, text in first.records.items()
+    }
+    assert records != first.records
+    evidence = day_of(*lines)[1] | {"again": ["Waive 11"]}
+    result = fine(run("2027-01-02", evidence, begin, records))
+    assert rows(result, "9017", "free_agents.csv")[0].split(",")[-2:] == ["yes", LATE]
+
+
+def test_a_rights_trade_found_after_the_waiver_counts_when_he_signs_and_a_person_is_told(rights_found_later):
+    begin, lines, first = rights_found_later
+    signs = moved("signing", "PNH", "2026-12-30", "9017", "Next 12")
+    signs["text"] = "Pinewood Herons signed Ignatius Birdsong to a Two-Way Contract."
+    result = fine(run("2026-12-31", day_of(*lines, signs)[1] | RIGHTS_TWICE, begin, first.records))
+    assert rows(result, "9017", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-24:waived"
+    assert any("Who traded Ignatius Birdsong away this season" in one for one in result.report["to_check"])
 
 
 def test_a_team_the_log_calls_something_else_is_free_too(start):

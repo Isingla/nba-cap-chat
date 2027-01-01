@@ -375,8 +375,8 @@ HERONS_LOCK = (
     "PNH,2026-27,first apron,S4,Signed someone,2026-07-08,made up",
 )
 NO_HERONS_EXCEPTIONS = (
-    ("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,,made up\n", ""),
-    ("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,,made up\n", ""),
+    ("exceptions.csv", "PNH,2026-27,full mid-level,available,3000000,2027-04-11,,,,made up,\n", ""),
+    ("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,,,,made up,\n", ""),
 )
 
 
