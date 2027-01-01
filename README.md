@@ -28,7 +28,7 @@ is older than the data, it says so and stops. If the data is a step behind, answ
 |---|---|---|
 | `cap sheet TEAM` | Adds up a team's books | Every salary, dead money, the three totals, the distance to the cap, tax and both aprons, cap room, the tax bill, any hard cap and why, exceptions, picks, draft rights, and contracts for later seasons |
 | `cap player PLAYER` | Looks up a contract | His team and pay in each season, with options and what isn't guaranteed |
-| `cap trade TEAM "SENDS" TEAM "SENDS"` | Checks a trade between two or more teams | A verdict, then for each team: what it sends and gets, how the salaries match or how far off they are, new trade exceptions, pick problems, roster size and distance to the aprons |
+| `cap trade TEAM "SENDS" TEAM "SENDS"` | Checks a trade between two or more teams | A verdict, then for each team: what it sends and gets, how the salaries match or how far off they are, new trade exceptions, an injured player exception it uses or loses, pick problems, roster size and distance to the aprons |
 | `cap sign TEAM PLAYER SALARY YEARS` | Checks signing a free agent, or moving a team's own two-way player to a regular deal | A verdict, which exception or cap room pays for it, what's left of that, any new hard cap, and the most the team can pay if it fails |
 | `cap sign TEAM PLAYER two-way YEARS` | Checks signing a free agent to a two-way deal, for 1 or 2 seasons. It can't turn a training camp deal into one | A verdict, how many two-way spots are left, what he is paid, and when he can be traded |
 | `cap sign TEAM PLAYER` | Finds the most a team can offer him | The amount, the number of seasons and what pays for it. If that brings a new hard cap, also the most without one |

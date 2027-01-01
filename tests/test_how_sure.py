@@ -138,7 +138,7 @@ def test_a_match_never_rests_on_a_disputed_exception_without_saying_so(one_side,
     """He fits in it, but the bigger rule works too, and only his pay could change that. So that is the way to show."""
     one_side(200 * M, [20 * M], [24 * M], checking=[9063], source=ANY)
     with (league.folder / "exceptions.csv").open("a") as file:
-        file.write("RDG,2026-27,trade,available,24000000,2027-02-05,none,Made by a trade,Reports differ,made up\n")
+        file.write("RDG,2026-27,trade,available,24000000,2027-02-05,none,Made by a trade,Reports differ,made up,\n")
     (move,) = ask("trade", *one_side.sides, "--data", league.folder)["moves"]
     goats = team(move, GOATS)
     assert (move["verdict"], check(goats, "salary matching")["way"]) == ("likely legal", ["T1"])

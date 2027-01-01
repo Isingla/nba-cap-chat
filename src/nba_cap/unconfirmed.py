@@ -8,7 +8,7 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass, replace
 from math import inf
 
-from .assets import CapException, FreeAgent, LetGo
+from .assets import DISABLED, CapException, FreeAgent, LetGo
 from .data import UNLESS_CLAIMED, League, Salary
 from .facts import both_sides, day_in_words, figures, season_after, season_of
 from .judge import MINIMUM, SITES, site
@@ -39,10 +39,12 @@ class Fact:
     off_by: int | None = None
     whose: str = ""  # what the number is, such as "Ann's salary"
     question: str | None = None  # an unclear rule, with both sides in rules.json
+    why: str = ""  # why it isn't confirmed, in place of whose number it is
 
     def plain(self) -> dict:
         figure = {"amount": self.amount, "source": self.source, "links": list(self.links), "off_by": self.off_by}
         about = {"rule": self.rule, "what": self.what, "missing_fact": True, "link": None, "question": self.question}
+        about |= {"why": self.why} if self.why else {}
         return about | {"figure": figure} | ({"both_sides": both_sides(self.question)} if self.question else {})
 
 
@@ -131,7 +133,7 @@ def cleared_fact(league: League, free: FreeAgent) -> Fact | None:
 
 
 def _exception_key(e: CapException) -> tuple[str, ...]:
-    return "exception", e.team, e.kind, e.detail, str(e.expires), str(e.amount)
+    return "exception", e.team, e.kind, e.detail, str(e.expires), str(e.amount), e.injured_player or ""
 
 
 def _bonus_key(player: str) -> tuple[str, ...]:
@@ -290,9 +292,15 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
             amount = 0 if e.status == "used up" else e.amount
             if amount is None:
                 continue  # there is no figure to go by
+            if e.kind == DISABLED:  # its size follows from the CBA. Only the grant is open, or if it's used
+                can = "have nothing left of" if e.status == "used up" else "can use"
+                what = f"that the {league.teams[e.team].name} {can} their injured player exception"
+                key, links, why = _exception_key(e), links_in(e.source), e.unclear.rstrip(".")
+                found[key] = Fact(key, "L15", what, None, _sites(e.source), links, why=why)
+                continue
             about = f" ({e.detail})" if e.detail else ""
             what = f"how much is left of the {league.teams[e.team].name}' {e.kind} exception{about}"
-            rule = {"trade": "T3", "disabled player": "L15"}.get(e.kind, "T8")
+            rule = "T3" if e.kind == "trade" else "T8"
             add(_exception_key(e), rule, what, amount, _sites(e.source), e.source)
     for b in league.bonuses:
         if b.player in players and b.season == league.season and not b.all_known and bonus_is_open(league, b.player):

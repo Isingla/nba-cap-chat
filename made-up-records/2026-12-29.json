@@ -80,7 +80,8 @@
             "expires": "2027-12-29",
             "locks_under": "none",
             "detail": "Made by trading Cormac Quillfeather",
-            "unclear": ""
+            "unclear": "",
+            "injured_player": ""
           },
           "state": "confirmed",
           "sources": [

@@ -415,7 +415,7 @@ def load(folder: Path) -> League:
         if salary.share_of_cap and salary.season <= now:
             row.bad("a share of the cap is only for a season whose cap isn't out yet. Write the dollars")
     signed = {(s.player, s.season) for _, s in salaries if s.status != "waived"}
-    exceptions = assets.exceptions(tables["exceptions.csv"], teams)
+    exceptions = assets.exceptions(tables["exceptions.csv"], teams, players)
     exceptions = assets.on_january_10(tables["january_10.csv"], exceptions)
     holds = assets.holds(tables["holds.csv"], teams, players, signed)
     picks = assets.picks(tables["picks.csv"], teams, draft_year(now) if now else 0, problems)

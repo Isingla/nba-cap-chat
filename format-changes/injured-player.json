@@ -1,0 +1,8 @@
+{
+  "adds": "Which player an injured player exception is for",
+  "columns": {"exceptions.csv": {"injured_player": ""}},
+  "without_it": {
+    "ask": ["trade", "Miners", "9024", "Herons", "2028 second"],
+    "says": "our data doesn't say which player"
+  }
+}

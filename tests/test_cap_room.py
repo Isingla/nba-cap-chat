@@ -110,7 +110,7 @@ def test_the_room_mid_level_does_not_use_up_room(herons):
 
 def test_an_exception_the_league_has_not_granted_does_not_count(herons):
     asked = (
-        "PNH,2026-27,bi-annual,not available,,,,Used last season,,made up\n"
+        "PNH,2026-27,bi-annual,not available,,,,Used last season,,made up,\n"
         "PNH,2026-27,disabled player,asked for,9000000,2027-03-10,"
     )
     assert room(herons(("exceptions.csv", "PNH,2026-27,bi-annual,available,1000001,2027-04-11,", asked))) == (

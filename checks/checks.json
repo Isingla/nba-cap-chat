@@ -206,6 +206,14 @@
       "commands": [["python3", "checks/real_once_owned.py"]]
     },
     {
+      "id": "real-injured",
+      "step": 3,
+      "remember": true,
+      "what": "Through the real command line: every real injured player exception takes in the best paid player who fits, not the next one up, and ends when the injured player is traded",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_injured.py"]]
+    },
+    {
       "id": "trade-value",
       "step": 4,
       "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a result, and past trades are called right at least as often as by naming whoever got the best player",

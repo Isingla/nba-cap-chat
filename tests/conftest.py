@@ -87,6 +87,7 @@ def one_side(ask, league):
     checking has the players whose pay isn't confirmed, and source is whose number that is. The Goats' are 9048 and up,
     and the Herons' 9063 and up.
     no_combining has players who came too recently to be combined.
+    injured is the player an injured player exception is for.
     others is what the rest of the Herons are paid. The whole answer is in one_side.move.
     """
 
@@ -102,6 +103,7 @@ def one_side(ask, league):
         source="Capsheets",
         no_combining=(),
         exception=None,
+        injured="",
         others=100_000_000,
     ):
         def rows(team, first, pays):
@@ -126,8 +128,8 @@ def one_side(ask, league):
         spent = league.folder / "exceptions.csv"
         spent.write_text("".join(row for row in spent.open() if not row.startswith("RDG")))
         with spent.open("a") as file:
-            file.write("RDG,2026-27,bi-annual,not available,,,,Used last season,,made up\n")
-            file.write(f"RDG,2026-27,{exception},,,,made up\n" if exception else "")
+            file.write("RDG,2026-27,bi-annual,not available,,,,Used last season,,made up,\n")
+            file.write(f"RDG,2026-27,{exception},,,,made up,{injured}\n" if exception else "")
         caps = league.folder / "hard_caps.csv"
         caps.write_text(caps.read_text().replace("RDG,2026-27,none,,,", f"RDG,2026-27,{lock}"))
         out = ",".join(str(9048 + i) for i in range(len(sends)))

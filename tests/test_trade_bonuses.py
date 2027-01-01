@@ -291,7 +291,7 @@ SMALL = ("Gulls", "9012", "Goats", "9055")  # the Gulls can take up to $5,148,84
 def small(trade, league):
     league("exceptions.csv", *(x + "HCG,2026-27,trade,available,6500000" for x in ("", "")))
     rows = (league.folder / "exceptions.csv").read_text().splitlines(keepends=True)
-    none = "HCG,2026-27,bi-annual,not available,,,,Used last season,,made up\n"
+    none = "HCG,2026-27,bi-annual,not available,,,,Used last season,,made up,\n"
     kept = [row for row in rows if not row.startswith("HCG")]
     (league.folder / "exceptions.csv").write_text("".join([*kept, none]))
     return lambda *edits: trade(*SMALL, edits=[TIGHT, *edits])

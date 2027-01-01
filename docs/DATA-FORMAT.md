@@ -150,8 +150,12 @@ exception that runs past July 1 needs a new row then. A team with no rows for th
 | `expires` | The last day it can be used. Empty when not available |
 | `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`, for using it during the season. Once the regular season is over, one made before that always brings the first apron, and the code sees to it. The rules settle it for the others |
 | `detail` | For `trade`, how it was made. For `not available`, why |
-| `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it. Keep our best figure in `amount`: a move that rests on it is "likely" |
+| `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it. Keep our best figure in `amount`: a move that rests on it is "likely". For a `disabled player` one it's shown as the reason, so write a whole sentence, such as `Only one reporter says the league granted it`. There it means that the grant isn't settled: the size follows from the CBA, so leave `amount` empty if you don't know it |
 | `source` | Never empty |
+| `injured_player` | For a `disabled player` exception: the id of the player it's for (rule L15). Keep it when the exception is used up, because trading him later that season then leaves no trade exception. Empty if nobody knows, and for every other kind. The change `injured-player` (#91) |
+
+A `disabled player` exception that isn't granted or refused yet is `asked for`, and a move that needs it is "can't tell". If he plays again
+before the team uses it, it's gone: a person makes it `not available`, because no source we read says so.
 
 ## january_10.csv
 What was left of a mid-level, room or bi-annual exception on January 10, when they start to shrink (rule S12). Only for one that
@@ -657,7 +661,7 @@ What it works out:
 
 What stays `not checked`, each with its reason: what a new deal, an extension or a 10-day deal pays (#187) and the exceptions it used,
 trade exceptions after a trade bonus, cap room, pay that wasn't guaranteed (L2) or a rookie extension (L12), a player one team waived twice, exceptions for
-injured players, and later seasons that could be given up or stretched.
+injured players and the trade that sends such a player (L15), and later seasons that could be given up or stretched.
 
 What it doesn't look at: picks, holds, rookie extensions, bonuses, dates in `trade_facts.csv`, who traded a free agent away and the other files. `compared.json` counts the rows the job changed there in `rest`.
 

@@ -15,7 +15,7 @@ from math import inf
 from . import dates, draft_rights, leans, limits, own, two_way
 from .after_season import MOST_THE_CAP_RISES
 from .any_years import DEPENDS, combine
-from .assets import EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
+from .assets import DISABLED, EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
 from .dead_money import part_of
@@ -834,9 +834,10 @@ def _after_use(e: CapException, way: _Way, deal: _Deal, league: League, amounts:
     if kind != e.kind:  # a full mid-level used as the taxpayer one, or the other way round
         gap = amounts["full_mid_level"] - amounts["taxpayer_mid_level"]
         size += gap if way.tool.rule == "S4" else -gap
-    left = int(way.tool.limit - deal.uses)
+    left = 0 if e.kind == DISABLED else int(way.tool.limit - deal.uses)  # that one takes one player (rule L15)
     if left <= 0:  # below zero if it's open whether it still has its full amount
-        return replace(e, kind=kind, status="used up", amount=0, on_january_10=None)
+        unclear = "" if e.kind == DISABLED else e.unclear  # the grant was open, and not if some is left
+        return replace(e, kind=kind, status="used up", amount=0, on_january_10=None, unclear=unclear)
     january_10 = date.fromisoformat(amounts["exceptions_shrink_from"])
     was = (size if e.on_january_10 is None or kind != e.kind else e.on_january_10) if league.day >= january_10 else None
     return replace(e, kind=kind, amount=size - deal.uses, on_january_10=was)

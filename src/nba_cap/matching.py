@@ -63,7 +63,8 @@ class Amount:
 @dataclass(frozen=True)
 class HeldException:
     """An exception the team has, or may have. uses is what each incoming player counts for in it, or None if his
-    contract runs too long. With a doubt, it only counts as a maybe."""
+    contract runs too long. With a doubt, it only counts as a maybe. one and instead_of are for an injured player
+    exception: it takes one player, and instead_of is the injured one if the team sends him in this trade."""
 
     key: int
     rule: str
@@ -73,6 +74,8 @@ class HeldException:
     extra: bool = False
     with_room: bool = False
     doubt: Doubt | None = None
+    one: bool = False
+    instead_of: str | None = None
 
 
 @dataclass(frozen=True)
@@ -114,7 +117,15 @@ class Side:
     minimums_why: Doubt | None = None
     twice: Doubt | bool = TWICE  # whether it can combine salaries for two groups in one trade
     both: Doubt | bool = BOTH  # whether it can use cap room and the room mid-level in one trade
+    replaced: frozenset[str] = frozenset()  # outgoing players whose injury exception it used before this trade (L15)
+    maybe_replaced: frozenset[str] = frozenset()  # and the ones for whom we don't know that
+    replaced_can_match: Doubt | None = None  # when we leave open that their pay could still match someone
     unconfirmed: frozenset[str] = frozenset()  # players whose amount we take as right, though it isn't confirmed
+
+    @property
+    def may_be_replaced(self) -> frozenset[str]:
+        """The injured players whose exception it has used, or could use in this trade."""
+        return self.replaced | self.maybe_replaced | {h.instead_of for h in self.has if h.instead_of}
 
     def rule_doubts(self) -> list[Doubt]:
         """Doubts about whether a way of matching can be used at all."""
@@ -122,6 +133,7 @@ class Side:
         found += [doubt for _, doubt in (*self.maybe_free, *self.barred)]
         found += [self.minimums_why] * (len(self.minimums) > 1) + [self.twice] * (len(self.sent) > 3)
         found += [self.both] * (bool(self.rooms) and any(h.with_room for h in self.has))
+        found += [self.replaced_can_match] * any(a.player in self.may_be_replaced for a in self.sent)
         return [doubt for doubt in dict.fromkeys(found) if isinstance(doubt, Doubt)]
 
     def doubts(self) -> list[Doubt]:
@@ -150,6 +162,7 @@ class Side:
         out, into = (up, down) if kind else (down, up)
         stays = [i for i, a in enumerate(self.got) if not any(p == a.player and sure(d) for p, d in self.maybe_free)]
         stopped = {player for player, doubt in self.barred if doubt is None or not sure(doubt)}
+        places = {a.player: i for i, a in enumerate(self.sent)}
         few = () if self.minimums_why is None or sure(self.minimums_why) else self.minimums
         return Case(
             limits=limits(self.figures),
@@ -163,6 +176,8 @@ class Side:
                     tuple(inf if h.uses[i] is None else into(h.uses[i]) for i in stays),
                     h.extra,
                     h.with_room,
+                    h.one,
+                    places.get(h.instead_of),
                 )
                 for h in self.has
                 if sure(h.doubt)
@@ -175,6 +190,9 @@ class Side:
             minimums=frozenset(i for i, a in enumerate(self.sent) if a.player in few),
             combine_twice=allowed(self.twice),
             room_and_tools=allowed(self.both),
+            replaced=frozenset(i for player, i in places.items() if player in self.replaced),
+            maybe_replaced=frozenset(i for player, i in places.items() if player in self.maybe_replaced),
+            replaced_can_match=self.replaced_can_match is not None and sure(self.replaced_can_match),
         )
 
 
@@ -208,7 +226,8 @@ def _deciding(side: Side, below: int | None = None) -> list[Doubt]:
 def _tried(side: Side) -> list[dict]:
     """What each way allows, for a team that doesn't match."""
     case = side.case((), True)
-    out, into = sum(case.sent), sum(case.got)
+    sent = [pay for i, pay in enumerate(case.sent) if i not in case.cannot_match]
+    out, into = sum(sent), sum(case.got)
 
     def whole(amount: float | None) -> int | None:
         return None if amount is None or amount >= NO_LIMIT_KNOWN else int(amount)
@@ -222,27 +241,28 @@ def _tried(side: Side) -> list[dict]:
             "over_that_by": whole(max(0, case.apron - case.limits.line(line))) if line else 0,
             "over_next_season_by": whole(max(0, case.next_apron - case.limits.line(line))) if line else 0,
             "too_long": False,
-            "not_combined": rule in ("T1", "T4") and len(case.sent) > 1 and any(why is None for _, why in side.barred),
+            "not_combined": rule in ("T1", "T4") and len(sent) > 1 and any(why is None for _, why in side.barred),
             "barred_by": "S5" if line == FIRST and case.no_big_rule else None,
         }
 
     ways = []
-    one = len(case.sent) == 1
+    one = len(sent) == 1
     if case.can_match:
-        ways.append(way("T2", out + case.extra if one else None if case.sent else 0))
-    if len(case.sent) > 1 and case.can_match:
+        ways.append(way("T2", out + case.extra if one else None if sent else 0))
+    if len(sent) > 1 and case.can_match:
         ways.append(way("T4", out + case.extra, SECOND))
-    if case.sent:
+    if sent:
         ways.append(way("T1", case.limits.bigger(out), FIRST))
-    for rule in ("T3", "T8"):
+    for rule in ("T3", "T8", "L15"):
         ours = [t for t in case.tools if t.rule == rule and (case.can_match or t.with_room)]
         if ours:
             best = max(ours, key=lambda t: (case.allows(t.lock), t.limit))
-            tried = way(rule, best.limit + case.extra * best.extra, best.lock, compare=False)
+            alone = rule == "L15" and len(case.got) == 1 and inf not in best.takes
+            tried = way(rule, best.limit + case.extra * best.extra, best.lock, compare=alone)
             ways.append(tried | {"too_long": inf in best.takes})
     if case.rooms:
         ways.append(way("T6", max(room.amount for room in case.rooms) + case.extra))
-    if len(case.sent) + len(case.tools) > 1:
+    if len(sent) + len(case.tools) > 1:
         ways.append(way("T5", None))
     return ways
 
@@ -320,6 +340,7 @@ def check(side: Side, all_ways: bool = False, *, how_far_off: bool = True) -> di
         "lock_rule": None,
         "pieces": [],
         "new_exceptions": [],
+        "could_keep_it": False,
         "lock_may_be_avoided_by": [],
         "other_ways": [],
         "depends_on": [],
@@ -341,6 +362,8 @@ def check(side: Side, all_ways: bool = False, *, how_far_off: bool = True) -> di
             result["depends_on"] = [side.maybe_room]
         if way.cost:
             result["lock_may_be_avoided_by"] = _lighter(side, way.cost, found)
+        # Another way limits it no more and keeps its injured player exception for a later move
+        result["could_keep_it"] = way.ones > min(w.ones for w in found.ways if w.cost == way.cost)
         if all_ways:
             result["other_ways"] = [_plain_way(side, other) for other in found.ways[1:]]
         return result

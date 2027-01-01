@@ -486,7 +486,7 @@ def test_combining_two_minimum_players_outside_the_open_weeks_is_not_checked_yet
     asked = (
         "HCM,2026-27,disabled player,asked for,9000000,2027-03-10,,For an injured player. The league has not answered"
     )
-    edits.append(("exceptions.csv", asked + ",,made up\n", ""))
+    edits.append(("exceptions.csv", asked + ",,made up,9021\n", ""))
     assert check(trade("Miners", "9028, 9029, 9030", "Herons", "9067", edits=edits), "HCM")["way"] == ["T1"]
     early = [
         ("league.json", "2026-12-26", "2026-12-14"),
@@ -498,10 +498,11 @@ def test_combining_two_minimum_players_outside_the_open_weeks_is_not_checked_yet
 
 # Splitting a trade, saved exceptions, cap room and minimum deals (rules T3 and T5 to T8)
 
-TRADE_EXCEPTION = "HCG,2026-27,trade,available,6500000,2027-02-05,first apron,Made by trading Dexter Coalbrook,,made up"
+TRADE_EXCEPTION = "HCG,2026-27,trade,available,6500000,2027-02-05,first apron,"
+TRADE_EXCEPTION += "Made by trading Dexter Coalbrook,,made up,"
 DISPUTED = "HCG,2026-27,trade,available,1200000,2027-07-06,none,Made by trading Ansel Rookwood,"
-DISPUTED += '"Two reports differ by $200,000. This is the lower one",made up'
-BI_ANNUAL = "HCG,2026-27,bi-annual,available,5477000,2027-04-11,,,,made up"
+DISPUTED += '"Two reports differ by $200,000. This is the lower one",made up,'
+BI_ANNUAL = "HCG,2026-27,bi-annual,available,5477000,2027-04-11,,,,made up,"
 SETTLED = ("exceptions.csv", DISPUTED + "\n", "")  # without the exception whose size isn't known
 ONLY_BI_ANNUAL = [("exceptions.csv", row + "\n", "") for row in (TRADE_EXCEPTION, DISPUTED)]
 NO_EXCEPTIONS = [*ONLY_BI_ANNUAL, ("exceptions.csv", BI_ANNUAL, BI_ANNUAL.replace("available,5477000", "used up,0"))]

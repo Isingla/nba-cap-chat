@@ -359,6 +359,7 @@ WAYS = {
     "T6": "cap room",
     "T7": "taking players on minimum deals, who need no matching",
     "T8": "an exception",
+    "L15": "an injured player exception",
 }
 
 
@@ -375,6 +376,15 @@ def _tried(way: dict) -> str:
     if way["rule"] in ("T3", "T8"):
         bonuses = ", counting their unlikely bonuses" * (way["rule"] == "T8")
         said.append(f"the biggest one can take players paid {_money(way['most_it_can_take'])} in all{bonuses}")
+    if way["rule"] == "L15":
+        said.append(
+            f"it can take one player, paid {_money(way['most_it_can_take'])} or less, whose deal ends this season"
+        )
+        if way["too_much_by"]:
+            said.append(f"he is paid {_money(way['too_much_by'])} too much")
+        if way["too_long"]:
+            said.append("a player here has a deal that runs longer")
+        return f"{name}: {', and '.join(said)}."
     if way["too_long"]:
         said.append("a player here has too many seasons left on his contract for it")
     if way["too_much_by"]:
@@ -427,7 +437,14 @@ def _pieces(way: dict, sends_one: bool) -> list[str]:
     for piece in way["pieces"]:
         sends, gets = (" and ".join(p["name"] for p in piece[side]) for side in ("sends", "gets"))
         most = "" if piece["most_it_can_take"] is None else f", which allows up to {_money(piece['most_it_can_take'])}"
-        if used := piece["exception"]:
+        used = piece["exception"]
+        if used and piece["rule"] == "L15":
+            one = f"its {_money(used['had'])} injured player exception, rule L15, which allows one player paid up to "
+            said.append(f"  {gets}: {one}{_money(piece['most_it_can_take'])}. After this nothing is left of it.")
+            said.append(
+                "  Our data can't show if the injured player has played again. If he has, the exception is gone."
+            )
+        elif used:
             name = "trade exception" if used["exception"] == "trade" else f"{used['exception']} exception"
             made = f" ({used['detail']})" if used["detail"] else ""
             left = f"{_money(used['left'])} of it is left" if used["left"] else "nothing is left of it"
@@ -450,6 +467,7 @@ def _left_over(way: dict) -> list[str]:
     if way["gives_up"]:
         lost = " and ".join(f"its {_money(e['amount'])} {e['exception']} exception" for e in way["gives_up"])
         said.append(f"To use cap room it has to give up {lost} (rule M7).")
+    said += _injured(way["injured"])
     for doubt in way.get("depends_on", ()):
         said.append(f"We don't know {doubt['what']} (rule {doubt['rule']}). It could match another way, too.")
     for e in way["new_exceptions"]:
@@ -462,6 +480,33 @@ def _left_over(way: dict) -> list[str]:
                 f"We aren't sure how big it is. The CBA doesn't say if it goes by what {who} is paid or what he had to "
                 "fit at, so this is the lower amount (rule L12)."
             )
+    return said
+
+
+def _injured(effects: dict) -> list[str]:
+    """What sending a player does to an exception the team has for an injured one (rule L15)."""
+    said = [
+        f"It loses the {_money(lost['amount'])} exception it "
+        f"{'asked the league for after' if lost['status'] == 'asked for' else 'has for'} {lost['name']}'s injury, "
+        "because it trades him without using it (rule L15)."
+        for lost in effects["loses"]
+    ]
+    for one in effects["no_exception_for"]:
+        said.append(
+            f"It gets no trade exception for {one['name']}, because it used the exception for his injury (rule L15)."
+        )
+    for one in effects["unknown"]:
+        if one["player"]:
+            said.append(
+                f"It may have used the exception for {one['name']}'s injury already. If so, he leaves no trade "
+                "exception, and if not, it loses that exception here (rule L15)."
+            )
+            continue
+        then = "he leaves no trade exception" if one["status"] == "used up" else "it loses that exception"
+        said.append(
+            "It has an exception for an injured player, and our data doesn't say which player that is. If it sends him "
+            f"here, {then} (rule L15)."
+        )
     return said
 
 
@@ -575,6 +620,8 @@ def _basis(fact: dict) -> str:
     links = f" ({' '.join(figure['links'])})" if figure["links"] else ""
     if both := fact.get("both_sides"):
         return _both_sides(fact, both)
+    if why := fact.get("why"):
+        return f"{said} {why}{links}."
     if figure["amount"] is None:
         return f"{said} That is only from {figure['source']}{links}."
     source = "the league's minimum, because nobody has reported it" if figure["source"] == MINIMUM else figure["source"]
