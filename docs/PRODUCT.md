@@ -221,7 +221,7 @@ Decided by Ishaan. Add a date when something changes.
 - The site shows the real salaries, picks, hard caps and exceptions. If a source objects, we deal with it then (Ishaan, 2026-12-31). The raw data stays private.
 
 ## Daily updates (interview 2026-12-30)
-- After a two-week trial that changes nothing, a confirmed change saves by itself. Confirmed means the NBA log shows the
+- After a two-week trial that changes nothing (there are two since 2027-01-01, see below), a confirmed change saves by itself. Confirmed means the NBA log shows the
   move, two independent sources agree on the amount, and our checks pass. Ishaan gets one short message, and any day can be
   undone. Anything else is marked "being checked", and the old number is never shown as current. If the trial gets
   something wrong, Ishaan approves every change until that's fixed (2026-12-30).
@@ -267,6 +267,12 @@ Decided by Ishaan. Add a date when something changes.
 - The job messages Ishaan in the project chat when something changed, needs Ishaan or failed, plus a short Monday summary of
   runs and what's still being checked. In the trial it messages every day. A separate check looks for a missed run and says
   so the same day (2026-12-30).
+- There are two trials (split 2027-01-01). The first tests moves: who is on which team, waivers, claims, what a team owes a waived player, and
+  trade exceptions when no trade bonus is involved (#59). The second tests dollar amounts from news stories, once the job can read those (#187).
+  Moves can save by themselves after the first. An amount from a story stays "being checked" until the second is passed. Each has its own two weeks.
+- The first trial doesn't test amounts from stories, trade bonuses, or hard caps that go to a person. During its two
+  weeks both programs run from one fixed version of the code. Details of our own: only a day that was saved and compared counts, so a missed day
+  makes the trial longer, and anything that looks like a serious mistake counts as one until a person has looked at it, with a link.
 - To pass the trial, the job never calls a wrong amount or fact confirmed, never misses an official move, and never misses a
   run without saying so. A separate check works out each move without seeing the job's answer. "Being checked" isn't a
   failure. It needs at least 10 moves, so a quiet trial runs longer. After a serious mistake we fix the cause and the two

@@ -12,7 +12,20 @@ from functools import partial
 from .compare_rest import OURS, compare_rest, not_looked_at
 from .gather import NEAR
 from .plain import Files, after, apart, dollars, plain, rows
-from .table import CHECKING, DIFFERENT, NOT_CHECKED, ONLY_CHECK, ONLY_JOB, PERSON, SAME, STATUSES, Job, Table, team_of
+from .table import (
+    ASKED,
+    CHECKING,
+    DIFFERENT,
+    NOT_CHECKED,
+    ONLY_CHECK,
+    ONLY_JOB,
+    PERSON,
+    SAME,
+    STATUSES,
+    Job,
+    Table,
+    team_of,
+)
 from .work import GOES, SECOND, TERMS, work_out
 
 MONEY = ("cap_hit", "unlikely_bonus", "min_top_up")
@@ -164,7 +177,8 @@ def _moves(table: Table, answers: dict) -> dict[str, str]:
             table.add(about, words, SAME if right else PERSON, f"on {day}", f"on {move['day']}", note)
             continue
         asked = any(re.match(rf"{re.escape(move['id'])}\b", one) for one in job.asked)
-        new = job.log and f'"{move["id"]}"' not in job.log and job.day and move["day"] >= after(job.day, -LATE)
+        # An empty log is one that the job couldn't read.
+        new = job.day and f'"{move["id"]}"' not in job.log and move["day"] >= after(job.day, -LATE)
         why = (
             "the job left this move to a person" if asked
             else "the log didn't have it yet when the job ran" if new
@@ -175,7 +189,7 @@ def _moves(table: Table, answers: dict) -> dict[str, str]:
             about,
             words,
             ONLY_CHECK,
-            "asked a person" if asked else "nothing",
+            ASKED if asked else "nothing",
             "in the log",
             why,
             serious=not asked and not new,

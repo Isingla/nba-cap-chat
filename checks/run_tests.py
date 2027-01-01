@@ -14,6 +14,7 @@ GROUPS = 4
 # 1. These only decide which group a file is in. A wrong or missing one makes a run slower, never smaller.
 SLOW = {
     "test_save.py": 17,
+    "test_trial.py": 15,
     "test_collect.py": 13,
     "test_team_news.py": 13,
     "test_most_offer.py": 12,

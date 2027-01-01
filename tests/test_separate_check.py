@@ -20,7 +20,7 @@ from conftest import LEAGUE
 from nba_cap.collect import Ids, update
 from nba_cap.data import load
 from nba_cap.links import COLUMNS
-from nba_cap.separate_check import compare, fetch, run, sites
+from nba_cap.separate_check import compare, fetch, gather, run, sites
 from nba_cap.separate_check.exceptions import Books, Coming, after_move, most_back
 from nba_cap.separate_check.gather import LOG, MOVES, said_of
 
@@ -233,6 +233,17 @@ def test_when_the_job_is_right_every_fact_is_the_same(both):
     )
 
 
+@pytest.mark.parametrize(("day", "wrong"), [("2026-12-29", False), ("2027-01-01", True)])
+def test_a_move_from_these_days_is_not_called_missed_when_the_job_could_not_read_the_log(world, day, wrong):
+    """The check read it an hour later. From the third day on it's a mistake all the same."""
+    world.now = NOW.replace(year=int(day[:4]), month=int(day[5:7]), day=int(day[8:]))
+    log = world.pages.pop(LOG)
+    world.job()
+    world.pages[LOG] = log
+    world.check()
+    assert bool([about for about, _ in serious(world.compare()) if about[0] == "move"]) == wrong
+
+
 def test_its_own_answers_are_the_hand_worked_ones(world):
     answers = world.answers()
     facts = {tuple(fact["about"]): fact.get("value") for fact in answers["facts"]}
@@ -408,6 +419,46 @@ def test_a_move_only_a_team_announced_is_found(both):
     both.check()
     (row,) = [row for row in both.compare()["facts"] if row["about"][0] == "story"]
     assert row["name"] == "nobody we know"
+
+
+def test_a_waiver_that_a_story_about_a_trade_only_mentions_is_found(both):
+    """As on December 31, 2026, when the title only had the trade. What happened long ago isn't a move."""
+    title = "Goats acquire Jasper Fairweather"
+    both.pages["https://www.nba.com/rdg/news"] = team_news((title, STORY, "2026-12-28"))
+    both.pages[STORY] = text_of(
+        "In related transactions, the team waived Horace Inkwell. In 2024 the Goats signed Abner Whitlock."
+        " The Goats signed Montague Saltmarsh on October 3."
+    )
+    (story,) = both.answers()["outside_log"]
+    assert (story["players"], story["team"]) == ({"9054": ["waive"]}, "RDG") and "related" in story["sentence"]
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "the Goats waived Horace Inkwell, who signed with the team on October 3.",
+        "the Goats waived Horace Inkwell, who averaged 3.1 points in 2025-26.",
+        "the Goats parted ways with Horace Inkwell.",
+        "the Goats have placed Horace Inkwell on waivers.",
+    ],
+)
+def test_a_waiver_with_something_older_about_him_is_found_too(both, words):
+    both.pages["https://www.nba.com/rdg/news"] = team_news(("Goats acquire Jasper Fairweather", STORY, "2026-12-28"))
+    both.pages[STORY] = text_of(f"To make room, {words}")
+    (story,) = both.answers()["outside_log"]
+    assert story["players"] == {"9054": ["waive"]}
+
+
+def test_a_plan_to_place_someone_on_waivers_is_not_a_waiver():
+    assert not gather.moved("Goats To Place Horace Inkwell On Waivers")
+
+
+@pytest.mark.parametrize("words", ["have requested waivers on guard {}", "have placed guard {} on waivers"])
+def test_other_words_for_a_waiver(both, words):
+    both.pages["https://www.nba.com/rdg/news"] = team_news(("Goats Waive Guard", STORY, "2026-12-28"))
+    both.pages[STORY] = text_of(f"The Goats {words.format('Horace Inkwell')}.")
+    (story,) = both.answers()["outside_log"]
+    assert story["players"] == {"9054": ["waive"]}
 
 
 def test_a_story_on_hoops_rumors_page_of_moves_counts_too(both):

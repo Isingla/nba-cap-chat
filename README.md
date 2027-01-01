@@ -193,7 +193,7 @@ and the website will call that one.
 ## What's in this repo
 | Where | What it holds |
 |---|---|
-| `src/nba_cap/` | The code. `cli.py` reads what you type, `engine.py` is the one way in, and the rest is a file for each kind of rule. The files that start with `daily`, and the ones they use to read websites, keep the real data up to date. `separate_check/` works each daily move out again without any of their code |
+| `src/nba_cap/` | The code. `cli.py` reads what you type, `engine.py` is the one way in, and the rest is a file for each kind of rule. The files that start with `daily`, and the ones they use to read websites, keep the real data up to date. `separate_check/` works each daily move out again without any of their code, and `trial/` compares the two each morning |
 | `rules/` | Every rule with its source and link (`rules.json`, or [README.md](rules/README.md) to read), cap figures by season (`figures.json`), players a team is barred from getting (`bans.json`), and how our own calls turned out (`scorecard.json`) |
 | `made-up-league/` | A whole made-up league in the same format as the real data |
 | `format-changes/` | Each change to that format since the 21st, by name |

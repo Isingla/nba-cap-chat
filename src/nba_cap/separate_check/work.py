@@ -607,6 +607,7 @@ def outside_log(read: dict, names: dict[str, str]) -> list[dict]:
             found.append(
                 about
                 | {"players": {one: sorted(said[one]) for one in missing}, "names": [names[one] for one in missing]}
+                | {"unknown": bool(nobody or story.get("unknown"))}  # does it have someone we can't name?
             )
     return found
 
