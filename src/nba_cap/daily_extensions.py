@@ -70,6 +70,11 @@ class _Extension(Deal):
             new = {"rookie_extension": "yes"}
             self._rookie_extension(seasons, judged)
         else:
+            self.to_check.append(
+                f"If {self.name}'s extension has a trade bonus. Put it in trade_bonus in trade_facts.csv right away, "
+                "with its limit in dollars if it has one. He gets it in the first trade from today on, even before "
+                "the extension starts. If he signed it as part of a trade, it's the next trade (rule T9)"
+            )
             wait, rule = self._wait(last_pay, seasons, [one.amount for one in judged]), "T12"
             sure = all(one.confirmed for one in judged)
             had, maybe = split_wait(row["tradeable_from"])

@@ -842,6 +842,7 @@ class TradeFacts:
     minimum_deal: bool | None = None
     likely_bonus: int | None = None
     trade_bonus: Fraction | None = None  # a percent
+    bonus_limit: Fraction | int | None = None  # the most the whole trade bonus can be in dollars, if his deal says so
     max_percent: int | None = None  # the share of the cap that sets his maximum
     pay_last_season: int | None = None
     rookie_extension: bool | None = None
@@ -864,7 +865,13 @@ class TradeFacts:
 WAIT_RULES = ("T11", "T12", "T16", "T17")
 MOST_TRADE_BONUS = 15  # percent, rule T9
 MAX_PERCENTS = ("", *map(str, range(25, 36)))
-PERCENT = re.compile(r"(\d{1,2}(\.\d+)?)?")
+BONUS_SIZE = r"(?P<percent>\d{1,2}(\.\d+)?)(, up to (?P<limit>\d+))?"
+DEAL_BONUS = re.compile(rf"({BONUS_SIZE})?")
+
+
+def bonus_size(percent: Fraction, limit: Fraction | int | None) -> str:
+    """A trade bonus the way a file has it, such as 7.5, with its limit in dollars if it has one."""
+    return f"{float(percent):g}" + (f", up to {limit}" if limit is not None else "")
 
 
 def split_wait(cell: str) -> tuple[str, str]:
@@ -925,14 +932,19 @@ def _trade_facts(row: Row, teams: Collection[str], now: str, deals: dict[str, st
     if row.cells["two_way_free_agent"] and deal not in (None, "two-way"):
         row.bad("two_way_free_agent has to be empty for a player who isn't on a two-way deal")
     years, years_by = _years(row)
-    bonus = row.shaped("trade_bonus", PERCENT)
-    if PERCENT.fullmatch(bonus) and bonus and Fraction(bonus) > MOST_TRADE_BONUS:
+    bonus = DEAL_BONUS.fullmatch(row.shaped("trade_bonus", DEAL_BONUS))
+    percent = Fraction(bonus["percent"]) if bonus and bonus["percent"] else None
+    limit = int(bonus["limit"]) if bonus and bonus["limit"] else None
+    if percent is not None and percent > MOST_TRADE_BONUS:
         row.bad(f"trade_bonus is over {MOST_TRADE_BONUS}, the most the rules allow (T9)")
+    if limit is not None and not (percent and limit):
+        row.bad("trade_bonus has a limit, so it needs a percent and a limit above 0")
     return TradeFacts(
         minimum_deal=yes_no("minimum_deal"),
         likely_bonus=row.dollars("likely_bonus"),
-        trade_bonus=Fraction(bonus) if bonus and PERCENT.fullmatch(bonus) else None,
-        max_percent=int(percent) if (percent := row.one_of("max_percent", MAX_PERCENTS)).isdecimal() else None,
+        trade_bonus=percent,
+        bonus_limit=limit,
+        max_percent=int(most) if (most := row.one_of("max_percent", MAX_PERCENTS)).isdecimal() else None,
         pay_last_season=row.dollars("pay_last_season"),
         rookie_extension=yes_no("rookie_extension"),
         tradeable_from=tradeable_from,
@@ -1243,7 +1255,7 @@ class RookieExtension:
 
 
 SHARE_OR_DOLLARS = re.compile(r"(\d+|\d{1,3}(\.\d+)?%)?")
-EXTENSION_BONUS = re.compile(r"((?P<percent>\d{1,2}(\.\d+)?)(, up to (?P<limit>\d+))?|0, only (?P<by>\S.*))?")
+EXTENSION_BONUS = re.compile(rf"({BONUS_SIZE}|0, only (?P<by>\S.*))?")
 MOST_NEW_SEASONS = 5  # Article IX 1(c)
 
 
@@ -1253,7 +1265,7 @@ def bonus_cell(his: RookieExtension) -> str:
         return ""
     if his.no_bonus_by:
         return f"0{ONLY}{his.no_bonus_by}"
-    return f"{float(his.trade_bonus):g}" + (f", up to {his.bonus_limit}" if his.bonus_limit is not None else "")
+    return bonus_size(his.trade_bonus, his.bonus_limit)
 
 
 def _extension_pay(row: Row, column: str) -> Fraction | None:

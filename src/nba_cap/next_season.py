@@ -108,6 +108,7 @@ def total(league: League, team: str, amounts: dict, arrivals: Sequence[Arrival] 
         # Next season's share is never more than this season's, but which season gets what may not be known.
         adds, up = bonus.seasons.get(later, 0), sum(r.up for r in bonus.ranges)
         ranges.append(Range(bonus.ranges[0].doubt, down=adds, up=sum(bonus.seasons.values()) - adds + up))
+    ranges += [r for arrival in arrivals for r in arrival.trade_bonus.later]
     return NextSeason(later, Amount("", usual, tuple(ranges)), tuple(options))
 
 

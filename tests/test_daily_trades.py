@@ -428,6 +428,17 @@ def test_pay_after_a_trade_bonus_is_marked_until_it_is_confirmed(start, percent,
     assert bool(row["just_changed"]) == bool(row["checking"]) and (percent == "0" or not row["checking"])
 
 
+@pytest.mark.parametrize(("now", "settled"), [(12_500_000, True), (12_300_000, True), (12_600_000, False)])
+def test_a_trade_bonus_with_a_limit_in_dollars(start, now, settled):
+    """10% is $724,138, but his deal says $500,000 at most. He can give some of it up, and never gets more."""
+    files = edited(start, "trade_facts.csv", "9006,no,0,0,", '9006,no,0,"10, up to 500000",')
+    paid = pay("RDG", FAIRWEATHER, now)
+    result = run(*saved(*SWAP, story=[paid], caps={"RDG": ([paid], "none")}), files, {})
+    (row,) = rows(result, "salaries.csv", player_id=FAIRWEATHER)
+    assert (row["cap_hit"] == str(now), row["checking"] == "") == (True, settled)
+    assert rows(result, "trade_facts.csv", player_id=FAIRWEATHER)[0]["trade_bonus"] == "0"
+
+
 def test_his_next_season_is_settled_once_this_one_is(bonus):
     """With $10,000,000 more next season his bonus is 10% of that plus the $7,241,379 left now. Half counts in each."""
     row = "HCG,2026-27,9006,active,12000000,0,0,,yes,,,made up\n"

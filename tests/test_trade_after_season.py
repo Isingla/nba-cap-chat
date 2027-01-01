@@ -33,6 +33,7 @@ def test_trades_open_again_the_day_after_the_season_and_can_be_legal(after, day,
     [
         (20 * M, 15 * M, "yes", 15 * M),
         (20 * M, 25 * M, "partly, $5,000,000", 5 * M),
+        (20 * M, 25 * M, "at least $20,000,000", 20 * M),
         (20 * M, 25 * M, "no", 0),
         (20 * M, 25 * M, "no, until 2027-07-15", 0),
         (20 * M, 25 * M, "no, until 2027-04-12", 20 * M),

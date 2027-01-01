@@ -7,7 +7,7 @@ from math import inf
 from .bonuses import Arrival, bonuses_in, protected
 from .data import HardCap, League, Salary
 from .dates import after_season, could_end
-from .dead_money import part_of
+from .dead_money import at_least, part_of
 from .facts import day_in_words, figures, season_after
 from .matching import Amount, Doubt, Range
 from .sheet import LINE_NAMES
@@ -60,9 +60,10 @@ def sent_amount(league: League, salary: Salary) -> Amount | None:
     most = now if later.cap_hit is None else min(now, later.cap_hit)
     what = f"what {name} is paid next season" if later.cap_hit is None else f"how much of {name}'s pay next season is"
     what += " guaranteed" * (later.cap_hit is not None) + ", which can lower what he counts for"
-    least = min(now, bonuses_in(league, later))
+    least = min(now, at_least(later.guaranteed) + bonuses_in(league, later))
     doubt = Doubt("T20", what, missing=True)
-    ranges = Range(doubt, down=most - least), *_unconfirmed(league, salary, later, most, later.cap_hit)
+    unsure = (Range(doubt, down=most - least),) if least < most or later.cap_hit is None else ()
+    ranges = *unsure, *_unconfirmed(league, salary, later, most, later.cap_hit)
     return Amount(salary.player, most, ranges, later.cap_hit is not None)
 
 
