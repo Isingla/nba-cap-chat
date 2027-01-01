@@ -163,6 +163,20 @@ def test_another_team_cannot_pay_it_and_the_answer_says_why(sign, words, league)
     assert "could raise it to $49,488,300, but only the team that has his rights from his last deal can pay him" in said
 
 
+def test_a_team_without_rights_may_be_his_last_team(sign, words, league):
+    """After four years it only takes his last team (II 7(a)(i)). One that gave up its rights would need cap room."""
+    edits = [FOUR[0], all_nba("2025-26")]
+    move = sign("Herons", "Dovetail", AFTER_FOUR, 4, edits=edits)
+    assert "S9" in doubts(move) and ("S9", "over his maximum") not in broken(move)
+    said = words("sign", "Herons", "Dovetail", AFTER_FOUR, 4, "--data", league.folder)
+    assert "whether this is the team Crispin Dovetail had his last deal with" in said
+
+
+def test_after_eight_years_it_takes_his_rights(sign):
+    move = sign("Herons", "Dovetail", AFTER_EIGHT, 5, edits=[mvp("2025-26")])
+    assert ("S9", "over his maximum") in broken(move)
+
+
 def test_nothing_is_said_about_awards_above_what_they_could_bring(sign):
     move = sign("Goats", "Dovetail", 60_000_000, 3, edits=[*FOUR, all_nba("2025-26")])
     assert "awards" not in move["checks"][0]
@@ -189,9 +203,10 @@ def test_a_missing_award_only_matters_if_it_could_be_enough(sign):
     assert sign("Goats", "Dovetail", AFTER_FOUR, 4, edits=[mvp("2025-26")])["verdict"] == "legal"
 
 
-def test_a_player_who_sat_out_last_season_is_judged_earlier(sign):
+@pytest.mark.parametrize("pay", ["0", ""])
+def test_a_player_who_sat_out_last_season_is_judged_earlier(sign, pay):
     """As of the July 1 after his fourth season, which can't be told from his years alone."""
-    edits = [("free_agents.csv", "9101,8,9000000", "9101,4,0"), FOUR[1]]
+    edits = [("free_agents.csv", "9101,8,9000000", f"9101,4,{pay}"), FOUR[1]]
     assert sign("Goats", "Dovetail", AFTER_FOUR, 4, edits=edits)["verdict"] == "not legal"
     move = sign("Goats", "Dovetail", AFTER_FOUR, 4, edits=[all_nba("2024-25")])
     assert (move["verdict"], doubts(move)) == ("can't tell", {"S9"})
@@ -211,6 +226,7 @@ def test_data_without_the_list(sign, league, pays):
     [
         (("awards.csv", "2025-26,MVP,", "2025-26,Best sixth man,"), "award is"),
         (("awards.csv", "2025-26,MVP,", "2025,MVP,"), "season is"),
+        (("awards.csv", "2025-26,MVP,", "2025-26,MVP,9101,made up\n2025-26,MVP,"), "more than 1 for MVP"),
         (("awards.csv", "2025-26,All-NBA second team,9052,", "2025-26,All-NBA second team,9033,"), "is also on the"),
         (("team_changes.csv", "9101,yes", "9101,maybe"), "early_trades_only is"),
         (("team_changes.csv", "9101,yes", "1,yes"), "isn't in players.csv"),
@@ -248,3 +264,11 @@ def test_he_cannot_be_traded_for_a_year_after_a_deal_that_awards_made_bigger(pla
     assert answer["moves"][0]["verdict"] == "legal"
     goats = next(team for team in answer["moves"][1]["teams"] if team["team"]["id"] == "RDG")
     assert (rule, day) in {(check.get("rule"), check.get("first_day")) for check in goats["checks"]}
+
+
+@pytest.mark.parametrize(("pays", "stays"), [(AFTER_FOUR, 1_387_523), (AFTER_EIGHT, 1_618_776)])
+def test_a_deal_with_a_year_s_wait_also_starts_on_the_day_he_signed(plan, pays, stays):
+    """Signed and waived on December 26, he is owed his days on waivers, whichever wait he has (rule S17)."""
+    moves = ("sign", "Goats", "Dovetail", pays, 5, "--guaranteed", "2026-27", "no"), ("waive", "Goats", "Dovetail")
+    left = plan(*moves, edits=[*EIGHT, mvp("2025-26")])["moves"][1]["dead_money"][0]
+    assert left["least"] == left["most"] and abs(left["most"] - stays) <= 1

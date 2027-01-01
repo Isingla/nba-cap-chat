@@ -796,6 +796,7 @@ def _waits_a_year(league: League, player: str) -> League:
     """Rule T12: a deal above his usual maximum after eight or nine years is a Designated Veteran Player Contract, and
     he can't be traded for a year (CBA VII 8(f)(ii))."""
     waits = replace(league.trade_facts[player], tradeable_from=dates.a_year_on(league.day), wait_rule="T12")
+    waits = replace(waits, signed_on=league.day)
     return replace(league, trade_facts=league.trade_facts | {player: waits})
 
 

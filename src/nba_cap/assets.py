@@ -553,13 +553,16 @@ def awards(rows: list[Row] | None) -> tuple[Award, ...] | None:
     if rows is None:
         return None
     unique(rows, "season", "award", "player_id")
-    found, team = [], {}
+    found, team, winners = [], {}, Counter()
     for row in rows:
         one = Award(row.season(), row.one_of("award", AWARDS), row.text("player_id"), row.text("source"))
         if one.award.startswith("All-NBA"):
             other = team.setdefault((one.season, one.player), one.award)
             if other != one.award:
                 row.bad(f"player {one.player} is also on the {other} of {one.season}")
+        winners[one.season, one.award] += 1
+        if winners[one.season, one.award] > AWARDS.get(one.award, 0) > 0:
+            row.bad(f"{one.season} has more than {AWARDS[one.award]} for {one.award}")
         found.append(one)
     return tuple(found)
 
@@ -854,6 +857,7 @@ class TradeFacts:
     years: int | None = None  # in the league. No trade needs them, only a team that signs him once he is waived
     years_by: str = ""
     two_way_free_agent: bool | None = None  # whether he signed his two-way deal as one (rule M3)
+    signed_on: date | None = None  # never in the data. Only for a made-up deal whose wait doesn't show it (T12)
     unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
 
 

@@ -13,7 +13,7 @@ from .assets import AWARDS, MVP, Award
 from .data import League
 from .facts import seasons_before
 from .matching import Doubt
-from .own import LONGER, Standing
+from .own import LONGER, Standing, hold_on
 
 LOOKS_BACK = 3  # seasons
 NEXT_LEVEL = {4: "7", 8: "10", 9: "10"}  # his years in the league, and the years whose maximum he could get
@@ -44,17 +44,25 @@ def higher_maximum(
     given, doubts = _good_enough(league, player, years, name)
     if given is None:
         return None
-    because = _ruled_out(league, own, player, years, seasons, sure_seasons)
+    unheld = hold_on(league, player) is None  # his last team may have given up its rights, or waived him
+    because = _ruled_out(league, own, years, seasons, sure_seasons, player, unheld)
     if because:
         return None if doubts else Higher(most, given, because=because)
+    if years == 4 and unheld and not own.maybe:
+        # Only his last team can pay it. The CBA's definition (I 1(ww)) seems to keep that so for a team that gave up
+        # its rights to him, which then needs cap room, but not for one that waived him. Nobody else says it.
+        what = f"whether this is the team {name} had his last deal with, and whether it can still pay him the higher "
+        doubts = (*doubts, Doubt("S9", what + "maximum without rights to him", missing=True))
     if years > 4 and not (league.team_changes or {}).get(player):
         what = f"whether {name} only ever changed teams by trade, in his first four seasons. His awards only raise his "
         doubts = (*doubts, Doubt("S9", what + "maximum if he did, or if he never changed teams", missing=True))
     return Higher(most, given, doubts)
 
 
-def _ruled_out(league: League, own: Standing, player: str, years: int, seasons: int, sure_seasons: int) -> str | None:
-    if not own.hold and not own.maybe:
+def _ruled_out(
+    league: League, own: Standing, years: int, seasons: int, sure_seasons: int, player: str, unheld: bool
+) -> str | None:
+    if not own.hold and not own.maybe and not (years == 4 and unheld):
         return "not his own team"
     if years == 4:
         return "needs four seasons" if sure_seasons < FEWEST_AFTER_FOUR else None
@@ -90,7 +98,7 @@ def _good_enough(
         what = f"who won every award for {' and '.join(open_)}, which could raise {name}'s maximum"
         return tuple(his), (Doubt("S9", what, missing=True),)
     free = league.free_agents.get(player)
-    if years == 4 and his and free and free.pay_last_season == 0:
+    if years == 4 and his and free and not free.pay_last_season:  # empty can mean he had no regular deal
         what = f"whether {name} sat out last season. His awards are then judged as of the July 1 after his fourth one"
         return tuple(his), (Doubt("S9", what, missing=True),)
     return None, ()
