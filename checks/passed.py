@@ -49,7 +49,9 @@ def key(root: Path) -> str | None:
         for path in files(folder):
             content = hashlib.sha256(path.read_bytes()).hexdigest()
             runs = os.access(path, os.X_OK)
-            code.update(json.dumps([str(folder), path.relative_to(folder).as_posix(), runs, content]).encode())
+            changed = path.stat().st_ctime_ns  # so a file changed during a run and then put back counts as a change
+            name = path.relative_to(folder).as_posix()
+            code.update(json.dumps([str(folder), name, runs, changed, content]).encode())
     return code.hexdigest()
 
 
@@ -65,6 +67,11 @@ def recall(root: Path, now: str | None) -> dict[str, str]:
         return saved["passed"] if now and saved["key"] == now else {}
     except (OSError, ValueError, KeyError, TypeError):
         return {}
+
+
+def forget(root: Path) -> None:
+    """Done before a run, so one that fails or is stopped leaves no earlier pass behind."""
+    _file(root).unlink(missing_ok=True)
 
 
 def remember(root: Path, now: str | None, outputs: dict[str, str]) -> None:

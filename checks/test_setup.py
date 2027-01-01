@@ -415,6 +415,31 @@ class PassedBeforeTest(TempProject):
         self.assertEqual(self.code, 1)
         self.assertEqual(self.ran(), ["quick", "slow"])
 
+    def test_a_failed_run_clears_an_earlier_pass(self):
+        flaky = self.log / "broken"
+        self.set_checks("slow", then=f"test ! -e {flaky}")
+        for fresh in (True, False):
+            with self.subTest(fresh=fresh):
+                self.ran()
+                flaky.write_text("")
+                self.ran(False, fresh)
+                self.assertEqual(self.code, 1)
+                flaky.unlink()
+                self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_a_stopped_run_clears_an_earlier_pass(self):
+        self.ran()
+        with mock.patch.object(run, "judge", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.ran(False, True)
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_a_file_changed_and_put_back_during_a_run_is_not_remembered(self):
+        engine = self.root / "src/engine.py"
+        self.set_checks("slow", then=f"echo 2 > {engine}; printf 1 > {engine}")
+        self.ran()
+        self.assertEqual(engine.read_text(), "1")
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
     def test_files_that_change_during_a_run_are_not_remembered(self):
         self.set_checks("slow", then=f"date +%N >> {self.root}/src/engine.py")
         self.ran()

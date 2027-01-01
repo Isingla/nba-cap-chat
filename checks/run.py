@@ -72,6 +72,8 @@ def main(root: Path = ROOT, quick: bool = False, fresh: bool = False) -> int:
     failed, away, people = 0, 0, []
     key = None if quick else passed.key(root)
     recalled = {} if fresh else passed.recall(root, key)
+    if not quick:
+        passed.forget(root)
     already = {c["id"]: recalled[c["id"]] for c in checks if c.get("remember") and c["id"] in recalled}
 
     def result_of(check: dict) -> tuple[str, str]:
