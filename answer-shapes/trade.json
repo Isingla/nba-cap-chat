@@ -1,0 +1,1080 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A trade between two or more teams.",
+  "type": "object",
+  "required": ["kind", "teams", "checks", "conditions", "first_day", "notes", "not_counted_yet"],
+  "properties": {
+    "kind": {"const": "trade"},
+    "teams": {
+      "description": "In the order they were typed. Empty if we have no cap figures for the season.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/team"}
+    },
+    "checks": {"type": "array", "items": {"$ref": "#/$defs/day_check"}},
+    "conditions": {"type": "array", "items": {"$ref": "#/$defs/condition"}},
+    "first_day": {
+      "description": "Only if the trade isn't legal because of a day.",
+      "oneOf": [{"$ref": "#/$defs/first_day"}, {"type": "null"}]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule", "what"],
+        "properties": {"rule": {"$ref": "shared.json#/$defs/rule"}, "what": {"type": "string"}}
+      }
+    },
+    "not_counted_yet": {
+      "description": "What the numbers leave out.",
+      "type": "array",
+      "items": {"$ref": "shared.json#/$defs/not_counted"}
+    },
+    "reported": {
+      "description": "Only there if it was asked for as a reported trade.",
+      "$ref": "shared.json#/$defs/reported_trade"
+    }
+  },
+  "$defs": {
+    "check": {
+      "description": "What every check on a team has.",
+      "type": "object",
+      "required": ["result", "rests_on", "leans"],
+      "properties": {
+        "result": {"$ref": "shared.json#/$defs/result"},
+        "rests_on": {
+          "description": "What a likely result rests on.",
+          "type": "array",
+          "items": {"$ref": "shared.json#/$defs/fact"}
+        },
+        "leans": {
+          "type": "array",
+          "items": {"description": "The id of our own call that it needs.", "type": "string"}
+        }
+      }
+    },
+    "checks": {
+      "oneOf": [
+        {"$ref": "#/$defs/matching"},
+        {"$ref": "#/$defs/limit_check"},
+        {"$ref": "#/$defs/next_season_check"},
+        {"$ref": "#/$defs/roster"},
+        {"$ref": "#/$defs/cash_check"},
+        {"$ref": "#/$defs/pick_check"},
+        {"$ref": "#/$defs/rights_check"},
+        {"$ref": "#/$defs/touch_check"},
+        {"$ref": "#/$defs/send_and_get"},
+        {"$ref": "#/$defs/option_check"},
+        {"$ref": "#/$defs/date_check"}
+      ]
+    },
+    "piece": {
+      "description": "One group of players matched by one rule.",
+      "type": "object",
+      "required": ["rule", "sends", "gets", "most_it_can_take", "locks_under", "exception"],
+      "properties": {
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "sends": {"type": "array", "items": {"$ref": "shared.json#/$defs/player"}},
+        "gets": {"type": "array", "items": {"$ref": "shared.json#/$defs/player"}},
+        "most_it_can_take": {
+          "description": "Empty if there is no limit, or if we don't know it.",
+          "type": ["integer", "null"]
+        },
+        "locks_under": {"oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]},
+        "exception": {
+          "description": "The exception it uses.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["exception", "detail", "had", "uses", "left", "not_sure_because_of"],
+              "properties": {
+                "exception": {"type": "string"},
+                "detail": {"type": ["string", "null"]},
+                "had": {"type": "integer"},
+                "uses": {"type": "integer"},
+                "left": {"type": "integer"},
+                "not_sure_because_of": {
+                  "type": "array",
+                  "items": {"description": "The name of a player who makes left unsure.", "type": "string"}
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "new_exception": {
+      "description": "A trade exception the trade makes.",
+      "allOf": [{"$ref": "shared.json#/$defs/player"}],
+      "type": "object",
+      "required": ["amount", "expires", "sure", "not_sure_because_of"],
+      "properties": {
+        "amount": {"type": ["integer", "null"]},
+        "expires": {"$ref": "shared.json#/$defs/day"},
+        "sure": {"type": "boolean"},
+        "not_sure_because_of": {
+          "type": "array",
+          "items": {"description": "The name of a player who makes the amount unsure.", "type": "string"}
+        }
+      }
+    },
+    "injured": {
+      "description": "What happens to an exception for an injured player who is traded.",
+      "type": "object",
+      "required": ["loses", "no_exception_for", "unknown"],
+      "properties": {
+        "loses": {
+          "type": "array",
+          "items": {
+            "allOf": [{"$ref": "shared.json#/$defs/player"}],
+            "type": "object",
+            "required": ["status", "amount"],
+            "properties": {
+              "status": {"type": "string", "enum": ["available", "asked for"]},
+              "amount": {"type": "integer"}
+            }
+          }
+        },
+        "no_exception_for": {"type": "array", "items": {"$ref": "shared.json#/$defs/player"}},
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["player", "name", "status", "amount"],
+            "properties": {
+              "player": {"type": ["string", "null"]},
+              "name": {"type": ["string", "null"]},
+              "status": {"type": "string", "enum": ["available", "asked for", "used up"]},
+              "amount": {"type": "integer"}
+            }
+          }
+        }
+      }
+    },
+    "way": {
+      "description": "A way to match the salaries.",
+      "type": "object",
+      "required": ["way", "locks_under", "lock_rule", "new_lock", "pieces", "new_exceptions", "gives_up", "injured"],
+      "properties": {
+        "way": {
+          "description": "The rules it matches by, one for each piece.",
+          "type": "array",
+          "items": {"$ref": "shared.json#/$defs/rule"}
+        },
+        "locks_under": {"oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]},
+        "lock_rule": {"oneOf": [{"$ref": "shared.json#/$defs/rule"}, {"type": "null"}]},
+        "new_lock": {"type": "boolean"},
+        "pieces": {"type": "array", "items": {"$ref": "#/$defs/piece"}},
+        "new_exceptions": {"type": "array", "items": {"$ref": "#/$defs/new_exception"}},
+        "gives_up": {
+          "type": "array",
+          "items": {
+            "description": "An exception the team gives up.",
+            "type": "object",
+            "required": ["exception", "amount"],
+            "properties": {"exception": {"type": "string"}, "amount": {"type": "integer"}}
+          }
+        },
+        "injured": {"$ref": "#/$defs/injured"}
+      }
+    },
+    "matching": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": [
+        "about", "way", "locks_under", "lock_rule", "new_lock", "pieces", "new_exceptions", "gives_up", "injured",
+        "sends", "takes_back", "take_back_less", "or_send_more", "at_least", "smaller_change_by",
+        "lock_may_be_avoided_by", "depends_on", "unclear", "other_ways", "combine_wait", "tried"
+      ],
+      "properties": {
+        "about": {"const": "salary matching"},
+        "way": {
+          "description": "The rules it matches by, one for each piece.",
+          "type": "array",
+          "items": {"$ref": "shared.json#/$defs/rule"}
+        },
+        "locks_under": {"oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]},
+        "lock_rule": {"oneOf": [{"$ref": "shared.json#/$defs/rule"}, {"type": "null"}]},
+        "new_lock": {"type": "boolean"},
+        "pieces": {"type": "array", "items": {"$ref": "#/$defs/piece"}},
+        "new_exceptions": {"type": "array", "items": {"$ref": "#/$defs/new_exception"}},
+        "gives_up": {
+          "type": "array",
+          "items": {
+            "description": "An exception the team gives up.",
+            "type": "object",
+            "required": ["exception", "amount"],
+            "properties": {"exception": {"type": "string"}, "amount": {"type": "integer"}}
+          }
+        },
+        "injured": {"$ref": "#/$defs/injured"},
+        "sends": {"description": "What the players it sends count for.", "type": ["integer", "null"]},
+        "takes_back": {"description": "What the players it gets count for.", "type": ["integer", "null"]},
+        "take_back_less": {"description": "How much less it would have to take back.", "type": ["integer", "null"]},
+        "or_send_more": {"description": "Or how much more it would have to send.", "type": ["integer", "null"]},
+        "at_least": {"description": "True if those two are only the least it could be.", "type": "boolean"},
+        "smaller_change_by": {
+          "description": "Rules by which a smaller change could be enough.",
+          "type": "array",
+          "items": {"$ref": "shared.json#/$defs/rule"}
+        },
+        "lock_may_be_avoided_by": {"type": "array", "items": {"$ref": "shared.json#/$defs/rule"}},
+        "depends_on": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+        "other_ways": {
+          "description": "Only if all ways were asked for.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/way"}
+        },
+        "combine_wait": {
+          "description": "The day the salaries could match, if they only fail because players came too recently to be combined.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["rule", "first_day", "players"],
+              "properties": {
+                "rule": {"$ref": "shared.json#/$defs/rule"},
+                "first_day": {"$ref": "shared.json#/$defs/day"},
+                "players": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [{"$ref": "shared.json#/$defs/player"}],
+                    "type": "object",
+                    "required": ["first_day"],
+                    "properties": {"first_day": {"$ref": "shared.json#/$defs/day"}}
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "tried": {
+          "type": "array",
+          "items": {
+            "description": "A rule that didn't work, and why.",
+            "type": "object",
+            "required": [
+              "rule", "most_it_can_take", "too_much_by", "too_long", "not_combined", "needs_to_be_under",
+              "over_that_by", "over_next_season_by", "barred_by"
+            ],
+            "properties": {
+              "rule": {"$ref": "shared.json#/$defs/rule"},
+              "most_it_can_take": {"type": ["integer", "null"]},
+              "too_much_by": {"type": ["integer", "null"]},
+              "too_long": {"type": "boolean"},
+              "not_combined": {
+                "description": "True if it would work if the players could be combined.",
+                "type": "boolean"
+              },
+              "needs_to_be_under": {"oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]},
+              "over_that_by": {"type": "integer"},
+              "over_next_season_by": {"type": "integer"},
+              "barred_by": {"oneOf": [{"$ref": "shared.json#/$defs/rule"}, {"type": "null"}]}
+            }
+          }
+        }
+      }
+    },
+    "limit_check": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": ["about", "rule", "line", "over_by", "at_least", "because_of_cash", "by_promise", "unclear"],
+      "properties": {
+        "about": {"const": "hard cap"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "line": {"oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]},
+        "over_by": {"type": ["integer", "null"]},
+        "at_least": {"type": "boolean"},
+        "because_of_cash": {"type": "boolean"},
+        "by_promise": {"description": "True if it's our own call on promised cash.", "type": "boolean"},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}}
+      }
+    },
+    "next_season_check": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": [
+        "about", "rule", "season", "line", "over_by", "at_least", "because_of_cash", "by_promise", "unclear"
+      ],
+      "properties": {
+        "about": {"const": "next season"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "season": {"$ref": "shared.json#/$defs/season"},
+        "line": {"$ref": "shared.json#/$defs/apron"},
+        "over_by": {"type": ["integer", "null"]},
+        "at_least": {"type": "boolean"},
+        "because_of_cash": {"type": "boolean"},
+        "by_promise": {"type": "boolean"},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}}
+      }
+    },
+    "roster": {
+      "allOf": [{"$ref": "#/$defs/check"}, {"$ref": "shared.json#/$defs/roster_check"}],
+      "type": "object",
+      "required": ["about"],
+      "properties": {"about": {"const": "roster"}}
+    },
+    "cash_check": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": [
+        "about", "rule", "way", "amount", "left", "left_after", "over_by", "what", "unclear", "only_if_a_pick_stays"
+      ],
+      "properties": {
+        "about": {"const": "cash"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "way": {"type": "string", "enum": ["send", "get"]},
+        "amount": {"type": ["integer", "null"]},
+        "left": {"description": "What is left this season before the trade.", "type": "integer"},
+        "left_after": {"type": ["integer", "null"]},
+        "over_by": {"type": ["integer", "null"]},
+        "what": {"type": ["string", "null"]},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+        "only_if_a_pick_stays": {
+          "description": "Cash that only goes if a pick doesn't.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["amount", "several"],
+              "properties": {"amount": {"type": ["integer", "null"]}, "several": {"type": "boolean"}}
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "pick_check": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": ["about", "rule", "what", "unclear"],
+      "properties": {
+        "about": {"const": "draft pick"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "what": {"description": "What is wrong, in words. Empty if nothing is.", "type": ["string", "null"]},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+        "years": {
+          "description": "Only there if that is the problem. The drafts in a row that would be left without a first.",
+          "type": "array",
+          "items": {"type": "array", "items": {"type": "integer"}}
+        }
+      }
+    },
+    "rights_check": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": ["about", "rule", "what", "unclear"],
+      "properties": {
+        "about": {"const": "draft rights"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "what": {"type": ["string", "null"]},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}}
+      }
+    },
+    "touch_check": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": ["about", "rule", "what", "deals_with", "unclear"],
+      "properties": {
+        "about": {"const": "touch"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "what": {"type": ["string", "null"]},
+        "deals_with": {"type": "array", "items": {"$ref": "shared.json#/$defs/team"}},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}}
+      }
+    },
+    "send_and_get": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": ["about", "rule", "what", "note", "unclear"],
+      "properties": {
+        "about": {"const": "send and get"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "what": {"type": ["string", "null"]},
+        "note": {"type": ["string", "null"]},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}}
+      }
+    },
+    "option_check": {
+      "allOf": [{"$ref": "#/$defs/check"}],
+      "type": "object",
+      "required": ["about", "rule", "name", "player"],
+      "properties": {
+        "about": {"const": "option"},
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "name": {"type": "string"},
+        "player": {"type": "string"}
+      }
+    },
+    "date_check": {
+      "description": "Why a player can't be traded on this day.",
+      "oneOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": ["about", "why", "rule", "name", "player", "first_day"],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "has to wait"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {"$ref": "shared.json#/$defs/day"}
+          }
+        },
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": [
+            "about", "why", "rule", "name", "player", "first_day", "option", "can_use_option", "turned_down",
+            "use_option_by"
+          ],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "deal could end"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {"type": "null"},
+            "option": {"type": ["string", "null"]},
+            "can_use_option": {"type": "boolean"},
+            "turned_down": {"type": "boolean"},
+            "use_option_by": {"$ref": "shared.json#/$defs/day"}
+          }
+        },
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": ["about", "why", "rule", "name", "player", "first_day", "offer_from"],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "offer sheet"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {"type": "null"},
+            "offer_from": {"description": "The team's short name.", "type": "string"}
+          }
+        },
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": ["about", "why", "rule", "name", "player", "first_day", "team", "team_name"],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "still in the playoffs"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {"type": "null"},
+            "team": {"type": "string"},
+            "team_name": {"type": "string"}
+          }
+        },
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": ["about", "why", "rule", "name", "player", "first_day", "by", "traded_on", "until"],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "traded him away"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {
+              "description": "Empty if no day we know of would do.",
+              "oneOf": [{"$ref": "shared.json#/$defs/day"}, {"type": "null"}]
+            },
+            "by": {"type": "string"},
+            "traded_on": {"oneOf": [{"$ref": "shared.json#/$defs/day"}, {"type": "null"}]},
+            "until": {"type": "string", "enum": ["this season", "next season"]}
+          }
+        },
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": ["about", "why", "rule", "name", "player", "first_day", "by", "ended", "at_least"],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "stretched him"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {"$ref": "shared.json#/$defs/day"},
+            "by": {"type": "string"},
+            "ended": {"$ref": "shared.json#/$defs/day"},
+            "at_least": {"type": "boolean"}
+          }
+        },
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": ["about", "why", "rule", "name", "player", "first_day", "by", "seasons"],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "too many two-way seasons"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {"type": "null"},
+            "by": {"type": "string"},
+            "seasons": {"type": "array", "items": {"$ref": "shared.json#/$defs/season"}}
+          }
+        },
+        {
+          "allOf": [{"$ref": "#/$defs/check"}],
+          "type": "object",
+          "required": [
+            "about", "why", "rule", "name", "player", "first_day", "by", "announced", "last_day", "link", "words"
+          ],
+          "properties": {
+            "about": {"const": "trade date"},
+            "why": {"const": "barred by the league"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "first_day": {
+              "description": "Empty if no day we know of would do.",
+              "oneOf": [{"$ref": "shared.json#/$defs/day"}, {"type": "null"}]
+            },
+            "by": {"type": "string"},
+            "announced": {"$ref": "shared.json#/$defs/day"},
+            "last_day": {"oneOf": [{"$ref": "shared.json#/$defs/day"}, {"type": "null"}]},
+            "link": {"type": "string"},
+            "words": {"description": "The league's own words.", "type": "string"}
+          }
+        }
+      ]
+    },
+    "day_check": {
+      "description": "A day on which nobody can trade.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["about", "rule", "result", "first_day"],
+          "properties": {
+            "about": {"const": "trade deadline"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "result": {"$ref": "shared.json#/$defs/result"},
+            "first_day": {"$ref": "shared.json#/$defs/day"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["about", "rule", "result", "first_day"],
+          "properties": {
+            "about": {"const": "July freeze"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "result": {"$ref": "shared.json#/$defs/result"},
+            "first_day": {"$ref": "shared.json#/$defs/day"}
+          }
+        }
+      ]
+    },
+    "condition": {
+      "description": "What has to happen for the verdict to hold.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["what", "rule", "name", "player"],
+          "properties": {
+            "what": {"const": "agrees to it"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["what", "rule", "name", "player", "option", "season", "within_hours"],
+          "properties": {
+            "what": {"const": "picks up"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "option": {"type": "string"},
+            "season": {"$ref": "shared.json#/$defs/season"},
+            "within_hours": {"type": "integer"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["what", "rule", "name", "player", "option", "season", "within_hours"],
+          "properties": {
+            "what": {"const": "turns down"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "option": {"type": "string"},
+            "season": {"$ref": "shared.json#/$defs/season"},
+            "within_hours": {"type": "integer"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["what", "rule", "name", "player", "amount", "whole", "by_promise", "or_shared_with"],
+          "properties": {
+            "what": {"const": "gives up some of his trade bonus"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "name": {"type": "string"},
+            "player": {"type": "string"},
+            "amount": {"type": "integer"},
+            "whole": {"type": "boolean"},
+            "by_promise": {"type": "boolean"},
+            "or_shared_with": {"type": "array", "items": {"description": "A player's name.", "type": "string"}}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["what", "rule", "team", "name", "players", "two_way"],
+          "properties": {
+            "what": {"const": "first waives players it isn't trading"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "team": {"type": "string"},
+            "name": {"type": "string"},
+            "players": {"type": "integer"},
+            "two_way": {"type": "integer"}
+          }
+        }
+      ]
+    },
+    "pick": {
+      "description": "A draft pick, or a swap of two.",
+      "type": "object",
+      "required": [
+        "kind", "name", "pick", "year", "round", "from", "protected", "terms", "swaps_for", "ways", "then"
+      ],
+      "properties": {
+        "kind": {"type": "string", "enum": ["pick", "swap"]},
+        "name": {"description": "All of it in words, with its protection.", "type": "string"},
+        "pick": {"description": "Which pick, without its terms.", "type": "string"},
+        "year": {"type": "integer"},
+        "round": {"type": "integer"},
+        "from": {"type": "array", "items": {"$ref": "shared.json#/$defs/team"}},
+        "protected": {
+          "description": "The first and last spot where the team that sends it keeps it.",
+          "oneOf": [{"type": "array", "items": {"type": "integer"}}, {"type": "null"}]
+        },
+        "terms": {"type": "array", "items": {"description": "Terms that were on it already.", "type": "string"}},
+        "swaps_for": {"type": "array", "items": {"$ref": "shared.json#/$defs/team"}},
+        "ways": {
+          "description": "Every pick it can end up as.",
+          "type": "array",
+          "items": {"type": "array", "items": {"type": "string"}}
+        },
+        "then": {
+          "description": "What goes instead if the pick stays.",
+          "type": "array",
+          "items": {"oneOf": [{"$ref": "#/$defs/pick"}, {"$ref": "#/$defs/cash"}]}
+        }
+      }
+    },
+    "cash": {
+      "description": "Cash.",
+      "type": "object",
+      "required": ["kind", "name", "amount"],
+      "properties": {"kind": {"const": "cash"}, "name": {"type": "string"}, "amount": {"type": ["integer", "null"]}}
+    },
+    "rights": {
+      "description": "The draft rights to a player.",
+      "type": "object",
+      "required": ["kind", "name", "player", "drafted"],
+      "properties": {
+        "kind": {"const": "draft rights"},
+        "name": {"type": "string"},
+        "player": {"description": "Empty if we don't have him.", "type": ["string", "null"]},
+        "drafted": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["year", "pick"],
+              "properties": {"year": {"type": "integer"}, "pick": {"type": "integer"}}
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "first_day": {
+      "description": "The first day the trade could be legal. day is empty if there is none we know of.",
+      "type": "object",
+      "required": ["day", "verdict", "rule", "conditions", "because"],
+      "properties": {
+        "day": {"oneOf": [{"$ref": "shared.json#/$defs/day"}, {"type": "null"}]},
+        "verdict": {
+          "description": "What it would be that day.",
+          "oneOf": [{"$ref": "shared.json#/$defs/verdict"}, {"type": "null"}]
+        },
+        "rule": {"oneOf": [{"$ref": "shared.json#/$defs/rule"}, {"type": "null"}]},
+        "conditions": {"type": "array", "items": {"$ref": "#/$defs/condition"}},
+        "because": {
+          "description": "The players or teams it waits for.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "allOf": [{"$ref": "shared.json#/$defs/player"}],
+                "type": "object",
+                "required": ["can_use_option"],
+                "properties": {"can_use_option": {"type": "boolean"}}
+              },
+              {
+                "type": "object",
+                "required": ["team", "name"],
+                "properties": {"team": {"type": "string"}, "name": {"type": "string"}}
+              }
+            ]
+          }
+        },
+        "likely": {"const": true, "description": "Only there if one source alone says when those deals end."}
+      }
+    },
+    "after_season": {
+      "description": "What a player counts for once the season is over.",
+      "allOf": [{"$ref": "shared.json#/$defs/player"}],
+      "type": "object",
+      "required": ["rule", "from_team", "this_season", "counts", "bonus_next_season"],
+      "properties": {
+        "rule": {"$ref": "shared.json#/$defs/rule"},
+        "from_team": {"type": "string"},
+        "this_season": {"type": ["integer", "null"]},
+        "counts": {"type": ["integer", "null"]},
+        "bonus_next_season": {"type": "integer"}
+      }
+    },
+    "counts": {
+      "description": "Why a player counts for another amount on his new team.",
+      "allOf": [{"$ref": "shared.json#/$defs/player"}],
+      "type": "object",
+      "required": ["old_team", "new_team", "on_old_team", "on_new_team", "trade_bonus", "bonuses", "fits_at"],
+      "properties": {
+        "old_team": {"type": "string"},
+        "new_team": {"type": "string"},
+        "on_old_team": {"description": "Empty if we don't know his pay.", "type": ["integer", "null"]},
+        "on_new_team": {"description": "Empty if we don't know his pay.", "type": ["integer", "null"]},
+        "trade_bonus": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "rule", "adds", "gives_up", "before_maximum", "size_known", "at_maximum", "unclear"
+              ],
+              "properties": {
+                "rule": {"$ref": "shared.json#/$defs/rule"},
+                "adds": {"type": "integer"},
+                "gives_up": {"type": "integer"},
+                "before_maximum": {"type": "integer"},
+                "size_known": {"description": "True if we know his pay in every season that it is a percent of.", "type": "boolean"},
+                "at_maximum": {"description": "True if his maximum salary cuts it.", "type": "boolean"},
+                "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "bonuses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rule", "amount", "counts", "condition"],
+            "properties": {
+              "rule": {"$ref": "shared.json#/$defs/rule"},
+              "amount": {"type": "integer"},
+              "counts": {"description": "True if it counts on the new team.", "type": "boolean"},
+              "condition": {"type": "string"}
+            }
+          }
+        },
+        "fits_at": {
+          "description": "What he has to fit at, which isn't what he is paid.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["rule", "amount"],
+              "properties": {"rule": {"$ref": "shared.json#/$defs/rule"}, "amount": {"type": "integer"}}
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "team": {
+      "description": "One team's side of the trade.",
+      "type": "object",
+      "required": [
+        "team", "broken", "other_teams", "sends", "gets", "sends_assets", "gets_assets", "checks", "counts",
+        "rests_on", "also_unconfirmed", "unclear", "fix", "locks", "lock_if_off", "way_if_off", "gives_up_if_off",
+        "cash_lock", "without_trade_bonuses", "after", "next_season", "after_season"
+      ],
+      "properties": {
+        "team": {"$ref": "shared.json#/$defs/team"},
+        "broken": {"description": "True if one of its checks is broken.", "type": "boolean"},
+        "other_teams": {"type": "integer"},
+        "sends": {
+          "type": "array",
+          "items": {
+            "allOf": [{"$ref": "shared.json#/$defs/player"}],
+            "type": "object",
+            "required": ["salary", "two_way", "to_team"],
+            "properties": {
+              "salary": {"type": ["integer", "null"]},
+              "two_way": {"type": "boolean"},
+              "to_team": {"$ref": "shared.json#/$defs/team"}
+            }
+          }
+        },
+        "gets": {
+          "type": "array",
+          "items": {
+            "allOf": [{"$ref": "shared.json#/$defs/player"}],
+            "type": "object",
+            "required": ["salary", "two_way", "from_team"],
+            "properties": {
+              "salary": {"type": ["integer", "null"]},
+              "two_way": {"type": "boolean"},
+              "from_team": {"$ref": "shared.json#/$defs/team"}
+            }
+          }
+        },
+        "sends_assets": {
+          "description": "Picks, draft rights and cash.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "allOf": [{"$ref": "#/$defs/pick"}],
+                "type": "object",
+                "required": ["to_team"],
+                "properties": {"to_team": {"$ref": "shared.json#/$defs/team"}}
+              },
+              {
+                "allOf": [{"$ref": "#/$defs/cash"}],
+                "type": "object",
+                "required": ["to_team"],
+                "properties": {"to_team": {"$ref": "shared.json#/$defs/team"}}
+              },
+              {
+                "allOf": [{"$ref": "#/$defs/rights"}],
+                "type": "object",
+                "required": ["to_team"],
+                "properties": {"to_team": {"$ref": "shared.json#/$defs/team"}}
+              }
+            ]
+          }
+        },
+        "gets_assets": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "allOf": [{"$ref": "#/$defs/pick"}],
+                "type": "object",
+                "required": ["from_team"],
+                "properties": {"from_team": {"$ref": "shared.json#/$defs/team"}}
+              },
+              {
+                "allOf": [{"$ref": "#/$defs/cash"}],
+                "type": "object",
+                "required": ["from_team"],
+                "properties": {"from_team": {"$ref": "shared.json#/$defs/team"}}
+              },
+              {
+                "allOf": [{"$ref": "#/$defs/rights"}],
+                "type": "object",
+                "required": ["from_team"],
+                "properties": {"from_team": {"$ref": "shared.json#/$defs/team"}}
+              }
+            ]
+          }
+        },
+        "checks": {
+          "description": "Every rule we checked for the team. Salary matching is first.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/checks"}
+        },
+        "counts": {"type": "array", "items": {"$ref": "#/$defs/counts"}},
+        "rests_on": {
+          "description": "Everything unconfirmed that its checks rest on.",
+          "type": "array",
+          "items": {"$ref": "shared.json#/$defs/fact"}
+        },
+        "also_unconfirmed": {"type": "array", "items": {"$ref": "shared.json#/$defs/unconfirmed"}},
+        "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+        "fix": {
+          "description": "How to make the money work. Each amount is empty if we can't say.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["take_back_less", "or_send_more", "at_least", "smaller_change_by"],
+              "properties": {
+                "take_back_less": {"type": ["integer", "null"]},
+                "or_send_more": {"type": ["integer", "null"]},
+                "at_least": {"type": "boolean"},
+                "smaller_change_by": {"type": "array", "items": {"$ref": "shared.json#/$defs/rule"}}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "locks": {
+          "description": "The hard spending limit that the way it matches brings.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["line", "rule", "new", "next_season", "may_be_avoided_by"],
+              "properties": {
+                "line": {"$ref": "shared.json#/$defs/apron"},
+                "rule": {"$ref": "shared.json#/$defs/rule"},
+                "new": {"description": "False if the team is under it already.", "type": "boolean"},
+                "next_season": {"type": "boolean"},
+                "may_be_avoided_by": {"type": "array", "items": {"$ref": "shared.json#/$defs/rule"}}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "lock_if_off": {
+          "description": "The limit it would bring instead if the unconfirmed amounts are off.",
+          "oneOf": [{"$ref": "shared.json#/$defs/lock"}, {"type": "null"}]
+        },
+        "way_if_off": {
+          "description": "How it would match instead if they are off.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["way", "gives_up"],
+              "properties": {
+                "way": {"type": "array", "items": {"$ref": "shared.json#/$defs/rule"}},
+                "gives_up": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["exception", "amount"],
+                    "properties": {"exception": {"type": "string"}, "amount": {"type": "integer"}}
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "gives_up_if_off": {
+          "description": "How much of a trade bonus would have to go if they are off.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["rule", "pay", "at_most"],
+              "properties": {
+                "rule": {"$ref": "shared.json#/$defs/rule"},
+                "pay": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+                "at_most": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [{"$ref": "shared.json#/$defs/player"}],
+                    "type": "object",
+                    "required": ["amount"],
+                    "properties": {"amount": {"type": "integer"}}
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "cash_lock": {
+          "description": "The limit that sending cash brings.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["line", "rule", "new", "by_promise", "next_season"],
+              "properties": {
+                "line": {"$ref": "shared.json#/$defs/apron"},
+                "rule": {"$ref": "shared.json#/$defs/rule"},
+                "new": {"type": ["boolean", "null"]},
+                "by_promise": {"type": "boolean"},
+                "next_season": {"type": "boolean"}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "without_trade_bonuses": {
+          "description": "Players whose trade bonus is left out, because even without it the trade doesn't work.",
+          "type": "array",
+          "items": {"$ref": "shared.json#/$defs/player"}
+        },
+        "after": {
+          "description": "The team after the trade.",
+          "allOf": [{"$ref": "shared.json#/$defs/after"}],
+          "type": "object",
+          "required": ["team_salary"],
+          "properties": {"team_salary": {"$ref": "shared.json#/$defs/total"}}
+        },
+        "next_season": {
+          "description": "Where the trade leaves the team next season.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "rule", "season", "apron_salary", "line", "line_amount", "room", "by_promise", "missing",
+                "options_counted"
+              ],
+              "properties": {
+                "rule": {"$ref": "shared.json#/$defs/rule"},
+                "season": {"$ref": "shared.json#/$defs/season"},
+                "apron_salary": {
+                  "type": "object",
+                  "required": ["amount", "at_least"],
+                  "properties": {"amount": {"type": ["integer", "null"]}, "at_least": {"type": "integer"}}
+                },
+                "line": {"oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]},
+                "line_amount": {"type": ["integer", "null"]},
+                "room": {"type": ["integer", "null"]},
+                "by_promise": {"type": "boolean"},
+                "missing": {"type": "array", "items": {"type": "string"}},
+                "options_counted": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [{"$ref": "shared.json#/$defs/player"}],
+                    "type": "object",
+                    "required": ["option"],
+                    "properties": {"option": {"type": "string"}}
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "after_season": {
+          "description": "Only once the season is over.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["sends", "gets"],
+              "properties": {
+                "sends": {"type": "array", "items": {"$ref": "#/$defs/after_season"}},
+                "gets": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [{"$ref": "#/$defs/after_season"}],
+                    "type": "object",
+                    "required": ["on_old_team"],
+                    "properties": {
+                      "on_old_team": {
+                        "description": "What he counted for there. counts is what he counts for now.",
+                        "type": ["integer", "null"]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [{"$ref": "shared.json#/$defs/move"}, {"$ref": "shared.json#/$defs/verdict_part"}]
+}

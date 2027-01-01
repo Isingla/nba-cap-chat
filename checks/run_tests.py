@@ -29,6 +29,8 @@ SLOW = {
     "test_private_data_checks.py": 3,
     "test_ways.py": 3,
 }
+# No cache folder, because all groups would write it at once.
+PYTEST = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
 NOT_TESTS = {"conftest.py", "__init__.py"}
 
 
@@ -44,9 +46,7 @@ def groups(root: Path = ROOT) -> list[list[Path]]:
 
 
 def main(root: Path, number: int) -> int:
-    # No cache folder, because all groups would write it at once.
-    pytest = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
-    done = subprocess.run([*pytest, *groups(root)[number - 1]], cwd=root, capture_output=True, text=True)
+    done = subprocess.run([*PYTEST, *groups(root)[number - 1]], cwd=root, capture_output=True, text=True)
     print(done.stdout + done.stderr)
     return done.returncode
 

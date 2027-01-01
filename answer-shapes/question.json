@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Something to clear up before there is an answer.",
+  "type": "object",
+  "required": ["asked", "about", "problem", "options", "likeliest"],
+  "properties": {
+    "asked": {"description": "The words it is about, as typed.", "type": "string"},
+    "about": {
+      "type": "string",
+      "enum": [
+        "team", "player", "taker", "pick", "draft rights", "reported move", "guarantee", "salary", "day", "seasons",
+        "raise", "bonuses", "option", "amount", "trade", "form"
+      ]
+    },
+    "problem": {
+      "description": "What is wrong, in words that can follow what was typed. fits several and not found come back as they are.",
+      "type": "string"
+    },
+    "options": {
+      "description": "Empty if there is nothing to pick from.",
+      "type": "array",
+      "items": {
+        "description": "One thing it could mean.",
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "team": {"description": "Only there if it's a player. The team he is on.", "type": ["string", "null"]}
+        }
+      }
+    },
+    "likeliest": {
+      "description": "The id of the option that was most likely meant. Empty if none is likelier.",
+      "type": ["string", "null"]
+    }
+  }
+}

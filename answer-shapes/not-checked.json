@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A kind of move we don't check yet. It says so, and never guesses.",
+  "type": "object",
+  "required": ["kind", "verdict", "unclear"],
+  "properties": {
+    "kind": {"type": "string", "enum": ["extend", "sign-and-trade"]},
+    "verdict": {"const": "can't tell"},
+    "unclear": {
+      "description": "What we don't check, in words.",
+      "type": "array",
+      "items": {"$ref": "shared.json#/$defs/fact"}
+    }
+  },
+  "allOf": [{"$ref": "shared.json#/$defs/move"}, {"$ref": "shared.json#/$defs/verdict_part"}]
+}
