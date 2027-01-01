@@ -8,6 +8,7 @@ Fairweather ($12,000,000) leaves the Goats an exception of $1,000,000 (T3).
 """
 
 import csv
+import http.client
 import json
 import subprocess
 import sys
@@ -21,7 +22,7 @@ from nba_cap.data import load
 from nba_cap.links import COLUMNS
 from nba_cap.separate_check import compare, fetch, run, sites
 from nba_cap.separate_check.exceptions import Books, Coming, after_move, most_back
-from nba_cap.separate_check.gather import LOG, MOVES
+from nba_cap.separate_check.gather import LOG, MOVES, said_of
 
 FAIRWEATHER, WHITLOCK, SALTMARSH, WINTERBOURNE = "9006", "9053", "9073", "9070"
 NOW = datetime(2027, 1, 1, 13, 0, tzinfo=UTC)  # four days after the moves, so his waivers have ended
@@ -168,6 +169,7 @@ def world(tmp_path, start):
             assert text.count(old) == 1, f"{old!r} is in {name} {text.count(old)} times"
             path.write_text(text.replace(old, new))
 
+    World.start = start
     return World()
 
 
@@ -310,6 +312,7 @@ def test_what_it_cannot_work_out_never_counts_as_the_same(both):
     """A new deal's pay is for the second trial. The job's number may be right, and it still isn't an agreement."""
     both.now = NOW.replace(day=2)
     both.pages[LOG] = log(WAIVED, *SWAP, line("Signing 9", "9001", "abner-applewhite", "LKF", "Signed.", "2027-01-01"))
+    both.job()
     both.check()
     found = both.compare()
     assert status(found, "pay", "LKF", "9001", "2026-27") in ("not checked", "only the check has it")
@@ -765,12 +768,14 @@ def test_a_player_who_is_let_go_and_signs_there_again(world):
     assert serious(world.compare()) == [(["owed", "PNH", SALTMARSH], "different")]
 
 
-def test_answers_from_an_earlier_day_are_not_compared(world):
-    world.now = NOW.replace(day=1)
+@pytest.mark.parametrize(("check", "job"), [(1, 2), (2, 1)])
+def test_answers_from_another_day_are_not_compared(world, check, job):
+    world.now = NOW.replace(day=check)
     world.check()
-    world.now = NOW.replace(day=2)
+    world.now = NOW.replace(day=job)
     world.job()
-    assert "the job ran on 2027-01-02" in world.compare()["why"][0]
+    world.now = NOW.replace(day=3)
+    assert f"the job ran on 2027-01-0{job}" in world.compare()["why"][0]
 
 
 def test_a_waiver_and_its_claim_in_one_record_are_on_the_right_day(world):
@@ -820,3 +825,110 @@ def test_an_amount_from_before_that_is_called_confirmed_is_listed(both):
     both.plant("exceptions.csv", row, ",".join(cells))
     found = both.compare()
     assert [row["job"] for row in found["facts"] if row["about"][0] == "confirmed"] == ["confirmed"]
+
+
+# What the last review found
+
+
+def test_a_player_waived_by_a_team_he_was_not_on_by_our_count(both):
+    """A trade in between that the log doesn't have."""
+    both.pages[LOG] = log(WAIVED, *SWAP, line("Waive 9", WHITLOCK, "abner-whitlock", "LKF", day="2026-12-31"))
+    both.now = NOW.replace(hour=14)
+    both.check()
+    job = run.job_in(both.practice)
+    found = compare.compare(json.loads((run.newest(both.mine) / run.ANSWERS).read_text()), both.start, job)
+    assert status(found, "team", WHITLOCK) in ("not checked", "only the check has it")
+
+
+@pytest.mark.parametrize("log_day", [None, "2026-12-30", "2026-12-31"])
+def test_a_right_move_that_a_person_added_is_not_called_wrong(both, log_day):
+    """The Herons waived Winterbourne, and the log didn't have it. Later it does, sometimes on another day."""
+    by_hand(both, f"Announced waive 2026-12-30 PNH {WINTERBOURNE}")
+    (row,) = rows_of(both, WINTERBOURNE)
+    both.plant("salaries.csv", row, row.replace(",active,3612737", ",waived,1535621"))
+    if log_day:
+        waived = line("Waive 9", WINTERBOURNE, "emeric-winterbourne", "PNH", day=log_day)
+        both.pages[LOG] = log(WAIVED, *SWAP, waived)
+    both.now = NOW.replace(hour=14)
+    both.check()
+    answers = json.loads((run.newest(both.mine) / run.ANSWERS).read_text())
+    found = compare.compare(answers, both.start, run.job_in(both.practice))
+    rows = {tuple(row["about"][:2]): row["status"] for row in found["facts"]}
+    if log_day == "2026-12-30":
+        assert rows[("move", "Waive 9")] == "same" and rows[("team", WINTERBOURNE)] == "same"
+    else:
+        assert not [row for row in found["serious"] if WINTERBOURNE in row["about"]]
+
+
+def test_a_later_waiver_does_not_excuse_a_trade_on_the_wrong_day(both):
+    both.pages[LOG] = log(WAIVED, *SWAP, line("Waive 9", WHITLOCK, "abner-whitlock", "HCG", day="2026-12-31"))
+    both.now = NOW.replace(hour=14)
+    both.job()
+    both.check()
+    (path,) = [one for one in (both.practice / "moves").glob("*.json") if "Trade 5" in one.read_text()]
+    other = both.practice / "moves" / "2026-12-31.json"
+    moves = json.loads(path.read_text())["moves"]
+    there = json.loads(other.read_text())["moves"] if other.exists() else []
+    other.write_text(json.dumps({"moves": [one for one in moves if "Trade 5" in one["log"]] + there}))
+    path.write_text(json.dumps({"moves": [one for one in moves if "Trade 5" not in one["log"]]}))
+    assert (["move", "Trade 5"], "different") in serious(both.compare())
+
+
+def test_a_day_that_does_not_exist_only_loses_that_page(world):
+    world.pages[at("RDG")] = sheet("RDG", **GOATS, exceptions=[("2/29/27", "TPE (Abner Whitlock)", 1_000_000)])
+    world.pages[MOVES] = rumors().replace('"about": []', '"about": ["text"]')
+    answers = world.answers()
+    assert len(answers["not_read"]) == 2 and answers["facts"]
+
+
+def test_a_connection_that_breaks_off_is_a_page_not_read(monkeypatch):
+    class Broken:
+        def open(self, *_, **__):
+            raise http.client.IncompleteRead(b"half")
+
+    monkeypatch.setattr(fetch.urllib.request, "build_opener", lambda *_: Broken())
+    with pytest.raises(fetch.Unread):
+        fetch.get("https://www.hoopsrumors.com/transactions")
+
+
+def test_a_run_that_was_stopped_while_it_saved_does_not_stop_the_next(world):
+    path = world.check() / run.SOURCES
+    path.write_text(path.read_text()[:50])
+    assert world.check()
+
+
+def test_a_claimed_player_on_a_minimum_deal_needs_no_exception(world, start):
+    """He was on waivers already when the starting point was made."""
+    row = next(csv.DictReader(start["on_waivers.csv"].splitlines()))
+    start["on_waivers.csv"] = (
+        start["on_waivers.csv"].replace(",4200000,", ",2449421,").replace(",no,0,,made", ",yes,0,,made")
+    )
+    start["exceptions.csv"] = start["exceptions.csv"].replace(
+        "HCG,2026-27,bi-annual,available,5477000", "HCG,2026-27,bi-annual,used up,0"
+    )
+    world.pages[LOG] = log(line("AwardedOnWaivers 9", row["player_id"], "someone", "HCG", day="2026-12-27"))
+    world.pages[at("HCG")] = sheet("HCG", exceptions=[("2/5/27", "TPE (Dexter Coalbrook)", 6_500_000)])
+    facts = facts_of(world)
+    assert facts[("team", row["player_id"])]["value"] == "HCG, regular"
+    assert ("trade exception", "HCG", "Made by trading Dexter Coalbrook", "2027-02-05") not in facts
+
+
+def test_dead_money_from_before_that_is_called_confirmed_is_listed(both):
+    with (both.practice / "salaries.csv").open("a") as file:
+        file.write("LKF,2026-27,9001,waived,500000,0,0,,yes,,,made up\n")
+    both.start["salaries.csv"] += "LKF,2026-27,9001,waived,500000,0,0,,yes,Capsheets,,made up\n"
+    rows = [row for row in both.compare()["facts"] if row["about"][0] == "confirmed"]
+    assert [row["about"] for row in rows] == [["confirmed", "owed", "LKF", "9001", "2026-27"]]
+
+
+@pytest.mark.parametrize(
+    ("title", "said"),
+    [
+        ("Winterbourne Waived By Herons, Signs With Foxes", "waive"),
+        ("Herons Sign Saltmarsh, Winterbourne Waived", "waive"),
+        ("Herons Waive Recently Acquired Winterbourne", "waive"),
+        ("Foxes Claim Winterbourne", "claim"),
+    ],
+)
+def test_what_a_title_says_about_one_player(title, said):
+    assert said_of(title, "Emeric Winterbourne") == {said}

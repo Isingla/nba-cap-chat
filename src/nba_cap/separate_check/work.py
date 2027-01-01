@@ -67,7 +67,7 @@ class Work:
         self.before = {player: deal.team for player, deal in self.deals.items()}
         for row in rows(start, "on_waivers.csv"):  # a claim can still take over a deal that ended before the start
             line = {"id": "", "team": row["team"], "day": self.as_of}
-            deal = self.waived.setdefault(row["player_id"], (line, Deal(row["team"], "regular")))[1]
+            deal = self.waived.setdefault(row["player_id"], (line, Deal(row["team"], "regular", about=row)))[1]
             deal.pay[row["season"]] = row
             deal.kind = "two-way" if row["status"] == "two-way" else "regular"
         self.books: dict[str, Books] = {}
@@ -588,7 +588,14 @@ def work_out(start: Files, read: dict) -> dict:
         if line["day"] >= work.as_of:
             one = moves.setdefault(
                 line["id"],
-                {"id": line["id"], "day": line["day"], "words": [], "players": [], "where": ["the NBA's log"]},
+                {
+                    "id": line["id"],
+                    "day": line["day"],
+                    "kind": line["kind"],
+                    "words": [],
+                    "players": [],
+                    "where": ["the NBA's log"],
+                },
             )
             one["words"].append(line["words"])
             one["players"].append(line["player"])

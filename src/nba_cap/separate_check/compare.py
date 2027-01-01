@@ -9,7 +9,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from functools import partial
 
-from .plain import Files, apart, dollars, plain, rows
+from .gather import NEAR
+from .plain import Files, after, apart, dollars, plain, rows
 from .work import GOES, SECOND, TERMS
 
 SAME, DIFFERENT, ONLY_JOB, ONLY_CHECK = "same", "different", "only the job has it", "only the check has it"
@@ -38,9 +39,13 @@ class _Table:
     start: Files
     job: Job
     where: dict[str, object] = field(default_factory=dict)  # which team the check has each player who moved on
+    added: set[str] = field(default_factory=set)  # players and teams in a move that a person wrote down
     found: list[dict] = field(default_factory=list)
 
     def add(self, about: list, name: str, status: str, job: object, check: object, note: str = "", *, serious=False):
+        if serious and about[0] != "move" and self.added & set(map(str, about)):
+            status, serious = PERSON, False
+            note = f"{note}. A person added a move here that the log doesn't have like that".removeprefix(". ")
         row = {"about": about, "name": name, "status": status, "job": job, "check": check, "note": note}
         self.found.append(row | {"serious": serious})
 
@@ -144,6 +149,20 @@ def _judge(table: _Table, fact: dict, missed: dict[str, str]) -> None:
         add(SAME, fact.get("how", ""))
 
 
+def _added(job: Job) -> list[tuple[str, str, str, str]]:
+    """The kind, day, team and player of each move that a person wrote down because the log didn't have it."""
+    found = [id_.split() for id_ in job.recorded if id_.startswith("Announced ")]
+    return [(words[1], words[2], words[3], words[4]) for words in found if len(words) > 4]
+
+
+def _by_hand(job: Job, move: dict) -> str:
+    """The day a person wrote down for a move that got into the log later."""
+    for kind, day, _, player in _added(job):
+        if kind == move["kind"] and player in move["players"] and apart(day, move["day"]) <= NEAR:
+            return day
+    return ""
+
+
 def _moves(table: _Table, answers: dict) -> dict[str, str]:
     """Every move in the log: did the job do it? Gives back the ones it didn't, with why that may be."""
     job, missed = table.job, {}
@@ -151,12 +170,19 @@ def _moves(table: _Table, answers: dict) -> dict[str, str]:
         words, about = " ".join(move["words"]), ["move", move["id"]]
         if day := job.recorded.get(move["id"]):
             # A waiver and its claim that the job saw on one day are one record, under the day of the claim.
-            later = {one["day"] for one in answers["moves"] if set(one["players"]) & set(move["players"])}
-            right = day == move["day"] or day > move["day"] and day in later
+            claims = {
+                one["day"] for one in answers["moves"] if one["kind"] == "claim" and one["players"] == move["players"]
+            }
+            right = day == move["day"] or move["kind"] == "waive" and day > move["day"] and day in claims
             table.add(about, words, SAME if right else DIFFERENT, f"on {day}", f"on {move['day']}", serious=not right)
             continue
+        if day := _by_hand(job, move):
+            right = day == move["day"]
+            note = "a person added it" + ("" if right else ", and the log has another day")
+            table.add(about, words, SAME if right else PERSON, f"on {day}", f"on {move['day']}", note)
+            continue
         asked = any(re.match(rf"{re.escape(move['id'])}\b", one) for one in job.asked)
-        new = job.log and f'"{move["id"]}"' not in job.log and job.day and apart(move["day"], job.day) <= LATE
+        new = job.log and f'"{move["id"]}"' not in job.log and job.day and move["day"] >= after(job.day, -LATE)
         why = (
             "the job left this move to a person" if asked
             else "the log didn't have it yet when the job ran" if new
@@ -227,7 +253,14 @@ def _only_the_job(table: _Table, answers: dict, names: dict[str, str]) -> None:
             )
     old, new = _owed(start), _owed(files)
     for key in sorted(old.keys() | new.keys()):
-        if old.get(key, (0, False))[0] != new.get(key, (0, False))[0] and ("owed", *key) not in facts:
+        if ("owed", *key) in facts:
+            continue
+        if old.get(key, (0, False))[0] == new.get(key, (0, False))[0]:
+            if old.get(key, (0, False))[1] and not new.get(key, (0, False))[1]:
+                table.add(
+                    ["confirmed", "owed", *key], names.get(key[1], ""), ONLY_JOB, "confirmed", "being checked", CALLED
+                )
+        else:
             amount, checking = new.get(key, (0, False))
             name, was = names.get(key[1], key[1]), old.get(key, (0, False))[0]
             table.add(
@@ -238,6 +271,10 @@ def _only_the_job(table: _Table, answers: dict, names: dict[str, str]) -> None:
         for fact in facts.values()
         if fact["about"][0] == "trade exception"
     }
+    for row in rows(files, "exceptions.csv"):
+        if row["season"] != season and row not in rows(start, "exceptions.csv"):
+            about, note = ["exception", row["team"], row["exception"], row["season"]], "it's for another season"
+            table.add(about, "", ONLY_JOB, row["season"], season, note, serious=True)
     old, new = _exceptions(start), _exceptions(files)
     for key in sorted(old.keys() | new.keys()):
         if key in mine:
@@ -279,7 +316,7 @@ def _contracts(table: _Table, answers: dict, names: dict[str, str], missed: dict
                     table.add(about, name, ONLY_JOB if gone else NOT_CHECKED, _deal(row), None, note, serious=gone)
             continue
         here = _team(table.job.files, player, table.season)
-        if here != (where["value"] if where else _team(table.start, player, table.season)):
+        if here != (where.get("value") if where else _team(table.start, player, table.season)):
             continue  # a wrong team has a row of its own
         want = [dict(zip(("season", *TERMS), one, strict=True)) for one in fact["value"]] if fact else was
         if fact or where:
@@ -397,6 +434,11 @@ def compare(answers: dict, start: Files, job: Job) -> dict:
         return NOTHING | {"why": answers["not_read"]}
     where = {fact["about"][1]: fact.get("value") for fact in answers["facts"] if fact["about"][0] == "team"}
     table = _Table(answers["season"], start, job, where)
+    for kind, day, team, player in _added(job):
+        if not any(
+            (one["kind"], one["day"]) == (kind, day) and player in one["players"] for one in answers["moves"]
+        ):  # the log doesn't have it, or on another day
+            table.added |= {player} | ({team} if kind in ("trade", "claim", "signing") else set())
     missed = _moves(table, answers)
     for fact in answers["facts"]:
         if fact["about"][0] not in ("trade exceptions", "may lock", "contract"):

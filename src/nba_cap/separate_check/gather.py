@@ -36,6 +36,7 @@ PLAN = re.compile(
     r"|\b(?:agree\w*|expected|nearing)\b",
     re.I,
 )
+EARLIER = re.compile(r"\b(?:recently|newly|just)[- ](?:acquired|signed|claimed|waived|added)\b", re.I)
 SAYS_SO = re.compile(r"\b(?:signed|waived|acquired|claimed|converted|released|traded|re-signed)\b", re.I)
 CLEARED = re.compile(r"cleared (?:waivers|the waiver wire)|went unclaimed|clears waivers", re.I)
 
@@ -61,6 +62,8 @@ def read_all(
                 return parse(read(one))
             except Unread as why:
                 problems.append(f"{why}. {one}")
+            except (ValueError, TypeError, KeyError, AttributeError, IndexError) as error:
+                problems.append(f"it isn't laid out the way it was: {error!r}. {one}")
         not_read.append(f"{what}: {' And '.join(problems)}")
         return None
 
@@ -126,6 +129,7 @@ def named(text: str, known: Mapping[str, str]) -> list[str]:
 def _said(words: str) -> list[tuple[int, set[str]]]:
     """Each thing a title or a sentence says was done: where in it, and what the log calls it. A plan is empty."""
     plans = [(found.start(), found.end()) for found in PLAN.finditer(words)]
+    words = EARLIER.sub(lambda found: " " * len(found[0]), words)
     done = [(start, set()) for start, _ in plans]
     for found in VERBS.finditer(words):
         if not any(start <= found.start() < end for start, end in plans):
@@ -147,6 +151,9 @@ def said_of(words: str, name: str) -> set[str]:
         place = next((one for one in re.finditer(r"[^\W\d_]+", words) if plain(one[0]) == last), None)
     if not place:
         return set().union(*(kinds for _, kinds in done))
+    after_him = [kinds for start, kinds in done if not words[place.end() : start].strip() and start > place.start()]
+    if after_him:  # "Winterbourne Waived By Herons"
+        return after_him[0]
     before = [kinds for start, kinds in done if start < place.start()]
     return before[-1] if before else done[0][1] if done else set()
 

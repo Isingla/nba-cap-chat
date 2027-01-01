@@ -23,9 +23,13 @@ def check(
     folder: Path, start: Files, now: datetime, read: Callable[[str], str], teams: Mapping[str, Mapping[str, str]]
 ) -> Path:
     """Read the sources, work everything out and save it. Gives back the folder of this time."""
-    sizes = (json.loads(path.read_text(encoding="utf-8"))["log_size"] for path in folder.glob(f"*/*/{SOURCES}"))
-    today = now.astimezone(NEW_YORK).date().isoformat()
-    return keep(folder, start, now, gather.read_all(today, start, read, teams, log_size=max(sizes, default=0)))
+    size, today = 0, now.astimezone(NEW_YORK).date().isoformat()
+    for path in folder.glob(f"*/*/{SOURCES}"):
+        try:
+            size = max(size, json.loads(path.read_text(encoding="utf-8"))["log_size"])
+        except (ValueError, KeyError):  # a run that was stopped while it saved
+            continue
+    return keep(folder, start, now, gather.read_all(today, start, read, teams, log_size=size))
 
 
 def keep(folder: Path, start: Files, now: datetime, found: dict) -> Path:
@@ -82,10 +86,10 @@ def compare_saved(mine: Path, start: Files, job: Job, now: datetime) -> dict:
 
 
 def _newer(answers: dict, job: Job) -> list[str]:
-    """Why the job can be right about something we haven't seen: it ran on a later day, or its log has more moves."""
+    """Why one of the two can have seen something the other hasn't: another day, or a log with more moves."""
     mine = datetime.fromisoformat(answers["saved_at"]).astimezone(NEW_YORK).date().isoformat()
-    if job.day > mine:
-        return [f"the job ran on {job.day}, and the check on {mine}. Check again"]
+    if job.day and job.day != mine:
+        return [f"the job ran on {job.day}, and the check on {mine}. Run both on one day"]
     if not job.log or answers["moves"] is None:
         return []
     lines = [row for row in json.loads(job.log) if row["TRANSACTION_DATE"][:10] >= answers["start"]]
@@ -96,4 +100,6 @@ def _newer(answers: dict, job: Job) -> list[str]:
 
 
 def _save(path: Path, data: dict) -> None:
-    path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    whole = path.with_suffix(".part")
+    whole.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    whole.replace(path)

@@ -1,5 +1,6 @@
 """The separate check's own way to the sites. It follows robots.txt, waits between pages and follows no redirects."""
 
+import http.client
 import re
 import time
 import urllib.error
@@ -38,7 +39,7 @@ def get(url: str) -> tuple[int, str]:
             return page.status, body.decode("utf-8")
     except urllib.error.HTTPError as error:
         return error.code, ""
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         raise Unread(f"no answer: {error}") from None
 
 
