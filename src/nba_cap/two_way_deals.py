@@ -251,7 +251,8 @@ def _may_hide_an_earlier_team(league: League, offer: TwoWayOffer, free: FreeAgen
     The data has no trace of a team whose waived player was claimed, or of a trade before his last one. But what his
     contract guaranteed goes along to the next team, and the one that waives him in the end still owes it. So if no
     team owes him more than the limit, no earlier one can have guaranteed more. A buyout can hide it, and a two-way
-    deal leaves no debt, but two_way_seasons.csv has the teams he was on one with.
+    deal leaves no debt, but two_way_seasons.csv has the teams he was on one with. A regular deal that was claimed and
+    then turned into a two-way one had an Exhibit 10, which can't guarantee more than the limit either (II 11(h)).
     """
     since = season_start(league.season)
     if free.waived and free.waived < since or not free.waived and "waived" not in free.unknown:
@@ -262,8 +263,10 @@ def _may_hide_an_earlier_team(league: League, offer: TwoWayOffer, free: FreeAgen
     teams = {s.team for s in league.salaries if s.player == offer.player and s.status == "waived"} - last_season
     held, low = league.on_waivers.get(offer.player), amounts["two_way_guarantee_limit"][0]
     could_be = [_owed(league, _owed_rows(league, offer, team))[1] for team in teams]
-    if held and held.contract[0].status != "two-way" and not teams - {held.contract[0].team}:  # we still have it
-        could_be = [_in_writing(league, offer, free, amounts, held.contract, "waived").most]
+    last = held.contract[0] if held else None
+    if last and last.status != "two-way" and not teams - {last.team}:  # we still have his contract
+        if set(_owed_rows(league, offer, last.team)) == set(_left_behind(league, offer, held)):  # and owe no other
+            could_be = [_in_writing(league, offer, free, amounts, held.contract, "waived").most]
     return any(one.bought_out is not False for one in left) or any(most > low for most in could_be)
 
 
@@ -346,8 +349,12 @@ def _owed_rows(league: League, offer: TwoWayOffer, team: str) -> tuple[Salary, .
 
 
 def _left_behind(league: League, offer: TwoWayOffer, held: Waived) -> tuple[Salary, ...]:
-    """What he is still owed from the deal he was last waived from. Only a made-up waiver tells it apart."""
-    return _owed_rows(league, offer, held.contract[0].team) if held.dead_money is None else held.dead_money
+    """What he is still owed from the deal he was last waived from. Only a made-up waiver tells it apart, so nothing if
+    that team owes him for more than one deal."""
+    if held.dead_money is not None:
+        return held.dead_money
+    rows = _owed_rows(league, offer, held.contract[0].team)
+    return rows if len({s.season for s in rows}) == len(rows) else ()
 
 
 def _still_owed(league: League, rows: tuple[Salary, ...], did: str) -> _Guaranteed:
