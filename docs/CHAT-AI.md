@@ -97,7 +97,8 @@ question we already keep for 90 days, not a second copy.
 The last two are hints. People also change a trade just to try something, so they don't count as mistakes until Ishaan has looked.
 
 Each saved question has a random number that only the visitor's page knows. The page notices a hint by itself and sends the mark with the first question's number,
-apart from the next question. We save the day, not the time, and only how many moves were lined up. So we don't store a link between two questions.
+apart from the next question. We save the day, not the time. Moves already lined up are saved as the players and teams
+we matched, never the earlier messages. So we don't store a link between two questions.
 
 **The list is on Ishaan's private page,** grouped by topic and result, most asked first, for the last week, month or 90 days. It counts questions, not people,
 because we don't know who asked. A tap opens the questions, each with its form, answer, data date and AI version. Typed text shows as plain text, and links in
