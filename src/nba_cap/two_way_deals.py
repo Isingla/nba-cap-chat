@@ -5,19 +5,21 @@ decides it is who he is, how long the deal is, what day it is, and what this tea
 training camp deal into a two-way one isn't checked here.
 """
 
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from math import inf
 
 from . import dates, draft_rights, limits, own, two_way_seasons
 from .assets import WAIVED, FreeAgent, TradeFacts, TwoWaySeason
+from .certainty import named
 from .data import HardCap, League, Salary
 from .dead_money import guaranteed_in_writing
 from .facts import FIRST, day_in_words, figures, last_day, season_after, season_start
 from .matching import Doubt
 from .sheet import cap_sheet
 from .signing import _blank, _buyout, _holds_without, _notes, _status_doubts, who_traded_him_away
-from .unconfirmed import Fact, facts_for, ranges_on, salary_is_open, salary_key, salary_ranges, years_fact
+from .unconfirmed import Fact, salary_facts, salary_key, salary_ranges, years_fact
 
 LONGEST = 2  # seasons, II 11(d)
 YEARS = 4  # he needs fewer than this many in the league for the whole deal, II 11(e)(ii)
@@ -86,6 +88,8 @@ def sign_two_way(league: League, offer: TwoWayOffer, all_ways: bool = False) -> 
     move["deal"] = {"two_way": True, "pays": pay(league, amounts), "counts": 0, "unlikely_bonuses": 0, "top_up": 0}
     move["deal"] |= {"maybe_top_up": 0, "at_minimum": False, "seasons": offer.seasons, "raise_percent": 0.0}
     move["deal"] |= {"option": offer.option, "guaranteed": None, "tradeable_from": tradeable.isoformat()}
+    too_late = tradeable.isoformat() > amounts["trade_deadline"]
+    move["deal"] |= {"after_deadline": amounts["trade_deadline"] if too_late else None}
     if "not legal" in verdict:
         return move | {"first_day": _first_day(league, offer, checks)}, league
     if roster["result"] == "waive first":
@@ -198,8 +202,8 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
     this season and later ones together, can't give him a two-way deal until the next July 1.
 
     Only what the contract itself guaranteed counts, by our reading. What he is still owed is never less than that, so
-    owing up to the limit is enough to say yes. Our data has no row for the pay of a player who was claimed, and only
-    each player's last trade, so a team that let him go before that isn't seen.
+    owing up to the limit is enough to say yes. A team whose player was claimed owes him nothing, so then we can't say.
+    We only have each player's last trade, so a team that traded him away before that isn't seen.
     """
     name, held = league.players[offer.player].name, league.on_waivers.get(offer.player)
     how = _let_go_this_season(league, offer)
@@ -211,12 +215,20 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
     if how == "waived":
         owed = [s for s in owed if s.team == offer.team]
     usual, most = _owed(league, owed)
-    least = 0
-    if held and _same_deal(league, offer, how, held.contract):
+    had_two_way = held.contract[0].status == "two-way" if held else free.old_salary == 0
+    same = held is not None and _same_deal(league, offer, how, held.contract)
+    if not owed and not same and not had_two_way:  # a team that claimed him pays him, or it's a deal we don't have
+        usual = most = inf
+    least = surely = 0
+    if same:
         guessed = {season for player, season in league.taken_as_guaranteed if player == offer.player}
         written_on = free.waived or league.day, league.as_of
-        least, written = guaranteed_in_writing(held.contract, *written_on, amounts, guessed)
-        usual, most = min(usual, written), min(most, written)
+        surely, (least, written), could_be = (
+            guaranteed_in_writing(contract, *written_on, amounts, guessed)
+            for contract in _as_far_off_as_it_can_be(league, held.contract)
+        )
+        surely = surely[0]
+        usual, most = min(usual, written), min(most, could_be[1])
     low, high = amounts["two_way_guarantee_limit"]
     if most <= low:
         if owed and _owed(league, owed)[0] > low:
@@ -227,6 +239,7 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
         found.broken(
             "L14",
             "too much guaranteed",
+            tuple(salary_facts(league, held.contract)) if surely <= high else (),
             did=how,
             limit=low,
             printed=high,
@@ -235,8 +248,7 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
         )
         return
     if usual <= low:  # only an unconfirmed amount could take it over
-        keys = {salary_key(s) for s in owed if salary_is_open(league, s)}
-        found.facts += [fact for fact in facts_for(league, {s.team for s in owed}) if fact.key in keys]
+        found.facts += salary_facts(league, owed or held.contract)
         return
     team = league.teams[offer.team].name
     did = f"waived {name}" if how == "waived" else f"traded {name} away"
@@ -245,6 +257,17 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
     if least > low or low < usual <= high:
         what += f". We work out ${low:,} from the CBA, and cap sites print ${high:,}. This is between the two"
     found.doubts.append(Doubt("L14", what, missing=True))
+
+
+def _as_far_off_as_it_can_be(league: League, contract: tuple[Salary, ...]) -> Iterator[list[Salary]]:
+    """The contract with every unconfirmed season as low as it could be, as we have it, and as high."""
+
+    def with_pay(row: Salary, sign: int) -> Salary:
+        off = sum(r.up if sign > 0 else -r.down for r in salary_ranges(league, row))
+        return replace(row, cap_hit=None if off == inf else row.cap_hit + off) if off else row
+
+    for sign in (-1, 0, 1):
+        yield [with_pay(row, sign) if sign else row for row in contract]
 
 
 def _same_deal(league: League, offer: TwoWayOffer, how: str, contract: tuple[Salary, ...]) -> bool:
@@ -284,9 +307,9 @@ def _required_offer(league: League, offer: TwoWayOffer, free: FreeAgent, amounts
     """X 4(d): a second-round pick who signed the one-season offer his team had to make him, and was then waived, can
     only get a two-way deal from that team this season. Our data doesn't say who signed one, only who can't have."""
     since = season_start(league.season)
-    if free.years != 0 or not free.waived or free.waived < since or free.old_salary == 0:
+    if free.years != 0 or free.old_salary == 0 or not free.waived and "waived" not in free.unknown:
         return
-    if free.old_salary and free.old_salary > amounts["full_minimum_by_years"][2]:
+    if free.waived and free.waived < since or free.old_salary and free.old_salary > amounts["full_minimum_by_years"][2]:
         return
     rows = [one for one in league.let_go if one.player == offer.player and one.ended >= since]
     if rows and all(one.team == offer.team or (one.deal_ends or "") > league.season for one in rows):
@@ -308,14 +331,24 @@ def _big_deal(league: League, offer: TwoWayOffer, free: FreeAgent, sheet: dict, 
     big = _buyout(league, free, amounts)
     if big is False:
         return
-    apron, taxpayer = limits.apron(sheet, (), ranges_on(league, offer.team)), limits.used_taxpayer(league, sheet)
+    apron, taxpayer, line = limits.apron(sheet, ()), limits.used_taxpayer(league, sheet), amounts[FIRST]
+    ours = [s for s in league.salaries if (s.team, s.season) == (offer.team, league.season)]
+    facts = salary_facts(league, ours)
+
+    def off(some: Sequence[Fact], way: str) -> float:
+        keys = {fact.key for fact in some}
+        return sum(getattr(r, way) for s in ours if salary_key(s) in keys for r in salary_ranges(league, s))
+
     reading = "that the rule on players let go from a big deal covers two-way deals too"
-    if big is True and (apron.low > amounts[FIRST] or taxpayer is True):
-        found.broken("S13", "big deal", (Fact(("reading", "S13"), "S13", reading, None, OUR_READING, ()),))
-    elif apron.high > amounts[FIRST] or taxpayer is not False:
+    if big is True and (apron.usual > line or taxpayer is True):
+        under = [] if taxpayer is True else named(facts, lambda some: apron.usual - off(some, "down") <= line)
+        reads = Fact(("reading", "S13"), "S13", reading, None, OUR_READING, ())
+        found.broken("S13", "big deal", (reads, *under))
+    elif apron.high > line or taxpayer is not False:
         found.doubts += [big] if isinstance(big, Doubt) else [r.doubt for r in apron.ranges]
         found.doubts += [taxpayer] if isinstance(taxpayer, Doubt) else []
     else:
+        found.facts += named(facts, lambda some: apron.usual + off(some, "up") > line)
         what = "whether the rule on players let go from a big deal covers two-way deals too. By our reading it does"
         found.lock = big if isinstance(big, Doubt) else Doubt("S13", what, missing=True)
 

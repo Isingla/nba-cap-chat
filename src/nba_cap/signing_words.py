@@ -516,9 +516,17 @@ def _two_way_deal(move: dict) -> list[str]:
         if not move["conditions"]:
             lines.append(f"The team has an open two-way spot. After this it has {after['two_way']} of 3 (rule T15).")
         lines.append(f"He is paid {_money(deal['pays'])} for the rest of this season (rule L14).")
-        lines.append(f"He can be traded from {_day(deal['tradeable_from'])} (rule T11).")
+        lines.append(_when_traded(deal))
         lines.append(_after(after, next(check for check in move["checks"] if check["about"] == "roster")))
     return [*said, *(f"  {line}" for line in lines), ""]
+
+
+def _when_traded(deal: dict) -> str:
+    """Rule T11, and T10 if the trade deadline comes first."""
+    if not (deadline := deal["after_deadline"]):
+        return f"He can be traded from {_day(deal['tradeable_from'])} (rule T11)."
+    until = "this season" if deal["seasons"] == 1 else "until the team's season is over"
+    return f"He can't be traded {until}, because his 30 days end after the {_day(deadline)} deadline (rules T10, T11)."
 
 
 def _two_way_check(check: dict, move: dict) -> str:

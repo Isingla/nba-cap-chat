@@ -4,7 +4,7 @@ with them open, and certainty.py compares the two. Which ones count as right is 
 A pick whose owner is unclear isn't one of these. We have no best answer for it, so it stays "can't tell".
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, replace
 from math import inf
 
@@ -239,6 +239,21 @@ def ranges_on(league: League, team: str, but: Collection[str] = ()) -> tuple[Ran
     return tuple(r for s in ours for r in salary_ranges(league, s))
 
 
+def salary_facts(league: League, rows: Iterable[Salary]) -> list[Fact]:
+    """The ones of these salaries that aren't confirmed. Several short deals with one team are one fact."""
+    found: dict[tuple[str, ...], Fact] = {}
+    for s in rows:
+        if not salary_is_open(league, s):
+            continue
+        key, amount, most = salary_key(s), s.cap_hit, off_by(league, s)
+        if key in found:
+            amount += found[key].amount
+            most = None if None in (most, found[key].off_by) else most + found[key].off_by
+        what, links = _salary_is_right(league, s), links_in(s.source)
+        found[key] = Fact(key, "M2", what, amount, s.checking, links, most, _whose(league, s))
+    return list(found.values())
+
+
 def _needs_the_end(league: League) -> str:
     """The rule that asks when a two-way deal ends: before the trade deadline only L19 does."""
     amounts = figures(league.season)
@@ -247,31 +262,19 @@ def _needs_the_end(league: League) -> str:
 
 def facts_for(league: League, teams: Collection[str], players: Collection[str] = ()) -> list[Fact]:
     """Every such fact a move could rest on. players are the ones who change teams, whose later pay can matter too."""
-    found: dict[tuple[str, ...], Fact] = {}
-
-    def add(
-        key: tuple[str, ...],
-        rule: str,
-        what: str,
-        amount: int,
-        source: str,
-        links: str,
-        off_by: int | None = None,
-        whose: str = "",
-    ) -> None:
-        if key in found:  # several short deals with one team, or several bonuses
-            amount += found[key].amount
-            both = off_by, found[key].off_by
-            off_by = None if None in both else sum(both)
-        found[key] = Fact(key, rule, what, amount, source, links_in(links), off_by, whose)
-
     then = _next_season(league, teams, players)
-    for s in league.salaries:
+
+    def matters(s: Salary) -> bool:
         ours = s.team in teams and s.season == league.season or s in then
-        moves = s.player in players and s.season > league.season and s.status != "waived"
-        if (ours or moves) and salary_is_open(league, s):
-            what, most, whose = _salary_is_right(league, s), off_by(league, s), _whose(league, s)
-            add(salary_key(s), "M2", what, s.cap_hit, s.checking, s.source, most, whose)
+        return ours or s.player in players and s.season > league.season and s.status != "waived"
+
+    found = {fact.key: fact for fact in salary_facts(league, filter(matters, league.salaries))}
+
+    def add(key: tuple[str, ...], rule: str, what: str, amount: int, source: str, links: str) -> None:
+        if key in found:  # several bonuses
+            amount += found[key].amount
+        found[key] = Fact(key, rule, what, amount, source, links_in(links))
+
     for e in league.exceptions:
         if e.team in teams and e.season == league.season and e.unclear and exception_is_open(league, e):
             amount = 0 if e.status == "used up" else e.amount

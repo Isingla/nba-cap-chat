@@ -13,15 +13,17 @@ from .sheet import cap_sheet
 def builds_on(earlier: Sequence[dict]) -> list[dict]:
     """The earlier moves that aren't plainly legal, or that could count differently once his pay is confirmed or known.
 
+    may_lock is the line of a lock it may have brought, if what decides that isn't settled.
     pay_not_reported is a reported signing that counts at the most the team could pay, because nobody said what it is.
     left_out is one whose effect we couldn't work out, so the teams are as if it hadn't happened.
     """
     found = []
     for move in earlier:
-        off, no_pay = _if_off(move), _no_pay(move)
-        if off or no_pay or move["verdict"] != LEGAL:
+        off, no_pay, lock = _if_off(move), _no_pay(move), move.get("lock") or {}
+        may_lock = lock["line"] if lock.get("depends_on") else None
+        if off or no_pay or may_lock or move["verdict"] != LEGAL:
             about = {"move": move["number"], "verdict": move["verdict"], "left_out": move["left_out"]}
-            found.append(about | {"if_pay_is_off": off, "pay_not_reported": no_pay})
+            found.append(about | {"if_pay_is_off": off, "pay_not_reported": no_pay, "may_lock": may_lock})
     return found
 
 

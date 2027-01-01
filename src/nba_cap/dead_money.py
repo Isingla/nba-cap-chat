@@ -83,6 +83,11 @@ def _terms(guaranteed: str, waived: date) -> str:
     until = UNTIL.search(guaranteed)
     if until and waived >= date.fromisoformat(until[1]):
         return "yes"
+    return _says(guaranteed)
+
+
+def _says(guaranteed: str) -> str:
+    """The same before the day it all becomes guaranteed."""
     if PART.match(guaranteed):
         return "partly"
     return next((word for word in ("yes", "no") if re.match(rf"{word}\b(?! reported)", guaranteed)), "unknown")
@@ -115,8 +120,8 @@ def guaranteed_in_writing(
             continue
         whole = inf if row.cap_hit is None else row.cap_hit
         until = UNTIL.search(row.guaranteed)
-        says = "no" if row.guaranteed.startswith("no") else "partly"
-        terms = says if until and until[1] == by_league else _terms(row.guaranteed, waived)
+        by_then = until and until[1] == by_league
+        terms = _says(row.guaranteed) if by_then else _terms(row.guaranteed, waived)
         now = row.season == contract[0].season
         if row.season in guessed or terms == "yes" and now and not until and as_of >= date.fromisoformat(by_league):
             terms = "unknown"

@@ -1346,7 +1346,9 @@ def rules_in(move: dict) -> set[str]:
         rules |= {"S12"} if way["shrunk"] else set()
         rules |= {"M5"} if way["renounces"] else set()
     if deal := move["deal"]:
-        rules |= ({"L14"} | ({"T11"} if move["after"] else set())) if deal["two_way"] else {"S10"}
+        rules |= {"L14"} if deal["two_way"] else {"S10"}
+        if deal["two_way"] and move["after"]:
+            rules |= {"T11"} | ({"T10"} if deal["after_deadline"] else set())
         rules |= {"S11"} if deal["unlikely_bonuses"] else set()
         rules |= {"S8"} if deal["at_minimum"] else set()
         rules |= {"S17"} if deal["guaranteed"] else set()
