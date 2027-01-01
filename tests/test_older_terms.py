@@ -13,7 +13,7 @@ TEAMS = {"Gulls": "HCG", "Foxes": "LKF", "Herons": "PNH", "Goats": "RDG"}
 OWED = "HCG LKF|LKF HCG"
 LANDS = "6-30 1-30|1-5 1-30"
 NEVER, NEVER_SWAPS = "can never arrive", "can never happen"
-NOT_SAID = "our data doesn't say where"
+NOT_SAID = "our data doesn't say exactly where"
 
 
 def terms(landings=LANDS, ways=OWED, unclear=""):
@@ -262,6 +262,8 @@ def test_a_link_on_a_pick_with_no_landing_places_cant_be_told(trade):  # noqa: F
 def test_a_pick_that_can_never_arrive_may_not_be_enough_to_send(trade):  # noqa: F811
     move = trade("Foxes", "2029 first top-5 protected", "Herons", "2033 second", edits=terms())
     assert NEVER in " ".join(unsure(move, "X12"))
+    move = trade("Foxes", "2029 first top-5 protected, $50,000", "Herons", "2033 second")
+    assert "a pick that can never arrive and $50,000 in cash" in " ".join(unsure(move, "X12"))
 
 
 # The next trade in a row
@@ -285,6 +287,16 @@ def test_a_first_with_an_owner_again_still_decides_who_gets_the_next_one(plan, t
     back = ("trade", "Herons", "2031 first from the Foxes", "Foxes", "2030 second")
     third = ("trade", "Foxes", "2031 first top-5 protected", "Goats", "2033 second")
     assert results(plan(first, back, third)["moves"][2], "P1") == ["pass"]
+
+
+def test_a_swap_in_the_next_trade_is_only_legal_if_both_places_surely_go_together(plan, trade):  # noqa: F811
+    """The Gulls only have their own 2028 first when it's better than the Foxes' one, which the Foxes now only still
+    have at 2-5. So it lands 1-4, and this protection never lets it go. Our data has each pick's places by itself."""
+    trade("Foxes", "2033 second", "Herons", "2033 second")
+    first = ("trade", "Foxes", "2028 first from the Foxes top-5 protected", "Herons", "2033 second")
+    swap = ("trade", "Gulls", "right to swap 2028 first from the Gulls top-5 protected", "Foxes", "2032 second")
+    move = plan(first, swap)["moves"][1]
+    assert move["verdict"] == "can't tell" and NOT_SAID in " ".join(unsure(move, "P5", "HCG"))
 
 
 # The data

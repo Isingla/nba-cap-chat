@@ -215,8 +215,7 @@ def _landing(group: _Group, way: _Way, asked: Sequence[tuple[Key, Places]]) -> l
             found.setdefault(max(how_sure, key=(SURE, MAYBE, UNKNOWN).index), []).append(box)
     doubts = {SURE: None, MAYBE: NOT_TOGETHER, UNKNOWN: NO_PLACES}
     return [
-        (replace(way, doubt=way.doubt or doubts[how], boxes=tuple(boxes)), how != UNKNOWN)
-        for how, boxes in found.items()
+        (replace(way, doubt=way.doubt or doubts[how], boxes=tuple(boxes)), how == SURE) for how, boxes in found.items()
     ]
 
 
@@ -325,11 +324,11 @@ def _never_arrives(
             continue
         name, team = _bare_name(league, giver, step), league.teams[giver].name
         if can == NOT_KNOWN:
-            what = f"whether the {name} can ever arrive: our data doesn't say where it lands when older terms leave it "
-            what += f"with the {team}"
+            what = f"whether the {name} can ever arrive: our data doesn't say exactly where it lands when older terms "
+            what += f"leave it with the {team}"
             if asset.swap:
                 what = f"whether this swap of {step.year} {ROUNDS[step.round]}s can ever happen: our data doesn't say "
-                what += "where the picks land when older terms leave them with these teams"
+                what += "exactly where the picks land when older terms leave them with these teams"
             found[step] = _result("P5", unclear=[Doubt("P5", what, missing=True)])
             continue
         picks = [pick for key in step.keys() if (pick := find_pick(league, key)) and giver in pick.could_go_to]

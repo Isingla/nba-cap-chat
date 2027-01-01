@@ -29,7 +29,7 @@ OURS = {"might go": MIGHT_GO, "promised": PROMISED}
 SWAP_BASIS = (
     "One report says a swap doesn't count on its own, and a cap site leaves it off its list. No official text says"
 )
-UNKNOWN_PICK = "a pick, and our data doesn't say where it lands, so it may never arrive"
+UNKNOWN_PICK = "a pick, and our data doesn't say exactly where it lands, so it may never arrive"
 NEVER_BASIS = (
     "Three cap guides want a pick that really arrives, though they may share one source. No official text says it"
 )
@@ -105,7 +105,7 @@ def _counts(league: League, parcel: Parcel, amounts: dict) -> tuple[str, str]:
     if set(sent.values()) - {NEVER}:
         return "swap", ""
     if sent:
-        return "never", f"all that moves is {_stuck(sent)}"
+        return "never", f"all that moves is {_stuck(sent, sum(amount or 0 for amount in cash))}"
     return "no", f"${sum(cash):,} in cash is too little to count, because it takes ${least_cash:,}"
 
 
@@ -207,7 +207,7 @@ def _something(league: League, parcels: tuple[Parcel, ...], amounts: dict) -> st
         return f"cash, which has to be at least ${least_cash:,} in total"
     if NOT_KNOWN in sent.values():
         return UNKNOWN_PICK
-    return _stuck(sent) if sent else "no"
+    return _stuck(sent, _cash(parcels)) if sent else "no"
 
 
 def _can_arrive(league: League, parcel: Parcel) -> dict[PickSent, str]:
@@ -215,9 +215,10 @@ def _can_arrive(league: League, parcel: Parcel) -> dict[PickSent, str]:
     return {pick: can_arrive(league, parcel.giver, parcel.taker, pick) for pick in picks}
 
 
-def _stuck(sent: Collection[PickSent]) -> str:
-    """What picks and swaps that never go are called."""
-    return "a swap that can never happen" if all(pick.swap for pick in sent) else "a pick that can never arrive"
+def _stuck(sent: Collection[PickSent], cash: int) -> str:
+    """What picks and swaps that never go are called, with cash that is too little to count."""
+    name = "a swap that can never happen" if all(pick.swap for pick in sent) else "a pick that can never arrive"
+    return f"{name} and ${cash:,} in cash" if cash else name
 
 
 def _cash(parcels: tuple[Parcel, ...]) -> int:
