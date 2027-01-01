@@ -270,7 +270,8 @@ def test_a_two_way_deal_can_guarantee_too_much_as_well(sign, waived):
     edits = [("two_way_seasons.csv", was, was + "9102,HCG,2026-27,,made up\n")]
     move = sign("Gulls", "Applegate", "two-way", 1, edits=[*edits, free_agent("1", waived, waived, "two-way")])
     assert move["verdict"] == "likely legal" and "two-way deal" in told(move, "rests_on")[0]
-    assert sign("Goats", "Applegate", "two-way", 1)["verdict"] == "legal"
+    other = sign("Goats", "Applegate", "two-way", 1)
+    assert other["verdict"] == "likely legal" and "the Goats didn't let" in told(other, "rests_on")[0]
 
 
 @pytest.mark.parametrize(
@@ -311,9 +312,23 @@ def test_an_older_debt_beside_the_deal_he_is_on_waivers_from(sign, team, verdict
     assert move["verdict"] == verdict
 
 
-def test_nobody_owes_him_anything(sign):
-    edits = [free_agent("1", "2026-12-01", "2026-12-03", "1357763")]
-    assert sign("Gulls", "Applegate", "two-way", 1, edits=edits)["verdict"] == "legal"
+@pytest.mark.parametrize(
+    ("waived", "pay", "verdict"),
+    [
+        ("2026-12-01", "1357763", "legal"),
+        ("2026-12-01", "", "likely legal"),
+        ("2026-12-01", "two-way", "likely legal"),
+        ("2026-04-01", "", "legal"),
+        ("none", "", "legal"),
+    ],
+)
+def test_nobody_owes_him_anything(sign, words, league, waived, pay, verdict):
+    """A missing debt isn't proof that little was guaranteed. Without his pay, the answer says it only rests on that."""
+    free_from = "" if waived == "none" else waived[:-2] + "03"
+    move = sign("Gulls", "Applegate", "two-way", 1, edits=[free_agent("1", waived, free_from, pay)])
+    assert move["verdict"] == verdict
+    said = words("sign", "Gulls", "Applegate", "two-way", 1, "--data", league.folder)
+    assert ("no debt to him showing in our data" in said) == (verdict != "legal")
 
 
 def test_last_season_does_not_count(sign):

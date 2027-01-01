@@ -26,6 +26,7 @@ YEARS = 4  # he needs fewer than this many in the league for the whole deal, II 
 WAIT = 30  # days before he can be traded, rule T11
 OUR_READING = "our own reading of the CBA"
 GUESS = "our own guess, because our data doesn't say who signed such an offer"
+NO_DEBT = "no debt to him showing in our data, which doesn't have what each of his deals this season paid"
 NOT_SHOWN = "our own guess, because few players are claimed or traded twice in a season"
 OTHERS_DID = "our own guess, because four teams have given a player a second two-way deal like this since 2023"
 BANS = ("L9", "L13", "L18")
@@ -227,6 +228,8 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
     let_go = [*_waived_from(league, offer, free, amounts), *_traded_from(league, offer, free, amounts)]
     if not let_go and _may_hide_an_earlier_team(league, offer, free, amounts):
         found.facts.append(_no_earlier_team(league, offer, low))
+    elif not let_go and _only_no_debt_says_so(league, offer, free):
+        found.facts.append(_no_debt_shows(league, offer, low))
     for one in sorted(let_go, key=lambda one: -one.least):
         if one.least > high:
             facts = tuple(salary_facts(league, one.rows)) if one.surely <= high else ()
@@ -270,6 +273,24 @@ def _may_hide_an_earlier_team(league: League, offer: TwoWayOffer, free: FreeAgen
         if set(_owed_rows(league, offer, last.team)) == set(_left_behind(league, offer, held)):  # and owe no other
             could_be = [_in_writing(league, offer, free, amounts, held.contract, "waived").most]
     return any(one.bought_out is not False for one in left) or any(most > low for most in could_be)
+
+
+def _only_no_debt_says_so(league: League, offer: TwoWayOffer, free: FreeAgent) -> bool:
+    """Was he waived this season from a deal whose pay we don't have, with no debt to him in our data? Then only the
+    missing debt says that little was guaranteed, and a debt can be missing by mistake. A two-way deal says nothing
+    about the deals he had before it, so it counts as not having his pay."""
+    if free.waived and free.waived < season_start(league.season) or not free.waived and "waived" not in free.unknown:
+        return False
+    held = league.on_waivers.get(offer.player)
+    has_his_pay = bool(free.old_salary) or held is not None and held.contract[0].status != "two-way"
+    owed = any((s.player, s.status) == (offer.player, "waived") for s in league.salaries)
+    return not has_his_pay and not owed
+
+
+def _no_debt_shows(league: League, offer: TwoWayOffer, low: int) -> Fact:
+    name, team = league.players[offer.player].name, league.teams[offer.team].name
+    what = f"that the {team} didn't let {name} go this season with more than ${low:,} guaranteed"
+    return Fact(("earlier team", offer.team, offer.player), "L14", what, None, NO_DEBT, ())
 
 
 def _no_earlier_team(league: League, offer: TwoWayOffer, low: int) -> Fact:
