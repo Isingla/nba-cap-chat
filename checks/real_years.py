@@ -36,8 +36,20 @@ def pairs(data: Path, season: str) -> list[tuple[str, str, str]]:
 
 
 def let_go_and_signed(data: Path, day: date, team: str, player: str, to: str) -> dict:
-    command = ["uv", "run", "cap", "scenario", "waive", team, player, "then", "sign", to, player, "minimum", "1"]
-    command += ["--on", str(day + PAST_WAIVERS), "--json", "--data", str(data)]
+    command = ["uv", "run", "cap", "scenario", "waive", team, player, "--on", str(day)]
+    command += [
+        "then",
+        "sign",
+        to,
+        player,
+        "minimum",
+        "1",
+        "--on",
+        str(day + PAST_WAIVERS),
+        "--json",
+        "--data",
+        str(data),
+    ]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
