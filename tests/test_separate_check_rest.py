@@ -293,7 +293,7 @@ def test_a_wrong_hold_or_rights_with_the_wrong_team_are_found(first_rounder, nam
 def held(world, start):
     """The Foxes hold free agent 9101, who signs with the Miners."""
     hold = "LKF,2026-27,9101,minimum,,8,0,,,made up"
-    start["holds.csv"] = start["holds.csv"].replace("LKF,2026-27,,none,,,,,,made up", hold)
+    start["holds.csv"] += hold + "\n"
     signed = line(
         "Signing 9",
         "9101",
