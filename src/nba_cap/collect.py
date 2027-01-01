@@ -17,19 +17,20 @@ from urllib.parse import quote
 
 from . import announced as announcements
 from . import daily, daily_again, message, pages, records, results, rosters, team_news
-from .cleared import says_he_cleared
+from .cleared import may_be_someone_else, says_he_cleared
 from .data import BadData, League
 from .facts import last_day, season_start
 from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
-from .names import exact, slug
+from .names import exact, is_named, other_endings, slug, without_ending
 from .pages import CLEARED, NEW_YORK
 from .standings import FILE as GAMES
 from .ten_days import is_ten_day, length
-from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, TEAMS_HOST, NotRead
+from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, TEAMS_HOST, Moved, NotFound, NotRead
 
 LOG_FILE = f"https://{LOG_HOST}/js/data/playermovement/NBA_Player_Movement.json"
+PLAYER_PAGE = f"https://{NEWS_HOST}/players/"
 LOG_PAGE = "https://www.nba.com/players/transactions"  # the same moves, for a person to open
 SHORT = re.compile(r"(Two-Way|10-Day) Contract\.?$")  # these have nothing more to look up
 TOLD, UNDONE = "told.json", "undone.json"
@@ -75,9 +76,20 @@ class _Reader:
         self.not_read: list[str] = []
 
     def page(
-        self, what: str, url: str, name: str, parse: Callable[[str], object], kind: str = "page", *, keep: bool = True
+        self,
+        what: str,
+        url: str,
+        name: str,
+        parse: Callable[[str], object],
+        kind: str = "page",
+        *,
+        keep: bool = True,
+        or_raise: bool = False,
     ) -> object | None:
-        """The parsed page, or None after saying why not. The text is saved either way, unless it isn't ours to keep."""
+        """The parsed page, or None after saying why not. The text is saved either way, unless it isn't ours to keep.
+
+        or_raise leaves it to the caller to say that there is no page at that address, or that it moved.
+        """
         try:
             text = self.read(url)
             if keep:
@@ -87,6 +99,8 @@ class _Reader:
                 self.fits(name if kind == "log" else f"{self.season} {name}", size, kind)  # a new season's starts small
             return found
         except (NotRead, pages.Changed) as error:
+            if or_raise and isinstance(error, (NotFound, Moved)):
+                raise
             self.not_read.append(f"{what} wasn't used: {error}{'' if keep else f'. {url}'}")
             return None
 
@@ -156,7 +170,7 @@ def collect(
         ]
         movers = {line["player_id"]: line for line in reversed(new) if line["player_id"] != "0"}
         for line in movers.values():
-            stories = _stories(reader, line, links.names[line["player_id"]])
+            stories = _stories(reader, league, links, line, links.names[line["player_id"]])
             waived = [one for one in new if one["kind"] == "waive" and one["player_id"] == line["player_id"]]
             for story in stories:
                 story["claims"] = [
@@ -164,6 +178,9 @@ def collect(
                     | {"what": CLEARED, "says": one["day"]}
                     for one in waived
                     if says_he_cleared(story, links.names[one["player_id"]], one["day"])
+                    and not may_be_someone_else(
+                        story, _in_full(line, links.names[one["player_id"]]), _called(league, one["team"])
+                    )
                 ]
             evidence["stories"] += stories
         evidence["schedules"] = _schedules(reader, league, every, new, day, teams)
@@ -172,7 +189,7 @@ def collect(
         evidence["experience"] = {who: experience[who] for who in dict.fromkeys([*movers, *short]) if who in experience}
         if different is not None and (found := _every_roster(reader, league, links, teams)):
             evidence["rosters"] = found | _compare(
-                reader, league, found, _moves(every, evidence["schedules"]), day, different
+                reader, league, links, found, _moves(every, evidence["schedules"]), day, different
             )
         if any(ids.news for ids in teams.values()):
             evidence["team_news"] = _team_news(
@@ -252,6 +269,7 @@ def _every_roster(reader: _Reader, league: League, links: Links, teams: dict[str
 def _compare(
     reader: _Reader,
     league: League,
+    links: Links,
     found: dict,
     moves: list[tuple[str, str]],
     day: str,
@@ -263,7 +281,7 @@ def _compare(
     stories = {}
     for player in sorted(before & now.keys() & league.players.keys()):
         name = league.players[player].name
-        about = _stories(reader, {"player_id": player, "slug": slug(name), "day": day}, name)
+        about = _stories(reader, league, links, {"player_id": player, "slug": slug(name), "day": day}, name)
         if about:
             stories[player] = {part: about[0][part] for part in ("title", "link")}
     return {"before": sorted(before), "different": sorted(now), "stories": stories}
@@ -404,22 +422,70 @@ def _traded(links: Links, label: str, ends: str, team: str, season: str) -> str 
     return fits[0] if len(fits) == 1 else None  # he may have left the league since, which is nobody's mistake
 
 
-def _stories(reader: _Reader, line: dict, name: str) -> list[dict]:
-    """The stories about him since a month before his move. claims is empty: nobody reads the amounts out of them."""
-    what = f"Hoops Rumors' page for {name}"
-    news = reader.page(
-        what,
-        f"https://{NEWS_HOST}/players/{quote(line['slug'], safe='')}",
-        f"hoopsrumors-{line['player_id']}.html",
-        lambda text: pages.stories(text, NEWS_HOST),
-    )
+def _stories(reader: _Reader, league: League, links: Links, line: dict, name: str) -> list[dict]:
+    """The stories about him since a month before his move. claims is empty: nobody reads the amounts out of them.
+
+    Hoops Rumors leaves Jr., III and the like out of many addresses, so a page that isn't there is tried without it.
+    That one can be his father's, or someone else's with the same name.
+    """
+    what, player = f"Hoops Rumors' page for {name}", line["player_id"]
+    full = _in_full(line, name)
+    news = _player_page(reader, what, player, full)
     if not news:
         return []
-    if not any(exact(news.name, {line["player_id"]: name})):
+    if not any(exact(news.name, {player: name})):
         reader.not_read.append(f"{what} wasn't used: it's about {news.name}")
         return []
     since = (date.fromisoformat(line["day"]) - timedelta(days=STORY_DAYS)).isoformat()
-    return [story | {"claims": []} for story in news.stories if story["published"][:10] >= since]
+    recent = [story for story in news.stories if story["published"][:10] >= since]
+    if full != without_ending(full) and not exact(news.name, {player: full})[0]:
+        shared = [id_ for id_ in exact(news.name, links.names)[0] if id_ != player]
+        teams = [] if shared else [one for team in links.teams.get(player, ()) for one in _called(league, team)]
+        his = [story for story in recent or news.stories if _is_his(story["text"], full, teams)]
+        if not his:
+            reader.not_read.append(f"{what} wasn't used: no story on it shows that {news.name} is him")
+            return []
+        recent = [story for story in recent if story in his]
+    return [story | {"claims": []} for story in recent]
+
+
+def _in_full(line: dict, name: str) -> str:
+    """His name as a link writes it, with his Jr. or III if the log or our data has it."""
+    address = line["slug"].replace(",", "")  # the log has "dominique-daniels,-jr"
+    return slug(name) if without_ending(slug(name)) == address else address
+
+
+def _called(league: League, team: str) -> tuple[str, ...]:
+    """The Sixers are the 76ers too. Without the city, because two teams can share one."""
+    return team_news.called("", league.teams[team].name)
+
+
+def _player_page(reader: _Reader, what: str, player: str, address: str) -> pages.News | None:
+    short = without_ending(address)
+
+    def read(link: str, *, or_raise: bool) -> pages.News | None:
+        url, file = PLAYER_PAGE + quote(link, safe=""), f"hoopsrumors-{player}.html"
+        return reader.page(what, url, file, lambda text: pages.stories(text, NEWS_HOST), or_raise=or_raise)
+
+    if address == short:
+        return read(address, or_raise=False)
+    try:
+        return read(address, or_raise=True)
+    except (NotFound, Moved) as error:
+        if isinstance(error, Moved) and error.to.rstrip("/") != PLAYER_PAGE + quote(short, safe=""):
+            reader.not_read.append(f"{what} wasn't used: {error}")
+            return None
+    return read(short, or_raise=False)
+
+
+def _is_his(text: str, full: str, teams: list[str]) -> bool:
+    """Whether a story on a page without his ending is about him: it writes the ending, or it writes no ending at all
+    and names a team he is or was on. For some players, such as Jimmy Butler III, Hoops Rumors never writes it."""
+    if is_named(full, text):
+        return True
+    short = without_ending(full)
+    someone_else = any(is_named(other, text) for other in other_endings(full))
+    return is_named(short, text) and not someone_else and any(re.search(rf"\b{re.escape(t)}\b", text) for t in teams)
 
 
 # The practice copy

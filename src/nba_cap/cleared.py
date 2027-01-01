@@ -3,9 +3,11 @@ stories say what happens if he does. One that isn't understood leaves him waitin
 
 import re
 import unicodedata
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 
 from .dead_money import DAYS_ON_WAIVERS
+from .names import is_named, is_named_without_ending, other_endings, without_ending
 from .pages import NEW_YORK
 from .team_news import sentences
 
@@ -25,6 +27,15 @@ _ANOTHER_TIME = re.compile(
 _DID = r"(?:has |have )?(?:now |just |since |also |officially )*(?:cleared (?:waivers|the waiver wire)|went unclaimed)"
 _DAY = r"(?:on )?(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|today|tonight|this (?:morning|afternoon|evening))"
 _END = rf"(?= (?:earlier )?{_DAY}\b(?! (?:if|unless))| and\b|[.,;!]|$)"
+
+
+_WAIVED = r"(?:waive[sd]?|released|cut)"
+_HAS = r"(?:have |has |had |also |now |officially |formally |on \w+day )*"
+# After one of these, a sentence about a waived player can go on about someone else.
+_ON = (
+    r"(?:(?!;|, the\b|\b(?:to|for|after|before|by|from|with|who|whose|while|when|as|but|and the"
+    r"|waive[sd]?|released|cut|sign(?:s|ed)?|add(?:s|ed)?|claim(?:s|ed)?)\b).)*"
+)
 
 
 def _plain(text: str) -> str:
@@ -51,3 +62,22 @@ def says_he_cleared(story: dict, name: str, waived: str) -> bool:
             if not (someone_else or _NOT_YET.search(one[: hit.start()]) or _ANOTHER_TIME.search(one[hit.end() :])):
                 return True
     return False
+
+
+def may_be_someone_else(story: dict, name: str, teams: Sequence[str]) -> bool:
+    """Whether the story could say it about a father, or someone else with his name. name is how a link writes it, with
+    his Jr. or III, and teams is what the team that waived him is called. Not being sure only means that he waits."""
+    text, short = story["text"], without_ending(name)
+    if name == short:
+        return False
+    if any(is_named(other, text) for other in other_endings(name)):
+        return True
+    if is_named(name, text):
+        # Only in a headline is his ending left out. Anywhere else, the name without it can be his father's.
+        return is_named_without_ending(short, text)
+    team, his = "|".join(map(re.escape, teams)), rf"(?i:{'[ -]'.join(map(re.escape, short.split('-')))})\b"
+    active = rf"\b(?:{team}) {_HAS}(?:{_WAIVED}|requested waivers on) {_ON}\b{his}"
+    passive = rf"\b{his}(?:,? who)? (?:was|has been|had been) {_WAIVED} by the (?:[A-Z]\w+ ){{0,2}}(?:{team})\b"
+    did = re.compile(f"{active}|{passive}")
+    told = [re.sub(r"[.'‘]", "", _plain(one)) for part in text.split("\n") for one in sentences(part)]
+    return not any(did.search(one) for one in told)
