@@ -11,10 +11,11 @@ from math import inf
 
 from . import after_season, bonuses, dates, leans, limits, next_season, standings, two_way_seasons
 from .after_trade import judged_again, likely_bonus_change
-from .assets import Bonus, FreeAgent, LetGo, TradeFacts
+from .assets import WAIVED, Bonus, FreeAgent, LetGo, TradeFacts
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
+from .departures import claimed, with_departure
 from .facts import FIRST, SECOND, figures, season_after
 from .judge import Limits
 from .matching import Amount, Doubt, Range
@@ -69,12 +70,6 @@ def _after(sheet: dict) -> dict:
     return counted | {"lines": sheet["lines"], "apron_salary": sheet["apron_salary"]}
 
 
-def _contract(league: League, player: str) -> tuple[Salary, ...]:
-    """His seasons from this one on, for the team he plays for."""
-    rows = [s for s in league.salaries if s.player == player and s.season >= league.season and s.status != "waived"]
-    return tuple(sorted(rows, key=lambda s: s.season))
-
-
 def _clears(waived: date) -> date:
     return waived + timedelta(days=DAYS_ON_WAIVERS)
 
@@ -119,7 +114,11 @@ def _dead_money(league: League, contract: Sequence[Salary]) -> dict[str, Limits]
 
 def waive(league: League, team: str, player: str) -> tuple[dict, League]:
     """What he leaves behind if nobody claims him, and the league after that. A team can always waive a player."""
-    move, contract, amounts = _blank("waive", league, team, player), _contract(league, player), figures(league.season)
+    move, contract, amounts = (
+        _blank("waive", league, team, player),
+        league.contract_rows(player),
+        figures(league.season),
+    )
     now, two_way = contract[0], contract[0].status == "two-way"
     owed = {} if two_way else _dead_money(league, contract)
     clears = _clears(league.day)
@@ -202,7 +201,7 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
     ends = facts.two_way_ends, facts.two_way_ends_by
     held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, *ends, facts, tuple(left))
     return replace(
-        league,
+        with_departure(league, contract, WAIVED),
         salaries=(*(s for s in league.salaries if s not in contract), *left),
         free_agents=league.free_agents | {player: replace(free, old_salary=pay, unknown=frozenset())},
         on_waivers=league.on_waivers | {player: held},
@@ -404,7 +403,7 @@ def _not_on_waivers(league: League, team: str, player: str) -> dict | Doubt | No
     """Why he can't be claimed, whoever it is. None if he is on waivers, or plays for another team that could waive
     him."""
     name, check = league.players[player].name, {"about": "waivers", "rule": "S16", "result": "broken"}
-    if contract := _contract(league, player):
+    if contract := league.contract_rows(player):
         return check | {"why": "own player"} if contract[0].team == team else None
     free = league.free_agents.get(player)
     if not free or "waived" in free.unknown:
@@ -447,7 +446,7 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         bans = limits.not_worked_out(league, team, player, [])["checks"]
         return move | {"checks": [closed, *bans], "verdict": limits.verdict([limits.BROKEN])}, league
 
-    if contract := _contract(league, player):  # as if his team waived him today
+    if contract := league.contract_rows(player):  # as if his team waived him today
         move["if_waived"] = True
         waived = _waived(league, contract, {})
     else:
@@ -647,7 +646,7 @@ def _won(
     if facts.likely_bonus is not None:
         facts = replace(facts, likely_bonus=facts.likely_bonus + likely_bonus_change(his.changes))
     return replace(
-        league,
+        claimed(league, player, team),
         salaries=(*(s for s in league.salaries if s.player != player or s.status == "waived"), *rows),
         exceptions=exceptions,
         holds=holds,

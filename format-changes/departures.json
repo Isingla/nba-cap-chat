@@ -1,0 +1,35 @@
+{
+  "adds": "What a player's contract guaranteed each time a team waived him or traded him away this season",
+  "files": {
+    "departures.csv": [
+      "team",
+      "player_id",
+      "day",
+      "how",
+      "claimed_by",
+      "two_way",
+      "guaranteed",
+      "at_least",
+      "at_most",
+      "going_by",
+      "source"
+    ]
+  },
+  "without_it": {
+    "ask": [
+      "scenario",
+      "waive",
+      "Goats",
+      "9062",
+      "then",
+      "sign",
+      "Herons",
+      "9062",
+      "two-way",
+      "1",
+      "--on",
+      "2026-12-28"
+    ],
+    "says": "our data doesn't say what his deals guaranteed"
+  }
+}

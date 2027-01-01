@@ -13,6 +13,7 @@ from . import dates
 from .assets import DISABLED, INJURED_PLAYER, RIGHTS, CapException, TradedAway, from_a_cell
 from .data import NEW_DEAL, HardCap, League, Player, Salary, layout
 from .day import AskOwner, Done, Line, Now, RightsTrade, rows
+from .departures import as_cells, leaving, to_ask
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
 from .pages import SALARY, TOTAL
@@ -306,6 +307,14 @@ def end_holds(player: str, now: Now, checked: dict) -> list[dict]:
             none = find | {"player_id": "", "hold": "none"} | blank
             facts.append({"file": "holds.csv", "add": none} | about)
     return facts
+
+
+def departure(now: Now, league: League, contract: Sequence[Salary], how: str) -> tuple[dict, bool, list[str]]:
+    """A player's row in departures.csv when his team lets him go, if it's confirmed, and what a person has to look up
+    (rule L14). league is as of that day."""
+    gone = leaving(*now.in_writing(league, contract), how)
+    ask = to_ask(league, gone)
+    return as_cells(gone), not gone.going_by, [ask] if ask else []
 
 
 def two_way_season(player: str, team: str, league: League) -> dict | None:

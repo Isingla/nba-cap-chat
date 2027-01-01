@@ -27,9 +27,9 @@ from . import (
     team_news,
 )
 from .assets import CLEARED as CLEARED_WAIVERS
-from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts, in_a_cell
+from .assets import LOCKED_UNDER, UNUSED_OPTION, WAIVED, TradeFacts, in_a_cell
 from .daily_again import CHECKING, as_record
-from .daily_deals import off_waivers, traded_away_once_waived, waived_after_trade
+from .daily_deals import departure, off_waivers, traded_away_once_waived, waived_after_trade
 from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
 from .day import (
@@ -64,6 +64,7 @@ ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 # claims since October 2018, and the log has them all, on the same day. A late waiver ends a day later: 3 of the log's
 # 73 claims since 2015. How late one can show up isn't known. Ishaan agreed to it on 2026-12-31 (#159).
 QUIET_DAYS = 2
+HOW_HE_LEFT = ("let_go.csv", "departures.csv")  # a person can fill in both after the job did
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
 
@@ -298,7 +299,10 @@ def _now(
 ) -> Now:
     """The league just before a move. A move that was announced has its own link in place of the log's."""
     said = replace(seen, log_link=line.link or seen.log_link)
-    return Now(files, league_of(files), said, day, partial(_without, start, records), _known(records), start)
+    return Now(
+        *(files, league_of(files), said, day, partial(_without, start, records), _known(records), start),
+        in_writing=partial(league_days.in_writing, start, records),
+    )
 
 
 def _before_guarantee(
@@ -368,13 +372,15 @@ def _known(records: dict[str, str]) -> set[str]:
 def _without(start: dict[str, str], records: dict[str, str], id_: str) -> dict[str, str] | None:
     """The files as they'd be without the record of one move. None if it's in no record, or later ones rest on it.
 
-    What a person said since about how that team let him go rests on it too, and goes with it (rule L9).
+    What a person said since about how that team let him go rests on it too, and goes with it (rules L9 and L14).
     """
     for day, text in records.items():
         moves = json.loads(text)["moves"]
         kept = [move for move in moves if id_ not in move.get("log", [])]
         if len(kept) < len(moves):
-            gone = [fact["add"] for move in moves if move not in kept for fact in move["facts"] if _adds_let_go(fact)]
+            gone = [
+                fact["add"] for move in moves if move not in kept for fact in move["facts"] if _adds_how_he_left(fact)
+            ]
             left = records | {day: json.dumps({"moves": kept})}
             try:
                 return build(start, {name: _no_answers(text, gone) for name, text in left.items()} if gone else left)
@@ -383,18 +389,18 @@ def _without(start: dict[str, str], records: dict[str, str], id_: str) -> dict[s
     return None
 
 
-def _adds_let_go(fact: dict) -> bool:
-    return fact["file"] == "let_go.csv" and "add" in fact
+def _adds_how_he_left(fact: dict) -> bool:
+    return fact["file"] in HOW_HE_LEFT and "add" in fact
 
 
 def _no_answers(record: str, gone: list[dict]) -> str:
-    """A record without the changes to these let_go.csv rows."""
+    """A record without the changes to these rows of let_go.csv and departures.csv."""
     moves = json.loads(record)["moves"]
     for move in moves:
         move["facts"] = [
             fact
             for fact in move["facts"]
-            if fact["file"] != "let_go.csv"
+            if fact["file"] not in HOW_HE_LEFT
             or "change" not in fact
             or not any(fact["change"].items() <= row.items() for row in gone)
         ]
@@ -480,7 +486,9 @@ def _waiver(line: Line, now: Now) -> Done | None:
         facts.append({"file": "on_waivers.csv", "add": row} | about | {"state": state})
     if change := waived_after_trade(line.player, line.team, line.day, contract, now):
         facts.append({"file": "last_trades.csv", **change, "state": "confirmed", "rule": "L13"} | checked)
-    to_check = []
+    row, sure, to_check = departure(now, replace(league, day=date.fromisoformat(line.day)), contract, WAIVED)
+    facts.append({"file": "departures.csv", "add": row} | about)
+    facts[-1] |= {"state": "confirmed" if sure else CHECKING, "rule": "L14"}
     if contract[0].status == "active":  # a two-way deal has nothing to buy out or stretch
         last = {"team": line.team, "player_id": line.player, "ended": clears}
         last["deal_ends"] = deal_ends(contract) or contract[-1].season + UNUSED_OPTION

@@ -2,7 +2,7 @@
 
 import csv
 import io
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field, replace
 
 from .data import League, Salary, layout
@@ -119,6 +119,8 @@ class Now:
     before: Callable[[str], dict[str, str] | None]  # the files without the record of a move, by its name in the log
     recorded: Collection[str]  # the log's names for the moves that are in the records by now
     start: dict[str, str]  # the files before any record
+    # the league and a contract, without what January 10 guaranteed (league_days.py)
+    in_writing: Callable[[League, Sequence[Salary]], tuple[League, list[Salary]]]
 
     def rows(self, name: str, **where: str) -> list[dict[str, str]]:
         """The rows of a file that have these values."""

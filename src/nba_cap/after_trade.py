@@ -7,9 +7,10 @@ from collections.abc import Collection
 from dataclasses import replace
 
 from . import dates
-from .assets import Bonus, LastTrade
+from .assets import TRADED, Bonus, LastTrade
 from .bonuses import arrives
 from .data import TRADE_BONUS, League, Salary
+from .departures import with_departure
 from .judge import OURS
 from .parcels import Deal
 from .rookie_extensions import after_a_trade, extension_of
@@ -23,11 +24,12 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
     others at once (rule T13).
     """
     facts, paid_a_bonus, not_sure, judged = dict(after.trade_facts), set(), set(), set()
-    trades = list(after.last_trades)
+    trades, noted = list(after.last_trades), before
     for parcel in deal.parcels:
         for player in parcel.players:
             trades = [t for t in trades if t.player != player or t.waived and (t.team, t.to) != _way(parcel)]
             trades.append(LastTrade(player, *_way(parcel), before.day))
+            noted = with_departure(noted, _as_he_left(before, after, player), TRADED)
             if not (his := facts.get(player)):  # still someone we know nothing about
                 continue
             arrival = arrives(before, player, parcel.taker, amounts)
@@ -52,6 +54,7 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
                 facts[player] = replace(facts[player], combine_from=until, unknown=unknown)
     return replace(
         after,
+        departures=noted.departures,
         trade_facts=facts,
         last_trades=tuple(trades),
         bonuses=judged_again(after.bonuses, judged),
@@ -67,6 +70,16 @@ def likely_bonus_change(changes: Collection[Bonus]) -> int:
 def judged_again(bonuses: Collection[Bonus], changes: Collection[Bonus]) -> tuple[Bonus, ...]:
     """Every bonus, with those turned around, so the next team judges them from there."""
     return tuple(replace(b, counts=not b.counts) if b in changes else b for b in bonuses)
+
+
+def _as_he_left(before: League, after: League, player: str) -> list[Salary]:
+    """The contract he was traded with, with an option as this trade decided it."""
+    now = {row.season: row for row in after.contract_rows(player)}
+    return [
+        replace(row, option=now[row.season].option, guaranteed=now[row.season].guaranteed)
+        for row in before.contract_rows(player)
+        if row.season in now  # an option he turned down isn't part of it any more
+    ]
 
 
 def _way(parcel) -> tuple[str, str]:

@@ -116,6 +116,7 @@ def look_again(
     if done is not None:
         _keep_cash(one.move, done.move)
         _keep_let_go(one.move, done.move)
+        _keep_departures(one.move, done.move)
         _keep_waiting(one.move, done, build(start, before))
         _keep_clearing(one.move, done)
         _keep_extension(one.move, done.move)
@@ -164,6 +165,22 @@ def _keep_let_go(old: dict, new: dict) -> None:
         if row(fact) and (by_hand := said.get(tuple(row(fact)[c] for c in ("team", "player_id", "ended")))):
             if row(by_hand).get("bought_out") or row(by_hand).get("stretched"):
                 new["facts"][i] = by_hand
+
+
+def _keep_departures(old: dict, new: dict) -> None:
+    """The same for what his contract guaranteed, which a person can look up too. Only an amount that is confirmed now
+    and wasn't before takes its place."""
+
+    def about(fact: dict) -> tuple | None:
+        row = fact.get("add", {}) if fact["file"] == "departures.csv" else {}
+        return tuple(str(row[column]) for column in ("team", "player_id", "day", "how")) if row else None
+
+    had = {about(fact): fact for fact in old["facts"] if about(fact)}
+    for i, fact in enumerate(new["facts"]):
+        if was := had.get(about(fact)):
+            settled = was["state"] != CHECKING and was["add"]["guaranteed"] != ""
+            if settled or fact["state"] == CHECKING or fact["add"]["guaranteed"] == "":
+                new["facts"][i] = was
 
 
 def _keep_extension(old: dict, new: dict) -> None:
@@ -387,7 +404,7 @@ def _better(old: dict, new: dict) -> bool:
         _changes(fact) in ours
         or _without(ONCE_OWNED, _changes(fact)) in ours
         or _without(INJURED_PLAYER, _changes(fact)) in ours
-        or fact["file"] in ("free_agents.csv", EXTENSIONS)
+        or fact["file"] in ("free_agents.csv", "departures.csv", EXTENSIONS)
         for fact in unsure
         if fact["file"] != "salaries.csv"
     )
