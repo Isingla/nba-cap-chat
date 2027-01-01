@@ -4,7 +4,6 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from .announced import SAME_MOVE
 from .assets import WAIVED, FreeAgent, in_a_cell, join_wait, split_wait
 from .daily_deals import PAID_BY, Deal, departure, off_waivers, traded_away_once_waived, waived_after_trade
 from .data import HardCap, League
@@ -105,14 +104,12 @@ class _Claim(Deal):
     def _departure(self) -> None:
         """Rule L14: what his contract guaranteed still counts for the team that waived him."""
         row = {"team": self.waived.team, "player_id": self.line.player, "how": WAIVED}
-        day = date.fromisoformat(self.waived.day)  # an announced waiver can have another day than the log's
-        near = [
-            one
-            for one in self.now.rows("departures.csv", **row)
-            if abs((date.fromisoformat(one["day"]) - day).days) <= SAME_MOVE
-        ]
-        if near and self.then is not self.now.files:  # his waiver is in our data already
-            last = max(near, key=lambda one: one["day"])
+        day = date.fromisoformat(self.waived.day)
+        # The row of this waiver is the one its record brought. An announced one can have another day than the log's.
+        before = [one["day"] for one in rows(self.then, "departures.csv", **row)]
+        its = [one for one in self.now.rows("departures.csv", **row) if one["day"] not in before]
+        if its:
+            last = max(its, key=lambda one: one["day"])
             cells = {"from": {"claimed_by": last["claimed_by"]}, "to": {"claimed_by": self.line.team}}
             self._fact("departures.csv", "change", row | {"day": last["day"]}, "L14")
             self.facts[-1] |= cells

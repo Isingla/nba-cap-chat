@@ -101,10 +101,13 @@ def in_writing(
                     before.pop(season, None)  # a new contract. A claim takes over the old one
                     if season == league.season and day >= amounts["full_pay_counts_from"]:
                         before[season] = "not reported"  # the job writes "yes" then, because all of it counts
-                elif "guaranteed" in fact.get("from", {}) and new.get("guaranteed", "").startswith("yes"):
-                    by_rule = fact.get("rule") == "S17" and day >= amounts["pay_guaranteed_from"]
-                    if by_rule or move.get("note") == OURS:
+                elif "guaranteed" in new and "from" in fact:
+                    if move.get("note") == OURS:
                         before.setdefault(season, fact["from"]["guaranteed"])
+                    elif fact.get("rule") == "S17" and day >= amounts["pay_guaranteed_from"]:
+                        before[season] = "not reported"  # the day or the contract? A person has to say
+                    else:
+                        before.pop(season, None)  # someone found out what the contract says
     as_of = date.fromisoformat(json.loads(start["league.json"])["as_of"])
     return replace(league, as_of=as_of), [replace(s, guaranteed=before.get(s.season, s.guaranteed)) for s in contract]
 

@@ -181,7 +181,9 @@ def test_a_deal_signed_once_all_pay_counts_does_not_say_what_it_guarantees(start
         assert in_writing(start, records, league, [row])[1][0].guaranteed == expected
 
 
-@pytest.mark.parametrize(("note", "rule", "expected"), [(OURS, "", "no"), ("", "S17", "no"), ("", "S10", "yes")])
+@pytest.mark.parametrize(
+    ("note", "rule", "expected"), [(OURS, "", "no"), ("", "S17", "not reported"), ("", "S10", "yes")]
+)
 def test_only_what_the_league_guaranteed_is_taken_back(start, note, rule, expected):
     """A person can also find out in January that the contract itself said yes."""
     row = {"team": "PNH", "season": "2026-27", "player_id": WINTERBOURNE, "status": "active"}
@@ -190,6 +192,27 @@ def test_only_what_the_league_guaranteed_is_taken_back(start, note, rule, expect
     league = league_of(start)
     (now,) = in_writing(start, records, league, league.contract_rows(WINTERBOURNE))[1]
     assert now.guaranteed == expected
+
+
+def test_what_a_person_finds_out_after_january_10_counts(start):
+    row = {"team": "PNH", "season": "2026-27", "player_id": WINTERBOURNE, "status": "active"}
+    partly = "partly, $1,000,000"
+
+    def moves(old, new, note=""):
+        fact = {"file": "salaries.csv", "change": row, "from": {"guaranteed": old}, "to": {"guaranteed": new}}
+        return json.dumps({"moves": [{"note": note, "facts": [fact]}]})
+
+    records = {"2027-01-10": moves("no", "yes", OURS), "2027-01-11": moves("yes", partly)}
+    league = league_of(
+        edited(
+            start,
+            "salaries.csv",
+            f"{WINTERBOURNE},active,3612737,0,0,,yes,",
+            f'{WINTERBOURNE},active,3612737,0,0,,"{partly}",',
+        )
+    )
+    (now,) = in_writing(start, records, league, league.contract_rows(WINTERBOURNE))[1]
+    assert now.guaranteed == partly
 
 
 def test_a_second_waiver_in_a_week_has_its_own_row(start):
