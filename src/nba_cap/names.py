@@ -3,7 +3,7 @@
 import difflib
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Sequence
 
 # Letters that don't split into a plain letter and an accent.
 LETTERS = str.maketrans({"đ": "d", "ð": "d", "ø": "o", "ł": "l", "ı": "i", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th"})
@@ -47,31 +47,67 @@ def is_named_without_ending(name: str, text: str) -> bool:
     return bool(re.search(rf" {_plain(name)} (?!(?:{'|'.join(SUFFIXES)}) )", _words(text)))
 
 
-_BREAK = re.compile(
-    r"\n|(?<=\w\w)[.,;:!?]+[’”'\")]*\s"
-)  # no name goes on after it. The dots in "A.J. Green" aren't one
+# No name goes on after one of these. The dots in "A.J. Green" aren't one.
+_BREAK = re.compile(r"\n|(?<=\w\w)[.,;:!?]+[’”'\")]*\s")
+# They have a capital in a headline or at the start of a sentence, and a real first name can start the same way: Andre.
+_NOT_FIRST_NAMES = set(
+    "a also although an and another any as assuming at because before both but by did for from given he her his if in"
+    " is it just more like no nor not of on once one only or since so that the then they this to too was when while"
+    " with".split()
+)
 
 
-def names_someone_else_with(surname: str, his: str, others: Iterable[str], text: str) -> bool:
-    """Whether the text names one of the others with this surname. his is the whole name of who it's about.
+def names_someone_else_with(surname: str, name: str, others: Sequence[str], text: str) -> bool:
+    """Whether the text names one of the others with this surname. name is the whole name of who the text is about.
 
     A first name can be shorter in the text or in ours, such as Ron and Ronald, and "Ron and Bo Applewhite" names both.
-    A coach isn't a player, even if his first name starts like one's.
+    "Jerami Grant and Robert Williams" then names a Grant Williams too, which only makes Robert wait.
+    The shorter or longer one of a coach doesn't count: Mike Brown isn't Mikel.
     """
-    said, last, first = _words(_BREAK.sub(" 0 ", text)), _plain(surname), _plain(his).split()[0]
-    before = set(re.findall(rf"(?<= )(?<! coach )(\w+)(?= {last} )", said)) - {first}
+    own, said = _first_name(name, surname), _before(surname, text)
     for other in others:
-        given = _first_name(other, surname)
-        if given == first:
-            named = is_named_without_ending if without_ending(slug(other)) == slug(other) else is_named
+        first = _first_name(other, surname)
+        if first and first == own:
+            named = is_named if _has_ending(other) else is_named_without_ending
             if named(other, text):
                 return True
-        elif given and (
-            re.search(rf" {given} (?:and \w+ )?{last} ", said)
-            or any(min(len(given), len(one)) > 2 and (given.startswith(one) or one.startswith(given)) for one in before)
-        ):
+        elif first and any(_is_first_name(first, words, own) for words in said):
             return True
     return False
+
+
+def _before(surname: str, text: str) -> list[list[str]]:
+    """The words before each place the text has this surname, back to the last break."""
+    found, last = [], _plain(surname)
+    sizes = {len(surname.split()), len(last.split())}  # Jackson-Davis is one word, or two without the hyphen
+    for part in _BREAK.split(text):
+        words = part.replace("/", " & ").replace("—", " ").split()
+        for n in range(1, len(words)):
+            if any(_plain(re.sub(r"[‘’']s\b", "", " ".join(words[n : n + size]))) == last for size in sizes):
+                found.append(words[:n])
+                if n > 2 and words[n - 2].lower() in ("and", "&"):  # "Ron and Bo Applewhite"
+                    found.append(words[: n - 2])
+    return found
+
+
+def _is_first_name(first: str, words: list[str], own: str) -> bool:
+    """Whether these words end with this first name, or with a shorter or longer one that isn't his own."""
+    last = _plain(words[-1])
+    if re.search(r"[‘’']s$", words[-1]):  # "Boston's Applewhite" isn't Bo
+        return False
+    if f" {_plain(' '.join(words))}".endswith(f" {first}"):
+        return " " in first or _is_capital(words[-1])
+    if last == own or last in _NOT_FIRST_NAMES or not _is_capital(words[-1]) or words[-2:-1] in (["coach"], ["Coach"]):
+        return False
+    return min(len(first), len(last)) > 1 and (first.startswith(last) or last.startswith(first))
+
+
+def _is_capital(word: str) -> bool:
+    return word.lstrip("“‘\"'([")[:1].isupper()
+
+
+def _has_ending(name: str) -> bool:
+    return without_ending(slug(name)) != slug(name)
 
 
 def _first_name(name: str, surname: str) -> str:

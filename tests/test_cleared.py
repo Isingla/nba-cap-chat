@@ -88,6 +88,11 @@ def test_the_full_name_still_clears_the_right_one():
         ("The Goats cut Abner Applewhite. The Miners cut A.J. Applewhite.", "AJ Applewhite"),
         ("The Goats cut Abner Applewhite, and the Miners cut Abner Applewhite Jr. too.", "Abner Applewhite Jr."),
         ("The Goats cut Bo and Abner Applewhite. Bo is a guard, and Abner Applewhite a center.", BO),
+        ("Guards Bo and Abner Applewhite were cut. Abner Applewhite is a center.", BO),
+        ("The Goats cut Bo/Abner Applewhite. Abner Applewhite is a center.", BO),
+        ("The Goats cut Bo & Abner Applewhite. Abner Applewhite is a center.", BO),
+        ("The Goats cut Abner Applewhite. The Miners cut Ty Applewhite.", "Tyler Applewhite"),
+        ("The Goats cut Abner Applewhite. The Miners cut Karl-Otto Applewhite.", "Karl-Otto Applewhite"),
     ],
 )
 def test_the_other_one_can_be_written_another_way(text, other):
@@ -113,9 +118,34 @@ def test_a_son_who_cleared_does_not_clear_his_father():
         ("The Goats cut Abner Applewhite, Keith Applewhite of the Herald writes.", [BO]),  # not a player
         ("The Goats cut Abner Applewhite and Bo Birdsong.", [BO, "Bo Birdsong"]),
         ("The Goats cut Abner Applewhite, and head coach Mike Applewhite was sorry.", ["Mikel Applewhite Jr."]),
+        ("The Goats cut Abner Applewhite. Birdsong and Applewhite are free.", ["Andre Applewhite"]),
+        ("The Goats cut Abner Applewhite. When will Applewhite sign?", ["Will Applewhite"]),
+        ("The Goats cut Abner Applewhite. Both Applewhite and Birdsong are free.", [BO]),
+        ("The Goats cut Abner Applewhite. Boston's Applewhite is free.", [BO]),
+        ("The Goats cut Abner Applewhite. The Miners cut Bo Finney-Applewhite.", ["bo-finney-applewhite"]),
         ("The Goats cut Abner Applewhite to keep Bo.", [BO]),  # the next sentence starts with the surname
         ("The Goats cut Abner Applewhite. The Miners cut Bo Finney-Applewhite.", ["Bo Finney-Applewhite"]),
     ],
 )
 def test_nobody_else_with_his_surname_changes_nothing(text, others):
     assert clears(f"{text} Applewhite cleared waivers on Wednesday.", ABNER, others)
+
+
+def test_a_headline_does_not_run_on_into_the_story():
+    assert clears("Applewhite cleared waivers. Abner Applewhite is free.", ABNER, [BO], title="Notes: Birdsong, Bo")
+
+
+def test_and_in_a_headline_is_not_short_for_andre():
+    text = "The Goats cut Abner Applewhite. Applewhite cleared waivers."
+    assert clears(text, ABNER, ["Andre Applewhite"], title="Goats Waive Birdsong And Applewhite")
+
+
+@pytest.mark.parametrize("both", ["Bo and Abner", "Bo And Abner", "Bo & Abner"])
+def test_a_headline_can_name_both(both):
+    text = "Abner Applewhite is a guard. Applewhite cleared waivers on Wednesday."
+    assert not clears(text, ABNER, [BO], title=f"Goats Waive {both} Applewhite")
+
+
+def test_a_surname_of_two_words_with_or_without_its_hyphen():
+    text = "The Goats cut Abner Jackson-Davis. The Miners cut Bo Jackson Davis. Jackson-Davis cleared waivers."
+    assert not clears(text, "Abner Jackson-Davis", ["Bo Jackson-Davis"])

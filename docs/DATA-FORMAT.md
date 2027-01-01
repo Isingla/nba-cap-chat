@@ -632,7 +632,7 @@ He isn't `cleared waivers` if the story also names someone with another ending, 
 that never writes the ending has to say that his team waived him. When it isn't clear, he waits for the two days.
 
 **Two players with one surname:** if a story also names another player we know of with his surname, a sentence with only the surname clears neither of them.
-One with the full name still does. A shorter first name counts too, such as Ron for Ronald, and a coach doesn't.
+One with the full name still does. A shorter or longer first name counts too, such as Ron for Ronald, but not for a coach: Mike Brown isn't Mikel.
 
 Nobody reads the amounts out of the stories yet, so until #54 their `claims` can only say `cleared waivers`.
 

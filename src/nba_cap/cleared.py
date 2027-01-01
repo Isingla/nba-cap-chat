@@ -3,7 +3,7 @@ stories say what happens if he does. One that isn't understood leaves him waitin
 
 import re
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 
 from .dead_money import DAYS_ON_WAIVERS
@@ -43,7 +43,7 @@ def _plain(text: str) -> str:
     return " ".join("".join(c for c in text if not unicodedata.combining(c)).split())
 
 
-def says_he_cleared(story: dict, name: str, waived: str, others: Iterable[str]) -> bool:
+def says_he_cleared(story: dict, name: str, waived: str, others: Sequence[str]) -> bool:
     """story has title, published and text. waived is the day he was. others is every other player we know of: if the
     story names one with his surname too, only a sentence with his full name counts."""
     ends = date.fromisoformat(waived) + timedelta(days=DAYS_ON_WAIVERS)
@@ -53,18 +53,19 @@ def says_he_cleared(story: dict, name: str, waived: str, others: Iterable[str]) 
         return False
     first, _, last = full.partition(" ")
     last = last or first
-    others = list(others)
-    shared = names_someone_else_with(last, name, others, f"{title} {text}")
-    if re.fullmatch(rf"(?:{re.escape(first)} ){'' if shared else '?'}{re.escape(last)} Clears Waivers", title, re.I):
+    shared = names_someone_else_with(last, name, others, f"{title}\n{text}")
+    first_name = rf"(?:{re.escape(first)} ){'' if shared else '?'}"
+    if re.fullmatch(rf"{first_name}{re.escape(last)} Clears Waivers", title, re.I):
         return True
     relatives = {slug(other) for other in others} & set(other_endings(slug(name)))
     did = re.compile(rf"(?<![\w-]){re.escape(last)}(?P<ending> (?:Jr|Sr)\.?| I+V?)?,? {_DID}{_END}")
     for one in (_plain(one) for part in text.split("\n") for one in sentences(part)):
         if hit := did.search(one):
             before = one[: hit.start()].split()
-            in_full = bool(before) and before[-1] == first
-            someone_else = not in_full and (shared or (before and before[-1][0].isupper()))
-            someone_else = someone_else or slug(f"{full}{hit['ending'] or ''}") in relatives
+            in_full = before[-1:] == [first]
+            other_name = bool(before) and before[-1][0].isupper()
+            a_relative = slug(f"{full}{hit['ending'] or ''}") in relatives
+            someone_else = a_relative or (not in_full and (shared or other_name))
             if not (someone_else or _NOT_YET.search(one[: hit.start()]) or _ANOTHER_TIME.search(one[hit.end() :])):
                 return True
     return False
