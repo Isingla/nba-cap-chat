@@ -27,18 +27,32 @@ def private_words(root: Path) -> list[str]:
     return [w.strip() for w in path.read_text().splitlines() if w.strip() and not w.startswith("#")]
 
 
-def find_leaks(root: Path = ROOT) -> list[str]:
+def spread(word: str) -> str:
+    """Match a word's parts however they're joined: old-name, old_name, OldName, or cut in two by a new line."""
+    parts = re.findall(r"[^\W_]+", word)
+    return r"[\W_]*".join(parts) if parts else re.escape(word)
+
+
+def checks_for(words: list[str]) -> list[tuple[str, re.Pattern]]:
+    """What to look for. A private word inside a longer one, such as its plural, doesn't count."""
     checks = [(name, re.compile(p)) for name, p in PATTERNS.items()]
-    checks += [("private word", re.compile(rf"(?i)\b{re.escape(w)}\b")) for w in private_words(root)]
+    if words:
+        any_word = "|".join(spread(w) for w in words)
+        checks.append(("private word", re.compile(rf"(?i)(?<![^\W_])(?:{any_word})(?![^\W_])")))
+    return checks
+
+
+def find_leaks(root: Path = ROOT) -> list[str]:
+    checks = checks_for(private_words(root))
     leaks = []
     for path in public_files(root):
         rel = path.relative_to(root)
         if PAID_DATA.search(path.name):
             leaks.append(f"{rel}: looks like a paid EPM data file")
         text = path.read_bytes().decode("utf-8", errors="ignore")
-        for number, line in enumerate(text.splitlines(), 1):
-            # Name the problem without printing the secret.
-            leaks += [f"{rel}:{number}: {name}" for name, pattern in checks if pattern.search(line)]
+        # Name the problem and its line without printing the secret.
+        found = {(text.count("\n", 0, m.start()) + 1, name) for name, pattern in checks for m in pattern.finditer(text)}
+        leaks += [f"{rel}:{number}: {name}" for number, name in sorted(found)]
     return leaks
 
 

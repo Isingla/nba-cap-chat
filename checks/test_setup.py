@@ -20,6 +20,7 @@ sys.path[:0] = [str(ROOT / "checks"), str(ROOT / ".claude" / "hooks")]
 import credits  # noqa: E402
 import footer  # noqa: E402
 import leaks  # noqa: E402
+import leaks_everywhere  # noqa: E402
 import passed  # noqa: E402
 import run  # noqa: E402
 import run_tests  # noqa: E402
@@ -100,7 +101,7 @@ class GuardTest(unittest.TestCase):
 
 class LeaksTest(TempProject):
     def test_catches_planted_leaks(self):
-        self.write(".private-words", "oldemployer\n")
+        self.write(".private-words", "oldemployer\nother-firm\n@third.example\n")
         # Built from pieces so this file doesn't trip the check itself.
         for name, text in {
             "a.py": "key = 'sk-" + "ant-" + "x" * 30 + "'",
@@ -108,6 +109,10 @@ class LeaksTest(TempProject):
             "c.md": "from OldEmployer's site",
             "d.env.example": "postgres" + "://me:hunter2@host/db",
             "epm_2027.json": "{}",
+            "e.md": "see old_oldemployer_2",
+            "f.md": "we asked Other\nFirm about it",
+            "g.md": "class OtherFirm:",
+            "h.md": "write to me@third.example",
         }.items():
             with self.subTest(name):
                 path = self.write(name, text)
@@ -121,6 +126,136 @@ class LeaksTest(TempProject):
         self.write(".env", "KEY='sk-" + "ant-" + "x" * 30 + "'")
         self.write("data/epm_2027.json", "{}")
         self.assertEqual(leaks.find_leaks(self.root), [])
+
+
+class LeaksEverywhereTest(TempProject):
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-q")
+
+    def git(self, *args):
+        who = ["-c", "user.name=Someone", "-c", "user.email=someone@example.com"]
+        subprocess.run(["git", *who, *args], cwd=self.root, check=True, capture_output=True)
+
+    def found(self):
+        found = leaks_everywhere.search(leaks_everywhere.git_texts(self.root), ["oldemployer"])
+        return {(name, kind) for name, kind, _ in found}
+
+    def test_finds_what_todays_files_no_longer_show(self):
+        self.write("a.md", "from OldEmployer's site")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "Add a note")
+        self.assertEqual(self.found(), {("private word", "file version")})
+        self.git("rm", "-q", "a.md")
+        self.git("commit", "-q", "-m", "Remove it")
+        self.assertEqual(leaks.find_leaks(self.root), [])
+        self.assertEqual(self.found(), {("private word", "file version")})
+
+    def test_finds_it_in_messages_and_names(self):
+        self.write("notes/oldemployer.md", "nothing here")
+        self.write("epm_2027.csv", "1")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "Copy it from oldemployer")
+        self.git("branch", "oldemployer-copy")
+        places = {("private word", k) for k in ("file name", "commit message", "branch or tag name")}
+        self.assertEqual(self.found(), places | {("paid EPM data file", "file name")})
+
+    def test_reads_github_text_old_titles_and_earlier_edits(self):
+        def item(n, **more):
+            return {"node_id": f"n{n}", "html_url": f"link{n}", "url": f"link{n}", "body": None} | more
+
+        answers = {
+            "issues?": [item(1, number=1, title="t", pull_request={})],
+            "issues/comments": [item(2, body="old")],
+            "pulls/comments": [item(3)],
+            "comments": [],
+            "pulls/1/reviews": [item(4, body="looks fine")],
+            "issues/events": [{"event": "renamed", "issue": item(1), "rename": {"from": "oldemployer plan"}}],
+            "activity": [{"ref": "refs/heads/oldemployer-plan"}],
+            "pulls?": [{"head": {"ref": "fix"}, "base": {"ref": "main"}}],
+            "labels": [item(5, name="bug", description="oldemployer")],
+            "milestones": [],
+            "releases": [],
+        }
+        edits = {"totalCount": 1, "nodes": [{"diff": "said OldEmployer before"}]}
+        nodes = [{"id": f"n{n}", "userContentEdits": edits if n == 2 else None} for n in (1, 2, 3, 4)]
+
+        def reply(*args):
+            if "graphql" not in args:
+                runs = [{"workflow_runs": [{"html_url": "run1", "display_title": "Ask oldemployer"}]}]
+                about = {"description": "A site", "homepage": None, "topics": []}
+                return json.dumps(runs if "runs" in args[-1] else about).encode()
+            return json.dumps({"data": {"nodes": nodes}}).encode()
+
+        def api(path):
+            return next(v for k, v in answers.items() if path.startswith(k))
+
+        with (
+            mock.patch.object(leaks_everywhere, "api", api),
+            mock.patch.object(leaks_everywhere, "run", reply),
+        ):
+            texts = leaks_everywhere.github_texts()
+            found = {kind for _, kind, _ in leaks_everywhere.search(texts, ["oldemployer"])}
+            self.assertEqual(found, {"old title", "label", "earlier edit", "run title", "branch or tag name"})
+            self.assertIn(("review", "link4", "\nlooks fine"), texts)
+            edits["totalCount"] = 2
+            with self.assertRaises(RuntimeError):
+                leaks_everywhere.github_texts()
+
+    def test_places_never_show_the_word(self):
+        found = leaks_everywhere.search(
+            [("file name", "notes/oldemployer.md", "notes/oldemployer.md")], ["oldemployer"]
+        )
+        self.assertEqual(found, [("private word", "file name", "notes/[...].md")])
+        found = leaks_everywhere.search(
+            [("file name", "oldemployer/epm_1.csv", "oldemployer/epm_1.csv")], ["oldemployer"]
+        )
+        self.assertEqual({place for _, _, place in found}, {"[...]/epm_1.csv"})
+
+    def test_reads_branches_that_were_deleted(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "Start")
+        self.git("checkout", "-q", "-b", "gone")
+        self.git("commit", "-q", "--allow-empty", "-m", "Ask oldemployer")
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True).stdout.strip()
+        self.git("checkout", "-q", "-")
+        self.git("branch", "-q", "-D", "gone")
+        self.git("config", "uploadpack.allowAnySHA1InWant", "true")
+        self.assertEqual(self.found(), set())
+        real = leaks_everywhere.run
+
+        def run(*args, **more):
+            return real(*(str(self.root) if str(a).startswith("https://github.com/") else a for a in args), **more)
+
+        activity = [{"activity_type": "branch_deletion", "before": sha}]
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.object(leaks_everywhere, "run", run),
+            mock.patch.object(leaks_everywhere, "api", return_value=activity),
+        ):
+            texts = leaks_everywhere.git_texts(leaks_everywhere.copy_repo(Path(folder)))
+        self.assertEqual([k for _, k, _ in leaks_everywhere.search(texts, ["oldemployer"])], ["commit message"])
+
+    def test_stops_when_something_cant_be_read(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            leaks_everywhere.run("git", "show", "nothing-here", cwd=self.root)
+
+    def test_fails_when_something_is_found(self):
+        texts = [("comment", "link", "from oldemployer")]
+        with (
+            mock.patch.object(leaks_everywhere, "private_words", return_value=["oldemployer"]),
+            mock.patch.object(leaks_everywhere, "copy_repo"),
+            mock.patch.object(leaks_everywhere, "git_texts", return_value=[]),
+            mock.patch.object(leaks_everywhere, "github_texts", return_value=texts),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            self.assertEqual(leaks_everywhere.main(), 1)
+        self.assertNotIn("oldemployer", out.getvalue())
+
+    def test_says_not_checked_without_the_list(self):
+        out = io.StringIO()
+        with mock.patch.object(leaks_everywhere, "private_words", return_value=[]), contextlib.redirect_stdout(out):
+            self.assertEqual(leaks_everywhere.main(), 2)
+        self.assertIn("NOT CHECKED", out.getvalue())
 
 
 class CreditsTest(TempProject):

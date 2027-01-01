@@ -91,7 +91,7 @@ The hooks in `.claude/settings.json` are for the Mac. This is what covers for th
 | Checks run each time Claude stops | `sh .githooks/setup.sh`, once per thread, before the first commit. A push is then refused while a check fails |
 | Reminder to write the status note | Row 6 above. No check can tell that a note is missing or out of date, so look yourself |
 | Python is tidied after each edit | `uv run ruff format .` from step 3. The `code` check catches what was missed |
-| Private words are checked | They can't be: the list stays on the Mac. Read the change for private details before pushing |
+| Private words are checked | They can't be: the list stays on the Mac. Read the change for private details before pushing. The Mac checks it later (below) |
 
 GitHub runs the checks again on every pull request, whatever happened before it.
 
@@ -101,3 +101,20 @@ GitHub runs the checks again on every pull request, whatever happened before it.
 
 The repo is public, so its issues and pull requests are too, and `checks/leaks.py` only reads files. Keep private
 notes, contract, pick and team status data, paid EPM numbers and past employers out of specs, tickets and comments.
+
+## Checking everything public for private words
+
+Only the Mac can do this, because `.private-words` is only there. Do it after a stretch of cloud merges, and always right before the site
+goes public.
+
+1. Update `main`, and check that `.private-words` still holds every word it should. Only Ishaan knows if one is missing.
+2. Run `python3 checks/leaks.py` for today's files. It must not print the note that private words weren't checked.
+3. Run `python3 checks/leaks_everywhere.py`, about a minute. It reads old file versions, file and branch names, commit messages, deleted
+   branches, run titles, and issues, pull requests, reviews and comments with their old titles and earlier edits. "nothing found" is the only
+   pass.
+   NOT CHECKED or an error means it has to be run again.
+4. If it finds something, tell Ishaan privately how many and what kind. Never put the word, or where it is, in a commit, ticket, pull request
+   or note. `--where` shows the places on the Mac. Change or delete nothing on GitHub until Ishaan decides.
+
+It doesn't read GitHub's run logs or pictures. It counts files that aren't plain text, for someone to open. It
+misses a word inside a longer one, such as a plural, and any private detail that isn't on the list, so the reading before each push stays.
