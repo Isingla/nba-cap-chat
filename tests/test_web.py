@@ -6,7 +6,7 @@ from urllib.request import Request
 
 import pytest
 
-from nba_cap.web import NotRead, OnlyRobots, Web, download
+from nba_cap.web import Moved, NotFound, NotRead, OnlyRobots, Web, download
 
 SHEET, ROBOTS = "https://www.capsheets.com/herons/", "https://www.capsheets.com/robots.txt"
 
@@ -115,6 +115,19 @@ def test_a_page_that_stays_away_is_not_read(answers, why):
     with pytest.raises(NotRead, match=why):
         site.read()
     assert site.pages[SHEET] == []
+
+
+@pytest.mark.parametrize(("status", "missing"), [(404, True), (402, False), (403, False), (503, False)])
+def test_a_page_that_is_not_there_is_told_apart_from_one_that_is_down(status, missing):
+    with pytest.raises(NotRead) as error:
+        Site(**{SHEET: [(status, "")] * 2}).read()
+    assert isinstance(error.value, NotFound) == missing
+
+
+def test_a_page_that_moved_says_where_to():
+    with pytest.raises(Moved) as error:
+        OnlyRobots().redirect_request(Request(SHEET), None, 301, "Moved", {}, "https://www.capsheets.com/b/")
+    assert error.value.to == "https://www.capsheets.com/b/"
 
 
 @pytest.mark.parametrize(

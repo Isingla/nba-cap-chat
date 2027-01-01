@@ -22,6 +22,30 @@ def slug(name: str) -> str:
     return _plain(name).replace(" ", "-")
 
 
+def without_ending(link: str) -> str:
+    """A name as it is in a link, without its Jr., II or the like."""
+    return re.sub(rf"-(?:{'|'.join(SUFFIXES)})$", "", link)
+
+
+def other_endings(link: str) -> list[str]:
+    """The same name with every ending but his own."""
+    return [other for suffix in sorted(SUFFIXES) if (other := f"{without_ending(link)}-{suffix}") != link]
+
+
+def _words(text: str) -> str:
+    return f" {_plain(re.sub(r"[‘’']s\b|[\s/—]+", ' ', text))} "
+
+
+def is_named(name: str, text: str) -> bool:
+    """Whether the text has this whole name, with its Jr. if it has one. Without one, a Jr. can still follow it."""
+    return f" {_plain(name)} " in _words(text)
+
+
+def is_named_without_ending(name: str, text: str) -> bool:
+    """Whether the text has this name somewhere with no Jr. or III after it."""
+    return bool(re.search(rf" {_plain(name)} (?!(?:{'|'.join(SUFFIXES)}) )", _words(text)))
+
+
 def _without_suffix(name: str) -> str:
     words = name.split()
     return " ".join(words[:-1] if len(words) > 1 and words[-1] in SUFFIXES else words)

@@ -10,11 +10,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from conftest import LEAGUE
 
-from nba_cap import collect
+from nba_cap import collect, team_news
 from nba_cap.collect import TEAMS, Ids, today, undo, update
 from nba_cap.data import BadData, load
 from nba_cap.links import COLUMNS
-from nba_cap.web import NotRead
+from nba_cap.web import Moved, NotFound, NotRead
 
 NOW = datetime(2026, 12, 29, 13, 0, tzinfo=UTC)
 IDS = {
@@ -547,6 +547,207 @@ def test_guarantees_are_one_line_and_can_be_undone(job):
     undo(job.practice, "2027-01-10", "2027-01-11", job.start)
     assert job(day.replace(day=11), **quiet)["changed"] == []
     assert (job.practice / "salaries.csv").read_text() == job.start["salaries.csv"]
+
+
+# A name that ends in Jr., Sr., II, III, IV or V. Abner Applewhite Jr. is on the Miners. Abner Applewhite is a Gull.
+
+PLAYER = "https://www.hoopsrumors.com/players/"
+WITH, WITHOUT = PLAYER + "abner-applewhite-jr", PLAYER + "abner-applewhite"
+JUNIOR = move(8, "2026-12-28", 9026, "abner-applewhite-jr", team=2)
+NOT_THERE = NotFound("it answered 404")
+MINERS = {SHEET.replace("pinewood-herons", "harbor-city-miners"), LIST.replace("team_id=15", "team_id=12")}
+
+
+def player_page(text, name="Abner Applewhite", day="2026-12-31"):
+    return f'<h1 class="entry-title">{name}</h1>{news(day, text=text)}'
+
+
+def waived_junior(job, first=NOT_THERE, second=None, row=JUNIOR):
+    more = {url: NotRead("it's down") for url in MINERS} | {WITH: first}
+    more |= {WITHOUT: second} if second else {}
+    return job(NOW.replace(day=31), log=log(row), more=more)
+
+
+def about_him(report):
+    return [one for one in report["not_read"] if "Hoops Rumors' page for" in one]
+
+
+def players_asked(job):
+    return [url for url in job.asked if url.startswith(PLAYER)]
+
+
+def claims(job):
+    return [claim for story in saved(job)["stories"] for claim in story["claims"]]
+
+
+def test_a_player_whose_page_leaves_out_his_ending_is_cleared_from_a_story_there(job):
+    text = "The Miners waived Abner Applewhite Jr. on Monday. Applewhite cleared waivers on Wednesday."
+    report = waived_junior(job, second=player_page(text))
+    assert players_asked(job) == [WITH, WITHOUT] and about_him(report) == []
+    (claim,) = claims(job)
+    assert claim == {
+        "player_id": "9026",
+        "team": "HCM",
+        "season": "2026-27",
+        "what": "cleared waivers",
+        "says": "2026-12-28",
+    }
+    (one,) = report["changed"]
+    assert one["what"] == "The Miners waived Abner Applewhite Jr." and "waiting for him to clear" not in str(report)
+    assert saved(job, "hoopsrumors-9026.html") == player_page(text)
+
+
+def test_a_page_with_his_ending_is_the_only_one_asked_for(job):
+    report = waived_junior(job, player_page("Applewhite cleared waivers.", "Abner Applewhite Jr."))
+    assert players_asked(job) == [WITH] and about_him(report) == [] and len(saved(job)["stories"]) == 1
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        NotRead("it answered 503"),
+        NotRead("it can't be reached: timed out"),
+        Moved("https://www.hoopsrumors.com/"),
+        "<html>Access Denied</html>",
+        player_page("He signed.", "Somebody Else"),
+    ],
+)
+def test_any_other_failure_does_not_lead_to_a_second_address(job, failure):
+    report = waived_junior(job, failure)
+    assert players_asked(job) == [WITH] and len(about_him(report)) == 1
+
+
+@pytest.mark.parametrize("to", [WITHOUT, WITHOUT + "/"])
+def test_a_page_that_moved_to_the_address_without_his_ending_is_read_there(job, to):
+    report = waived_junior(job, Moved(to), player_page("The Miners waived Abner Applewhite Jr. on Monday."))
+    assert players_asked(job) == [WITH, WITHOUT] and about_him(report) == [] and len(saved(job)["stories"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("page", "why"),
+    [
+        (
+            player_page("The Miners waived Abner Applewhite Sr.", "Abner Applewhite Sr."),
+            "it's about Abner Applewhite Sr.",
+        ),
+        # Another player in our data has exactly this name, so the team alone doesn't show who is meant.
+        (player_page("Abner Applewhite scored 30 against the Miners. Applewhite cleared waivers."), "no story on it"),
+        (player_page("Abner Applewhite III, whom the Miners waived, cleared waivers."), "no story on it"),
+        (player_page("Abner Applewhite Jrue cleared waivers."), "no story on it"),
+    ],
+)
+def test_a_page_about_someone_with_the_same_name_is_not_used(job, page, why):
+    report = waived_junior(job, second=page)
+    (said_once,) = about_him(report)
+    assert why in said_once and saved(job)["stories"] == []
+
+
+def test_on_a_shared_page_only_the_stories_that_name_him_are_used(job):
+    his = "The Miners’ decision on Abner Applewhite Jr.‘s deal is final."
+    page = player_page("Abner Applewhite cleared waivers.") + news("2026-12-30", text=his)
+    report = waived_junior(job, second=page)
+    assert [story["text"] for story in saved(job)["stories"]] == [his] and about_him(report) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "used"),
+    [
+        ("The Herons waived Orson Quill on Monday. Quill cleared waivers on Wednesday.", True),
+        ("Orson Quill joined the Goats as a coach.", False),  # his father, or someone else
+        ("Orson Quill Sr. coached the Herons. Quill cleared waivers.", False),
+        ("The Herons waived a guard.", False),
+    ],
+)
+def test_a_story_without_his_ending_has_to_name_his_team(job, text, used):
+    """Hoops Rumors never writes the ending for some players, such as Jimmy Butler III."""
+    row = move(8, "2026-12-28", 9099, "orson-quill-iii")
+    more = {PLAYER + "orson-quill-iii": NOT_THERE, PLAYER + "orson-quill": player_page(text, "Orson Quill")}
+    report = job(NOW.replace(day=31), log=log(row), more=more)
+    assert len(saved(job)["stories"]) == used and len(about_him(report)) == (not used)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The Miners waived Abner Applewhite Jr. In Gulls news, Abner Applewhite cleared waivers on Wednesday.",
+        "The Miners waived Abner Applewhite Jr. on Monday. Abner Applewhite III cleared waivers on Wednesday.",
+        "Abner Applewhite Sr., father of Abner Applewhite Jr., is a coach. Applewhite cleared waivers on Wednesday.",
+        "Abner Applewhite, Abner Applewhite Jr.’s father, was waived. Applewhite cleared waivers on Wednesday.",
+    ],
+)
+def test_someone_elses_waivers_do_not_clear_him(job, text):
+    report = waived_junior(job, second=player_page(text))
+    assert len(saved(job)["stories"]) == 1 and claims(job) == [] and "waiting for him to clear" in str(report)
+
+
+@pytest.mark.parametrize(
+    ("text", "cleared"),
+    [
+        ("The Herons have waived guard NAME. Saltmarsh cleared waivers on Wednesday.", True),
+        ("NAME, who was waived by the Pinewood Herons, is free. Saltmarsh cleared waivers.", True),
+        ("The Pinewood Herons on Monday requested waivers on NAME. Saltmarsh cleared waivers.", True),
+        ("The Herons waived Bo Smith and NAME. Saltmarsh cleared waivers.", True),
+        ("The Hers waived NAME. Saltmarsh cleared waivers.", True),  # a team's short name
+        ("The Goats waived NAME after he scored 12 against the Herons. Saltmarsh cleared waivers.", False),
+        ("The Herons beat the Goats, who waived NAME. Saltmarsh cleared waivers.", False),
+        ("The Herons waived Bo Smith to make room for NAME. Saltmarsh cleared waivers.", False),
+        ("The Herons waived Bo Smith and the Goats waived NAME. Saltmarsh cleared waivers.", False),
+        ("The Herons waived Bo Smith, the Goats waived NAME. Saltmarsh cleared waivers.", False),
+        ("The Herons waived Bo Smith; Ridgemont waived NAME. Saltmarsh cleared waivers.", False),
+        ("The Herons waived Bo Smith and signed NAME. Saltmarsh cleared waivers.", False),
+        ("NAME replaces Bo Smith, who was waived by the Herons. Saltmarsh cleared waivers.", False),
+    ],
+)
+def test_without_his_ending_the_story_has_to_say_that_his_team_waived_him(job, monkeypatch, text, cleared):
+    monkeypatch.setitem(team_news.ALSO, "Herons", "Hers")
+    row = move(8, "2026-12-28", 9073, "montague-saltmarsh-iii")
+    page = player_page(text.replace("NAME", "Montague Saltmarsh"), "Montague Saltmarsh")
+    job(NOW.replace(day=31), log=log(row), news=page, more={NEWS + "-iii": NOT_THERE})
+    assert len(saved(job)["stories"]) == 1 and len(claims(job)) == cleared
+
+
+def test_old_stories_about_him_do_not_make_new_ones_about_someone_else_his(job):
+    page = player_page("Abner Applewhite will coach.") + news("2026-10-01", text="The Miners like Abner Applewhite Jr.")
+    (said_once,) = about_him(waived_junior(job, second=page))
+    assert "no story on it" in said_once and saved(job)["stories"] == []
+
+
+def test_a_page_with_only_old_stories_about_him_is_his(job):
+    page = player_page("The Miners like Abner Applewhite Jr.", day="2026-10-01")
+    report = waived_junior(job, second=page)
+    assert about_him(report) == [] and saved(job)["stories"] == []
+
+
+@pytest.mark.parametrize("second", [NOT_THERE, NotRead("it answered 503")])
+def test_when_neither_page_can_be_read_it_is_said_once(job, second):
+    report = waived_junior(job, second=second)
+    assert players_asked(job) == [WITH, WITHOUT]
+    assert about_him(report) == [f"Hoops Rumors' page for Abner Applewhite Jr. wasn't used: {second}"]
+
+
+def test_a_name_without_an_ending_asks_for_one_page(job):
+    report = job(news=NOT_THERE)
+    assert players_asked(job) == [NEWS] and len(about_him(report)) == 1
+
+
+def test_a_comma_in_the_logs_spelling_is_not_part_of_the_address(job):
+    row = JUNIOR | {"PLAYER_SLUG": "abner-applewhite,-jr"}
+    waived_junior(job, second=player_page("The Miners waived Abner Applewhite Jr."), row=row)
+    assert players_asked(job) == [WITH, WITHOUT] and len(saved(job)["stories"]) == 1
+
+
+def test_an_ending_only_our_data_has_is_used_too(job):
+    row = JUNIOR | {"PLAYER_SLUG": "abner-applewhite"}
+    report = waived_junior(job, second=player_page("Abner Applewhite cleared waivers."), row=row)
+    assert players_asked(job) == [WITH, WITHOUT] and "no story on it" in about_him(report)[0]
+
+
+def test_the_roster_comparison_finds_his_story_too(job):
+    page = player_page("The Herons claimed Abner Applewhite Jr.", day="2026-12-29")
+    sites = QUIET | {"everyone": listed(*where(_9026="PNH")), "more": {WITH: NOT_THERE, WITHOUT: page}}
+    job(on(29), **sites)
+    (told,) = job(on(30), **sites)["rosters"]
+    assert "Abner Applewhite Jr." in told and "Newest story about him" in told
 
 
 # Every roster, once a week

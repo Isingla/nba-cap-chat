@@ -606,6 +606,13 @@ its link and a finished line for `announced.csv`. It only reports: a person chec
 - Not every move is on these pages, and some reach back only a week. The 76ers and Nets post few stories there. So this finds more, but not all.
 - Whole pages aren't saved, only titles, links, days and the sentences used. What nba.com's terms say is in `docs/research/nba-com-terms.md`.
 
+**Names that end in Jr., Sr., II, III, IV or V:** Hoops Rumors leaves the ending out of the address of many players' pages. So if the page with it isn't there (404), or the
+site sends us to the one without it, the job reads that one. Any other failure is only reported. The page without it can be a father's or someone else's, so a story
+on it counts only if it writes his name with the ending, or writes no ending and names a team he is or was on (Hoops Rumors never writes
+Jimmy Butler's III). The team isn't enough if someone else in our data has the same name without it. If no story counts, `not_read` says so.
+He isn't `cleared waivers` if the story also names someone with another ending, or has his name both with and without the ending. A story
+that never writes the ending has to say that his team waived him. When it isn't clear, he waits for the two days.
+
 Nobody reads the amounts out of the stories yet, so until #54 their `claims` can only say `cleared waivers`.
 
 ## announced.csv

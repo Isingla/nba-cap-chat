@@ -27,6 +27,18 @@ class NotRead(Exception):
     """The page couldn't be read, or we may not read it."""
 
 
+class NotFound(NotRead):
+    """The site is up and has no such page."""
+
+
+class Moved(NotRead):
+    """The site sent us to another address, which we didn't follow."""
+
+    def __init__(self, to: str) -> None:
+        super().__init__(f"it sent us to {to}")
+        self.to = to
+
+
 class OnlyRobots(urllib.request.HTTPRedirectHandler):
     """Follows a redirect only for a robots.txt. Anywhere else it could lead to a page we may not read."""
 
@@ -36,7 +48,7 @@ class OnlyRobots(urllib.request.HTTPRedirectHandler):
         same = there.hostname == here.hostname or (here.hostname, there.hostname) == (LOG_HOST, TEAMS_HOST)
         robots = here.path == "/robots.txt" and there.path.endswith("/robots.txt")
         if there.scheme != "https" or not same or not robots:
-            raise NotRead(f"it sent us to {newurl}")
+            raise Moved(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -99,7 +111,7 @@ class Web:
             raise NotRead("its robots.txt says not to")
         status, text = self._twice(url, site.hostname, pace)
         if status != 200:
-            raise NotRead(f"it answered {status}")
+            raise (NotFound if status == 404 else NotRead)(f"it answered {status}")
         return text
 
     def _twice(self, url: str, host: str, pace: float) -> tuple[int, str]:
