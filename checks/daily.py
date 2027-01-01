@@ -51,7 +51,8 @@ CLEARED = {
 TRADE_DAY = "2026-12-31"
 TO_CHECK = (
     "Trade 8, 2026-12-31: The Gulls sent the Goats the Gulls' 2028 second-round pick. Check the terms, and if anything "
-    "else moved. If it was a swap, a pick of the Goats' can change too, and it isn't marked"
+    "else moved. If it was a swap, a pick of the Goats' can change too, and it isn't marked. Once the terms are known, "
+    "once_owned in picks.csv needs the teams that owned the pick outright and put them on it (rule P5)"
 )
 ASK_CASH = (
     "Trade 8, 2026-12-31: If any cash moved, and how much. The log never shows it, and each payment needs a row in "

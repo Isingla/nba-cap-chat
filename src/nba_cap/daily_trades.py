@@ -14,7 +14,17 @@ from math import inf
 
 from . import dates
 from .after_trade import likely_bonus_change
-from .assets import EXCEPTION_KINDS, LOCKED_UNDER, MOST_TRADE_BONUS, CapException, Pick, bonus_cell, in_a_cell
+from .assets import (
+    EXCEPTION_KINDS,
+    LOCKED_UNDER,
+    MOST_TRADE_BONUS,
+    ONCE_OWNED,
+    CapException,
+    Pick,
+    bonus_cell,
+    in_a_cell,
+    once_owned_cell,
+)
 from .bonuses import Arrival, arrives
 from .daily_deals import two_way_season
 from .data import TRADE_BONUS, League, Salary, why_far_off
@@ -718,7 +728,9 @@ def _picks(move: _Move, giver: str, taker: str) -> None:
         _open(move, pick, taker, why, keys.get((pick.team, pick.year, pick.round)))
     # A swap can send one of the other team's picks back, and the log shows it the same way.
     move.to_check.append(
-        f"{said}. If it was a swap, a pick of the {move.team(taker)}' can change too, and it isn't marked"
+        f"{said}. If it was a swap, a pick of the {move.team(taker)}' can change too, and it isn't marked. "
+        "Once the terms are known, once_owned in picks.csv needs the teams that owned the pick outright and put them "
+        "on it (rule P5)"
     )
     move.part(said, None, False)
 
@@ -740,6 +752,8 @@ def _open(move: _Move, pick: Pick, taker: str, why: str, named: PickSaid | None)
     old = {"owner": pick.owner, "could_go_to": " ".join(pick.could_go_to), "terms": pick.terms, "unclear": pick.unclear}
     unclear = f"{pick.unclear}. {why}" if pick.unclear else why
     new = {"owner": "", "could_go_to": " ".join(could), "terms": pick.terms or "Not known yet", "unclear": unclear}
+    # Who put the terms on it isn't known either, until a person reads them (rule P5)
+    old[ONCE_OWNED], new[ONCE_OWNED] = once_owned_cell(pick), ""
     judged = Judged(None, False, "", (named.link,)) if named else False
     linked = [one for one in move.league.linked_firsts if (pick.team, pick.year) in one.picks and pick.round == 1]
     for group in linked:

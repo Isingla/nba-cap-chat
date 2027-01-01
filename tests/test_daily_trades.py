@@ -12,6 +12,7 @@ import json
 import pytest
 from conftest import LEAGUE, NO_CASH_YET
 
+from nba_cap import daily_again
 from nba_cap.daily import run
 
 LOG, NEWS = "https://log.example/moves", "https://news.example/trade"
@@ -205,6 +206,37 @@ def test_a_pick_that_a_story_names_is_the_only_one_open(start):
     moved = [r for r in rows(result, "picks.csv") if r["owner"] != before[r["team"], r["year"], r["round"]]["owner"]]
     assert [(r["team"], r["year"], r["round"], r["could_go_to"]) for r in moved] == [("HCG", "2027", "2", "HCG RDG")]
     assert facts(result, "picks.csv")[0]["sources"] == [NEWS]
+
+
+def test_who_put_the_terms_on_a_traded_pick_is_not_known_until_someone_reads_them(start):
+    """Rule P5 asks that before a team adds protection. Before the trade we knew that nobody had."""
+    log = got(CHEAP, "RDG", "HCG"), got(PICK, "HCG", "RDG")
+    result = run(*saved(*log, story=[pick("HCG", 2028, 1, "HCG", "RDG")]), start, {})
+    done(result)
+    (change,) = facts(result, "picks.csv")
+    assert (change["from"]["once_owned"], change["to"]["once_owned"]) == ("none", "")
+    assert rows(result, "picks.csv", team="HCG", year="2028", round="1")[0]["once_owned"] == ""
+    assert any("once_owned in picks.csv" in one for one in result.report["to_check"])
+
+
+def test_a_record_from_before_the_column_still_gets_its_amounts_confirmed():
+    """Only once_owned is new in the pick's change. It says nobody has read the terms, as the record did already."""
+    row = {"team": "HCM", "year": 2027, "round": 1}
+    was = {
+        "file": "picks.csv",
+        "change": row,
+        "from": {"unclear": ""},
+        "to": {"unclear": "why"},
+        "state": daily_again.CHECKING,
+    }
+    now = was | {"from": {"unclear": "", "once_owned": "none"}, "to": {"unclear": "why", "once_owned": ""}}
+    made = {"file": "exceptions.csv", "add": {"team": "RDG", "amount": 2837738}}
+    old = {"facts": [was, made | {"state": daily_again.CHECKING}]}
+    assert daily_again._better(old, {"facts": [now, made | {"state": "confirmed"}]})
+    filled = {"facts": [now | {"to": {"unclear": "why", "once_owned": "RDG:1-16"}}, old["facts"][1]]}
+    assert not daily_again._better(filled, {"facts": [now, made | {"state": "confirmed"}]})  # a person's answer stays
+    other = now | {"change": row | {"team": "HCG"}}
+    assert not daily_again._better(old, {"facts": [now, other, made | {"state": "confirmed"}]})
 
 
 def test_a_named_pick_the_team_does_not_have_is_not_believed(start):

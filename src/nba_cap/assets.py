@@ -71,8 +71,24 @@ class Hold:
 
 
 @dataclass(frozen=True)
+class OnceOwned:
+    """A team that owned another team's pick outright and put terms on it itself (rule P5). In the data it can still get
+    the pick. After a trade that's worked out it may have sent all it had left.
+
+    still_at is where the pick has to land for that, at most: the first and last place. None if we can't tell whether
+    what the team did counts, such as giving only the right to swap it.
+    """
+
+    team: str
+    still_at: tuple[int, int] | None
+
+
+@dataclass(frozen=True)
 class Pick:
-    """team is whose pick it was at first. No owner means taken away, unclear, or it depends on where it lands."""
+    """team is whose pick it was at first. No owner means taken away, unclear, or it depends on where it lands.
+
+    once_owned is only for a pick with no owner yet. None if we don't know which teams belong in it.
+    """
 
     team: str
     year: int
@@ -83,6 +99,10 @@ class Pick:
     terms: str
     frozen: bool
     unclear: str
+    once_owned: tuple[OnceOwned, ...] | None = None
+
+
+PLACES = {1: (1, 30), 2: (31, 60)}  # the places in each round
 
 
 @dataclass(frozen=True)
@@ -96,6 +116,7 @@ class LinkedFirsts:
     ways: tuple[tuple[tuple[str, ...], bool], ...]
 
 
+ONCE_OWNED = "once_owned"  # the column in picks.csv that the change pick-once-owned adds
 COLUMNS = {
     "exceptions.csv": [
         *["team", "season", "exception", "status", "amount", "expires", "locks_under", "detail", "unclear", "source"]
@@ -440,6 +461,41 @@ def two_way_seasons(rows: list[Row], teams: Collection[str], now: str) -> tuple[
     return tuple(found)
 
 
+def once_owned_cell(pick: Pick) -> str:
+    """once_owned the way picks.csv has it. Empty if we don't know, or if the pick has an owner."""
+    if not pick.once_owned:
+        return "" if pick.once_owned is None else "none"
+    at = [(one.team, "{}-{}".format(*one.still_at) if one.still_at else "?") for one in pick.once_owned]
+    return " ".join(f"{team}:{places}" for team, places in at)
+
+
+def _once_owned(row: Row, team: str, round_: str, could_go_to: Collection[str]) -> tuple[OnceOwned, ...] | None:
+    """once_owned in picks.csv, such as "BKN:1-16 UTA:?". Data without that column has it empty."""
+    cell = row.cells[ONCE_OWNED]
+    if cell in ("", "none"):
+        return () if cell else None
+    first, last = PLACES.get(int(round_) if round_.isdecimal() else 0, (1, 60))
+    found = []
+    for part in cell.split():
+        match = re.fullmatch(r"([^\s:]+):(?:(\d+)-(\d+)|\?)", part)
+        if not match:
+            row.bad(
+                f"{ONCE_OWNED} is {part!r}. Write a team and where it can still get the pick, like PHX:1-16 or PHX:?"
+            )
+            continue
+        still_at = (int(match[2]), int(match[3])) if match[2] else None
+        if match[1] == team:
+            row.bad(f"{ONCE_OWNED} is for other teams than {team}, whose pick it was at first")
+        elif match[1] not in could_go_to:
+            row.bad(f"{ONCE_OWNED} names {match[1]}, which can't get the pick by could_go_to")
+        if still_at and not first <= still_at[0] <= still_at[1] <= last:
+            row.bad(f"{ONCE_OWNED} says {part}, and this round is picks {first} to {last}")
+        found.append(OnceOwned(match[1], still_at))
+    if len({one.team for one in found}) < len(found):
+        row.bad(f"{ONCE_OWNED} names a team twice")
+    return tuple(found)
+
+
 def _pick(row: Row, teams: Collection[str]) -> Pick:
     team = row.known("team", teams, "teams.csv")
     if not re.fullmatch(r"20\d\d", row.cells["year"]):
@@ -450,7 +506,7 @@ def _pick(row: Row, teams: Collection[str]) -> Pick:
     frozen = YES_NO.get(row.one_of("frozen", YES_NO), False)
     if owner:
         row.empty(["could_go_to"], "when the owner is known")
-        row.empty(["unclear"], "when the owner is known")
+        row.empty(["unclear", ONCE_OWNED], "when the owner is known")
         if owner != "none":
             row.known("owner", teams, "teams.csv")
     else:
@@ -467,6 +523,7 @@ def _pick(row: Row, teams: Collection[str]) -> Pick:
         terms=row.cells["terms"],
         frozen=frozen,
         unclear=row.cells["unclear"],
+        once_owned=None if owner else _once_owned(row, team, round_, could_go_to),
     )
 
 
