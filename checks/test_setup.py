@@ -20,6 +20,7 @@ sys.path[:0] = [str(ROOT / "checks"), str(ROOT / ".claude" / "hooks")]
 import credits  # noqa: E402
 import footer  # noqa: E402
 import leaks  # noqa: E402
+import leaks_everywhere  # noqa: E402
 import passed  # noqa: E402
 import run  # noqa: E402
 import run_tests  # noqa: E402
@@ -108,6 +109,7 @@ class LeaksTest(TempProject):
             "c.md": "from OldEmployer's site",
             "d.env.example": "postgres" + "://me:hunter2@host/db",
             "epm_2027.json": "{}",
+            "e.md": "see old_oldemployer_2",
         }.items():
             with self.subTest(name):
                 path = self.write(name, text)
@@ -121,6 +123,81 @@ class LeaksTest(TempProject):
         self.write(".env", "KEY='sk-" + "ant-" + "x" * 30 + "'")
         self.write("data/epm_2027.json", "{}")
         self.assertEqual(leaks.find_leaks(self.root), [])
+
+
+class LeaksEverywhereTest(TempProject):
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-q")
+
+    def git(self, *args):
+        who = ["-c", "user.name=Someone", "-c", "user.email=someone@example.com"]
+        subprocess.run(["git", *who, *args], cwd=self.root, check=True, capture_output=True)
+
+    def found(self):
+        found = leaks_everywhere.search(leaks_everywhere.git_texts(self.root), ["oldemployer"])
+        return {(name, kind) for name, kind, _ in found}
+
+    def test_finds_what_todays_files_no_longer_show(self):
+        self.write("a.md", "from OldEmployer's site")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "Add a note")
+        self.assertEqual(self.found(), {("private word", "file version")})
+        self.git("rm", "-q", "a.md")
+        self.git("commit", "-q", "-m", "Remove it")
+        self.assertEqual(leaks.find_leaks(self.root), [])
+        self.assertEqual(self.found(), {("private word", "file version")})
+
+    def test_finds_it_in_messages_and_names(self):
+        self.write("notes/oldemployer.md", "nothing here")
+        self.write("epm_2027.csv", "1")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "Copy it from oldemployer")
+        self.git("branch", "oldemployer-copy")
+        places = {("private word", k) for k in ("file name", "commit message", "branch or tag name")}
+        self.assertEqual(self.found(), places | {("paid EPM data file", "file name")})
+
+    def test_reads_github_text_old_titles_and_earlier_edits(self):
+        def item(n, **more):
+            return {"node_id": f"n{n}", "html_url": f"link{n}", "url": f"link{n}", "body": None} | more
+
+        answers = {
+            "issues?": [item(1, number=1, title="t", pull_request={})],
+            "issues/comments": [item(2, body="old")],
+            "pulls/comments": [item(3)],
+            "comments": [],
+            "pulls/1/reviews": [item(4, body="looks fine")],
+            "issues/events": [{"event": "renamed", "issue": item(1), "rename": {"from": "oldemployer plan"}}],
+            "labels": [item(5, name="bug", description="oldemployer")],
+            "milestones": [],
+            "releases": [],
+        }
+        edits = {"totalCount": 1, "nodes": [{"diff": "said OldEmployer before"}]}
+        nodes = [{"id": f"n{n}", "userContentEdits": edits if n == 2 else None} for n in (1, 2, 3, 4)]
+
+        def reply(*_):
+            return json.dumps({"data": {"nodes": nodes}}).encode()
+
+        def api(path):
+            return next(v for k, v in answers.items() if path.startswith(k))
+
+        with (
+            mock.patch.object(leaks_everywhere, "api", api),
+            mock.patch.object(leaks_everywhere, "run", reply),
+        ):
+            texts = leaks_everywhere.github_texts()
+            found = {kind for _, kind, _ in leaks_everywhere.search(texts, ["oldemployer"])}
+            self.assertEqual(found, {"old title", "label", "earlier edit"})
+            self.assertIn(("review", "link4", "\nlooks fine"), texts)
+            edits["totalCount"] = 2
+            with self.assertRaises(RuntimeError):
+                leaks_everywhere.github_texts()
+
+    def test_says_not_checked_without_the_list(self):
+        out = io.StringIO()
+        with mock.patch.object(leaks_everywhere, "private_words", return_value=[]), contextlib.redirect_stdout(out):
+            self.assertEqual(leaks_everywhere.main(), 2)
+        self.assertIn("NOT CHECKED", out.getvalue())
 
 
 class CreditsTest(TempProject):
