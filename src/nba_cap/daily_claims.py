@@ -107,7 +107,8 @@ class _Claim(Deal):
         day = date.fromisoformat(self.waived.day)
         # The row of this waiver is the one its record brought. An announced one can have another day than the log's.
         before = [one["day"] for one in rows(self.then, "departures.csv", **row)]
-        its = [one for one in self.now.rows("departures.csv", **row) if one["day"] not in before]
+        known = self.now.rows("departures.csv", **row)
+        its = [one for one in known if one["day"] not in before or one["day"] == self.waived.day]
         if its:
             last = max(its, key=lambda one: one["day"])
             cells = {"from": {"claimed_by": last["claimed_by"]}, "to": {"claimed_by": self.line.team}}

@@ -99,7 +99,16 @@ def test_a_claim_of_someone_the_data_has_no_row_for_adds_it(start):
     first = run("2026-12-28", evidence, start, {})
     record = json.loads(first.records["2026-12-28"])
     record["moves"][0]["facts"] = [f for f in record["moves"][0]["facts"] if f["file"] != NAME]
-    result = fine(run("2026-12-31", evidence, start, {"2026-12-28": json.dumps(record)}))
+    records = {"2026-12-28": json.dumps(record)}
+    result = fine(run("2026-12-31", evidence, start, records))
+    assert rows(result, WINTERBOURNE, NAME) == ["PNH,9070,2026-12-28,waived,HCG,no,3612737,,,"]
+
+    row = {"team": "PNH", "player_id": WINTERBOURNE, "day": "2026-12-28", "how": "waived", "claimed_by": ""}
+    row |= {"two_way": "no", "guaranteed": "3612737", "at_least": "", "at_most": "", "going_by": ""}
+    fact = {"file": NAME, "add": row, "state": "confirmed", "sources": ["https://news.example/w"]}
+    fact |= {"checked": "2026-12-29", "rule": "L14"}
+    by_hand = {"what": "The row was missing", "official": ["https://news.example/w"], "facts": [fact]}
+    result = fine(run("2026-12-31", evidence, start, records | {"2026-12-29": json.dumps({"moves": [by_hand]})}))
     assert rows(result, WINTERBOURNE, NAME) == ["PNH,9070,2026-12-28,waived,HCG,no,3612737,,,"]
 
 
