@@ -1,3 +1,8 @@
+import pytest
+
+from nba_cap.names import is_named, is_named_without_ending
+
+
 def options(answer):
     (question,) = answer["questions"]
     return [option["id"] for option in question["options"]]
@@ -73,3 +78,17 @@ def test_la_and_los_angeles_are_the_same_city(ask, league):
     for typed in ("LA", "Los Angeles", "los angeles"):
         assert options(ask("sheet", typed, "--data", folder, code=1)) == ["HCG", "HCM"], typed
     assert ask("sheet", "Los Angeles Gulls", "--data", folder)["cap_sheets"][0]["team"]["id"] == "HCG"
+
+
+@pytest.mark.parametrize(
+    ("text", "named", "bare"),
+    [
+        ("Shaquille O’Neal Jr.'s deal", True, False),
+        ("Shaquille O'Neal, Jr. and Shaquille O’Neal", True, True),
+        ("Shaquille O’Neal III", False, False),
+        ("Shaquille O’Neal", False, True),
+        ("", False, False),
+    ],
+)
+def test_a_name_in_a_text_with_and_without_its_ending(text, named, bare):
+    assert is_named("shaquille-oneal-jr", text) == named and is_named_without_ending("shaquille-oneal", text) == bare

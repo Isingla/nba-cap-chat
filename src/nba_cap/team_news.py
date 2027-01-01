@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
 from .announced import FILE, KINDS, SAME_MOVE, is_reported
-from .names import exact, slug
+from .names import exact, slug, without_ending
 from .pages import NEW_YORK
 
 RUMORS = "Hoops Rumors"
@@ -264,7 +264,7 @@ def moves(
 
 
 def _base(name: str) -> str:
-    return re.sub(r"-(?:jr|sr|ii|iii|iv|v)$", "", slug(name))
+    return without_ending(slug(name))
 
 
 def _clause(
