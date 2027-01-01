@@ -3,6 +3,7 @@
 import difflib
 import re
 import unicodedata
+from collections.abc import Iterable
 
 # Letters that don't split into a plain letter and an accent.
 LETTERS = str.maketrans({"đ": "d", "ð": "d", "ø": "o", "ł": "l", "ı": "i", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th"})
@@ -44,6 +45,41 @@ def is_named(name: str, text: str) -> bool:
 def is_named_without_ending(name: str, text: str) -> bool:
     """Whether the text has this name somewhere with no Jr. or III after it."""
     return bool(re.search(rf" {_plain(name)} (?!(?:{'|'.join(SUFFIXES)}) )", _words(text)))
+
+
+_BREAK = re.compile(
+    r"\n|(?<=\w\w)[.,;:!?]+[’”'\")]*\s"
+)  # no name goes on after it. The dots in "A.J. Green" aren't one
+
+
+def names_someone_else_with(surname: str, his: str, others: Iterable[str], text: str) -> bool:
+    """Whether the text names one of the others with this surname. his is the whole name of who it's about.
+
+    A first name can be shorter in the text or in ours, such as Ron and Ronald, and "Ron and Bo Applewhite" names both.
+    A coach isn't a player, even if his first name starts like one's.
+    """
+    said, last, first = _words(_BREAK.sub(" 0 ", text)), _plain(surname), _plain(his).split()[0]
+    before = set(re.findall(rf"(?<= )(?<! coach )(\w+)(?= {last} )", said)) - {first}
+    for other in others:
+        given = _first_name(other, surname)
+        if given == first:
+            named = is_named_without_ending if without_ending(slug(other)) == slug(other) else is_named
+            if named(other, text):
+                return True
+        elif given and (
+            re.search(rf" {given} (?:and \w+ )?{last} ", said)
+            or any(min(len(given), len(one)) > 2 and (given.startswith(one) or one.startswith(given)) for one in before)
+        ):
+            return True
+    return False
+
+
+def _first_name(name: str, surname: str) -> str:
+    """What comes before this surname in a name, or nothing if it's another surname. Finney-Smith isn't Smith."""
+    if " " in name and re.search(rf"-{re.escape(surname)}\b", name, re.I):  # in a link every space is a hyphen
+        return ""
+    whole, last = _without_suffix(_plain(name)), f" {_plain(surname)}"
+    return whole.removesuffix(last) if whole.endswith(last) else ""
 
 
 def _without_suffix(name: str) -> str:
