@@ -101,7 +101,7 @@ class GuardTest(unittest.TestCase):
 
 class LeaksTest(TempProject):
     def test_catches_planted_leaks(self):
-        self.write(".private-words", "oldemployer\n")
+        self.write(".private-words", "oldemployer\nother-firm\n@third.example\n")
         # Built from pieces so this file doesn't trip the check itself.
         for name, text in {
             "a.py": "key = 'sk-" + "ant-" + "x" * 30 + "'",
@@ -110,6 +110,9 @@ class LeaksTest(TempProject):
             "d.env.example": "postgres" + "://me:hunter2@host/db",
             "epm_2027.json": "{}",
             "e.md": "see old_oldemployer_2",
+            "f.md": "we asked Other\nFirm about it",
+            "g.md": "class OtherFirm:",
+            "h.md": "write to me@third.example",
         }.items():
             with self.subTest(name):
                 path = self.write(name, text)
@@ -168,6 +171,8 @@ class LeaksEverywhereTest(TempProject):
             "comments": [],
             "pulls/1/reviews": [item(4, body="looks fine")],
             "issues/events": [{"event": "renamed", "issue": item(1), "rename": {"from": "oldemployer plan"}}],
+            "activity": [{"ref": "refs/heads/oldemployer-plan"}],
+            "pulls?": [{"head": {"ref": "fix"}, "base": {"ref": "main"}}],
             "labels": [item(5, name="bug", description="oldemployer")],
             "milestones": [],
             "releases": [],
@@ -175,7 +180,11 @@ class LeaksEverywhereTest(TempProject):
         edits = {"totalCount": 1, "nodes": [{"diff": "said OldEmployer before"}]}
         nodes = [{"id": f"n{n}", "userContentEdits": edits if n == 2 else None} for n in (1, 2, 3, 4)]
 
-        def reply(*_):
+        def reply(*args):
+            if "graphql" not in args:
+                runs = [{"workflow_runs": [{"html_url": "run1", "display_title": "Ask oldemployer"}]}]
+                about = {"description": "A site", "homepage": None, "topics": []}
+                return json.dumps(runs if "runs" in args[-1] else about).encode()
             return json.dumps({"data": {"nodes": nodes}}).encode()
 
         def api(path):
@@ -187,11 +196,17 @@ class LeaksEverywhereTest(TempProject):
         ):
             texts = leaks_everywhere.github_texts()
             found = {kind for _, kind, _ in leaks_everywhere.search(texts, ["oldemployer"])}
-            self.assertEqual(found, {"old title", "label", "earlier edit"})
+            self.assertEqual(found, {"old title", "label", "earlier edit", "run title", "branch or tag name"})
             self.assertIn(("review", "link4", "\nlooks fine"), texts)
             edits["totalCount"] = 2
             with self.assertRaises(RuntimeError):
                 leaks_everywhere.github_texts()
+
+    def test_places_never_show_the_word(self):
+        found = leaks_everywhere.search(
+            [("file name", "notes/oldemployer.md", "notes/oldemployer.md")], ["oldemployer"]
+        )
+        self.assertEqual(found, [("private word", "file name", "notes/[...].md")])
 
     def test_says_not_checked_without_the_list(self):
         out = io.StringIO()

@@ -110,9 +110,11 @@ goes public.
 1. Update `main`, and check that `.private-words` still holds every word it should. Only Ishaan knows if one is missing.
 2. Run `python3 checks/leaks.py` for today's files. It must not print the note that private words weren't checked.
 3. Run `python3 checks/leaks_everywhere.py`, about a minute. It reads old file versions, file and branch names, commit messages, deleted
-   branches, and issues, pull requests, reviews and comments with their old titles and earlier edits. "nothing found" is the only pass.
+   branches, run titles, and issues, pull requests, reviews and comments with their old titles and earlier edits. "nothing found" is the only
+   pass.
    NOT CHECKED or an error means it has to be run again.
 4. If it finds something, tell Ishaan privately how many and what kind. Never put the word, or where it is, in a commit, ticket, pull request
    or note. `--where` shows the places on the Mac. Change or delete nothing on GitHub until Ishaan decides.
 
-It doesn't read GitHub's run logs or pictures. It also can't see a private detail that isn't on the list, so the reading before each push stays.
+It doesn't read GitHub's run logs or pictures. It counts files that aren't plain text, for someone to open. It
+misses a word inside a longer one, such as a plural, and any private detail that isn't on the list, so the reading before each push stays.

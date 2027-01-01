@@ -1,10 +1,11 @@
 """Look for private words and keys in everything the public repo shows, not only today's files.
 
 `checks/leaks.py` reads the files as they are now. This also reads every old version of every file, file and branch
-names, commit messages, and the text of issues, pull requests, reviews and comments, with old titles and earlier edits.
+names, commit messages, the text of issues, pull requests, reviews and comments with old titles and earlier edits, and
+the titles of GitHub's runs. Names of deleted branches count too.
 
 Run it on the Mac, where `.private-words` is. It needs `gh` signed in, and it changes nothing. It prints counts only.
-`--where` adds the places, never the words, for reading on the Mac and nowhere else.
+`--where` adds the places, with the word itself blanked out, for reading on the Mac and nowhere else.
 """
 
 import json
@@ -20,6 +21,7 @@ from leaks import PAID_DATA, checks_for, private_words
 
 REPO = "Isingla/nba-cap-chat"
 NO_COMMIT = "0" * 40
+NOT_TEXT = "file version that isn't plain text, so open it yourself"
 EDITS = """query($ids: [ID!]!) { nodes(ids: $ids) { id ... on Comment {
   userContentEdits(first: 100) { totalCount nodes { diff } } } } }"""
 
@@ -57,7 +59,10 @@ def git_texts(repo: Path) -> list[Text]:
         sha, kind, size = data[at:end].decode().split()
         at = end + 1 + int(size) + 1
         if kind == "blob":
-            texts.append(("file version", f"{sha} {names[sha]}", data[end + 1 : at - 1].decode(errors="ignore")))
+            content = data[end + 1 : at - 1]
+            texts.append(("file version", f"{sha} {names[sha]}", content.decode(errors="ignore")))
+            if b"\0" in content:
+                texts.append((NOT_TEXT, f"{sha} {names[sha]}", ""))
         elif kind == "tag":
             texts.append(("branch or tag name", sha, data[end + 1 : at - 1].decode(errors="ignore")))
     every_name = run("git", "log", "--all", "-m", "--root", "--name-only", "--format=", "-z", cwd=repo).decode(
@@ -89,7 +94,15 @@ def github_texts() -> list[Text]:
     with ThreadPoolExecutor(8) as pool:
         for (kind, _), answer in zip(asks, pool.map(lambda ask: api(ask[1]), asks), strict=True):
             written += [(kind, item) for item in answer]
-    texts = [(kind, w["html_url"], f"{w.get('title') or ''}\n{w.get('body') or ''}") for kind, w in written]
+    runs = json.loads(run("gh", "api", "--paginate", "--slurp", f"repos/{REPO}/actions/runs?per_page=100"))
+    texts = [("run title", r["html_url"], r["display_title"]) for page in runs for r in page["workflow_runs"]]
+    about = json.loads(run("gh", "api", f"repos/{REPO}"))
+    words = [about["description"] or "", about["homepage"] or "", *about["topics"]]
+    texts.append(("repo description", REPO, "\n".join(words)))
+    branches = {a["ref"] for a in api("activity?per_page=100")}
+    branches |= {pull[end]["ref"] for pull in api("pulls?state=all&per_page=100") for end in ("head", "base")}
+    texts += [("branch or tag name", name, name) for name in sorted(branches)]
+    texts += [(kind, w["html_url"], f"{w.get('title') or ''}\n{w.get('body') or ''}") for kind, w in written]
     for event in api("issues/events?per_page=100"):
         if event["event"] == "renamed":
             texts.append(("old title", event["issue"]["html_url"], event["rename"]["from"]))
@@ -110,12 +123,16 @@ def github_texts() -> list[Text]:
 
 
 def search(texts: list[Text], words: list[str]) -> list[tuple[str, str, str]]:
-    """What was found, as the problem, the kind of place, and the exact place. Never the word."""
+    """What was found, as the problem, the kind of place, and the exact place with the find blanked out."""
+    found = []
     checks = checks_for(words)
-    found = [(name, kind, place) for kind, place, text in texts for name, pattern in checks if pattern.search(text)]
-    return found + [
-        ("paid EPM data file", k, place) for k, place, text in texts if k == "file name" and PAID_DATA.search(text)
-    ]
+    for kind, place, text in texts:
+        for name, pattern in checks:
+            if pattern.search(text):
+                found.append((name, kind, pattern.sub("[...]", place)))
+        if kind == "file name" and PAID_DATA.search(Path(text).name):
+            found.append(("paid EPM data file", kind, place))
+    return found
 
 
 def main() -> int:
