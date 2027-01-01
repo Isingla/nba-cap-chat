@@ -233,6 +233,7 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
             about = {"did": one.did, "limit": low, "printed": high, "guaranteed": one.least}
             found.broken("L14", "too much guaranteed", facts, **about, first_day=until.isoformat())
             return
+    notes = []
     for one in let_go:
         if one.usual > low:
             found.doubts.append(_how_much_was_guaranteed(league, offer, one, low, high, until))
@@ -242,7 +243,8 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
             if one.two_way:
                 found.facts.append(_two_way_guarantee(league, offer, low))
         elif one.owed > low:
-            found.notes.append({"rule": "L14", "note": "written guarantee"})
+            notes.append({"rule": "L14", "note": "written guarantee"})
+    found.notes += notes
 
 
 def _may_hide_an_earlier_team(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict) -> bool:
@@ -350,11 +352,15 @@ def _owed_rows(league: League, offer: TwoWayOffer, team: str) -> tuple[Salary, .
 
 def _left_behind(league: League, offer: TwoWayOffer, held: Waived) -> tuple[Salary, ...]:
     """What he is still owed from the deal he was last waived from. Only a made-up waiver tells it apart, so nothing if
-    that team owes him for more than one deal."""
+    that team owes him for more than one deal or let him go before, earlier this season."""
     if held.dead_money is not None:
         return held.dead_money
-    rows = _owed_rows(league, offer, held.contract[0].team)
-    return rows if len({s.season for s in rows}) == len(rows) else ()
+    team, free = held.contract[0].team, league.free_agents.get(offer.player)
+    rows, since = _owed_rows(league, offer, team), season_start(league.season)
+    before = free and free.waived or league.day
+    his = [one.ended for one in league.let_go if (one.player, one.team) == (offer.player, team)]
+    twice = any(since <= ended < before for ended in his) or len({s.season for s in rows}) < len(rows)
+    return () if twice else rows
 
 
 def _still_owed(league: League, rows: tuple[Salary, ...], did: str) -> _Guaranteed:

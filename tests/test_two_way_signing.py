@@ -295,13 +295,15 @@ def test_a_team_our_data_does_not_show_may_have_let_him_go(sign, amount, bought_
     assert verdict == "legal" or "didn't let Corwin Applegate go earlier this season" in told(move, "rests_on")[0]
 
 
+@pytest.mark.parametrize("today_left", [True, False])
 @pytest.mark.parametrize(("team", "verdict"), [("Gulls", "can't tell"), ("Herons", "likely legal")])
-def test_an_older_debt_beside_the_deal_he_is_on_waivers_from(sign, team, verdict):
-    """The Gulls still owe him $900,000 from November, and today's deal has nothing guaranteed."""
+def test_an_older_debt_beside_the_deal_he_is_on_waivers_from(sign, team, verdict, today_left):
+    """The Gulls still owe him $900,000 from November. Today's deal leaves $20,000, or nothing at all."""
     name, was, row = owed(900_000)
     waived_today = 'HCG,2026-27,9102,active,1357763,0,0,,"no, until 2027-01-10",,,yes,0,,made up\n'
     edits = [
-        (name, was, row + "HCG,2026-27,9102,waived,20000,0,0,,yes,,,made up\n"),
+        (name, was, row + "HCG,2026-27,9102,waived,20000,0,0,,yes,,,made up\n" * today_left),
+        ("let_go.csv", "RDG,9061,", "HCG,9102,2026-11-01,no,no,2026-27,,made up\nRDG,9061,"),
         ("on_waivers.csv", "LKF,2026-27,9104,", waived_today + "LKF,2026-27,9104,"),
         free_agent("1", "2026-12-26", "2026-12-28", "1357763"),
     ]
