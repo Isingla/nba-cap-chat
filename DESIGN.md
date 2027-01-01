@@ -237,8 +237,8 @@ The files are in `brand/`:
 Rules:
 - Put the first four straight into the page and set `color`. Loaded as an image they turn black. If the same file is on a
   page twice, give each copy its own mask id, or the ball can lose its lines.
-- One color: #ededee on black and on share cards. #171717 is only for the logo on white. No team color, green or red. The
-  ball's lines are cut out, so what's behind shows through.
+- One color: #ededee on black, which includes the strip on share cards. #171717 is only for the logo on white. No team
+  color, green or red. The ball's lines are cut out, so what's behind shows through.
 - All four ball lines show at every size. Never drop one to save room.
 - In the page header the logo is 24px tall and in the middle. Phones show the ball alone once there's an answer.
 - It moves once when the page opens, in under a second: the ball pops in from its tail (0.45s), then its lines draw
@@ -286,7 +286,8 @@ Small separate cards with a thin border, 12px text, one line each. A blocked pic
 Tall and wide. Two teams get a half each in their own color, with a line down the middle and the ball on it. Three or more
 teams get a row each. Only the verdict, how sure it is, who gets what, wins, and one line. A less sure verdict
 adds its reason under that line. The logo and the data's
-date go at the bottom. Everything else stays on the page.
+date go on a black strip at the bottom, never on a team color, because the logo is hard to see on silver. Everything
+else stays on the page.
 
 ### Tabs and buttons
 Tabs are plain text, with a thin white line under the chosen one. No filled buttons.
