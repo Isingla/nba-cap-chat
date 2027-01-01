@@ -228,6 +228,8 @@ THERE_AND_BACK = [
 RIGHTS_TWICE = rights(("RDG", "LKF", "2026-06-24"), player="9017")  # and the Foxes sent them on to the Gulls
 
 
+LATE = "RDG:2026-07-10:waived"
+
 once_he_is_waived = pytest.mark.parametrize(
     ("before", "more", "since", "waived_by", "after"),
     [
@@ -288,11 +290,28 @@ def rights_found_later(start):
     return begin, lines, first
 
 
-def test_a_rights_trade_found_after_the_waiver_changes_his_row_when_it_is_looked_at_again(rights_found_later):
+@pytest.mark.parametrize("day", ["2026-12-30", "2027-01-02"])
+def test_looking_again_settles_the_rest_and_asks_about_who_traded_him(rights_found_later, day):
+    """On the second day he has cleared waivers. The cell could be a person's, so the job asks and leaves it."""
     begin, lines, first = rights_found_later
     evidence = day_of(*lines)[1] | RIGHTS_TWICE | {"again": ["Waive 11"]}
-    row = rows(fine(run("2027-01-02", evidence, begin, first.records)), "9017", "free_agents.csv")[0].split(",")
-    assert row[-2:] == ["yes", "RDG:2026-06-24:waived"]  # and it's settled that he cleared waivers
+    result = fine(run(day, evidence, begin, first.records))
+    row = rows(result, "9017", "free_agents.csv")[0].split(",")
+    assert row[-1] == "none" and (row[-2] == "yes") == (day == "2027-01-02")
+    asked = [one for one in result.report["to_check"] if "RDG:2026-06-24:waived" in one]
+    assert len(asked) == (day == "2027-01-02")
+
+
+def test_what_a_person_put_right_in_his_row_stays_when_it_is_looked_at_again(rights_found_later):
+    begin, lines, first = rights_found_later
+    records = {
+        day: text.replace('"traded_away_by": "none"', f'"traded_away_by": "{LATE}"')
+        for day, text in first.records.items()
+    }
+    assert records != first.records
+    evidence = day_of(*lines)[1] | {"again": ["Waive 11"]}
+    result = fine(run("2027-01-02", evidence, begin, records))
+    assert rows(result, "9017", "free_agents.csv")[0].split(",")[-2:] == ["yes", LATE]
 
 
 def test_a_rights_trade_found_after_the_waiver_counts_when_he_signs_and_a_person_is_told(rights_found_later):

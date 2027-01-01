@@ -789,6 +789,15 @@ def test_he_takes_it_along_to_a_second_deal_without_being_a_free_agent_in_betwee
     assert rows(result, "9101", "trade_facts.csv")[0].split(",")[10] == "RDG:2026-06-20"
 
 
+def test_a_team_that_sent_only_his_rights_is_not_free_when_another_team_waives_him(start):
+    """Nobody held his rights any more when we started, so the Herons, who sign and waive him, never got them."""
+    row = "9101,8,9000000,none,,,,"
+    begin = edited(start, f"{row}none", f"{row}RDG:2026-06-20:rights", "free_agents.csv")
+    waives = moved("waive", "PNH", "2026-12-30") | {"player_id": "9101"}
+    result = fine(run(*day_of(crispin("Two-Way Contract"), waives, today="2026-12-31"), begin, {}))
+    assert rows(result, "9101", "free_agents.csv")[0].split(",")[-1] == "RDG:2026-06-20:waived"
+
+
 def test_in_data_from_before_the_list_had_it_the_log_says_who_traded_him_away(start):
     old = list(csv.reader(io.StringIO(start["free_agents.csv"])))
     at, text = old[0].index("traded_away_by"), io.StringIO()

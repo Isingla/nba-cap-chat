@@ -117,7 +117,7 @@ def look_again(
         _keep_cash(one.move, done.move)
         _keep_let_go(one.move, done.move)
         _keep_waiting(one.move, done, build(start, before))
-        _keep_clearing(one.move, done.move)
+        _keep_clearing(one.move, done)
         _keep_extension(one.move, done.move)
     if done is None or not _better(one.move, done.move):
         return None
@@ -201,15 +201,23 @@ def _not_cleared(fact: dict) -> bool:
     return fact["file"] == "free_agents.csv" and _written(fact).get("cleared", "") not in ("", CLEARED)
 
 
-def _keep_clearing(old: dict, new: dict) -> None:
+def _keep_clearing(old: dict, done: Done) -> None:
     """Keep what we had in his row that today's sources don't say. The same for whether he cleared waivers, unless it's
     confirmed now: a source that said so can be gone the next day, and the day on which the log had no claim would be
-    another one in every run."""
+    another one in every run. And for who traded him away: a person may have put that right, so it's told and not
+    changed."""
 
     def his_row(move: dict) -> dict | None:
         return next((fact for fact in move["facts"] if fact["file"] == "free_agents.csv" and "add" in fact), None)
 
-    was, now = his_row(old), his_row(new)
+    was, now = his_row(old), his_row(done.move)
+    had, gives = (fact["add"].get("traded_away_by", "") if fact else "" for fact in (was, now))
+    if had and gives and had != gives:
+        now["add"]["traded_away_by"] = had
+        done.to_check.append(
+            f"{done.about['what']}: who traded him away this season. His row in free_agents.csv has {had!r}, and the "
+            f"trades we know of give {gives!r}. Change the row if that's right (rule L13)"
+        )
     if was and now:  # a person can have filled in his years or pay, and a source can be down today
         now["add"] |= {column: was["add"].get(column, "") for column, value in now["add"].items() if value == ""}
     if was and now and now["state"] == CHECKING and ("cleared" not in now["add"] or _not_cleared(now)):
@@ -363,8 +371,8 @@ def _better(old: dict, new: dict) -> bool:
             good = any(_same_or_filled(fact, other) for other in unsure)
         elif fact["file"] == "salaries.csv":
             good = any(_as_good(fact, other) for other in new["facts"])
-        elif fact["file"] == "free_agents.csv":  # a trade of his draft rights can be written down after the waiver
-            good = any(_same_or_filled(fact, other, but=("cleared", "traded_away_by")) for other in new["facts"])
+        elif fact["file"] == "free_agents.csv":
+            good = any(_same_or_filled(fact, other, but="cleared") for other in new["facts"])
         elif fact["file"] == EXTENSIONS and "add" in fact:
             good = any(_extension_as_good(fact, other) for other in new["facts"])
         elif "add" in fact:  # an exception from a trade
@@ -402,17 +410,16 @@ def _changes(fact: dict) -> dict:
     }
 
 
-def _same_or_filled(old: dict, new: dict, but: tuple[str, ...] = ()) -> bool:
-    """Does the new fact do the same, apart from cells that were empty and aren't any more? but has the columns that
-    can be different."""
+def _same_or_filled(old: dict, new: dict, but: str = "") -> bool:
+    """Does the new fact do the same, apart from cells that were empty and aren't any more? but is a column that can
+    be different."""
     was, now = _changes(old), _changes(new)
     for part in ("add", "to"):
         if part in was and part in now:
             blank = [column for column, value in was[part].items() if value == "" and column in now[part]]
             now[part] |= dict.fromkeys(blank, "")
             for cells in (was[part], now[part]):
-                for column in but:
-                    cells.pop(column, None)
+                cells.pop(but, None)
     return was == now
 
 

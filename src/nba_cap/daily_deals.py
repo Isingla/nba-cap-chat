@@ -351,10 +351,19 @@ def _at_the_start(now: Now, player: str) -> list[str]:
     agents doesn't count while a team holds his draft rights, because that list says it then. Nor does it in data from
     before that file had the column: it says nothing about him, and the log does."""
     found = [row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=player)]
-    held = player in now.league.draft_rights or rows(now.start, "draft_rights.csv", player_id=player)
-    if found or held or "traded_away_by" in layout(now.start).not_known.get("free_agents.csv", {}):
+    if (
+        found
+        or not _free_at_the_start(now, player)
+        or "traded_away_by" in layout(now.start).not_known.get("free_agents.csv", {})
+    ):
         return found
     return [row["traded_away_by"] for row in rows(now.start, "free_agents.csv", player_id=player)]
+
+
+def _free_at_the_start(now: Now, player: str) -> bool:
+    """Was he a free agent in the data we started with, and nobody had his draft rights?"""
+    held = player in now.league.draft_rights or rows(now.start, "draft_rights.csv", player_id=player)
+    return not held and bool(rows(now.start, "free_agents.csv", player_id=player))
 
 
 def sent_to_waiver(now: Now, line: Line) -> set[str]:
@@ -389,6 +398,8 @@ def _rights_trades(now: Now, player: str) -> list[RightsTrade]:
     That row is gone once he signs, and then the teams are in his trade_facts.csv row. Both have the teams that sent
     his rights, in order, and each sent them to the next. The last one sent them to the team he first signed with."""
     written = [one for one in now.seen.rights_trades if one.player == player]
+    if _free_at_the_start(now, player):  # whoever got his rights let him go, so it isn't the team he signed with
+        return written
     if his := now.league.draft_rights.get(player):
         away, holder = his.traded_away_by, his.team
     else:
@@ -420,6 +431,7 @@ def _not_in_log(
     # Whoever got his draft rights last is the first team the log has him with.
     first = min(his, key=lambda one: one.day, default=line)
     had = _sent_by(first, names) if first.kind == "trade" else first.team
+    had = "" if _free_at_the_start(now, line.player) else had
     return away, {
         one.team: (sent[one.team].traded_to if one.team in sent else had)
         if one.but == RIGHTS
