@@ -4,15 +4,32 @@ Montague Saltmarsh is owed $1,458,254, worked out by hand in test_daily.py. The 
 waivers end on December 30.
 """
 
+import csv
+import io
 import json
 
 import pytest
-from test_daily import CAPS, FREE, NEWS, OWED, SALTMARSH, WAIVED, edited, line, rows, run, saved, start  # noqa: F401
+from test_daily import (  # noqa: F401
+    CAPS,
+    FREE,
+    NEWS,
+    OWED,
+    SALTMARSH,
+    TWO_WAY,
+    WAIVED,
+    edited,
+    line,
+    rows,
+    run,
+    saved,
+    start,
+)
 from test_daily_again import ODD, later
 
-from nba_cap.data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, load
+from nba_cap.data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, load
 from nba_cap.dead_money import NOT_CLEARED
 from nba_cap.message import news
+from nba_cap.records import build
 from nba_cap.unconfirmed import salary_ranges
 
 WAITING = f"PNH,2026-27,9073,waived,{OWED},0,0,,{UNLESS_CLAIMED},news story"
@@ -214,3 +231,126 @@ def test_a_top_up_that_goes_with_a_claim_opens_no_cap_room(waiting, tmp_path):
     league = load(tmp_path)
     (found,) = salary_ranges(league, next(one for one in league.salaries if one.player == SALTMARSH))
     assert (found.down, found.room) == (OWED + 500_000, OWED)
+
+
+# The list of players who can be signed says it too, because a claimed player isn't a free agent (#160)
+
+NO_CLAIM = "the NBA's log, with no claim on December 29, 2026"
+TWO_WAY_WAIVED = line("Waive 8", "2026-12-28", player=TWO_WAY, team="HCG")
+
+
+def free_row(result, player=SALTMARSH):
+    found = csv.DictReader(io.StringIO(result.files["free_agents.csv"]))
+    return next((row for row in found if row["player_id"] == player), None)
+
+
+def free_fact(result):
+    (fact,) = [
+        fact
+        for fact in json.loads(result.records["2026-12-28"])["moves"][0]["facts"]
+        if fact["file"] == "free_agents.csv"
+    ]
+    return fact
+
+
+@pytest.fixture
+def two_way_waiting(start):  # noqa: F811
+    return run(*saved("2026-12-29", TWO_WAY_WAIVED, player=TWO_WAY, team="HCG", cleared=False), start, {})
+
+
+def two_way_later(before, start, day, *log, **more):  # noqa: F811
+    evidence = saved(day, TWO_WAY_WAIVED, *log, player=TWO_WAY, team="HCG", **more)[1]
+    return run(day, evidence | {"again": ["Waive 8"]}, start, before.records)
+
+
+@pytest.mark.parametrize("day", ["2026-12-30", "2026-12-31"])
+def test_his_row_says_what_we_go_by_until_he_has_cleared(start, waiting, day):  # noqa: F811
+    assert free_row(waiting)["cleared"] == NO_CLAIM and free_fact(waiting)["state"] == "being checked"
+    result = later(waiting, start, day, story=OWED, caps=OWED, cleared=False)
+    assert free_row(result)["cleared"] == NO_CLAIM and result.report["looked_again"] == []
+
+
+def test_his_row_is_confirmed_by_the_same_test_as_the_money(start, waiting):  # noqa: F811
+    quiet = later(waiting, start, "2027-01-01", story=OWED, caps=OWED, cleared=False)
+    assert (free_row(quiet)["cleared"], free_fact(quiet)["state"]) == ("yes", "confirmed")
+    told = later(waiting, start, "2026-12-31", story=OWED, caps=OWED)
+    assert free_row(told)["cleared"] == "yes" and FREE in free_fact(told)["sources"]
+    signed = later(waiting, start, "2026-12-31", SIGNED, story=OWED, caps=OWED, cleared=False)
+    assert free_row(signed)["cleared"] == "yes" and signed.report["failed"] == []  # a person adds this kind of deal
+
+
+def test_it_settles_while_his_pay_stays_open(start):  # noqa: F811
+    first = run(*saved("2026-12-29", WAIVED, caps=ODD, cleared=False), start, {})
+    result = later(first, start, "2027-01-01", caps=ODD, cleared=False)
+    assert free_row(result)["cleared"] == "yes" and len(result.report["open"]) == 1
+
+
+def test_a_better_amount_still_goes_in_after_a_story_that_he_cleared_is_gone(start):  # noqa: F811
+    told = run(*saved("2026-12-30", WAIVED, caps=ODD), start, {})
+    assert free_row(told)["cleared"] == "yes"
+    result = later(told, start, "2026-12-31", story=OWED, caps=OWED, cleared=False)
+    assert free_row(result)["cleared"] == "yes" and result.report["failed"] == []
+
+
+def test_a_person_s_links_stay_when_he_clears(start, waiting):  # noqa: F811
+    moves = json.loads(waiting.records["2026-12-28"])
+    (fact,) = [fact for fact in moves["moves"][0]["facts"] if fact["file"] == "free_agents.csv"]
+    fact["sources"] = ["https://years.example/saltmarsh"]
+    day, evidence = saved("2027-01-01", WAIVED, story=OWED, caps=OWED, cleared=False)
+    result = run(day, evidence | {"again": ["Waive 7"]}, start, {"2026-12-28": json.dumps(moves)})
+    assert free_row(result)["cleared"] == "yes"
+    assert free_row(result)["source"].split()[0] == "https://years.example/saltmarsh"
+
+
+def test_years_that_turn_up_while_he_waits_go_in(start):  # noqa: F811
+    first = run(*saved("2026-12-29", WAIVED, caps=ODD, years=None, cleared=False), start, {})
+    assert free_row(first)["years"] == ""
+    result = later(first, start, "2026-12-30", story=OWED, caps=OWED, cleared=False)
+    assert (free_row(result)["years"], free_row(result)["cleared"]) == ("9", NO_CLAIM)
+
+
+def test_a_two_way_player_waits_too(start, two_way_waiting):  # noqa: F811
+    assert free_row(two_way_waiting, TWO_WAY)["cleared"] == NO_CLAIM
+    (opened,) = two_way_waiting.report["open"]
+    assert len(opened["facts"]) == 1 and "cleared waivers" in opened["facts"][0]
+    soon = two_way_later(two_way_waiting, start, "2026-12-31", cleared=False)
+    assert soon.records == two_way_waiting.records
+    result = two_way_later(two_way_waiting, start, "2027-01-01", cleared=False)
+    assert free_row(result, TWO_WAY)["cleared"] == "yes" and result.report["open"] == []
+    ((title, (first,)),), _ = news(result.report, {})
+    assert title == "What changed" and first.startswith("Now confirmed:") and first.endswith("He cleared waivers")
+
+
+def test_a_claimed_two_way_player_leaves_the_list(start, two_way_waiting):  # noqa: F811
+    claimed = line("AwardedOnWaivers 12", "2026-12-30", "claim", player=TWO_WAY, team="PNH", text="Herons claimed him.")
+    result = two_way_later(two_way_waiting, start, "2026-12-31", claimed, cleared=False)
+    assert free_row(result, TWO_WAY) is None and result.report["failed"] == []
+
+
+def test_a_record_cannot_call_it_confirmed_and_open(waiting, start):  # noqa: F811
+    text = waiting.records["2026-12-28"]
+    moves = json.loads(text)
+    for fact in moves["moves"][0]["facts"]:
+        if fact["file"] == "free_agents.csv":
+            fact["state"] = "confirmed"
+    with pytest.raises(BadData, match="cleared has to be yes"):
+        build(start, {"2026-12-28": json.dumps(moves)})
+
+
+def test_data_without_the_column_still_gets_better_amounts(start):  # noqa: F811
+    """The daily job can run before the data has the change. Then the row has nothing to settle."""
+    old = list(csv.DictReader(io.StringIO(start["free_agents.csv"])))
+    kept = [column for column in old[0] if column != "cleared"]
+    text = io.StringIO()
+    writer = csv.DictWriter(text, kept, extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(old)
+    start = start | {"free_agents.csv": text.getvalue()}
+    del start["format-cleared-waivers.txt"]
+    first = run(*saved("2026-12-29", WAIVED, caps=ODD, cleared=False), start, {})
+    assert first.report["failed"] == [] and "cleared" not in free_row(first)
+    assert any("cleared-waivers" in one for one in first.report["to_check"])
+    result = later(first, start, "2026-12-30", story=OWED, caps=OWED, cleared=False)
+    assert rows(result.files) == [WAITING] and result.report["failed"] == []
+    done = later(result, start, "2027-01-01", story=OWED, caps=OWED, cleared=False)
+    assert rows(done.files) == [CLEARED] and done.report["open"] == []

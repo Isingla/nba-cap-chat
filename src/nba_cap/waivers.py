@@ -175,7 +175,8 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
     if facts.years is not None:
         known = replace(known, years=facts.years, years_by=facts.years_by)
     pay = 0 if now.status == "two-way" else now.cap_hit
-    free = replace(known, pay_last_season=facts.pay_last_season, waived=league.day, free_from=_clears(league.day))
+    about = {"waived": league.day, "free_from": _clears(league.day), "not_cleared": ""}  # the move itself is made up
+    free = replace(known, pay_last_season=facts.pay_last_season, **about)
     ends = dates.deal_ends(contract)
     trades = tuple(
         replace(one, waived=league.day, deal_ends=ends)
@@ -400,7 +401,8 @@ def _not_on_waivers(league: League, team: str, player: str) -> dict | Doubt | No
     if not free or "waived" in free.unknown:
         return Doubt("S16", f"whether {name} is on waivers", missing=True)
     if not free.waived or free.free_from and league.day > free.free_from:
-        return check | {"why": "not on waivers", "cleared": free.free_from.isoformat() if free.free_from else None}
+        ended = free.free_from.isoformat() if free.free_from else None
+        return check | {"why": "not on waivers", "ended": ended, "cleared": not free.not_cleared}
     if player not in league.on_waivers:
         return Doubt(
             "S16", f"what is left of the contract {name} had, which the new team would take over", missing=True

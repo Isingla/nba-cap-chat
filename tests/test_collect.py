@@ -433,7 +433,9 @@ def test_an_open_amount_is_read_again_and_settled(job):
     assert said(report)["What changed"][0].endswith("$1,458,254, still being checked, from Capsheets" + WAITS)
     report = job(NOW.replace(day=31), news=CLEARED)
     assert said(report) == {
-        "What changed": ["Now confirmed: The Herons waived Montague Saltmarsh. 2026-27 pay $1,458,254, confirmed"]
+        "What changed": [
+            "Now confirmed: The Herons waived Montague Saltmarsh. 2026-27 pay $1,458,254, confirmed. He cleared waivers"
+        ]
     }
     job.asked.clear()
     assert job(NOW.replace(day=31, hour=20))["news"] == [] and job.asked == [LOG]

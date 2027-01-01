@@ -142,7 +142,7 @@ def test_a_player_on_waivers_shows_the_most_from_the_day_he_is_free(sign, words)
     move = sign("Herons", "Quimby")
     assert (most(move)[:2], broken(move)) == (("not legal", None), {("S16", "on waivers")})
     later = move["most_offer"]["later"]
-    assert (later["day"], *most(later)) == ("2026-12-28", "legal", 4_000_000, 4, "S1")
+    assert (later["day"], *most(later)) == ("2026-12-28", "likely legal", 4_000_000, 4, "S1")
     assert "From December 28, 2026 the most is $4,000,000 this season" in words("sign", "Herons", "Quimby")
 
 

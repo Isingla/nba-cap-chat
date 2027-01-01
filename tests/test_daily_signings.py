@@ -219,10 +219,10 @@ def test_a_10_day_deal_that_is_over_stays_as_dead_money(start):
 @pytest.mark.parametrize(
     ("before", "after"),
     [
-        (None, "9074,4,,none,,"),
+        (None, "9074,4,,none,,,"),
         (
             ("Waive", "HCG"),
-            "9074,4,,2026-12-26,2026-12-28,two-way",
+            "9074,4,,2026-12-26,2026-12-28,two-way,yes",
         ),  # no team owes him anything, so it was a two-way
     ],
 )
@@ -928,7 +928,7 @@ def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
     for name in ("hard_caps.csv", "trade_facts.csv"):
         kept = [line for line in start[name].splitlines(keepends=True) if "2026-1" not in line]
         start = start | {name: "".join(kept)}
-    start = edited(start, "9106,12,", "9074,9,1000000,none,,,made up\n9106,12,", "free_agents.csv")
+    start = edited(start, "9106,12,", "9074,9,1000000,none,,,,made up\n9106,12,", "free_agents.csv")
     said = [says(amount=4_000_000), says("exception", says="bird rights")]
     line = signed("Contract", day="2026-10-02")
     result = fine(run(*day_of(line, story=said, caps=said, years=9, today="2026-10-03"), start, {}))

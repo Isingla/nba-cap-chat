@@ -259,6 +259,8 @@ def holds(
 
 
 ONLY = ", only "  # after a fact only one source has, and before that source
+CLEARED = "yes"  # in cleared, once it's confirmed that nobody claimed him
+NOT_SAID = "the day they ended, because our data doesn't say if a team claimed him"
 MAYBE = ", maybe "  # in tradeable_from, before a later first day that some sources give
 
 
@@ -290,6 +292,7 @@ class FreeAgent:
     years_by: str = ""  # whose word his years are, while only one source has them
     off_two_way: bool = False  # his own team is moving him from a two-way deal to a regular one (rule S18)
     signed_as_free_agent: bool | None = True  # rule M3: for a two-way deal, if he signed that one so
+    not_cleared: str = ""  # what we go by while it isn't confirmed that nobody claimed him (rule S16)
 
 
 def free_agents(rows: list[Row], players: Collection[str], signed: Collection[str]) -> dict[str, FreeAgent]:
@@ -302,9 +305,12 @@ def free_agents(rows: list[Row], players: Collection[str], signed: Collection[st
         if player in signed:
             row.bad(f"player {player} has a contract, so nobody can sign him")
         waived = free_from = None
+        not_cleared = ""
         if typed in ("", "none"):
             row.empty(["free_from", "old_salary"], "unless he was waived this season")
+            row.empty(["cleared"], "unless he was waived this season")
         else:
+            not_cleared = "" if row.cells["cleared"] == CLEARED else row.cells["cleared"] or NOT_SAID
             waived, free_from = row.day("waived"), row.day("free_from")
             if waived and free_from and free_from < waived:
                 row.bad("free_from is before the day he was waived")
@@ -318,6 +324,7 @@ def free_agents(rows: list[Row], players: Collection[str], signed: Collection[st
             old_salary=0 if row.cells["old_salary"] == "two-way" else row.dollars("old_salary"),
             unknown=frozenset() if row.cells["waived"] else frozenset(["waived"]),
             years_by=years_by,
+            not_cleared=not_cleared,
         )
     return found
 

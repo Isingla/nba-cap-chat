@@ -11,6 +11,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+from .assets import CLEARED
 from .changes import Layout
 from .data import BadData, League, layout, load
 from .facts import is_rule
@@ -219,6 +220,14 @@ def _apply_fact(tables: Tables, fact: object, day: str, has: Layout) -> str:
         raise _Wrong(
             "is being checked, so going_by has to say whose word it is, and has to be empty once it's confirmed"
         )
+    clears = action == "add" or "cleared" in fact.get("to", {})
+    if (
+        name == "free_agents.csv"
+        and clears
+        and fact["state"] == "confirmed"
+        and row.get("cleared", "") not in ("", CLEARED)
+    ):
+        raise _Wrong(f"is confirmed, so cleared has to be {CLEARED}, or empty if he wasn't waived")
     if fact["state"] == "confirmed" and says_pay and row.get("checking"):
         raise _Wrong("is confirmed, so checking has to be empty")
     return name
