@@ -19,7 +19,15 @@ from .facts import FIRST, SECOND, figures, season_after
 from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
-from .signing import MOST_SEASONS, _hard_cap_line, _Tool, after_claim, claim_tools, let_go_from_a_big_deal
+from .signing import (
+    MOST_SEASONS,
+    _hard_cap_line,
+    _Tool,
+    after_claim,
+    claim_tools,
+    let_go_from_a_big_deal,
+    who_traded_him_away,
+)
 from .trade_back import after_waiver, sent_his_rights
 from .unconfirmed import also_unconfirmed, exception_can_be_used, exception_is_open, facts_for, ranges_on, salary_ranges
 
@@ -190,6 +198,7 @@ def _waived(league: League, contract: Sequence[Salary], owed: dict[str, Limits])
         }
         senders = senders or sent_his_rights(league, contract, facts)
         facts = replace(facts, traded_away_by=after_waiver(facts.traded_away_by, senders))
+        free = replace(free, traded_away_by=facts.traded_away_by)
     ends = facts.two_way_ends, facts.two_way_ends_by
     held = Waived(tuple(contract), facts.minimum_deal, facts.likely_bonus, *ends, facts, tuple(left))
     return replace(
@@ -632,6 +641,7 @@ def _won(
     wait = dates.claim_wait(clears, amounts)
     if not facts.tradeable_from or facts.tradeable_from < wait:  # one he already had goes on if it's longer
         facts = replace(facts, tradeable_from=wait, wait_rule="T16")
+    facts = who_traded_him_away(league, player, facts)
     if facts.years is None and (free := league.free_agents.get(player)):
         facts = replace(facts, years=free.years, years_by=free.years_by)
     if facts.likely_bonus is not None:

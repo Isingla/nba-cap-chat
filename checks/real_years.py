@@ -9,9 +9,8 @@ import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from files import ROOT
 from private import folder_or_stop
@@ -37,8 +36,9 @@ def pairs(data: Path, season: str) -> list[tuple[str, str, str]]:
 
 
 def let_go_and_signed(data: Path, day: date, team: str, player: str, to: str) -> dict:
-    command = ["uv", "run", "cap", "scenario", "waive", team, player, "then", "sign", to, player, "minimum", "1"]
-    command += ["--on", str(day + PAST_WAIVERS), "--json", "--data", str(data)]
+    command = ["uv", "run", "cap", "scenario", "waive", team, player, "--on", str(day)]
+    command += ["then", "sign", to, player, "minimum", "1", "--on", str(day + PAST_WAIVERS)]
+    command += ["--json", "--data", str(data)]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"{' '.join(command)} failed:\n{done.stdout}{done.stderr}")
@@ -67,10 +67,8 @@ if __name__ == "__main__":
     season = f"{start}-{(start + 1) % 100:02}"
     minimums = json.loads((ROOT / "rules" / "figures.json").read_text())[season]["full_minimum_by_years"]
     asked = pairs(data, season)
-    # He is let go today, so he can't be signed on a day that goes by older data
-    today = max(day, datetime.now(ZoneInfo("America/New_York")).date())
     with ThreadPoolExecutor(4) as at_once:
-        moves = list(at_once.map(lambda pair: let_go_and_signed(data, today, *pair), asked))
+        moves = list(at_once.map(lambda pair: let_go_and_signed(data, day, *pair), asked))
     years = {row["player_id"]: row["years"] for row in read(data / "trade_facts.csv")}
     found = problems(asked, moves, years, minimums)
     print(

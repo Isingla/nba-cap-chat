@@ -27,9 +27,9 @@ from . import (
     team_news,
 )
 from .assets import CLEARED as CLEARED_WAIVERS
-from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts
+from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts, in_a_cell
 from .daily_again import CHECKING, as_record
-from .daily_deals import off_waivers, waived_after_trade
+from .daily_deals import off_waivers, traded_away_once_waived, waived_after_trade
 from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
 from .day import (
@@ -529,6 +529,7 @@ def _can_be_signed(line: Line, now: Now, row: Salary, clears: str, cleared: tupl
     }
     about |= {"waived": line.day, "free_from": clears}
     about["old_salary"] = "two-way" if row.status == "two-way" else "" if row.cap_hit is None else row.cap_hit
+    about["traded_away_by"] = in_a_cell(traded_away_once_waived(now, line, line.team, now.files))
     today = day_in_words(date.fromisoformat(now.today))
     about["cleared"] = CLEARED_WAIVERS if cleared else f"the NBA's log, with no claim on {today}"
     fact = {"file": "free_agents.csv", "add": about, "state": "confirmed" if cleared else CHECKING, "rule": "S16"}
