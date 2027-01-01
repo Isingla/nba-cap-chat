@@ -967,7 +967,8 @@ class RookieExtension:
 
     first_pay and total are dollars, or parts of the cap if is_share. Every option season counts. trade_bonus is the
     percent of the bonus in the extension, and bonus_limit the most it can be in dollars, if the deal has such a limit.
-    most_this_season is 120% of his rookie scale amount. going_by is whose word the pay is while it isn't confirmed.
+    most_this_season is 120% of his rookie scale amount. going_by is whose word the pay is while it isn't confirmed, and
+    no_bonus_by whose word it is that there is no trade bonus, while only one source says so.
     """
 
     player: str
@@ -981,10 +982,15 @@ class RookieExtension:
     most_this_season: int | None
     going_by: str = ""
     source: str = ""
+    no_bonus_by: str = ""
+
+    @property
+    def may_have_bonus(self) -> bool:
+        return self.trade_bonus != 0 or bool(self.no_bonus_by)
 
 
 SHARE_OR_DOLLARS = re.compile(r"(\d+|\d{1,3}(\.\d+)?%)?")
-EXTENSION_BONUS = re.compile(r"((?P<percent>\d{1,2}(\.\d+)?)(, up to (?P<limit>\d+))?)?")
+EXTENSION_BONUS = re.compile(r"((?P<percent>\d{1,2}(\.\d+)?)(, up to (?P<limit>\d+))?|0, only (?P<by>\S.*))?")
 MOST_NEW_SEASONS = 5  # Article IX 1(c)
 
 
@@ -992,6 +998,8 @@ def bonus_cell(his: RookieExtension) -> str:
     """The trade bonus as the file has it."""
     if his.trade_bonus is None:
         return ""
+    if his.no_bonus_by:
+        return f"0{ONLY}{his.no_bonus_by}"
     return f"{float(his.trade_bonus):g}" + (f", up to {his.bonus_limit}" if his.bonus_limit is not None else "")
 
 
@@ -1020,7 +1028,8 @@ def _rookie_extension(row: Row, players: Collection[str]) -> RookieExtension:
     if first and total and not first <= total <= first * seasons * 2:
         row.bad("total has to be the pay of all the new seasons together")
     bonus = EXTENSION_BONUS.fullmatch(row.shaped("trade_bonus", EXTENSION_BONUS))
-    percent = Fraction(bonus["percent"]) if bonus and bonus["percent"] else None
+    no_bonus_by = bonus["by"] or "" if bonus else ""
+    percent = Fraction(0) if no_bonus_by else Fraction(bonus["percent"]) if bonus and bonus["percent"] else None
     if percent is not None and percent > MOST_TRADE_BONUS:
         row.bad(f"trade_bonus is over {MOST_TRADE_BONUS}%, the most the CBA allows (rule T9)")
     limit = int(bonus["limit"]) if bonus and bonus["limit"] else None
@@ -1029,6 +1038,7 @@ def _rookie_extension(row: Row, players: Collection[str]) -> RookieExtension:
         *(player, starts, first, total, True in shares, seasons, percent, limit, row.dollars("most_this_season")),
         going_by=row.cells["going_by"],
         source=row.cells["source"],
+        no_bonus_by=no_bonus_by,
     )
 
 

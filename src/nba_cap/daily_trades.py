@@ -279,7 +279,7 @@ def _seasons(league: League, player: str) -> list[Salary]:
 def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
     extension = extension_of(move.league, player)
     has_bonus = dates.trade_facts_of(move.league, player).trade_bonus != 0  # or might have one
-    has_bonus = has_bonus or extension is not None and extension.trade_bonus != 0  # rule L12
+    has_bonus = has_bonus or extension is not None and extension.may_have_bonus  # rule L12
     for before, after in zip(_seasons(move.league, player), pay.arrival.rows, strict=True):
         judged = pay.now if before.season == move.league.season else pay.later.get(before.season)
         row = {"team": parcel.giver, "season": before.season, "player_id": player, "status": before.status}
@@ -348,7 +348,7 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
 def _extension_bonus(move: _Move, player: str) -> None:
     """Rule L12: a trade bonus in an extension that hasn't started is for the first trade only."""
     his = extension_of(move.league, player)
-    if not his or his.trade_bonus == 0:
+    if not his or not his.may_have_bonus:
         return
     old = bonus_cell(his)
     _change(
@@ -360,6 +360,11 @@ def _extension_bonus(move: _Move, player: str) -> None:
         True,
         "T9",
     )
+    if his.no_bonus_by:
+        move.to_check.append(
+            f"If {move.name(player)} was paid a trade bonus. Only {his.no_bonus_by} says his new extension has none"
+        )
+        return
     move.to_check.append(
         f"What the trade bonus in {move.name(player)}'s new extension came to. We count it as $0 if he was already "
         "paid 120% of his rookie scale amount. It's the first real test of that reading (rule L12)"

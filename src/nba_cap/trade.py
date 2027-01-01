@@ -925,11 +925,13 @@ def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict], league: League) 
     came_to = []
     for team in teams:
         always = list(filter(None, (rookie_extensions.bonus_fact(league, p["player"]) for p in team["gets"])))
+        if_it_passes = list(filter(None, (rookie_extensions.no_bonus_fact(league, p["player"]) for p in team["gets"])))
         for key, check in _keyed(team):
             facts, ours = weighed.rests_on[key], weighed.is_our_call(key)
             if check["about"] == "salary matching" and check["result"] == "pass":
                 facts = [fact for fact in facts if fact not in _only_the_give_up(weighed, team)]
-            facts = [*facts, *always] if check["about"] in MONEY else facts
+            if check["about"] in MONEY:
+                facts = [*facts, *always, *(if_it_passes if check["result"] == "pass" else ())]
             rests_on = [fact.plain() for fact in facts] if check["result"] != UNCLEAR else []
             came_to.append(how_sure(check["result"], rests_on=bool(rests_on), our_call=ours))
             check["rests_on"] += rests_on

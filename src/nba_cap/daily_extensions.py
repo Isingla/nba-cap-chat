@@ -103,7 +103,8 @@ class _Extension(Deal):
         self._fact("rookie_extensions.csv", "add", row, "L12", sure)
         self.to_check.append(
             f"{self.name}'s row in rookie_extensions.csv (rule L12): whether his extension is a maximum deal, and "
-            "if it has a trade bonus. With one, 120% of his rookie scale amount this season goes in most_this_season"
+            "if it has a trade bonus. If only one source says it has none, write 0, only and its name. "
+            "With one, 120% of his rookie scale amount this season goes in most_this_season"
         )
 
     def _wait(self, last_pay: int | None, seasons: list[str], amounts: list[int | None]) -> str:

@@ -34,7 +34,7 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
             changes = arrival.changes
             judged.update(changes)
             extension = extension_of(before, player)
-            if his.trade_bonus is None or arrival.ranges or (extension and extension.trade_bonus != 0):
+            if his.trade_bonus is None or arrival.ranges or (extension and extension.may_have_bonus):
                 not_sure.add(player)
             after = after_a_trade(after, player)
             if his.trade_bonus != 0:

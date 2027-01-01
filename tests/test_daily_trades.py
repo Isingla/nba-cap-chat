@@ -647,6 +647,19 @@ def test_a_trade_bonus_in_a_new_extension_is_used_up_and_someone_is_asked_about_
     assert teams_of(result, "9039") == {"RDG"}
 
 
+def test_no_bonus_that_only_one_source_says_is_settled_by_the_trade_and_someone_is_asked(start):
+    row = "9039,2027-28,24482759,142000000,5,0,,,made up"
+    start = edited(
+        start, "rookie_extensions.csv", row, '9039,2027-28,24482759,142000000,5,"0, only Hoops Rumors",,,made up'
+    )
+    log = got("9039", "LKF", "RDG"), got("9051", "RDG", "LKF")
+    result = run(*saved(*log), start, {})
+    assert [one["trade_bonus"] for one in rows(result, "rookie_extensions.csv", player_id="9039")] == ["0"]
+    assert any("Only Hoops Rumors says" in one for one in result.report["to_check"])
+    (now,) = rows(result, "salaries.csv", player_id="9039", season="2026-27")
+    assert (now["cap_hit"], now["checking"]) == ("8000000", "")
+
+
 def test_what_is_left_after_a_player_with_a_new_extension_is_what_two_sites_print(start):
     """$55,000,000 for him makes an exception of $30,000,000 by his average or $47,000,000 by his pay."""
     log = got("9039", "LKF", "RDG"), got("9048", "RDG", "LKF")

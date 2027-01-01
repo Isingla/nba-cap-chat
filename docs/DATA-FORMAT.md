@@ -337,7 +337,7 @@ The data can go without this file, and then `format-changes/rookie-extensions.js
 | `first_pay` | What its first season pays, without bonuses he isn't likely to earn. For a maximum deal write `25%`: nobody knows next season's cap yet, so the rule assumes one. Empty if we don't know, and then only an answer that needs it is "can't tell". Leave it empty too if the first season and its unlikely bonuses could pass the maximum together |
 | `total` | What all its seasons pay, with option years in and bonuses he isn't likely to earn left out. Written the same way as `first_pay`: dollars, or for a maximum deal the seasons added up as a percent of the cap, such as `145%` for five seasons with 8% raises. Empty if we don't know |
 | `seasons` | How many seasons it has, with any option year |
-| `trade_bonus` | The percent he is paid if he is traded, such as `15`, or `10, up to 2000000` if the deal has a limit in dollars. 0 for none, or once it has been used. Empty if we don't know. It goes here and not in `trade_facts.csv`, which is for the deal he is on now |
+| `trade_bonus` | The percent he is paid if he is traded, such as `15`, or `10, up to 2000000` if the deal has a limit in dollars. 0 for none, or once it has been used. While only one source says there is none, write whose word it is too, such as `0, only Hoops Rumors`: an answer that would be "legal" is then "likely legal". Empty if we don't know. It goes here and not in `trade_facts.csv`, which is for the deal he is on now |
 | `most_this_season` | For a player with a trade bonus: 120% of his rookie scale amount this season. The bonus can't lift his pay this season above it. Empty if he has no bonus, or if we don't know |
 | `going_by` | Whose word the pay is, while that isn't confirmed. The answer is then "likely". Empty when it is |
 | `source` | Where it comes from |
@@ -483,7 +483,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 - The row in `free_agents.csv` of a player who was just waived is being checked until we know he cleared, and `cleared` says what we go by. A
   confirmed one has `yes`, or leaves it empty if he wasn't waived.
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv`, `draft_rights.csv`, `rookie_extensions.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
+- In `let_go.csv`, `draft_rights.csv`, `rookie_extensions.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years`, `tradeable_from` and an extension's `trade_bonus` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the

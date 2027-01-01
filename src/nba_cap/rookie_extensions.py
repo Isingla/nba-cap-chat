@@ -127,6 +127,16 @@ def bonus_fact(league: League, player: str) -> Fact | None:
     return Fact(("extension bonus", player), "L12", what, None, "our own reading of the CBA", (), question=BONUS)
 
 
+def no_bonus_fact(league: League, player: str) -> Fact | None:
+    """That his extension has no trade bonus, while only one source says so. With one, his new team's answer would rest on
+    our own reading (bonus_fact). It could only make him count for more, so an answer that fails doesn't rest on it."""
+    his = extension_of(league, player)
+    if not his or not his.no_bonus_by:
+        return None
+    what = f"that {league.players[player].name}'s new extension has no trade bonus"
+    return Fact(("no extension bonus", player), "L12", what, None, his.no_bonus_by, links_in(his.source))
+
+
 def _key(player: str) -> tuple[str, ...]:
     return "rookie extension", player
 
@@ -144,4 +154,7 @@ def after_a_trade(league: League, player: str) -> League:
     """The league once the trade bonus in his extension is used up. It's for the first trade only."""
     if not (his := extension_of(league, player)):
         return league
-    return replace(league, rookie_extensions=league.rookie_extensions | {player: replace(his, trade_bonus=Fraction(0))})
+    return replace(
+        league,
+        rookie_extensions=league.rookie_extensions | {player: replace(his, trade_bonus=Fraction(0), no_bonus_by="")},
+    )

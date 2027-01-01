@@ -2,7 +2,8 @@
 
 Each one is typed in a trade for the next one, until the extensions start. What he counts for on his own team and on
 the new one has to be within $300 of Hoops Rumors' list, and the new team's answer has to name a trade bonus in the
-extension if there is one. That list is in the private data, in
+extension if there is one. That someone has none is named too while only one source says so, unless the trade fails.
+That list is in the private data, in
 team-status/rookie_extensions.csv, and no answer is built from it.
 """
 
@@ -30,11 +31,14 @@ def problems_with(move: dict, mine: dict, theirs: dict) -> list[str]:
         for name, amount in wanted.items()
         if abs(money[name] - amount) > CLOSE
     ]
-    rests, has_bonus = any(one.get("question") == BONUS for one in money["rests_on"]), theirs["trade_bonus"] != "0"
+    rests, has_bonus = any(one.get("question") == BONUS for one in money["rests_on"]), theirs["trade_bonus"][0] != "0"
     if rests != has_bonus:
         found.append(
             f"{theirs['player']} to {mine['team']}: the trade bonus in his extension is {'not ' * has_bonus}named"
         )
+    says_none = any("has no trade bonus" in one["what"] for one in money["rests_on"])
+    if says_none != (money["result"] == "pass" and "only" in theirs["trade_bonus"]):
+        found.append(f"{theirs['player']} to {mine['team']}: whose word it is that he has no trade bonus is off")
     return found
 
 

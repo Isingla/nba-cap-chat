@@ -214,7 +214,15 @@ def test_the_table_at_the_end_does_not_give_that_amount_as_sure(league, words):
     for edit in BIG_EXCEPTION:
         league(*edit)
     said = words("scenario", *INTO_IT, "then", "waive", "Goats", "9055", "--data", league.folder)
-    assert "about $2,000,000" in said.split("Trade exception (Made by")[-1]
+    assert "$2,000,000, not sure" in said.split("Trade exception (Made by")[-1]
+
+
+def test_the_table_does_not_say_for_sure_that_it_is_used_up(league, words):
+    """At his average all $25,000,000 of it is gone. At his pay $17,000,000 is left."""
+    league(BIG_EXCEPTION[0][0], BIG_EXCEPTION[0][1], BIG_EXCEPTION[0][2].replace("27000000", "25000000"))
+    league(*BIG_EXCEPTION[1])
+    said = words("scenario", *INTO_IT, "then", "waive", "Goats", "9055", "--data", league.folder)
+    assert "used up, not sure" in said.split("Trade exception (Made by")[-1]
 
 
 # A trade bonus in the extension
@@ -296,6 +304,38 @@ def test_a_small_bonus_with_room_does_not_matter_when_there_is_space(trade):
     assert match(move, "RDG")["result"] == "pass" and not side(move, "RDG")["unclear"]
 
 
+ONE_SOURCE = {"trade_bonus": "0, only Hoops Rumors"}
+
+
+def test_no_bonus_from_one_source_makes_a_legal_trade_likely_and_says_whose_word_it_is(trade, league, words):
+    move = trade(*INTO_IT[1:], edits=[*BIG_EXCEPTION, extended(**ONE_SOURCE)])
+    (fact,) = likely(move)
+    assert match(move, "RDG")["result"] == "pass" and move["verdict"] == "likely legal"
+    assert fact["what"] == "that Gideon Silverthorn's new extension has no trade bonus"
+    assert fact["figure"]["source"] == "Hoops Rumors" and not likely(move, "LKF")
+    said = words(*INTO_IT, "--data", league.folder)
+    assert "new extension has no trade bonus" in said and "Hoops Rumors" in said
+
+
+def test_a_trade_that_fails_without_a_bonus_is_still_not_legal(trade):
+    """A bonus could only make him count for more."""
+    move = trade("Foxes", HIM, "Goats", "9054", edits=[extended(**ONE_SOURCE)])
+    assert match(move, "RDG")["result"] == "broken" and move["verdict"] == "not legal"
+    assert not [fact for fact in match(move, "RDG")["rests_on"] if fact["rule"] == "L12"]
+
+
+def test_no_bonus_that_is_confirmed_is_firm(trade):
+    move = trade(*INTO_IT[1:], edits=BIG_EXCEPTION)
+    assert move["verdict"] == "legal" and not likely(move)
+
+
+def test_whose_word_it_is_no_longer_matters_after_the_first_trade(plan):
+    edits = [*BIG_EXCEPTION, extended(**ONE_SOURCE)]
+    moves = plan(INTO_IT, ["trade", "Goats", HIM, "Herons", "9065"], edits=edits)["moves"]
+    assert moves[0]["verdict"] == "likely legal" and likely(moves[0])
+    assert not likely(moves[1], "PNH")
+
+
 def test_the_bonus_is_used_up_by_the_first_trade(plan):
     moves = plan(INTO_IT, ["trade", "Goats", HIM, "Herons", "9065"], edits=[*BIG_EXCEPTION, at_the_most()])["moves"]
     assert moves[0]["verdict"] == "likely legal" and likely(moves[0])
@@ -347,6 +387,8 @@ def test_it_is_said_in_words_with_the_rule_and_its_link(words):
         ({"total": 20_000_000}, "all the new seasons"),
         ({"trade_bonus": "20"}, "15%"),
         ({"trade_bonus": "a lot"}, "trade_bonus"),
+        ({"trade_bonus": "0, only "}, "trade_bonus"),
+        ({"trade_bonus": "5, only Hoops Rumors"}, "trade_bonus"),
         ({"starts": "2027"}, "starts"),
         ({"source": ""}, "source"),
     ],
