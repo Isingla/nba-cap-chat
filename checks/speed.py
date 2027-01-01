@@ -92,8 +92,8 @@ def make_league(folder: Path) -> Path:
             writer = csv.DictWriter(file, columns, lineterminator="\n")
             writer.writeheader()
             writer.writerows(copies)
-    for path in MADE_UP_LEAGUE.glob("format-*.txt"):  # the named changes its files have
-        shutil.copy(path, folder)
+    for mark in MADE_UP_LEAGUE.glob("format-*.txt"):  # the named format changes the columns come from
+        shutil.copy(mark, folder)
     about = json.loads((MADE_UP_LEAGUE / "league.json").read_text())
     (folder / "league.json").write_text(json.dumps(about | {"name": "Made-up league, 30 teams"}))
     return folder

@@ -120,6 +120,16 @@ def years_fact(league: League, free: FreeAgent, rule: str) -> Fact:
     return Fact(("years", free.player), rule, what, None, free.years_by, ())
 
 
+def cleared_fact(league: League, free: FreeAgent) -> Fact | None:
+    """That a waived player cleared waivers, once they're over and that isn't confirmed. If a team claimed him,
+    he isn't a free agent. None if it's confirmed, he wasn't waived, or he is still on waivers."""
+    if not free.not_cleared or not free.free_from or league.day < free.free_from:
+        return None
+    what = f"that no team claimed {league.players[free.player].name} before his waivers ended on "
+    what += day_in_words(free.free_from)
+    return Fact(("cleared", free.player), "S16", what, None, free.not_cleared, ())
+
+
 def _exception_key(e: CapException) -> tuple[str, ...]:
     return "exception", e.team, e.kind, e.detail, str(e.expires), str(e.amount)
 

@@ -19,7 +19,7 @@ from .facts import FIRST, day_in_words, figures, last_day, season_after, season_
 from .matching import Doubt
 from .sheet import cap_sheet
 from .signing import _blank, _buyout, _holds_without, _notes, _status_doubts, who_traded_him_away
-from .unconfirmed import Fact, salary_facts, salary_key, salary_ranges, years_fact
+from .unconfirmed import Fact, cleared_fact, salary_facts, salary_key, salary_ranges, years_fact
 
 LONGEST = 2  # seasons, II 11(d)
 YEARS = 4  # he needs fewer than this many in the league for the whole deal, II 11(e)(ii)
@@ -147,6 +147,8 @@ def _deal(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, fo
         found.broken("L14", "too late", last_day=amounts["two_way_until"], first_day=None)
     if free.free_from and league.day < free.free_from:
         found.broken("S16", "on waivers", first_day=free.free_from.isoformat())
+    if fact := cleared_fact(league, free):
+        found.facts.append(fact)
 
 
 def _years(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict, found: _Found) -> None:

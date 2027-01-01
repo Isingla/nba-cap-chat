@@ -26,8 +26,9 @@ from . import (
     rosters,
     team_news,
 )
+from .assets import CLEARED as CLEARED_WAIVERS
 from .assets import LOCKED_UNDER, UNUSED_OPTION, TradeFacts
-from .daily_again import as_record
+from .daily_again import CHECKING, as_record
 from .daily_deals import off_waivers, waived_after_trade
 from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
@@ -48,7 +49,7 @@ from .day import (
     without_later,
 )
 from .dead_money import DAYS_ON_WAIVERS, NOT_CLEARED, dead_money
-from .facts import figures, season_of
+from .facts import day_in_words, figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import CLEARED, DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
@@ -445,14 +446,13 @@ def _waiver(line: Line, now: Now) -> Done | None:
         raise AskOwner("It's from another season than our data")
     if any(s.player == line.player and s.team == line.team and s.status == "waived" for s in league.salaries):
         raise AskOwner("They already have dead money for him, and a site can't show which deal a number is for")
-    facts, pay, cleared = [], [], None
+    facts, pay, cleared = [], [], _cleared(line, now)
     checked = {"sources": [seen.log_link], "checked": today}
     if contract[0].status == "two-way":
         for row in contract:
             gone = {"team": line.team, "season": row.season, "player_id": line.player, "status": "two-way"}
             facts.append({"file": "salaries.csv", "remove": gone, "state": "confirmed", "rule": "M2"} | checked)
     else:
-        cleared = _cleared(line, now)  # a two-way player has nothing to wait for
         for season, row, judged in _judged(line, contract, now):
             guaranteed = "yes"
             if cleared is None and judged.amount:
@@ -472,7 +472,7 @@ def _waiver(line: Line, now: Now) -> Done | None:
         gone = {"player_id": line.player, "season": bonus.season, "amount": bonus.amount, "condition": bonus.condition}
         facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
     clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
-    facts.append(_can_be_signed(line, now, contract[0], clears) | checked)
+    facts.append(_can_be_signed(line, now, contract[0], clears, cleared))
     about = {"state": "confirmed", "rule": "S16"} | checked
     facts += [{"file": "on_waivers.csv", "remove": row} | about for row in off_waivers(line.player, now)]
     for row in _on_waivers(line, now):
@@ -498,6 +498,8 @@ def _waiver(line: Line, now: Now) -> Done | None:
     if pay and today <= clears:
         move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
+    if cleared:
+        about["parts"] = [{"what": "He cleared waivers", "amount": None, "state": "confirmed"}]
     return Done(move, about, to_check, cleared)
 
 
@@ -515,8 +517,9 @@ def _cleared(line: Line, now: Now) -> tuple[str, ...] | None:
     return (now.seen.log_link,) if signed else None
 
 
-def _can_be_signed(line: Line, now: Now, row: Salary, clears: str) -> dict:
-    """His new row in the list of players who can be signed. What the day's sources don't say stays empty."""
+def _can_be_signed(line: Line, now: Now, row: Salary, clears: str, cleared: tuple[str, ...] | None) -> dict:
+    """His new row in the list of players who can be signed. What the day's sources don't say stays empty. Until it's
+    confirmed that nobody claimed him, signing him is only "likely legal", so the row says what we go by."""
     league = now.league
     last = league.trade_facts.get(line.player, TradeFacts()).pay_last_season
     about = {
@@ -526,7 +529,10 @@ def _can_be_signed(line: Line, now: Now, row: Salary, clears: str) -> dict:
     }
     about |= {"waived": line.day, "free_from": clears}
     about["old_salary"] = "two-way" if row.status == "two-way" else "" if row.cap_hit is None else row.cap_hit
-    return {"file": "free_agents.csv", "add": about, "state": "confirmed", "rule": "S16"}
+    today = day_in_words(date.fromisoformat(now.today))
+    about["cleared"] = CLEARED_WAIVERS if cleared else f"the NBA's log, with no claim on {today}"
+    fact = {"file": "free_agents.csv", "add": about, "state": "confirmed" if cleared else CHECKING, "rule": "S16"}
+    return fact | {"sources": list(dict.fromkeys([now.seen.log_link, *(cleared or ())])), "checked": now.today}
 
 
 def _on_waivers(line: Line, now: Now) -> list[dict]:

@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import pytest
 
 ON_NOVEMBER = [  # waived on this day instead
-    ("free_agents.csv", "2026-12-22,2026-12-24,20000000", "none,,"),
+    ("free_agents.csv", "2026-12-22,2026-12-24,20000000,yes", "none,,,"),
     ("hard_caps.csv", "2026-12-15", "2026-11-15"),
 ]
 

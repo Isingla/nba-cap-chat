@@ -26,6 +26,7 @@ from .room import empty_spots, left_after_shrinking, maximum
 from .sheet import DISPUTED_PAY, cap_sheet
 from .unconfirmed import (
     also_unconfirmed,
+    cleared_fact,
     exception_can_be_used,
     exception_is_open,
     facts_for,
@@ -919,11 +920,24 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
         return _on_another_team(league, offer, theirs), league
     ready = two_way.ready(league, offer.team, offer.player)
     move, after = _for_his_years(ready, offer, all_ways)
+    move = _if_nobody_claimed_him(league, move)
     if ready is league:
         return move, after
     if move["deal"]:
         move |= {"from_two_way": two_way.route(league, offer.player, move)}
     return move, after if after.contract(offer.player) else league
+
+
+def _if_nobody_claimed_him(league: League, move: dict) -> dict:
+    """The answer with the fact that he cleared waivers, if that isn't confirmed (rule S16). A yes is then only likely.
+    A no stays as it is, because he can't sign that deal either way, but the offer that would work rests on it."""
+    free = league.free_agents.get(move["player"]["id"])
+    if not free or not (fact := cleared_fact(league, free)):
+        return move
+    if "not legal" in move["verdict"]:
+        return move | {"fix": move["fix"] and move["fix"] | {"rests_on": [fact.plain()]}}
+    verdict = "likely legal" if move["verdict"] == limits.LEGAL else move["verdict"]
+    return move | {"verdict": verdict, "rests_on": [*move["rests_on"], fact.plain()]}
 
 
 def _on_another_team(league: League, offer: Offer, theirs: str) -> dict:
@@ -1354,6 +1368,8 @@ def rules_in(move: dict) -> set[str]:
         rules |= {"S17"} if deal["guaranteed"] else set()
         rules |= {"M3"} if deal["top_up"] or deal["maybe_top_up"] else set()
     rules |= {rule for check in move["checks"] for rule in check.get("rules", ())}
+    if fix := move["fix"]:
+        rules |= {fact["rule"] for fact in fix.get("rests_on", ())}
     if move["lock"]:
         rules.add(move["lock"]["rule"])
     if his := move["from_two_way"]:
