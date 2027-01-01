@@ -397,8 +397,11 @@ def _fix(fix: dict | None, seasons: int) -> list[str]:
     return [
         f"To make it work, offer {change}. The most the team can pay him for "
         f"{_seasons(fix['seasons'])} is {_money(fix['most'])}, with {_tool(fix)} (rule {fix['rule']})."
-        + " First it has to give up its early Bird rights."
-        * fix["steps_down"]
+        + " First it has to give up its early Bird rights." * fix["steps_down"]
+        + "".join(
+            f" That would only likely be legal, because it isn't confirmed {fact['what']} (rule {fact['rule']})."
+            for fact in fix.get("rests_on", [])
+        )
     ]
 
 

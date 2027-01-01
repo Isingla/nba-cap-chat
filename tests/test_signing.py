@@ -425,7 +425,7 @@ def test_a_player_on_waivers_can_only_be_claimed(sign, words):
     move = sign("Goats", "Quimby", "minimum", 1, "--on", "2026-12-27")
     assert (move["verdict"], broken(move)) == ("not legal", {("S16", "on waivers")})
     assert move["first_day"]["day"] == "2026-12-28"
-    assert result(sign("Goats", "Quimby", "minimum", 1, "--on", "2026-12-28")) == ("legal", "S8")
+    assert result(sign("Goats", "Quimby", "minimum", 1, "--on", "2026-12-28")) == ("likely legal", "S8")
     assert "The first day he could sign is December 28, 2026 (rule S16)." in words("sign", "Goats", "Quimby", "min", 1)
 
 
@@ -469,7 +469,7 @@ def test_a_player_waived_after_march_1_misses_the_playoffs(sign, waived, plays):
         ("free_agents.csv", "2026-12-26,2026-12-28", f"{waived},2027-03-04"),
     ]
     move = sign("Goats", "Quimby", "minimum", 1, edits=edits)
-    assert move["verdict"] == "legal"
+    assert move["verdict"] == "likely legal"
     assert ("no playoffs" not in {note["note"] for note in move["notes"]}) == plays
 
 
@@ -715,7 +715,7 @@ def test_signing_a_player_another_team_holds_says_nothing_new_about_holds(ask, l
 
 def test_a_later_day_says_when_a_player_has_to_go_first(words):
     said = words("sign", "Gulls", "Quimby", "minimum", 1, "--on", "2026-12-27")
-    assert "On December 28, 2026 it would be legal, if the Gulls first waive a player (rule T15)." in said
+    assert "On December 28, 2026 it would likely be legal, if the Gulls first waive a player (rule T15)." in said
 
 
 def test_an_exception_that_has_shrunk_names_the_rule(ask, words):

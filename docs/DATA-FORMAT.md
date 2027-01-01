@@ -175,6 +175,7 @@ here, `cap sign` says it can't tell. A team's own two-way player isn't here: wha
 | `waived` | The day he was last waived this season, or `none`. Empty means we don't know |
 | `free_from` | The day he clears waivers. Empty when he wasn't waived this season |
 | `old_salary` | What the deal he was let go from counted for a full season, or `two-way`. Rule S13 needs it for someone waived after opening night |
+| `cleared` | `yes` once we know no team claimed him while he was on waivers. Until then, what we go by, worded to follow "That is only from", such as `the NBA's log, with no claim on December 29, 2026`. From `free_from` on, signing him is then "likely legal" at most, and the answer names it (rule S16). Empty when he wasn't waived this season. Empty for someone who was means we don't know, which is "likely" too. Comes with the change `cleared-waivers` |
 | `source` | Never empty |
 
 ## on_waivers.csv
@@ -458,6 +459,8 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 - What a team owes someone it waived is $0 if another team claims him (rule S16). Until we know he cleared, `guaranteed` says
   `yes unless he was claimed`, and `checking` has the source of the amount. $0 is then tried, and nothing higher. If the amount
   itself isn't sure either, it's `yes unless he was claimed. The amount isn't sure either`, and the usual range up is tried too.
+- The row in `free_agents.csv` of a player who was just waived is being checked until we know he cleared, and `cleared` says what we go by. A
+  confirmed one has `yes`, or leaves it empty if he wasn't waived.
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
 - In `let_go.csv`, `draft_rights.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
 
@@ -498,7 +501,7 @@ What the job does with each kind of move:
 
 | Move | What changes |
 |---|---|
-| Waiver | His pay becomes dead money. It is being checked until we know he cleared waivers, even if two sites print it: a source says so, the log shows him signing as a free agent, or it shows no claim two days after his waivers end (`QUIET_DAYS` in `src/nba_cap/daily.py`). His contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. If he was claimed by the time the job runs, the claim covers both |
+| Waiver | His pay becomes dead money. It is being checked until we know he cleared waivers, even if two sites print it: a source says so, the log shows him signing as a free agent, or it shows no claim two days after his waivers end (`QUIET_DAYS` in `src/nba_cap/daily.py`). `cleared` in `free_agents.csv` is filled in and settled by the same test, for a two-way player too. His contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. If he was claimed by the time the job runs, the claim covers both |
 | Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. A two-way player gets a `two_way_seasons.csv` row for his new team. Picks a team could have sent are marked unclear |
 | Signing | His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
 | Two-way deal | The roster, a `two_way_seasons.csv` row for this season, and no team salary. `two_way_ends` stays empty, because the log doesn't say how long the deal is. A person fills it in once that is known, and `two_way_free_agent` too for someone with under two years in the league |
