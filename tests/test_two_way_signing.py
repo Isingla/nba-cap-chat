@@ -331,7 +331,7 @@ def test_nobody_owes_him_anything(sign, words, league, waived, pay, verdict):
     assert ("no debt to him showing in our data" in said) == (verdict != "legal")
 
 
-@pytest.mark.parametrize("team", ["Gulls", "Goats"])
+@pytest.mark.parametrize("team", ["Gulls", "Herons"])  # for the Goats, over the apron, his pay matters for S13 too
 def test_a_small_debt_can_be_from_another_deal(sign, words, league, team):
     """Such as a 10-day deal since. We still don't have what the deal he was waived from in December paid."""
     gone = let_go("HCG,9102,2026-12-03,no,no,2026-27,,made up")
