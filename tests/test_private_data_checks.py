@@ -91,6 +91,11 @@ def test_the_data_check_fails_when_the_datas_own_check_does(check, league):
     assert code == 1 and "a total is off" in said
 
 
+def test_the_datas_own_check_uses_this_folders_code(check, league):
+    (league.folder / "check.py").write_text("import os; raise SystemExit('with ' + os.environ['NBA_CAP_CODE'])")
+    assert f"with {CHECKS.parent}" in check("data.py", league.folder)[1]
+
+
 def test_a_player_whose_years_arent_known_fails_the_years_check(check, league):
     # The Miners' own salaries aren't all known, so they can't sign anyone. The Gulls can, while they know his years
     code, said = check("real_years.py", league.folder)
