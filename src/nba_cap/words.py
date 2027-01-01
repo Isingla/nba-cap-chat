@@ -323,7 +323,7 @@ def _player(player: dict) -> list[str]:
     return [*said, ""]
 
 
-def _question(question: dict) -> list[str]:
+def question_in_words(question: dict) -> list[str]:
     asked, about, options = question["asked"], question["about"], question["options"]
     about = "player with draft rights" if about == "draft rights" else about
     if question["problem"] == "fits several":
@@ -338,13 +338,16 @@ def _question(question: dict) -> list[str]:
         ]
     else:
         said = [f'No {about} is called "{asked}".' + (" Did you mean:" if options else "")]
+    none_likelier = len(options) > 1 and not question["likeliest"] and question["about"] in ("player", "team")
+    none_likelier = none_likelier and question["problem"] in ("fits several", "not found")
     for option in options[:MOST_CHOICES]:
         team = f", {option['team']}" if option.get("team") else ""
-        said.append(f"  {option['name']}{team} ({option['id']})")
+        likeliest = ", the likeliest" * (option["id"] == question["likeliest"])
+        said.append(f"  {option['name']}{team} ({option['id']}){likeliest}")
     if len(options) > MOST_CHOICES:
         said.append(f"  and {len(options) - MOST_CHOICES} more. Type more of the name.")
     elif options:
-        said.append("Type the full name, or the id in brackets.")
+        said.append("None is likelier than the others. " * none_likelier + "Type the full name, or the id in brackets.")
     if question["about"] == "draft rights" and options and question["problem"] == "not found":
         said.append("If you mean someone else, he isn't on our list, so we can't tell who holds his draft rights.")
     return said
@@ -1109,7 +1112,7 @@ def in_words(answer: dict) -> str:
 
     by_kind = {"sign": signing, "waive": waiving, "claim": claiming}
 
-    questions = [line for question in answer["questions"] for line in [*_question(question), ""]]
+    questions = [line for question in answer["questions"] for line in [*question_in_words(question), ""]]
     count = answer["scenario"]["moves"]
     in_a_row = count > 1
     said = scenario_words.summary(answer["scenario"]) if in_a_row else questions
