@@ -11,7 +11,8 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from .data import COLUMNS, BadData, League, load
+from .changes import Layout
+from .data import BadData, League, layout, load
 from .facts import is_rule
 from .judge import site
 from .standings import FILE as GAMES
@@ -85,7 +86,8 @@ def _load_problems(files: dict[str, str]) -> list[str]:
 
 
 def _apply(start: dict[str, str], records: dict[str, str]) -> tuple[dict[str, str], list[str]]:
-    tables = {name: list(csv.DictReader(io.StringIO(start[name], newline=""))) for name in COLUMNS}
+    has = layout(start)
+    tables = {name: list(csv.DictReader(io.StringIO(start[name], newline=""))) for name in has.columns}
     about = json.loads(start["league.json"])
     changed, problems = set(), []
     in_log: dict[str, str] = {}
@@ -108,7 +110,7 @@ def _apply(start: dict[str, str], records: dict[str, str]) -> tuple[dict[str, st
                 continue
             for index, fact in enumerate(move["facts"], 1):
                 try:
-                    changed.add(_apply_fact(tables, fact, day))
+                    changed.add(_apply_fact(tables, fact, day, has))
                 except _Wrong as wrong:
                     problems.append(f"{place} fact {index}: {wrong}")
             if len(problems) == before:
@@ -183,17 +185,17 @@ def _links(thing: dict, name: str) -> None:
         raise _Wrong(f"{name} has to be a list of links that start with https://")
 
 
-def _apply_fact(tables: Tables, fact: object, day: str) -> str:
+def _apply_fact(tables: Tables, fact: object, day: str, has: Layout) -> str:
     """Make the change and return the file it's in."""
-    action = _check_fact(fact, day)
+    action = _check_fact(fact, day, has)
     name, rows, links = fact["file"], tables[fact["file"]], fact["sources"]
-    asked = _cells(tables, fact, action)
+    asked = _cells(tables, fact, action, has)
     if action == "add":
-        if missing := [column for column in COLUMNS[name] if column not in asked and column != "source"]:
+        if missing := [column for column in has.columns[name] if column not in asked and column != "source"]:
             raise _Wrong(f"add needs {', '.join(missing)} too. Leave it empty if it isn't known")
         if any(asked.items() <= row.items() for row in rows):
             raise _Wrong(f"{name} already has that row. {TWICE}")
-        row = asked | ({"source": " ".join(links)} if "source" in COLUMNS[name] else {})
+        row = asked | ({"source": " ".join(links)} if "source" in has.columns[name] else {})
         _insert(rows, row)
     else:
         fits = [row for row in rows if asked.items() <= row.items()]
@@ -204,7 +206,7 @@ def _apply_fact(tables: Tables, fact: object, day: str) -> str:
         if action == "remove":
             rows.remove(row)
             return name
-        _change(name, row, _cells(tables, fact, "from"), _cells(tables, fact, "to"), links)
+        _change(name, row, _cells(tables, fact, "from", has), _cells(tables, fact, "to", has), links)
     if fact["state"] == "being checked" and row.get("unclear") == "":
         raise _Wrong("is being checked, so unclear has to say why")
     amount = "amount" if name == "cash.csv" else "cap_hit"
@@ -222,11 +224,13 @@ def _apply_fact(tables: Tables, fact: object, day: str) -> str:
     return name
 
 
-def _check_fact(fact: object, day: str) -> str:
+def _check_fact(fact: object, day: str, has: Layout) -> str:
     """Check everything but the rows, and return what to do."""
     _only(fact, {"file", "state", "sources", "checked"}, {*ACTIONS, "from", "to", "rule", "note"})
-    if fact["file"] not in list(COLUMNS):
-        raise _Wrong(f"file is {fact['file']!r}. It has to be one of: {', '.join(COLUMNS)}")
+    if isinstance(fact["file"], str) and (why := has.why_not(fact["file"])):
+        raise _Wrong(why)
+    if fact["file"] not in list(has.columns):
+        raise _Wrong(f"file is {fact['file']!r}. It has to be one of: {', '.join(has.columns)}")
     if fact["file"] == GAMES:
         raise _Wrong(f"{GAMES} isn't changed by moves. The daily job keeps it")
     if fact["state"] not in STATES:
@@ -270,13 +274,13 @@ def _shown(cells: dict[str, str]) -> str:
     return ", ".join(f"{column} {value or 'empty'}" for column, value in cells.items())
 
 
-def _cells(tables: Tables, fact: dict, part: str) -> dict[str, str]:
+def _cells(tables: Tables, fact: dict, part: str, has: Layout) -> dict[str, str]:
     """Some columns and their values, as text. A team or player nobody knows is refused here, where it can be named."""
     name, cells = fact["file"], fact[part]
     if not isinstance(cells, dict) or not cells:
         raise _Wrong(f"{part} has to be a set of columns and values")
-    if unknown := [column for column in cells if column not in COLUMNS[name]]:
-        raise _Wrong(f"{name} has no column {', '.join(unknown)}")
+    if unknown := [column for column in cells if column not in has.columns[name]]:
+        raise _Wrong(has.why_not(name, unknown) or f"{name} has no column {', '.join(unknown)}")
     if "source" in cells:
         raise _Wrong("source is filled in from sources")
     for column, value in cells.items():

@@ -6,13 +6,12 @@ on a copy of the private data in which the team he plays for has waived him and 
 
 import csv
 import json
-import shutil
 import sys
 import tempfile
 from pathlib import Path
 
 from files import ROOT
-from private import folder_or_stop
+from private import copy_league, folder_or_stop, verdict
 from real_moves import run_move
 
 WAIVED, FREE = "2026-12-27", "2026-12-29"  # both before the data's own day
@@ -32,8 +31,7 @@ def write(path: Path, rows: list[dict]) -> None:
 
 def without_a_team(data: Path, folder: Path, player: str) -> None:
     """Copy the league into folder, with him waived and free to sign."""
-    for path in [*data.glob("*.csv"), data / "league.json"]:
-        shutil.copy(path, folder)
+    copy_league(data, folder)
     salaries = read(folder / "salaries.csv")
     for row in salaries:
         if row["player_id"] == player:
@@ -64,8 +62,8 @@ def problems_with(data: Path, ban: dict) -> list[str]:
                 "bigger signing": run_move((team, player, "5,000,000", "2"), Path(folder), "sign"),
             }
             for kind, move in moves.items():
-                if stopped(move) != (team == barred) or (team == barred and move["verdict"] != "not legal"):
-                    found.append(f"{ban['name']}, {kind} by {team}: got {move['verdict']}, {move['checks']}")
+                if stopped(move) != (team == barred) or (team == barred and verdict(move) != "not legal"):
+                    found.append(f"{ban['name']}, {kind} by {team}: got {verdict(move)}, {move['checks']}")
     return found
 
 

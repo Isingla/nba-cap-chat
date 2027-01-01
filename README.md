@@ -17,8 +17,8 @@ You need [uv](https://docs.astral.sh/uv/). It gets Python and everything else by
     cd nba-cap-chat
     uv run cap sheet Gulls
 
-For the real teams, clone the private repo `nba-cap-data` outside this folder and say where it is. The two repos have to be on the
-same data format, so update both together.
+For the real teams, clone the private repo `nba-cap-data` outside this folder and say where it is. Update both together: if the code
+is older than the data, it says so and stops. If the data is a step behind, answers that need the missing part say it isn't known.
 
     export NBA_CAP_DATA=/path/to/nba-cap-data
     uv run cap sheet lakers
@@ -178,6 +178,7 @@ wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data. The
 | `src/nba_cap/` | The code. `cli.py` reads what you type, `engine.py` is the one way in, and the rest is a file for each kind of rule. The files that start with `daily`, and the ones they use to read websites, keep the real data up to date |
 | `rules/` | Every rule with its source and link (`rules.json`, or [README.md](rules/README.md) to read), cap figures by season (`figures.json`), players a team is barred from getting (`bans.json`), and how our own calls turned out (`scorecard.json`) |
 | `made-up-league/` | A whole made-up league in the same format as the real data |
+| `format-changes/` | Each change to that format since the 21st, by name |
 | `made-up-days/`, `made-up-records/` | Made-up days for testing the daily job |
 | `tests/` | The tests. They never go online |
 | `checks/` | The end-to-end checks, listed in `checks.json` |

@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 from files import ROOT
-from private import folder_or_stop
+from private import folder_or_stop, verdict
 
 # The trade, who sent and got the picks, whether they were traded on since, and what was typed
 TRADES = [
@@ -88,7 +88,7 @@ def problems(league: Path) -> list[str]:
         checks = [c for team in answer["moves"][0]["teams"] for c in team["checks"]]
         # Only the picks. The verdict also rests on offers to free agents, which that day's data doesn't settle
         wrong = [c["what"] or c["unclear"] for c in checks if c["about"] == "draft pick" and c["result"] != "pass"]
-        if wrong or answer["moves"][0]["verdict"] == "not legal":
+        if wrong or verdict(answer["moves"][0]) == "not legal":
             found.append(f"{name}: expected every pick rule to pass, got {answer['moves'][0]['verdict']} {wrong}")
             continue
         sheets = {sheet["team"]["id"]: sheet["picks"]["depends"] for sheet in answer["cap_sheets"]}
@@ -118,6 +118,6 @@ def problems(league: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    found = problems(folder_or_stop("protected picks from real trades") / "hand-checked")
+    found = problems(folder_or_stop("protected picks from real trades", inside="hand-checked"))
     print("\n".join(found) or f"All {len(TRADES)} trades with fallback picks give the owners in our picks list")
     sys.exit(1 if found else 0)

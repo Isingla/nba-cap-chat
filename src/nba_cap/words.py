@@ -20,6 +20,8 @@ TOTAL_NOTES = {
 }
 LINE_WORDS = {"team_salary": "cap", "tax_salary": "tax", "apron_salary": "apron"}
 WIDTH = 34
+LESS_SURE_WITHOUT = "This could be different, because the data doesn't have this yet: "
+NOT_IN_DATA = "Not in this data yet, so not counted: "  # a format change it doesn't have (docs/DATA-FORMAT.md)
 
 
 def _day(text: str) -> str:
@@ -1048,6 +1050,8 @@ def in_words(answer: dict) -> str:
         said += scenario_words.before_a_move(move, answer) if in_a_row else []
         said += scenario_words.reported_move(move)
         said += by_kind.get(move["kind"], _move)(move)
+        if behind := move.get("data_behind"):
+            said += [f"{LESS_SURE_WITHOUT}{'. '.join(behind['lacks'])}.", ""]
         said += scenario_words.after_a_move(move, count)
     if in_a_row:
         said += questions + scenario_words.start_and_end(answer)
@@ -1069,4 +1073,5 @@ def in_words(answer: dict) -> str:
     if data["made_up"]:
         said.append(f"{data['name']}, not real teams.")
     said.append(f"Data from {_day(data['as_of'])}. Moves after that day aren't counted.")
+    said += [f"{NOT_IN_DATA}{adds}." for adds in data.get("not_yet", {}).values()]
     return "\n".join(said)

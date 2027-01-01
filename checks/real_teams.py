@@ -37,6 +37,6 @@ def problems(folder: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    found = problems(folder_or_stop("real teams' cap sheets") / "hand-checked")
+    found = problems(folder_or_stop("real teams' cap sheets", inside="hand-checked"))
     print("\n".join(found) or "Every hand-checked real team matches")
     sys.exit(1 if found else 0)

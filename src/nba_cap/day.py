@@ -3,9 +3,9 @@
 import csv
 import io
 from collections.abc import Callable, Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from .data import League, Salary
+from .data import League, Salary, layout
 from .judge import MINIMUM, Claim, Judged
 from .ten_days import Length
 
@@ -167,8 +167,47 @@ class AskOwner(Exception):
 
 
 def rows(files: dict[str, str], name: str, **where: str) -> list[dict[str, str]]:
-    found = csv.DictReader(io.StringIO(files[name], newline=""))
+    """The rows of a file that have these values. What the data doesn't have yet is there too, as not known."""
+    has = layout(files)
+    if name in has.later_files:
+        return []
+    late = has.not_known.get(name, {})
+    found = [row | late for row in csv.DictReader(io.StringIO(files[name], newline=""))]
     return [row for row in found if where.items() <= row.items()]
+
+
+def without_later(done: "Done", files: dict[str, str]) -> "Done":
+    """A move without what the data has no place for yet. What was left out goes to a person, to add it later."""
+    has, facts, left = layout(files), [], []
+    if not has.not_yet:
+        return done
+    for fact in done.move["facts"]:
+        file = fact["file"]
+        late = has.not_known.get(file, {})
+        kept = {part: value for part, value in fact.items() if part not in ("add", "change", "from", "to", "remove")}
+        for part in fact.keys() - kept.keys():
+            kept[part] = {column: value for column, value in fact[part].items() if column not in late}
+            if part not in ("add", "to"):
+                continue
+            for column, value in fact[part].items():
+                if column in late and str(value) != late[column]:
+                    left.append(f"{has.later_columns[file, column]}: {column} {value} in {file}, {_whose(fact)}")
+        if file in has.later_files:
+            row = fact.get("add") or fact.get("change", {}) | fact.get("to", {}) or fact["remove"]
+            says = ", ".join(f"{column} {value}" for column, value in row.items() if value not in ("", None))
+            left.append(f"{has.later_files[file]}: {'take out ' * ('remove' in fact)}{says} in {file}")
+        elif kept.get("to", True):  # else nothing is left of the change
+            facts.append(kept)
+    asks = [f"The data doesn't have the change {one}. Do it once it does" for one in left]
+    # The job can't see what is in a file that isn't there, so it can miss a row that this move would change or take out
+    for file, name in has.later_files.items():
+        asks.append(f"The data doesn't have {file} yet (the change {name}). See what this move does to it once it does")
+    return replace(done, move=done.move | {"facts": facts}, to_check=[*done.to_check, *asks])
+
+
+def _whose(fact: dict) -> str:
+    row = fact.get("change") or fact.get("add") or fact.get("remove") or {}
+    return " ".join(str(row[column]) for column in ("team", "player_id", "season") if row.get(column)) or "one row"
 
 
 def pay_report(season: str, was: int | None, judged: Judged) -> dict:

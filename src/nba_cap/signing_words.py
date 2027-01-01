@@ -113,7 +113,7 @@ def _two_way_route(move: dict) -> list[str]:
         "not known": f"{alone} We don't know when that ends, so we can't say if he has to agree to this one.",
     }[his["how"]]
     lines = [f"  {said}{only} He skips waivers either way (rule {his['rule']})."]
-    if move["most_offer"] or move["verdict"] == "not legal":
+    if move["most_offer"] or (move.get("data_behind") or move)["verdict"] == "not legal":
         rights = "This counts on the team having no Bird rights to use while his two-way deal runs"
         lines.append(
             f"  {rights}. That is our reading of the CBA, and no source says it outright (rule {his['rule']})."

@@ -1,6 +1,6 @@
 # The data format
 
-A league is a folder with twenty-two files, and two more it can go without: `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
+A league is a folder with the files on this page. It can go without `reported.csv` and `reported_signings.csv`. The made-up league in `made-up-league/` is a full example, and the private data
 uses the same format. Everything is checked when it loads. If anything is wrong, there is no answer, only a
 list of every problem with its file and line.
 
@@ -20,10 +20,74 @@ Three rules hold everywhere:
 - Dollars are whole numbers without commas. Days look like 2026-12-26 and seasons like 2026-27. All columns must be
   there, in any order, and no others.
 
+## Changing the format
+Each change to this format has a short name, such as `game-results`. So two of them can be built side by side and merged in any order, and the real
+teams keep loading in between (#174, `docs/adr/0003`). A change is one file in `format-changes/`, named after it: `format-changes/game-results.json`.
+
+| Name | What it holds |
+|---|---|
+| `adds` | What it adds, in words |
+| `files` | Each new file, with its columns |
+| `columns` | Each file that gets new columns, and for each column the cell that says "not known". The code reads that cell where the data doesn't have the column yet |
+| `without_it` | `ask`, a command on the made-up league as a list of words, and `says`, words its answer has only when the data lacks the change. A test tries it. Without the change no verdict is sure, on any move. Only if no verdict can depend on it, add `no_verdict`, which says why, and verdicts stay as they are |
+| `both_halves` | In place of `without_it`: why data without the change would be read wrong. Its columns have `null` for a cell |
+
+A made-up example:
+
+    {
+      "adds": "The day a trade exception was made",
+      "columns": {"exceptions.csv": {"made_on": ""}},
+      "without_it": {"ask": ["sheet", "Gulls"], "says": "We don't know when it was made",
+                     "no_verdict": "Only the day it ends decides if it can be used"}
+    }
+
+A league folder says that it has a change with a file of its own, `format-game-results.txt`. Only the name of that file counts. What's in it is
+for people, such as `The season's finished games (#111)`.
+
+| The data | What happens |
+|---|---|
+| Has the change | Its files and columns have to be there, like any other |
+| Doesn't have it yet | It loads. What the change adds isn't known, and an answer that needs it says so. No verdict is more than "likely", unless the change has `no_verdict`. `checks/data.py` lists the change |
+| Doesn't have it, and both halves need it | It isn't loaded, and the message says why |
+| Has one the code doesn't know | It isn't loaded, and the message names it. Get the newest code |
+| Has only part of one: a mark without the column, or the other way around | An error, with the file and line |
+
+**To make a change:**
+1. Write its file in `format-changes/`. Leave `COLUMNS` in `src/nba_cap/data.py` and `assets.py` alone: they are format 21.
+2. Think about what an empty cell means before you write one. In `checking`, `unclear` and `going_by` it means "confirmed", so for a column like those the
+   cell has to say something else, or both halves need the change.
+   - **A new file** is never read as one without rows, because that can mean "none" (`cash.csv`). `tables["camps.csv"]` stops with an error where the data
+     lacks it. Read it with `tables.get("camps.csv")`, keep `None` in the league, and ask `is None` where it's used. `or ()` or `if league.camps:` would take
+     it for "none" again.
+   - **Each command that uses the fact** (trade, sign, claim, waive) has to say it isn't known, and each needs a test without the change. So does an amount
+     that rests on it, because an amount has no "likely".
+   - **If one forgets**, a wrong answer still never sounds sure: without the change, every "legal" is "likely legal" and every "not legal" is "likely not
+     legal", with the reason. `no_verdict` switches that off, so only use it when no verdict can depend on the change. A test then compares the verdicts
+     of the README's commands with and without it, but those can't try every case.
+3. Give an existing column a new meaning, rename it or take it out only with `both_halves`. So is a new value in it, if older code would read that wrong
+   without a word. If older code refuses the value anyway, that needs no change here.
+4. Add it to `made-up-league/`, with its `format-NAME.txt`, and a new column to each row that `made-up-records/` adds to that file. That league always has
+   every change, and a test fails if it doesn't.
+5. If the daily job adds or changes rows in that file, make it write the new column (`src/nba_cap/daily*.py`). For a new file, make it keep that one up to date.
+6. Explain the file or column on this page, in its own part.
+7. If a check on the real teams can't do without it, give the name to `folder_or_stop` in `checks/private.py`, with `inside` for a league of its own such as
+   `hand-checked/`. It then says WAITING FOR THE DATA until the data has the change.
+8. The half here merges first, and the data half any time after. The steps for that one are in the private repo's README, "A new data format".
+
+Two changes to the same csv file still conflict in that file, because every line of it changes. The new file or the csv can be put together again by hand here,
+and is built again in the private repo. If a fact can have a file of its own, that saves it.
+
+The daily job keeps running on data that is behind. It leaves out what the data has no place for, and asks a person to add it later.
+For a new file it can't see which rows a move would change, so for each move in the log it asks a person to look again once the file is there. It doesn't ask
+for the pay it guarantees on January 10.
+
+`reported.csv` and `reported_signings.csv` aren't part of this, because a league can go without them. A new column there needs its own answer for data that
+lacks it, in `src/nba_cap/reported.py`.
+
 ## league.json
 | Name | What it holds |
 |---|---|
-| `format` | 21. It goes up when this page changes in a way old data can't follow |
+| `format` | 21, always. Changes since then have names instead of a number: see the next part |
 | `name` | What to call the league in an answer |
 | `made_up` | true or false. Answers from a made-up league say so |
 | `as_of` | The day the data is from: the starting point's, or the last record's. It sets the current season, which runs from July 1 to June 30. A made-up league stays on this day. For a real one, a move is checked today, or on the day asked for |
@@ -309,7 +373,7 @@ players is "can't tell". Fill it in from the day after the regular season.
 
 ## reported.csv
 Trades in the news that aren't official yet. The file is optional: without it there are none, and adding it doesn't change
-`format`. It never changes a roster. One row for each team in the trade, with the same `trade` on each.
+the format. It never changes a roster. One row for each team in the trade, with the same `trade` on each.
 
 | Column | What it holds |
 |---|---|
@@ -324,7 +388,7 @@ how it looks once it's official: a player has changed teams, or a pick's draft i
 for it says what doesn't fit. Take it off the list then, and when the deal is dead.
 
 ## reported_signings.csv
-Signings in the news that aren't official yet. Optional too: without it there are none, and adding it doesn't change `format`.
+Signings in the news that aren't official yet. Optional too: without it there are none, and adding it doesn't change the format.
 It never changes a roster, a salary or a cap sheet. One row for each player. If a newer report says something else, replace the row.
 
 | Column | What it holds |
@@ -374,7 +438,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 | In a fact | What it holds |
 |---|---|
 | `file` | Which of the csv files it's in. Not `games.csv` |
-| `add` | A new row, with every column. Or: |
+| `add` | A new row, with every column this data has. Or: |
 | `change`, `from` and `to` | Enough columns to find one row, then the old and the new value of each column that changed. Or: |
 | `remove` | Enough columns to find one row to take out |
 | `state` | `confirmed`, which needs links to two different sites or one and a `rule`, or `being checked`. Whether the two copy each other is for whoever writes the record to check |
@@ -484,7 +548,7 @@ below), and the command is `python3 run_day.py`. The league files there are a wh
 
 | In the folder | What it holds |
 |---|---|
-| The league files | The starting point with every record in the practice copy's `moves/` |
+| The league files, with each `format-NAME.txt` | The starting point with every record in the practice copy's `moves/` |
 | `moves/` | A copy of the real records, plus the ones the job added |
 | `player_links.csv` | Starts as the real one, and links made by hand in the real one always count. Which player each site means: `source`, `theirs` (the site's id for him, or his name if it has no ids), `player_id` and `how` (`name` if the job linked him, `by hand` if a person did) |
 | `saved-days/DAY/TIME/` | One run, by New York time: each page as it came, `evidence.json` (a saved day, plus `read_at` and `sizes`, how many rows each source had) and `report.json`. The log is cut to this season. No run writes over another |

@@ -59,6 +59,10 @@ Use the same branch name in both, and open the pull request here first. GitHub t
 code, so it can be green before this one is merged. Its result says which commit it used. If this half changes later, run the
 data half's check again. Merge this half first.
 
+A ticket that changes the data format gives the change a name (`docs/DATA-FORMAT.md`, "Changing the format"). It doesn't have to wait for another ticket
+that does, and its two halves can be merged hours apart: until the data has the change, answers say that what it adds isn't known. Only a change marked
+`both_halves` needs its data half merged right after this one.
+
 ### What a pull request says
 In plain sentences: what changes for a person using it, the ticket it closes, what was run and what it showed, and
 what could go wrong if it's merged. If it can't be easily undone, say that first.
@@ -73,6 +77,7 @@ squashes, writes the commit message itself, and reads the result.
 1. The step's end-to-end check in `checks/checks.json` runs and passes.
 2. Claude folds in the status notes and moves "Current step" in STATUS.md. The checks fail if the step's own check doesn't run.
    One that needs the private data has to be run where that data is: elsewhere it only says NOT RUN HERE.
+   A check that says WAITING FOR THE DATA hasn't passed, so the step isn't finished until the data half is merged.
 3. Ishaan asks Claude to look back at the step. Claude reads the merged pull requests, lists what went wrong, and
    suggests a new check for each one a check could catch, or a line in CLAUDE.md or `skills.md` if not.
 4. After steps 3 and 4, Ishaan types `/improve-codebase-architecture`.
