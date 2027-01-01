@@ -39,15 +39,27 @@ class _Table:
     start: Files
     job: Job
     where: dict[str, object] = field(default_factory=dict)  # which team the check has each player who moved on
-    added: set[str] = field(default_factory=set)  # players and teams in a move that a person wrote down
+    added: dict[str, tuple[str, str]] = field(default_factory=dict)  # player to kind and team, written down by a person
     found: list[dict] = field(default_factory=list)
 
     def add(self, about: list, name: str, status: str, job: object, check: object, note: str = "", *, serious=False):
-        if serious and about[0] != "move" and self.added & set(map(str, about)):
+        if serious and self._by_a_person(about):
             status, serious = PERSON, False
-            note = f"{note}. A person added a move here that the log doesn't have like that".removeprefix(". ")
+            note = f"{note}. A person added this move, and the log doesn't have it like that".removeprefix(". ")
         row = {"about": about, "name": name, "status": status, "job": job, "check": check, "note": note}
         self.found.append(row | {"serious": serious})
+
+    def _by_a_person(self, about: list) -> bool:
+        """Is this about a player a person added a move for, and does the job have him where that move put him?"""
+        what, *rest = about
+        players = [one for one in rest if one in self.added]
+        if what not in ("team", "waivers end", "cleared", "owed", "contract", "pay") or not players:
+            return False
+        kind, team = self.added[players[0]]
+        now = _team(self.job.files, players[0], self.season)
+        if kind == "waive":
+            return now == GOES and (what not in ("owed", "pay") or rest[0] == team)
+        return now.startswith(f"{team},") and what != "owed"
 
 
 def _team(files: Files, player: str, season: str) -> str:
@@ -157,8 +169,9 @@ def _added(job: Job) -> list[tuple[str, str, str, str]]:
 
 def _by_hand(job: Job, move: dict) -> str:
     """The day a person wrote down for a move that got into the log later."""
-    for kind, day, _, player in _added(job):
-        if kind == move["kind"] and player in move["players"] and apart(day, move["day"]) <= NEAR:
+    for kind, day, team, player in _added(job):
+        same = kind == move["kind"] and player in move["players"] and team in move["teams"]
+        if same and apart(day, move["day"]) <= NEAR:
             return day
     return ""
 
@@ -173,6 +186,9 @@ def _moves(table: _Table, answers: dict) -> dict[str, str]:
             claims = {
                 one["day"] for one in answers["moves"] if one["kind"] == "claim" and one["players"] == move["players"]
             }
+            if _by_hand(job, move) == day != move["day"]:
+                table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", "a person added it with another day")
+                continue
             right = day == move["day"] or move["kind"] == "waive" and day > move["day"] and day in claims
             table.add(about, words, SAME if right else DIFFERENT, f"on {day}", f"on {move['day']}", serious=not right)
             continue
@@ -384,6 +400,7 @@ def _others(table: _Table, answers: dict) -> None:
         return Counter((r["team"], r["exception"], f"{r['status']} {r['amount']}".strip(), r["expires"]) for r in found)
 
     used = {fact["about"][1] for fact in answers["facts"] if fact["about"][0] in ("pay", "trade exceptions")}
+    used |= {team for kind, team in table.added.values() if kind != "waive"}
     old, new = them(table.start), them(table.job.files)
     for team, kind in sorted({one[:2] for one in (new - old) + (old - new)}):
         job, check = (", ".join(one[2] for one in part.elements() if one[:2] == (team, kind)) for part in (new, old))
@@ -438,7 +455,7 @@ def compare(answers: dict, start: Files, job: Job) -> dict:
         if not any(
             (one["kind"], one["day"]) == (kind, day) and player in one["players"] for one in answers["moves"]
         ):  # the log doesn't have it, or on another day
-            table.added |= {player} | ({team} if kind in ("trade", "claim", "signing") else set())
+            table.added[player] = kind, team
     missed = _moves(table, answers)
     for fact in answers["facts"]:
         if fact["about"][0] not in ("trade exceptions", "may lock", "contract"):

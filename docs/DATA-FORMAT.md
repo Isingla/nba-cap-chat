@@ -666,8 +666,8 @@ What it doesn't look at: picks, holds, rookie extensions, bonuses, dates in `tra
 | `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these |
 
 `serious` is a wrong fact that the job calls confirmed, a move it missed or put on the wrong day, or a change with no move behind it. Nothing is compared
-without the log, or when the two ran on different days or the job read more of the log than the check. A change that fits a move a person added by hand
-(`announced.csv`) is `for a person`, not serious, until the log has that move on the same day.
+without the log, or when the two ran on different days or the job read more of the log than the check. What a player's own move from `announced.csv`
+changed for him is `for a person`, not serious, until the log has that move on the same day. His team's trade exceptions aren't excused.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and

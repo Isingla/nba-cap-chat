@@ -594,11 +594,13 @@ def work_out(start: Files, read: dict) -> dict:
                     "kind": line["kind"],
                     "words": [],
                     "players": [],
+                    "teams": [],
                     "where": ["the NBA's log"],
                 },
             )
             one["words"].append(line["words"])
             one["players"].append(line["player"])
+            one["teams"] += [line[side] for side in ("team", "from") if side in line]
             for story in read["stories"]:
                 if line["player"] in story["players"] and apart(story["day"], line["day"]) <= NEAR:
                     one["where"].append(story["link"])

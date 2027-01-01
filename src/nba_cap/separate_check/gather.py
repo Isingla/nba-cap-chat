@@ -36,7 +36,7 @@ PLAN = re.compile(
     r"|\b(?:agree\w*|expected|nearing)\b",
     re.I,
 )
-EARLIER = re.compile(r"\b(?:recently|newly|just)[- ](?:acquired|signed|claimed|waived|added)\b", re.I)
+EARLIER = re.compile(r"\b(?:recently|newly)[- ](?:acquired|signed|claimed|waived|added)\b", re.I)
 SAYS_SO = re.compile(r"\b(?:signed|waived|acquired|claimed|converted|released|traded|re-signed)\b", re.I)
 CLEARED = re.compile(r"cleared (?:waivers|the waiver wire)|went unclaimed|clears waivers", re.I)
 
@@ -151,7 +151,9 @@ def said_of(words: str, name: str) -> set[str]:
         place = next((one for one in re.finditer(r"[^\W\d_]+", words) if plain(one[0]) == last), None)
     if not place:
         return set().union(*(kinds for _, kinds in done))
-    after_him = [kinds for start, kinds in done if not words[place.end() : start].strip() and start > place.start()]
+    after_him = [
+        kinds for start, kinds in done if kinds and not words[place.end() : start].strip() and start > place.start()
+    ]
     if after_him:  # "Winterbourne Waived By Herons"
         return after_him[0]
     before = [kinds for start, kinds in done if start < place.start()]

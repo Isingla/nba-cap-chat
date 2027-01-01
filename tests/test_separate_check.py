@@ -798,11 +798,11 @@ def test_a_page_whose_address_leaves_out_jr_is_found(world, start):
     assert "a person has to read it" in facts[("cleared", SALTMARSH)]["not_checked"]
 
 
-def by_hand(world, id_):
-    (path,) = (world.practice / "moves").glob("*.json")
-    moves = json.loads(path.read_text())
-    moves["moves"].append({"what": "made up", "log": [id_], "official": [], "facts": []})
-    path.write_text(json.dumps(moves))
+def by_hand(world, *ids):
+    """A move in the job's records for the day that a person wrote down for it."""
+    move = {"what": "made up", "log": list(ids), "official": [], "facts": []}
+    path = world.practice / "moves" / f"{ids[0].split()[2]}.json"
+    path.write_text(json.dumps({"moves": [move]}))
 
 
 @pytest.mark.parametrize(
@@ -840,10 +840,11 @@ def test_a_player_waived_by_a_team_he_was_not_on_by_our_count(both):
     assert status(found, "team", WHITLOCK) in ("not checked", "only the check has it")
 
 
+@pytest.mark.parametrize("caught_up", [False, True])
 @pytest.mark.parametrize("log_day", [None, "2026-12-30", "2026-12-31"])
-def test_a_right_move_that_a_person_added_is_not_called_wrong(both, log_day):
+def test_a_right_move_that_a_person_added_is_not_called_wrong(both, log_day, caught_up):
     """The Herons waived Winterbourne, and the log didn't have it. Later it does, sometimes on another day."""
-    by_hand(both, f"Announced waive 2026-12-30 PNH {WINTERBOURNE}")
+    by_hand(both, f"Announced waive 2026-12-30 PNH {WINTERBOURNE}", *["Waive 9"] * (caught_up and bool(log_day)))
     (row,) = rows_of(both, WINTERBOURNE)
     both.plant("salaries.csv", row, row.replace(",active,3612737", ",waived,1535621"))
     if log_day:
@@ -857,7 +858,27 @@ def test_a_right_move_that_a_person_added_is_not_called_wrong(both, log_day):
     if log_day == "2026-12-30":
         assert rows[("move", "Waive 9")] == "same" and rows[("team", WINTERBOURNE)] == "same"
     else:
-        assert not [row for row in found["serious"] if WINTERBOURNE in row["about"]]
+        assert not found["serious"]
+
+
+def test_a_move_a_person_added_excuses_nothing_else(both):
+    """A signing by the Foxes, and the job has him with the Goats. The Goats' dead money is wrong too."""
+    by_hand(both, f"Announced signing 2026-12-30 LKF {SALTMARSH} a Two-Way Contract")
+    with (both.practice / "salaries.csv").open("a") as file:
+        file.write(f"RDG,2026-27,{SALTMARSH},two-way,0,0,0,,yes,,,made up\n")
+        file.write("LKF,2026-27,9001,waived,500000,0,0,,yes,,,made up\n")
+    found = serious(both.compare())
+    assert {("team", SALTMARSH), ("owed", "LKF")} <= {tuple(about[:2]) for about, _ in found}
+
+
+def test_a_move_a_person_added_for_another_team_does_not_excuse_a_missed_one(both):
+    by_hand(both, f"Announced waive 2026-12-30 LKF {WINTERBOURNE}")
+    both.pages[LOG] = log(WAIVED, *SWAP, line("Waive 9", WINTERBOURNE, "emeric-winterbourne", "PNH", day="2026-12-29"))
+    both.now = NOW.replace(hour=14)
+    both.check()
+    answers = json.loads((run.newest(both.mine) / run.ANSWERS).read_text())
+    found = compare.compare(answers, both.start, run.job_in(both.practice))
+    assert (["move", "Waive 9"], "only the check has it") in serious(found)
 
 
 def test_a_later_waiver_does_not_excuse_a_trade_on_the_wrong_day(both):
@@ -928,6 +949,8 @@ def test_dead_money_from_before_that_is_called_confirmed_is_listed(both):
         ("Herons Sign Saltmarsh, Winterbourne Waived", "waive"),
         ("Herons Waive Recently Acquired Winterbourne", "waive"),
         ("Foxes Claim Winterbourne", "claim"),
+        ("Herons Waive Winterbourne To Sign Saltmarsh", "waive"),
+        ("Foxes Just Claimed Winterbourne", "claim"),
     ],
 )
 def test_what_a_title_says_about_one_player(title, said):
