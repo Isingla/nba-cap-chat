@@ -222,6 +222,51 @@ in the last year whom the team owes nothing only shows if he is here, so a missi
 | `going_by` | Whose word it is that he was bought out or stretched, while that isn't confirmed. Empty when it is |
 | `source` | Never empty |
 
+## awards.csv
+One row for each player who won an award that can raise his maximum salary on his own team (rule S9). An answer looks at the three seasons before this one, so the
+real list starts with 2023-24. **Add the new ones each year before July 1**, for the season that just ended.
+
+| Column | What it holds |
+|---|---|
+| `season` | The season he won it in |
+| `award` | `All-NBA first team`, `All-NBA second team`, `All-NBA third team`, `Defensive Player of the Year` or `MVP` |
+| `player_id` | Who won it. He doesn't have to be in `players.csv` |
+| `source` | Where that is from |
+
+Each All-NBA team has five players, and each of the others one. While a season has fewer, it isn't all in the list yet: an answer that could depend on it is "can't tell" and names
+the season.
+
+## team_changes.csv
+How a player with an award changed teams. After eight or nine years in the league, his awards only raise his maximum if he never did, or only by trade in his first four
+seasons (rule S9). After four years it doesn't matter.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | Who it's about |
+| `early_trades_only` | `yes` if he never changed teams since his first contract, or only by trade in his first four seasons. A trade of his rights before that contract doesn't count. `no` if he did it another way or later. Empty if it isn't known, which is the same as no row: "can't tell" if it matters |
+| `source` | Where that is from |
+
+Look at it again for a player who changes teams. No answer needs it the same season, because a player who is let go leaves no team with the rights it takes.
+
+## departures.csv
+What a player's contract guaranteed each time this season that a team waived him or traded him away. Over the limit, that team can't give him a
+two-way deal until July 1 (rule L14), also if he was claimed or has had other deals since. A player waived this season who isn't here is "can't tell" for every
+team. A 10-day deal that runs out is neither a waiver nor a trade. It sets off no other rule: what a team still owes and how it let him go are in
+`salaries.csv` and `let_go.csv`.
+
+| Column | What it holds |
+|---|---|
+| `team`, `player_id`, `day` | Who let him go, who he is, and the day he was waived or traded |
+| `how` | `waived` or `traded` |
+| `claimed_by` | The team that claimed him off those waivers. Empty if nobody did or it isn't known yet. `cleared` in `free_agents.csv` says which |
+| `two_way` | `yes` if it was a two-way deal. What those guarantee is never printed, so the rest can stay empty and the answer is "likely" |
+| `guaranteed` | What the contract itself guaranteed that day, this season and later ones together. Not what he was still owed, or what the league guarantees on January 10. Empty if there is no one figure |
+| `at_least`, `at_most` | The limits, when there is no one figure or it isn't confirmed. An empty `at_most` is no limit. Both stay empty beside a confirmed figure |
+| `going_by` | Whose word it is, while that isn't confirmed. Without a figure, the limits are then only that source's. Empty when it's confirmed |
+| `source` | Never empty |
+
+With no figure, no limits and nobody in `going_by`, nobody knows, and the answer is "can't tell".
+
 ## two_way_seasons.csv
 The seasons each player spent on two-way deals with each team, because three with one team is the most (rule L19). One row for each player, team
 and season, however many deals he had with it then. This season's belongs here too, but it's never counted twice. Seasons still to come don't:
@@ -520,7 +565,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 - The row in `free_agents.csv` of a player who was just waived is being checked until we know he cleared, and `cleared` says what we go by. A
   confirmed one has `yes`, or leaves it empty if he wasn't waived.
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv`, `draft_rights.csv`, `rookie_extensions.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years`, `tradeable_from` and an extension's `trade_bonus` say it in the cell itself.
+- In `departures.csv`, `let_go.csv`, `draft_rights.csv`, `rookie_extensions.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years`, `tradeable_from` and an extension's `trade_bonus` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the
@@ -559,13 +604,13 @@ What the job does with each kind of move:
 
 | Move | What changes |
 |---|---|
-| Waiver | His pay becomes dead money. It is being checked until we know he cleared waivers, even if two sites print it: a source says so, the log shows him signing as a free agent, or it shows no claim two days after his waivers end (`QUIET_DAYS` in `src/nba_cap/daily.py`). `cleared` in `free_agents.csv` is filled in and settled by the same test, for a two-way player too. `traded_away_by` there is what his `trade_facts.csv` row had, once this waiver counts (rule L13). His contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. If he was claimed by the time the job runs, the claim covers both |
-| Trade | Players, bonuses, exceptions, hard caps, dates and each player's last trade. A two-way player gets a `two_way_seasons.csv` row for his new team. Picks a team could have sent are marked unclear |
+| Waiver | His pay becomes dead money. It is being checked until we know he cleared waivers, even if two sites print it: a source says so, the log shows him signing as a free agent, or it shows no claim two days after his waivers end (`QUIET_DAYS` in `src/nba_cap/daily.py`). `cleared` in `free_agents.csv` is filled in and settled by the same test, for a two-way player too. `traded_away_by` there is what his `trade_facts.csv` row had, once this waiver counts (rule L13). His contract goes to `on_waivers.csv` until he clears, and a trade that brought him there is marked as waived in `last_trades.csv`. He gets a `let_go.csv` row that doesn't say yet if he was bought out or stretched, and `to_check` asks. A person answers with a `change` to that row in a record, and can do it again when a stretch comes later. The job never writes over the answer. He gets a `departures.csv` row too, with what his contract guaranteed, and `to_check` asks if nobody printed that and it matters. If he was claimed by the time the job runs, the claim covers both |
+| Trade | Players, bonuses, exceptions, hard caps, dates, each player's last trade, and a `departures.csv` row with what his contract guaranteed. A two-way player gets a `two_way_seasons.csv` row for his new team. Picks a team could have sent are marked unclear |
 | Signing | His `free_agents.csv` row goes. Who traded him away is worked out again for `trade_facts.csv`, from his row in the data we started with, the log and `rights_trades`, and `to_check` says so if that isn't what his `free_agents.csv` row had. His pay, with his years in the league for a minimum deal. A deal for the rest of the season can also cover the next one, so a source has to say which amount it is. Then the exception the team used, any hard cap, his holds, and when he can be traded. If nobody says what the team used, every exception it could be shows as being checked and none gets smaller. A hard cap can't be marked as unsure, so one that isn't sure goes to a person, and a team that had none stops showing as having none. An option from one source is written down with a note, and a guarantee only with two sources |
 | Two-way deal | The roster, a `two_way_seasons.csv` row for this season, and no team salary. `two_way_ends` stays empty, because the log doesn't say how long the deal is. A person fills it in once that is known, and `two_way_free_agent` too for someone with under two years in the league |
 | 10-day deal | The minimum for the days it lasts: ten, or until the team has played three games if that is longer (rule L14). The log has no line for its end, so the job works it out from the team's schedule. It takes him off the roster the day after, and what it paid still counts. He was neither bought out nor stretched, and `let_go.csv` says so |
 | Two-way turned into a regular deal | Like a signing. This season gets its `two_way_seasons.csv` row if it has none. The tax top-up goes by `two_way_free_agent`. If that is empty it counts, and `to_check` asks |
-| Claim | Every season of his deal moves to the new team, and his old team owes nothing. His `let_go.csv` row goes too. A two-way player gets a `two_way_seasons.csv` row for his new team |
+| Claim | Every season of his deal moves to the new team, and his old team owes nothing. His `let_go.csv` row goes too, but his `departures.csv` row stays and says who claimed him. A two-way player gets a `two_way_seasons.csv` row for his new team |
 | Extension | This season stays as it is. If only the total is printed, the split with 8% raises is our estimate and still being checked. Raises over 8% are never confirmed, here or for a signing |
 
 These go to the owner: rookie scale and substitute deals, a regular deal turned into a two-way one, and anything signed after the regular season. For a deal turned into a two-way one, that person also adds the `two_way_seasons.csv` row.
@@ -611,7 +656,7 @@ below), and the command is `python3 run_day.py`. The league files there are a wh
 |---|---|
 | The league files, with each `format-NAME.txt` | The starting point with every record in the practice copy's `moves/` |
 | `moves/` | A copy of the real records, plus the ones the job added |
-| `player_links.csv` | Starts as the real one, and links made by hand in the real one always count. Which player each site means: `source`, `theirs` (the site's id for him, or his name if it has no ids), `player_id` and `how` (`name` if the job linked him, `by hand` if a person did) |
+| `player_links.csv` | Starts as the real one, and links made by hand in the real one always count. Which player each site means: `source`, `theirs` (the site's id for him, or his name if it has no ids, or for Hoops Rumors the end of his page's address), `player_id` and `how` (`name` if the job linked him, `by hand` if a person did) |
 | `saved-days/DAY/TIME/` | One run, by New York time: each page as it came, `evidence.json` (a saved day, plus `read_at` and `sizes`, how many rows each source had) and `report.json`. The log is cut to this season. No run writes over another |
 | `told.json` | What the owner has been told, so that it's said once, and since when each move is open |
 | `undone.json` | Moves a person took out, by the league's name, with the day. The job leaves them out. Delete a line to let it try again |
@@ -650,6 +695,11 @@ Jimmy Butler's III). The team isn't enough if someone else in our data has the s
 He isn't `cleared waivers` if the story also names someone with another ending, or has his name both with and without the ending. A story
 that never writes the ending has to say that his team waived him. When it isn't clear, he waits for the two days.
 
+**Another first name:** Hoops Rumors calls a few players something else than the log does, such as Ron Holland for Ronald. The report then says
+that his page isn't there, or is about someone else. A person adds a line to the real `player_links.csv`: `Hoops Rumors,ron-holland,1641842,by hand`, where `theirs`
+is the end of the page's address. Only that page is read from then on, and its stories are searched for the site's own name for him. His Jr. or III from the log still
+counts, so a story about a relative with that name doesn't clear him. Look at the page first, because a father can have one too. A line taken out of the real file is gone in the next run.
+
 **Two players with one surname:** if a story also names another player we know of with his surname, a sentence with only the surname clears neither of them.
 One with the full name still does. A shorter or longer first name counts too, such as Ron for Ronald, but not for a coach: Mike Brown isn't Mikel.
 
@@ -663,7 +713,7 @@ two have in common. In the private repo the command is `python3 separate_check.p
 | File | What it holds |
 |---|---|
 | `sources.json` | What each site said, already read into rows. The stories' text isn't kept, only the sentence that says what happened |
-| `answers.json` | `saved_at`, `moves` (each one in the log, and where else it was found), `facts` and `outside_log`, stories about moves that the log doesn't have |
+| `answers.json` | `saved_at`, `today`, `moves` (each one in the log, and where else it was found), `facts`, `open_picks` (every pick a trade could have moved without the list naming it, and who could have it now) and `outside_log`, stories about moves that the log doesn't have |
 | `compared.json` | Added by the second step: every fact with both answers and a status, which answers were compared, and the `serious` ones |
 
 What it works out:
@@ -672,26 +722,40 @@ What it works out:
 - every season of every deal: one that is traded or claimed goes along as it is, and nobody else's changes
 - what a team owes someone it waived (S17). An amount that is only on Capsheets is never enough: our own math has to give it too
 - what each team has left of its trade exceptions (T1 to T8)
+- who can get each pick after a trade and the protection it moved with (#206). The log only says "draft consideration", so this comes from
+  Hoops Rumors' list of the season's trades, and only if every word about the pick is one the check knows. Nobody else's picks change
+- who has a player's draft rights (P5), and whose hold he is: one ends when he signs (M5), and a first-round pick's goes along with his rights (M6)
+- when a player can be traded (T11, T12, T16, T17) and combined with others (T13), who can't get him back (L13), and whose offer was matched (T14)
+- an extension of a rookie deal (L12). It goes along in a trade or a claim, and its trade bonus is gone after the first trade
+- that an old row in `linked_firsts.csv` is gone once one of its picks was traded
 
 What stays `not checked`, each with its reason: what a new deal, an extension or a 10-day deal pays (#187) and the exceptions it used,
 trade exceptions after a trade bonus, cap room, pay that wasn't guaranteed (L2) or a rookie extension (L12), a player one team waived twice, exceptions for
-injured players and the trade that sends such a player (L15), and later seasons that could be given up or stretched.
+injured players and the trade that sends such a player (L15), and later seasons that could be given up or stretched. And:
 
-What it doesn't look at: picks, holds, rookie extensions, bonuses, dates in `trade_facts.csv`, who traded a free agent away and the other files. `compared.json` counts the rows the job changed there in `rest`.
+- picks in a trade that the list doesn't have yet, calls not official, or describes in words that fit more than one pick. A wrong team that no trade
+  could have given the pick to is still serious
+- when a player can be traded after an extension that isn't of a rookie deal (T12), because it goes by what that pays, or after his deal became a
+  two-way deal. A day that no rule gives is still serious
+- when someone can be combined if his new team may have used cap room, what a new rookie extension pays, also after a trade, and a new row in `linked_firsts.csv`
+- how picks go together, such as "the better of two", when the list says only which picks moved
+- the rookie extension of a waived player. It stays in the file until he signs or is claimed
+
+What a pick turns into if it never arrives is left out of the list, so such a second-round pick is `for a person`. So is a pick whose words fit two answers.
+
+What it doesn't look at: bonuses, vetoes, and the other columns and files, such as a pick's `frozen` and all of `departures.csv` and `let_go.csv`. `compared.json` counts the rows the job changed there in `rest`.
 
 | Status | What it means |
 |---|---|
 | `same`, `different` | The two have the same answer or not. An amount can be $1 off |
 | `only the job has it`, `only the check has it` | A move or a fact that the other one doesn't have. An option, a guarantee or an amount from before the moves that became confirmed is listed here too, because the log never shows those |
-| `being checked` | The job itself says that it isn't confirmed yet. The note says if the two differ so far |
+| `being checked` | The job itself says that it isn't confirmed yet. The note says if the two differ so far. Also what the job always leaves to a person, such as draft rights and the taker's own pick in a swap, while it still says what it did at the start |
 | `not checked` | The check can't work it out. It never counts as the same |
-| `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these |
+| `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these. Also what is right after a move that only a person or the list has, and a pick whose teams are right and whose words the check can't read |
 
 `serious` is a wrong fact that the job calls confirmed, a move it missed or put on the wrong day, or a change with no move behind it. Nothing is compared
-without the log, or when the two ran on different days or the job read more of the log than the check. What a player's own move from `announced.csv`
-changed for him is `for a person`, not serious, until the log has that move on the same day. Three right answers still show
-as serious: a trade exception that an added claim used, what the old team owes after an added claim, and its dead money when he signs elsewhere after an
-added waiver.
+without the log, or when the two ran on different days or the job read more of the log than the check. A move that a person added in `announced.csv` is worked out like one in the
+log. What is right then is `for a person` until the log has the move too, because only a person says that he made it. What is wrong is still serious.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and

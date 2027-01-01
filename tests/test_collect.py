@@ -723,7 +723,58 @@ def test_a_page_with_only_old_stories_about_him_is_his(job):
 def test_when_neither_page_can_be_read_it_is_said_once(job, second):
     report = waived_junior(job, second=second)
     assert players_asked(job) == [WITH, WITHOUT]
-    assert about_him(report) == [f"Hoops Rumors' page for Abner Applewhite Jr. wasn't used: {second}"]
+    (said_once,) = about_him(report)
+    assert said_once.startswith(f"Hoops Rumors' page for Abner Applewhite Jr. wasn't used: {second}")
+    # The site may call him something else, so a page that isn't there says how to add it
+    assert ("to player_links.csv by hand, for player 9026" in said_once) == isinstance(second, NotFound)
+
+
+# A player Hoops Rumors calls by another first name: a person adds his page to player_links.csv
+
+
+AB, ABS_PAGE = PLAYER + "ab-applewhite", "Hoops Rumors,ab-applewhite,9026,by hand\n"
+
+
+def with_a_page_by_hand(job, page, line=ABS_PAGE, hour=8, **more):
+    others = {url: NotRead("it's down") for url in MINERS} | {WITH: NOT_THERE, WITHOUT: NOT_THERE, AB: page}
+    return job(NOW.replace(day=31, hour=hour), log=log(JUNIOR), links=NO_LINKS + BY_HAND + line, more=others | more)
+
+
+def test_a_page_added_by_hand_is_the_only_one_asked_for_and_can_clear_him(job):
+    """Its stories call him Ab, and the log and our data say Abner Jr."""
+    page = player_page("The Miners waived Ab Applewhite on Monday. Applewhite cleared waivers.", "Ab Applewhite")
+    report = with_a_page_by_hand(job, page)
+    assert players_asked(job) == [AB] and about_him(report) == []
+    assert [claim["what"] for claim in claims(job)] == ["cleared waivers"]
+    assert all(set(story) == {"title", "link", "published", "text", "claims"} for story in saved(job)["stories"])
+
+
+@pytest.mark.parametrize("text", ["Abner Applewhite cleared waivers.", "Ab Applewhite has until Wednesday."])
+def test_a_story_on_a_page_added_by_hand_about_someone_else_does_not_clear_him(job, text):
+    """Another player in our data is called Abner Applewhite, and Abner can't be this page's own name for him."""
+    with_a_page_by_hand(job, player_page(f"The Miners waived Ab Applewhite. {text}", "Ab Applewhite"))
+    assert claims(job) == [] and len(saved(job)["stories"]) == 1
+
+
+def test_a_page_added_by_hand_can_leave_out_his_ending_in_its_title(job):
+    line = ABS_PAGE.replace("ab-applewhite", "ab-applewhite-jr")
+    page = player_page("Ab Applewhite Jr. cleared waivers.", "Ab Applewhite")
+    report = with_a_page_by_hand(job, NOT_THERE, line, **{AB + "-jr": page})
+    assert about_him(report) == [] and len(claims(job)) == 1
+
+
+@pytest.mark.parametrize(
+    ("page", "why"),
+    [
+        (player_page("Applewhite cleared waivers.", "Abner Applewhite Sr."), "that is about Abner Applewhite Sr."),
+        (player_page("Applewhite cleared waivers.", "Ab Applewhite Sr."), "that is about Ab Applewhite Sr."),
+        (NOT_THERE, "it answered 404"),
+    ],
+)
+def test_a_wrong_page_by_hand_is_said_and_no_other_is_tried(job, page, why):
+    report = with_a_page_by_hand(job, page)
+    (said_once,) = about_him(report)
+    assert why in said_once and players_asked(job) == [AB] and saved(job)["stories"] == []
 
 
 def test_a_name_without_an_ending_asks_for_one_page(job):
@@ -1115,3 +1166,30 @@ def test_nothing_is_read_once_the_whole_season_is_in(job):
     job.start["games.csv"] += "2026-10-20,HCG,PNH,HCG,x\n2027-04-11,none,none,none,x\n"
     job(datetime(2027, 4, 20, 13, 0, tzinfo=UTC))
     assert job.results_asked == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The Goats waived Ab Applewhite Sr. on Monday. Ab Applewhite Sr. cleared waivers.",
+        "The Miners waived Ab Applewhite Jr. Ab Applewhite III cleared waivers.",
+        "Ab Applewhite Sr., father of Ab Applewhite Jr., is a coach. Applewhite cleared waivers.",
+        "The Goats waived Ab Applewhite. Applewhite cleared waivers.",  # he was the Miners'
+    ],
+)
+def test_a_relatives_waivers_on_a_page_added_by_hand_do_not_clear_him(job, text):
+    with_a_page_by_hand(job, player_page(text, "Ab Applewhite"))
+    assert claims(job) == [] and len(saved(job)["stories"]) == 1
+
+
+def test_a_page_corrected_by_hand_takes_the_place_of_the_wrong_one(job):
+    page = player_page("The Miners waived Ab Applewhite.", "Ab Applewhite")
+    with_a_page_by_hand(job, page, ABS_PAGE.replace("ab-", "aa-"), **{PLAYER + "aa-applewhite": NOT_THERE})
+    job.asked.clear()
+    with_a_page_by_hand(job, page, hour=20)
+    assert players_asked(job) == [AB] and "aa-applewhite" not in (job.practice / "player_links.csv").read_text()
+
+
+def test_a_page_about_someone_else_says_how_to_add_his(job):
+    report = waived_junior(job, player_page("He signed.", "Somebody Else"))
+    assert "it's about Somebody Else. If he has another page there, add the end of its address" in about_him(report)[0]

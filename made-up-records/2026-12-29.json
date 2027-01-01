@@ -126,6 +126,27 @@
             "https://news.example/quillfeather-trade"
           ],
           "checked": "2026-12-30"
+        },
+        {
+          "file": "departures.csv",
+          "add": {
+            "team": "RDG",
+            "player_id": "9057",
+            "day": "2026-12-29",
+            "how": "traded",
+            "claimed_by": "",
+            "two_way": "no",
+            "guaranteed": 2837738,
+            "at_least": "",
+            "at_most": "",
+            "going_by": ""
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://log.example/moves",
+            "https://news.example/quillfeather-trade"
+          ],
+          "checked": "2026-12-30"
         }
       ]
     }

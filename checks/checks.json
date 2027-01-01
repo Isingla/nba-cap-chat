@@ -151,6 +151,14 @@
       "commands": [["python3", "checks/real_rookie_extensions.py"]]
     },
     {
+      "id": "real-awards",
+      "step": 3,
+      "remember": true,
+      "what": "Through the real command line: Jalen Duren's maximum with the Pistons just before he signed is the one that was reported, and no other team's is that high",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_awards.py"]]
+    },
+    {
       "id": "real-most",
       "step": 3,
       "remember": true,

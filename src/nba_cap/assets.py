@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
 from functools import reduce
+from math import inf
 from operator import or_
 
 from .facts import DAYS_ON_WAIVERS, FIRST, SECOND, figures, season_after, season_of
@@ -448,6 +449,137 @@ def let_go(rows: list[Row], teams: Collection[str], players: Collection[str]) ->
     return tuple(found)
 
 
+WAIVED, TRADED = "waived", "traded"  # how a team let a player go, in departures.csv
+
+
+@dataclass(frozen=True)
+class Guarantee:
+    """What a contract guaranteed, as far as we know. least and usual go by our figures, and surely and most by how far
+    off those could be. They are all the same once it's confirmed."""
+
+    surely: float
+    least: float
+    usual: float
+    most: float
+
+
+@dataclass(frozen=True)
+class Departure:
+    """One time this season that a team waived a player or traded him away, for rule L14.
+
+    guaranteed is what his contract itself guaranteed then, this season and later ones together. While that isn't
+    settled, at_least and at_most are how far off it can be, and None for at_most is no limit. going_by is whose word it
+    is while it isn't confirmed. claimed_by is the team that claimed him, if one did.
+    """
+
+    team: str
+    player: str
+    day: date
+    how: str
+    two_way: bool = False
+    guaranteed: int | None = None
+    at_least: int = 0
+    at_most: int | None = None
+    going_by: str = ""
+    claimed_by: str | None = None
+    source: str = ""
+
+    @property
+    def guarantee(self) -> Guarantee:
+        most = inf if self.at_most is None else self.at_most
+        if self.guaranteed is not None:
+            figure = self.guaranteed
+            return Guarantee(self.at_least, figure, figure, most) if self.going_by else Guarantee(*[figure] * 4)
+        if self.going_by:  # the limits are only that source's
+            return Guarantee(0, self.at_least, most, inf)
+        return Guarantee(self.at_least, self.at_least, most, most)
+
+
+def departures(
+    rows: list[Row] | None, teams: Collection[str], players: Collection[str]
+) -> tuple[Departure, ...] | None:
+    """None if the data doesn't have the file yet. Then nobody's guarantee is known."""
+    if rows is None:
+        return None
+    unique(rows, "team", "player_id", "day", "how")
+    found = []
+    for row in rows:
+        team, player = row.known("team", teams, "teams.csv"), row.known("player_id", players, "players.csv")
+        how, two_way = row.one_of("how", (WAIVED, TRADED)), YES_NO.get(row.one_of("two_way", YES_NO), False)
+        figure, least, most = (row.dollars(column) for column in ("guaranteed", "at_least", "at_most"))
+        by = row.cells["going_by"]
+        if figure is not None and not by:
+            row.empty(["at_least", "at_most"], "when guaranteed is confirmed. If it isn't, going_by says whose it is")
+        if by and figure is None and most is None and not least:
+            row.bad("going_by says whose word the guarantee is, and there is no amount")
+        inside = [amount for amount in (least, figure, most) if amount is not None]
+        if inside != sorted(inside):
+            row.bad("guaranteed has to be from at_least to at_most")
+        claimed_by = row.known("claimed_by", teams, "teams.csv") if row.cells["claimed_by"] else None
+        if claimed_by and how == TRADED:
+            row.bad("claimed_by is for a player who was waived")
+        if claimed_by == team:
+            row.bad("claimed_by is the team that waived him")
+        about = {"two_way": two_way, "guaranteed": figure, "at_least": least or 0, "at_most": most, "going_by": by}
+        found.append(
+            Departure(team, player, row.day("day"), how, claimed_by=claimed_by, source=row.text("source"), **about)
+        )
+    return tuple(found)
+
+
+MVP = "MVP"
+# Each award, and how many players get it. A season with fewer isn't all in the list yet
+AWARDS = {
+    "All-NBA first team": 5,
+    "All-NBA second team": 5,
+    "All-NBA third team": 5,
+    "Defensive Player of the Year": 1,
+    MVP: 1,
+}
+
+
+@dataclass(frozen=True)
+class Award:
+    """One player who won it (rule S9)."""
+
+    season: str
+    award: str
+    player: str
+    source: str = ""
+
+
+def awards(rows: list[Row] | None) -> tuple[Award, ...] | None:
+    """None if the data doesn't have the list yet. The player doesn't have to be in players.csv: he may have left."""
+    if rows is None:
+        return None
+    unique(rows, "season", "award", "player_id")
+    found, team, winners = [], {}, Counter()
+    for row in rows:
+        one = Award(row.season(), row.one_of("award", AWARDS), row.text("player_id"), row.text("source"))
+        if one.award.startswith("All-NBA"):
+            other = team.setdefault((one.season, one.player), one.award)
+            if other != one.award:
+                row.bad(f"player {one.player} is also on the {other} of {one.season}")
+        winners[one.season, one.award] += 1
+        if winners[one.season, one.award] > AWARDS.get(one.award, 0) > 0:
+            row.bad(f"{one.season} has more than {AWARDS[one.award]} for {one.award}")
+        found.append(one)
+    return tuple(found)
+
+
+def team_changes(rows: list[Row] | None, players: Collection[str]) -> dict[str, bool | None] | None:
+    """Who never changed teams, or only by trade in his first four seasons. None for a player if it isn't known."""
+    if rows is None:
+        return None
+    unique(rows, "player_id")
+    found = {}
+    for row in rows:
+        row.text("source")
+        value = row.one_of("early_trades_only", (*YES_NO, ""))
+        found[row.known("player_id", players, "players.csv")] = YES_NO.get(value)
+    return found
+
+
 def two_way_ends(row: Row, now: str, deal: str | None) -> tuple[str | None, str]:
     """The last season of his two-way deal, and whose word that is while only one source has it. deal is the status of
     his contract this season, if he has one."""
@@ -725,6 +857,7 @@ class TradeFacts:
     years: int | None = None  # in the league. No trade needs them, only a team that signs him once he is waived
     years_by: str = ""
     two_way_free_agent: bool | None = None  # whether he signed his two-way deal as one (rule M3)
+    signed_on: date | None = None  # never in the data. Only for a made-up deal whose wait doesn't show it (T12)
     unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
 
 

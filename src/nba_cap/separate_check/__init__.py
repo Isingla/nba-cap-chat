@@ -10,4 +10,5 @@ SHARED = (
     "the season's figures in rules/figures.json, such as the minimums and the league's dates",
     "the addresses and the sites' numbers for each team, in team_ids.json",
     "the sites themselves: if the NBA's log or Capsheets is wrong, both can be wrong",
+    "Hoops Rumors' list of trades, if that is also where a person read which picks and draft rights moved",
 )

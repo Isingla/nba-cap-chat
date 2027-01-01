@@ -80,7 +80,8 @@ def compare_saved(mine: Path, start: Files, job: Job, now: datetime) -> dict:
     about |= {"answers": hashlib.sha256(text.encode()).hexdigest(), "job_ran_on": job.day}
     found = about | {"shared_with_the_job": answers["shared_with_the_job"], "not_read": answers["not_read"]}
     newer = _newer(answers, job)
-    found |= NOTHING | {"why": newer} if newer else compare(answers, start, job)
+    sources = json.loads((mine / SOURCES).read_text(encoding="utf-8"))
+    found |= NOTHING | {"why": newer} if newer else compare(answers, start, job, sources)
     _save(mine / COMPARED, found)
     return found
 
