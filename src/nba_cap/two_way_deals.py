@@ -275,7 +275,8 @@ def _waived_from(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: d
         return []
     last = held if held and held.contract[0].team == offer.team else None
     ours = offer.player, offer.team
-    times = sum((one.player, one.team) == ours and one.ended >= since for one in league.let_go)
+    ended = [one.ended for one in league.let_go if (one.player, one.team) == ours]
+    times = sum(day >= since for day in ended)
     found, seen = [], 0
     last_was_two_way = last.contract[0].status == "two-way" if last else free.old_salary == 0
     left = _left_behind(league, offer, last) if last else ()
@@ -283,7 +284,7 @@ def _waived_from(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: d
     if last and not last_was_two_way:
         seen += 1
         found.append(_in_writing(league, offer, free, amounts, last.contract, "waived"))
-    if earlier:
+    if earlier and (times or not ended):  # not from last season
         seen += sum(s.season == league.season for s in earlier) or 1
         found.append(_still_owed(league, earlier, "waived"))
     on_two_way = any((one.player, one.team, one.season) == (*ours, league.season) for one in league.two_way_seasons)

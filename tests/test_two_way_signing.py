@@ -255,6 +255,12 @@ def test_a_team_that_owes_him_nothing_because_he_was_claimed(sign):
     assert sign("Gulls", "Applegate", "two-way", 1, edits=edits)["verdict"] == "can't tell"
 
 
+def test_an_old_debt_does_not_count_when_another_team_waived_him_this_season(sign):
+    edits = [let_go("HCG,9102,2025-11-01,no,no,2026-27,,made up"), owed(900_000)]
+    edits.append(free_agent("1", "2026-11-10", "2026-11-12", "1357763"))
+    assert sign("Gulls", "Applegate", "two-way", 1, edits=edits)["verdict"] == "legal"
+
+
 @pytest.mark.parametrize("waived", ["2026-11-10", "2026-10-10"])
 def test_a_two_way_deal_can_guarantee_too_much_as_well(sign, waived):
     """Up to $90,957 a season before opening night, October 20, and then up to half of his pay (II 11(c)(i))."""
