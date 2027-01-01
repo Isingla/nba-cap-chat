@@ -32,7 +32,7 @@ All of it was tried on a mockup with made-up teams, players and win numbers, in 
 - Every trade or signing someone tries is a **checkpoint**. Tapping it goes back to how the teams stood then, and the other path stays saved.
 - From the second move on, a small line above the box says "3 moves". A tap lists them, any can be removed, and the later ones are checked again.
 - Sharing makes a picture card with a link to just that answer, and a box to ask a question of their own. The card shows the verdict,
-  who gets what, wins and one line. If a first moved, it shows no wins.
+  who gets what, wins and one line, with the logo and the data's date at the bottom. If a first moved, it shows no wins.
 - Compare two versions of a trade: both on one chart, and below it only what's different.
 
 ## Questions it can't fully answer
@@ -92,9 +92,12 @@ We haven't decided if the site launches with this. The page works with or withou
 ## Limits, privacy and hosting
 - 20 questions a visitor a day to start. The final number comes after we measure real costs. Only messages the AI reads count. When someone runs out, one line says
   so and the simple builder shows. Saved chats and team pages still work.
-- We keep questions and answers for 90 days, without a name or address, and the page says so in one line. The code that counts a visitor's
+- We keep questions and answers for 90 days, without a name or address, and the page says so in one line. That line also says why, who reads them and not to type
+  anything private. The code that counts a visitor's
   questions is deleted every day and never attached to them.
 - "This looks wrong" sits in Details. One tap, with a note if they want, sends the question, the answer and the data's date to a private list for Ishaan.
+- Questions we couldn't answer, or may have got wrong, are marked and counted by topic, so we see what to build and fix (Ishaan, 2026-12-31). How is in
+  [CHAT-AI.md](CHAT-AI.md#learning-from-questions).
 - The page starts on Vercel's free plan, with a warning before its limits. That plan is for non-commercial use only
   ([Vercel](https://vercel.com/docs/plans/hobby)). First test that our Python code runs there.
 - Parts: shadcn/ui with its AI Elements, and Vercel's AI SDK on the page only. The rules stay in our Python code.

@@ -58,10 +58,56 @@ Nothing blocks every trick, so the plan is that a trick gets nobody anything.
   the rest works. Nothing turns off by itself.
 - **Saved chats** open as they were, with their date and a "check again" button, even after the site changes.
 
+## Learning from questions
+Decided by Ishaan 2026-12-31, to see what people want and what to fix:
+- Every question we can't answer is saved with the reason.
+- Likely misreads are marked even if nobody reports them.
+- A private page groups them by topic, most asked first.
+- Each wrong answer we fix joins the test questions.
+
+The details below are our pick.
+
+**Every saved question gets one result.** It's a mark on the question we already keep for 90 days, not a second copy.
+
+| Result | What it means |
+|---|---|
+| Answered | A full answer, including "not legal" |
+| Can't tell | The answer was "can't tell", with the rule or the missing figure behind it |
+| Not built yet | A rule or a kind of question we don't do, such as an extension or who to trade for |
+| Asked back | We needed to know more, or something in the question was wrong |
+| Didn't fit | The AI's form failed our check |
+| Turned off | That kind of answer was switched off |
+| Broke | An error, or it took too long |
+| Off topic | Betting, injuries and so on. Tricks are marked apart, so they don't look like demand |
+
+- **The topic comes from a list we write,** such as "extensions" or "trade ideas". When we can't do what was asked, the AI picks one in the form, or "other". It
+  never writes a topic of its own. Everywhere else our code knows the topic from the form.
+- **When the AI is off or someone has used up their 20,** nothing reads the message, so we count it and don't save the words.
+
+**Ones we may have got wrong** are marked from three places:
+- "This looks wrong" reports. These come first.
+- The visitor changed the "what we checked" line.
+- They asked again within a minute about the same team or player. The page notices this on the visitor's own device and sends only the mark, so we never
+  link two questions to one person.
+
+The last two are hints. People also change a trade just to try something, so they never count as mistakes until Ishaan has looked.
+
+**The list is on Ishaan's private page,** grouped by topic and result, most asked first, for the last week, month or 90 days. It counts questions, not people,
+because we don't know who asked. A tap opens the questions, each with its form, answer, data date and AI version. Ishaan marks a topic new, planned, fixed or
+won't do. If a fixed one comes up again, it goes back to new.
+
+**A fixed question joins the 200-question test in our own words.** This repo is public, so nothing a visitor typed ever goes in it or in a ticket.
+
+**Privacy:**
+- After 90 days the question, its answer and any report with its note are deleted. Only the counts stay: week, topic, result and how many.
+- Email addresses, phone numbers and links are taken out before a question is saved. That won't catch everything, so the line on the page asks people not to
+  type anything private, and Ishaan can delete any question right away.
+- The line on the page says all of it: questions are kept for 90 days to improve the site, Ishaan can read them, and an AI company reads them.
+
 ## Before everyone gets it
 1. The 200-question test passes.
 2. About 20 people use it for two weeks with a private link, on Vercel's free address (Ishaan, 2026-12-31). The site's own address is bought later.
-   They're told that Ishaan reads their questions. Every misread one is fixed and joins the test. Real costs from this set the final limits.
+   They're told that Ishaan reads their questions. Every misread one is fixed and joins the test in our own words, and the list of what they asked for picks what we build next (our pick). Real costs from this set the final limits.
 
 The site shows everything we planned with real data: salaries, picks, hard caps, exceptions and the player ranking. If a source objects, we deal with it then
 (Ishaan, 2026-12-31). The raw data stays in the private repo.
