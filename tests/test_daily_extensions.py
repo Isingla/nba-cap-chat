@@ -198,14 +198,14 @@ def test_an_extension_can_be_confirmed_after_he_is_traded(start):
         "state": "confirmed",
         "checked": "2026-12-29",
         "rule": "T9",
-        "sources": ["made up"],
+        "sources": ["https://official.example/log"],
     }
     trade = json.dumps(
         {
             "moves": [
                 {
                     "what": "He is traded",
-                    "official": "https://official.example/log",
+                    "official": ["https://official.example/log"],
                     "log": ["Trade 9"],
                     "facts": [used],
                 }

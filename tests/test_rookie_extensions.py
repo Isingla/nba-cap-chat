@@ -210,6 +210,13 @@ def test_the_next_move_knows_that_the_rest_of_the_exception_is_not_sure(plan):
     assert moves[1]["verdict"] == "likely not legal" and any("exception" in fact["what"] for fact in rests_on)
 
 
+def test_the_table_at_the_end_does_not_give_that_amount_as_sure(league, words):
+    for edit in BIG_EXCEPTION:
+        league(*edit)
+    said = words("scenario", *INTO_IT, "then", "waive", "Goats", "9055", "--data", league.folder)
+    assert "about $2,000,000" in said.split("Trade exception (Made by")[-1]
+
+
 # A trade bonus in the extension
 
 
