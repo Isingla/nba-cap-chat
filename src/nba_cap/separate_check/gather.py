@@ -5,12 +5,13 @@ import re
 from collections.abc import Callable, Mapping
 from datetime import date
 
-from . import sites
+from . import sites, trades
 from .fetch import Unread
 from .plain import Files, after, apart, plain, rows
 
 LOG = "https://stats.nba.com/js/data/playermovement/NBA_Player_Movement.json"
 MOVES = "https://www.hoopsrumors.com/transactions"
+TRADES = "Hoops Rumors' list of trades"
 LOOK_BACK = 10  # days of stories to compare with the log
 MOST_PAGES = 15  # of Hoops Rumors' moves
 FRESH = 6  # days after a waiver that a story can still say he cleared
@@ -53,13 +54,16 @@ def read_all(
     """What each site says on this day. start is the data from before the moves, and teams is team_ids.json."""
     league, not_read = json.loads(start["league.json"]), []
     since, season = league["as_of"], _season(league["as_of"])
+    pages: dict[str, str] = {}
 
     def page(what: str, url: str | list[str], parse: Callable[[str], object]) -> object | None:
         """What a page says. With more than one address, the first that can be read counts."""
         problems = []
         for one in [url] if isinstance(url, str) else url:
             try:
-                return parse(read(one))
+                if one not in pages:
+                    pages[one] = read(one)
+                return parse(pages[one])
             except Unread as why:
                 problems.append(f"{why}. {one}")
             except (ValueError, TypeError, KeyError, AttributeError, IndexError) as error:
@@ -79,8 +83,20 @@ def read_all(
     found |= {"log": [line for line in log[0] if line["day"] <= day], "log_size": log[1]}
     names = {row["team"]: f"{row['city']} {row['name']}" for row in rows(start, "teams.csv")}
     lines = [line for line in found["log"] if line["day"] >= since]
+    known = players(start, found["log"])
+    first = stories_since or max(since, after(day, -LOOK_BACK))
+    found["stories"] = _from_teams(page, teams, names, known, found["log"], first) + _from_rumors(page, known, first)
     moved = [line for line in lines if line["kind"] in ("trade", "waive", "claim")]
-    for team in sorted({line[side] for line in moved for side in ("team", "from") if side in line}):
+    sheets = {line[side] for line in moved for side in ("team", "from") if side in line}
+    # A team's own story about a move that the log lacks. Once a person adds that move, the team's page settles it.
+    sheets |= {
+        story["team"]
+        for story in found["stories"]
+        for player in story["players"]
+        if story["team"]
+        and not in_log(found["log"], player, story["day"], said_of(story["sentence"] or story["title"], known[player]))
+    }
+    for team in sorted(sheets):
         place, year = names[team].lower().replace(" ", "-"), int(season[:4])
         url = f"https://www.capsheets.com/{place}-cap-sheet-{year}-{year + 1}-season/"
         sheet = page(
@@ -94,9 +110,9 @@ def read_all(
         games = page(what, f"{url}&per_page=100", lambda text, t=team: sites.game_days(text, t, season))
         if games:
             found["schedules"][team] = games
-    known = players(start, found["log"])
-    first = stories_since or max(since, after(day, -LOOK_BACK))
-    found["stories"] = _from_teams(page, teams, names, known, found["log"], first) + _from_rumors(page, known, first)
+    found["trades"] = _list_of_trades(page, season)
+    if not found["trades"] and not any(line["kind"] == "trade" for line in lines):  # before the first there is no list
+        not_read[:] = [one for one in not_read if not one.startswith(TRADES)]
     for line in lines:
         if line["kind"] == "waive" and after(line["day"], FRESH) >= day:
             url = f"https://www.hoopsrumors.com/players/{line['slug']}"
@@ -204,6 +220,18 @@ def _from_rumors(page: Callable, known: Mapping[str, str], first: str) -> list[d
         if not stories or min(story["day"] for story in stories) < first:
             return found
     return found
+
+
+def _list_of_trades(page: Callable, season: str) -> list[dict] | None:
+    """Every page of Hoops Rumors has a link to this season's list. None if it can't be read."""
+
+    def find(text: str) -> str:
+        if not (url := trades.address(text, season)):
+            raise Unread(f"it has no link to the list of {season} trades")
+        return url
+
+    url = page(TRADES, MOVES, find)
+    return page(TRADES, url, lambda text: trades.trades(text, season)) if url else None
 
 
 def in_log(log: list[dict], player: str, day: str, kinds: set[str]) -> list[dict]:
