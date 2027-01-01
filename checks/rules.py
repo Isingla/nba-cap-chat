@@ -20,6 +20,10 @@ from pathlib import Path
 
 from files import ROOT
 
+sys.path.insert(0, str(ROOT / "src"))
+
+from nba_cap.facts import fill  # noqa: E402
+
 COUNTS = {"now": 64, "later": 9, "skip": 12}
 KINDS = {
     "salary cap",
@@ -42,10 +46,22 @@ LEAN_LINK = re.compile(r"https?://[\w.-]+\.\w+/\S*")  # one old guide only answe
 LEANS = {"legal", "not legal"}
 CALLS = {f"we say {lean}" for lean in LEANS}
 RULE_ID = re.compile(r"\b[A-Z]\d{1,2}\b")
+NAMED_IN_CODE = re.compile(r"""["']([A-Z]\d{1,2})["']""")
+LONGEST_EXPLANATION = 420  # letters, about five lines on a phone
+NEVER_ON_SCREEN = re.compile(  # CONTEXT.md
+    r"\b(exceptions?|hard[- ]capp?(?:ed|s)?|cap space|repeaters?|cap holds?|dead cap|mle|tpe|dpe|salary-matching)\b",
+    re.I,
+)
+TYPED_AMOUNT = re.compile(r"\$\s?\d|\d,\d{3}|\bmillion\b", re.I)
 
 
 def load(root: Path) -> list[dict]:
     return json.loads((root / "rules" / "rules.json").read_text())["rules"]
+
+
+def amounts_by_season(root: Path) -> dict:
+    path = root / "rules" / "figures.json"
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
 def plain(text: str) -> str:
@@ -172,6 +188,45 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str], copied: set[str]
     return [f"{rule.get('id') or rule.get('name') or 'a rule'}: {problem}" for problem in found]
 
 
+def explained_ids(root: Path, listed: list[dict]) -> set[str]:
+    """The rules a trade or signing answer can name: every one we build now, and any other that the answers' code names.
+
+    The daily job's code and the separate check are left out, because their rules never reach an answer.
+    """
+    code = [path for path in (root / "src" / "nba_cap").glob("*.py") if not path.name.startswith("daily")]
+    named = {found for path in code for found in NAMED_IN_CODE.findall(path.read_text())}
+    return {str(rule.get("id")) for rule in listed if rule.get("status") == "now" or rule.get("id") in named}
+
+
+def explanation_problems(rule: dict, amounts: dict | None) -> list[str]:
+    """What is wrong with the plain words an answer shows for this rule."""
+    explanation = rule["explanation"]
+    text, found = str(explanation.get("text") or "").strip(), []
+    if not text:
+        return ["explanation is missing"]
+    if not 1 <= len(re.findall(r"[.?!](?=\s+[A-Z](?!T\b)|$)", text)) <= 3:
+        found.append("explanation must be one to three sentences")
+    if len(text) > LONGEST_EXPLANATION:
+        found.append(f"explanation is too long: {len(text)} letters, and {LONGEST_EXPLANATION} is the most")
+    for word in NEVER_ON_SCREEN.findall(text):
+        found.append(f'explanation says "{word}", which we never say on screen. See CONTEXT.md')
+    for other in RULE_ID.findall(text):
+        found.append(f"explanation names rule {other}. Say what it is instead")
+    if TYPED_AMOUNT.search(text):
+        found.append("explanation has an amount typed in. Name one from rules/figures.json, such as {cap}")
+    filled = fill(text, amounts)
+    if filled is None or "{" in filled:
+        found.append("explanation names a figure that isn't in rules/figures.json for its season")
+    is_open = any(rule.get(field) for field in ("not_confirmed", "leans", "likely"))
+    if is_open and "confirmed" not in text:
+        found.append("explanation has to say what isn't confirmed")
+    if not is_open and "confirmed" in text:
+        found.append("explanation says something isn't confirmed, but the rule has nothing open")
+    if not is_day(str(explanation.get("compared"))):
+        found.append("explanation needs compared: the day someone who didn't write it compared it with the quotes")
+    return found
+
+
 def problems(root: Path = ROOT) -> list[str]:
     listed = load(root)
     record_path = root / "rules" / "matched.json"
@@ -183,14 +238,21 @@ def problems(root: Path = ROOT) -> list[str]:
     counts = {status: sum(rule.get("status") == status for rule in listed) for status in COUNTS}
     if counts != COUNTS:
         found.append(f"the list has {say_counts(counts)}. It should have {say_counts(COUNTS)}")
+    needed = explained_ids(root, listed)
     for rule in listed:
         found += rule_problems(rule, set(ids), matched, copied)
+        name = rule.get("id") or rule.get("name") or "a rule"
+        if rule.get("explanation"):
+            amounts = amounts_by_season(root).get(rule.get("season"))
+            found += [f"{name}: {problem}" for problem in explanation_problems(rule, amounts)]
+        elif rule.get("id") in needed:
+            found.append(f"{name}: explanation is missing: say the rule in plain words, because answers name it")
     leans = [lean.get("id") for rule in listed for lean in rule.get("leans", [])]
     found += [f"lean {i}: this id is used twice" for i in sorted({i for i in leans if i and leans.count(i) > 1})]
     card = root / "rules" / "scorecard.json"
     found += scorecard_problems(json.loads(card.read_text())) if card.exists() else ["rules/scorecard.json is missing"]
     page = root / "rules" / "README.md"
-    if not found and (not page.exists() or page.read_text() != render(listed)):
+    if not found and (not page.exists() or page.read_text() != render(listed, amounts_by_season(root))):
         found.append("rules/README.md doesn't match rules.json. Run --page")
     return found
 
@@ -241,8 +303,10 @@ def render_lean(lean: dict) -> list[str]:
     ]
 
 
-def render_rule(rule: dict) -> str:
+def render_rule(rule: dict, amounts: dict | None) -> str:
     lines = [f"### {rule['id']}. {rule['name']}", "", rule["summary"], ""]
+    if said := rule.get("explanation"):
+        lines += [f"> **In plain words:** {fill(said['text'], amounts) or said['text']}", ""]
     lines.append(f"- **Kind:** {rule['kind']}. **Season:** {rule['season']}")
     if rule.get("why"):
         lines.append(f"- **Why {rule['status']}:** {rule['why']}")
@@ -273,7 +337,7 @@ def render_rule(rule: dict) -> str:
 HEADINGS = {"now": "Build now", "later": "Build later", "skip": "Skip"}
 
 
-def render(listed: list[dict]) -> str:
+def render(listed: list[dict], amounts: dict) -> str:
     counts = say_counts({status: sum(rule["status"] == status for rule in listed) for status in COUNTS})
     unsure = [rule for rule in listed if rule.get("not_confirmed")]
     out = [
@@ -291,12 +355,12 @@ def render(listed: list[dict]) -> str:
     ]
     for status, heading in HEADINGS.items():
         out.append(f"## {heading}")
-        out += [render_rule(rule) for rule in listed if rule["status"] == status]
+        out += [render_rule(rule, amounts.get(rule["season"])) for rule in listed if rule["status"] == status]
     return "\n\n".join(out) + "\n"
 
 
 def write_page(root: Path = ROOT) -> None:
-    (root / "rules" / "README.md").write_text(render(load(root)))
+    (root / "rules" / "README.md").write_text(render(load(root), amounts_by_season(root)))
 
 
 def main(args: list[str]) -> int:

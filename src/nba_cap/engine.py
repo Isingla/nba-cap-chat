@@ -8,7 +8,7 @@ from functools import partial
 from . import draft_rights, reported
 from .data import League
 from .dates import next_open_day
-from .facts import cite, day_in_words, figures, last_day
+from .facts import cite, day_in_words, explain, figures, last_day
 from .limits import LEGAL
 from .most import AskedMost, most_offer
 from .names import find
@@ -118,7 +118,7 @@ def answer(
         "players": found,
         "reported": reported.about(league, asked_about, added),
         "questions": questions,
-        "rules": {rule: cite(rule) for rule in sorted(rules)},
+        "rules": {rule: cite(rule) | {"explanation": explain(rule, league.season)} for rule in sorted(rules)},
     }
 
 

@@ -1,6 +1,7 @@
 """Facts from the repo's rules folder: cap figures by season, and the rules an answer cites."""
 
 import json
+import re
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -59,6 +60,41 @@ def cite(rule_id: str) -> dict:
     return {"id": rule_id, "name": rule["name"], "kind": rule["kind"], "link": rule["sources"][0]["url"]} | {
         "not_confirmed": rule.get("not_confirmed", [])
     }
+
+
+def explain(rule_id: str, season: str) -> str | None:
+    """The rule in plain words, with this season's amounts. None if we have none, or one of its figures isn't out."""
+    said = _rules()[rule_id].get("explanation")
+    return fill(said["text"], figures(season)) if said else None
+
+
+def fill(text: str, amounts: dict | None) -> str | None:
+    """Put a season's figures where the text names them: {cap}, or {maximum_by_years.7} for one of several."""
+    missing = False
+
+    def figure(found: re.Match) -> str:
+        nonlocal missing
+        value = amounts or {}
+        for part in found[1].split("."):
+            if isinstance(value, list):
+                value = dict(enumerate(value)).get(int(part)) if part.isdigit() else None
+            else:
+                value = value.get(part) if isinstance(value, dict) else None
+        missing = missing or value is None
+        return "" if value is None else _written(value)
+
+    said = re.sub(r"\{([\w.]+)\}", figure, text)
+    return None if missing else said
+
+
+def _written(value: object) -> str:
+    if isinstance(value, list):  # a list on its own is years or places in the draft, never dollars
+        *most, last = map(str, value)
+        return f"{', '.join(most)} and {last}" if most else last
+    if isinstance(value, str):
+        day = date.fromisoformat(value)
+        return f"{day:%B} {day.day}"
+    return f"${value:,}"
 
 
 def season_of(day: date) -> str:

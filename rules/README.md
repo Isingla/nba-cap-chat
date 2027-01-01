@@ -60,6 +60,8 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 
 Five dollar lines decide what a team may do. The cap is soft: teams can go over it with the exceptions below. The aprons are the lines that take tools away. Store them by season.
 
+> **In plain words:** The salary cap ($164,961,000) is a line teams can go over, but only in certain ways. Past the tax line ($200,428,000) a team pays extra money. Past the first apron ($209,015,000) and the second apron ($221,686,000) it loses ways to add players.
+
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** Cap $164,961,000. Tax $200,428,000. First apron $209,015,000. Second apron $221,686,000. Team minimum $148,465,000.
 - **Quote:** "the Salary Cap for the 2026-27 season has been set at $164.961 million." ([source](https://www.nba.com/news/nba-salary-cap-2026-27-season))
@@ -75,6 +77,8 @@ Five dollar lines decide what a team may do. The cap is soft: teams can go over 
 
 The number compared with the cap. It adds up player contracts, waived players still being paid, holds for unsigned free agents and draft picks, and open offer sheets. Two-way players do not count.
 
+> **In plain words:** This is the number we compare with the salary cap. It adds up what players are paid, what waived players are still owed, open offer sheets, and holds for unsigned free agents and draft picks. Two-way players don't count.
+
 - **Kind:** salary cap. **Season:** 2026-27
 - **Quote:** "Salaries paid or to be paid to players whose Player Contracts have been terminated pursuant to the NBA’s waiver procedure" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 4(a)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
@@ -83,6 +87,8 @@ The number compared with the cap. It adds up player contracts, waived players st
 ### M3. Apron salary
 
 The number compared with the aprons. Start from team salary (M2) and make ten changes. Most are zero during the season.
+
+> **In plain words:** This is the number we compare with the two aprons. It starts from the team's salaries and adds bonuses players are unlikely to earn. It leaves out unused free agent money and trade credit, and most holds, but an open offer to the team's own restricted free agent or first-round pick counts.
 
 - **Kind:** apron. **Season:** 2026-27
 - **Numbers for 2026-27:** 2-year minimum: $2,449,421
@@ -101,6 +107,8 @@ The number compared with the aprons. Start from team salary (M2) and make ten ch
 
 Some moves lock a team under an apron until June 30. It must be at or under the line right after the move, and stay there. Landing exactly on the line is fine. First apron: bi-annual exception or full mid-level (for a signing, a trade or a waiver claim), getting a player by sign-and-trade, the bigger matching rule (T1), a trade exception used after its own regular season (T3), or signing certain bought-out players (S13). Second apron: combining salaries in a trade, sending cash, using a trade exception created by a sign-and-trade, or the taxpayer mid-level.
 
+> **In plain words:** Some moves, such as sending cash or combining salaries in a trade, put a hard spending limit on a team until June 30. It can't go over the first or the second apron, depending on the move. If cash only goes when a protected pick stays, we say the limit starts right away, but that isn't confirmed.
+
 - **Kind:** apron. **Season:** 2026-27
 - **Numbers for 2026-27:** First apron $209,015,000, second apron $221,686,000
 - **Quote:** "may not, for the remainder of such Salary Cap Year, have an Apron Team Salary that exceeds the Applicable Apron Level" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -115,7 +123,9 @@ Some moves lock a team under an apron until June 30. It must be at or under the 
 
 ### M5. Free-agent holds
 
-Until a team re-signs or gives up its free agent, a placeholder counts against its cap room. The team can renounce him to clear it, but then loses the right to go over the cap for him. A player coming off a minimum deal is held at the minimum, not at a share of his pay.
+Until a team re-signs or gives up its free agent, a placeholder counts against its cap room. The team can renounce him to clear it, but then loses the right to go over the cap for him, except for the minimum or a two-way deal. A player coming off a minimum deal is held at the minimum, not at a share of his pay.
+
+> **In plain words:** When a player becomes a free agent, an amount called a hold counts against his team's cap room until he signs, with any team, or his team gives him up. Giving him up clears the hold. After that the team needs cap room to sign him again, unless it's for the minimum or a two-way deal.
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** Share of last salary, counting the bonuses he really earned: 3+ years with team 150% (190% if below the league’s estimated average). After a full rookie deal 250% (300%). 2 years 130%. 1 year 120%. Minimum deal: the 2-year minimum, $2,449,421, or his own minimum if he has fewer years. Two-way: the 1-year minimum, $2,185,116. Never above his maximum
@@ -133,6 +143,8 @@ Until a team re-signs or gives up its free agent, a placeholder counts against i
 ### M6. Draft-pick holds and empty spots
 
 An unsigned first-rounder counts at 120% of his scale pay, for whichever team holds his draft rights. In the offseason, each spot below 12 players costs the rookie minimum.
+
+> **In plain words:** A first-round pick who hasn't signed has a hold of 120% of his set rookie pay. It counts against the cap room of the team that has his draft rights. Whether the hold gets smaller after January 10 isn't confirmed.
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** $1,357,763 per empty spot
@@ -154,6 +166,8 @@ An unsigned first-rounder counts at 120% of his scale pay, for whichever team ho
 
 A team slightly under the cap does not really have room. Its unused exceptions count until it gives them up. This decides whether a team is a "room team" or an "exceptions team".
 
+> **In plain words:** A team just under the cap may have no cap room at all, because free agent money and trade credit it hasn't used count against it. It can give those up to open the room.
+
 - **Kind:** salary cap. **Season:** 2026-27
 - **Which ones count:** the full or taxpayer mid-level, the bi-annual, a disabled player exception once it's granted, and trade exceptions. The room mid-level, the minimum and the second-round exception don't.
 - **How it works:** if the room is smaller than all of those together, the team has no cap room. It can give exceptions up to open the room. If the room is as big or bigger, the team has the room and loses the exceptions. An exact tie counts as big enough, because a team keeps them only when it is under the cap by less than they add up to.
@@ -167,6 +181,8 @@ A team slightly under the cap does not really have room. Its unused exceptions c
 ### M8. Luxury tax bill
 
 A team over the tax line pays a rising rate per dollar. Repeat payers (over the line in 3 of the last 4 years) pay more. The tax has its own payroll count, taken when the team’s last regular-season game starts.
+
+> **In plain words:** A team over the tax line ($200,428,000) pays for every dollar above it, and the rate goes up the further over it is. A repeat payer, over the line in at least three of the last four seasons, pays a higher rate. The bill is an estimate, and isn't confirmed until the season ends.
 
 - **Kind:** luxury tax. **Season:** 2026-27
 - **Numbers for 2026-27:** Bands of $6,064,000. Normal $1, $1.25, $3.50, $4.75. Repeat $3, $3.25, $5.50, $6.75. Then +$0.50 a band. $15M over costs about $23.7M, or $53.7M for a repeat payer
@@ -187,6 +203,8 @@ A team over the tax line pays a rising rate per dollar. Repeat payers (over the 
 
 A bonus counts in a player's salary only if he would earn it with last season's results. When he is traded, a team bonus is checked against each team's own last season. So the same player can count for different amounts on the two sides.
 
+> **In plain words:** A bonus counts in a player's salary only if he would have earned it with last season's results. After a trade, a bonus for team results goes by his new team's last season, so he can count for a different amount there. The league's rules don't say that outright about trades, so it isn't fully confirmed.
+
 - **Kind:** salary cap. **Season:** 2026-27
 - **Trap:** In 2019 the league ruled that [Nene's likely bonuses didn't count in a trade](https://www.hoopsrumors.com/2019/09/nba-ruling-on-nenes-contract-limits-his-trade-value.html). It reads as a ruling on one contract, under the old CBA. Experts can also change a bonus's status when a deal is signed (3(d)(2)).
 - **Two sides:** in 2023 one player counted for one amount leaving Dallas and a lower one arriving in Brooklyn, because his team bonuses were judged by each team's own last season.
@@ -204,6 +222,8 @@ A bonus counts in a player's salary only if he would earn it with last season's 
 
 A team can take back more than it sends. Using this sets a hard cap at the first apron. All players must come in the same trade.
 
+> **In plain words:** A team can take back clearly more salary than it sends, up to a limit that depends on how much it sends. Doing that puts a hard spending limit on it at the first apron ($209,015,000), so a team that would end up over that line can't do it.
+
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** The greater of A and B. A is the lesser of 200% + $250,000 and 100% + $9,096,000. B is 125% + $250,000. Send $7.5M, get up to $15.25M. $20M gets $29,096,000. $40M gets $50.25M
 - **Quote:** "one hundred twenty-five percent (125%) of the aggregated pre-trade Salaries of the Traded Player(s), plus $250,000" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -215,6 +235,8 @@ A team can take back more than it sends. Using this sets a hard cap at the first
 
 Any team can swap one player for up to 100% of his salary plus $250,000. If the team ends up over the first apron, the extra $250,000 disappears.
 
+> **In plain words:** A team can trade a player for one or more players who are paid as much as he is or less in total, plus up to $250,000. If the trade leaves the team over the first apron ($209,015,000), it doesn't get that extra.
+
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** 100% + $250,000, or 100% flat
 - **Quote:** "the $250,000 allowance referenced in each of Sections 6(j)(1)(i)-(v) above shall be reduced to $0" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -224,6 +246,8 @@ Any team can swap one player for up to 100% of his salary plus $250,000. If the 
 ### T3. Saved trade exceptions
 
 If a team sends one player and takes back less, it keeps the difference for one year as a credit. It can add players with it later, by trade or waiver claim. In total they can cost $250,000 more than the credit, unless the team ends up over the first apron. Then the extra is $0. Using a credit after its own regular season ends sets a first-apron hard cap. A credit made in the offseason belongs to the season that follows.
+
+> **In plain words:** A team that sends a player and takes back less can often keep the difference as trade credit for one year. It can add players with it by trade or waiver claim, but can't sign free agents. They can cost $250,000 more than the credit if the team isn't over the first apron after it, but that this is one extra for all of them together isn't confirmed.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** Lasts 1 year. A credit made in February 2026 and used in January 2027 sets the cap. One made in July 2026 or January 2027 doesn’t if it is used by April 11, the end of the regular season, but does after that
@@ -243,6 +267,8 @@ If a team sends one player and takes back less, it keeps the difference for one 
 
 Adding two or more players’ salaries together to match a bigger one is not allowed if the team ends up over the second apron. It sets a second-apron hard cap. Sending two players is still fine if each is matched on his own.
 
+> **In plain words:** A team can add two or more players' salaries together to match a bigger one, but not if it ends up over the second apron ($221,686,000). Doing it puts a hard spending limit on the team at that line. Sending two players is still fine if each is matched on his own.
+
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** 100% + $250,000 of the combined salaries
 - **Quote:** "Team acquires a player using an Aggregated Standard Traded Player Exception (as described in Section 6(j)(1)(ii) below) Second Apron Level" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -252,6 +278,8 @@ Adding two or more players’ salaries together to match a bigger one is not all
 ### T5. Splitting a trade into pieces
 
 A team can match different players with different exceptions in one trade, and use the bigger matching rule (T1) more than once. It cannot add two exceptions together for one player. The tool searches for a split that works, or it would reject legal trades.
+
+> **In plain words:** A team can split one trade into parts and match each part in its own way, but it can't add two ways together to fit one player. The league's rules only imply that a trade can be split, so that isn't fully confirmed. Whether two parts can each combine salaries isn't either, but we say they can.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **A real one:** the Grizzlies' half of the Jaren Jackson Jr. trade, February 3, 2026. They kept a credit for him so big that it only works if he is matched with Taylor Hendricks alone and the other players in two more groups. Hoops Rumors [lists the credit](https://www.hoopsrumors.com/2024/06/hoops-rumors-glossary-traded-player-exception-5.html).
@@ -270,6 +298,8 @@ A team can match different players with different exceptions in one trade, and u
 ### T6. Trading into cap room
 
 A team under the cap can take in players up to its room plus $250,000. The room is counted after the players it sends have left. It may use the bigger matching rule instead, but not both, and players can't be matched any other way in the same trade. Counting on the room means giving up its unused exceptions first (M7).
+
+> **In plain words:** A team with cap room can take in players up to that room plus $250,000, counted after the players it sends have left. If it ends up over the first apron, it doesn't get the extra. Whether a team that starts over the cap can use room the trade itself opens isn't confirmed, but we say it can.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** Room + $250,000, or room + $0 if the team ends up over the first apron
@@ -294,6 +324,8 @@ A team under the cap can take in players up to its room plus $250,000. The room 
 
 A player on a minimum contract can be added without sending salary. Only contracts that were one or two years long when signed, at the minimum every year, qualify. One with a trade bonus doesn't, unless the player gives the bonus up.
 
+> **In plain words:** A team can take in a player on a minimum deal without sending any salary. The deal has to be for one or two seasons and pay only the minimum. That those seasons are counted from when he signed isn't confirmed.
+
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** Minimum by years of service, $1,357,763 to $3,876,529
 - **Quote:** "A Team may sign a player to, or acquire by assignment, a Player Contract, not to exceed two (2) Seasons in length, that provides for a Salary for the first Season equal to the Minimum Player Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -307,6 +339,8 @@ A player on a minimum contract can be added without sending salary. Only contrac
 
 These can absorb a traded player, not just sign one. The taxpayer mid-level cannot. His unlikely bonuses count too, and there is no extra $250,000.
 
+> **In plain words:** A team can use some free agent money to take in a player by trade, but not the smaller amount for teams over the first apron. His salary and unlikely bonuses have to fit, and he can't have too many seasons left. That this season counts as one of them is our reading, and isn't confirmed.
+
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** Seasons left on his contract, with this one: mid-level 4, room 3, bi-annual 2
 - **Quote:** "the remaining term of a Player Contract acquired by assignment pursuant to the Non-Taxpayer Mid-Level Salary Exception may not exceed four (4) Seasons in length" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -318,6 +352,8 @@ These can absorb a traded player, not just sign one. The taxpayer mid-level cann
 ### T9. Trade bonuses
 
 Some players earn a bonus when traded. It raises their cap number for the new team, so it can break a match. The player can agree to shrink it. It is cut if it would push him over his maximum.
+
+> **In plain words:** Some players get a bonus when they're traded, up to 15% of the base pay left on their deal. It makes the player count for more on his new team, so he may have to give up part of it for the trade to work. Whether an option season counts toward it, if the option is picked up in the same trade, isn't confirmed.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** Up to 15% of the base pay left on the deal, without option years nobody has picked up. This season's part is by days left, counting the day of the trade
@@ -338,6 +374,8 @@ Some players earn a bonus when traded. It raises their cap number for the new te
 ### T20. Trades after the regular season
 
 From the day after the regular season to June 30, a player being sent counts at the lower of two numbers: his salary this season, or the guaranteed part of his salary next season. The team getting him still counts his full salary for this season.
+
+> **In plain words:** From the day after the regular season to June 30, a player counts for the team that sends him at his salary this season or his guaranteed pay next season, whichever is lower. For the team that gets him, this season's salary counts. How much of an option season is guaranteed isn't confirmed if nobody has reported it.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** April 12 to June 30, 2027. $20M now and $15M guaranteed next season counts as $15M. $20M now and $25M next season with $5M guaranteed counts as $5M
@@ -360,6 +398,8 @@ From the day after the regular season to June 30, a player being sent counts at 
 ### T10. Trade deadline
 
 No trades from the deadline until the regular season ends. After that, players on expiring deals still cannot be traded, including deals that could expire through an option.
+
+> **In plain words:** No team can make a trade from 3 pm ET on February 11 until the day after the regular season. After that, a player still can't be traded if his deal ends, or could end, this season. Whether his option can be picked up as part of such a trade isn't confirmed, but it's likely.
 
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** February 11, 2027, 3 p.m. ET. Open again from April 12
@@ -389,6 +429,8 @@ No trades from the deadline until the regular season ends. After that, players o
 
 A free agent who signs cannot be traded until December 15 or three months later, whichever is later. It becomes January 15 if an over-the-cap team used Bird rights to give him a raise above 20%, unless he signed for the minimum. New draft picks and two-way players wait 30 days.
 
+> **In plain words:** A free agent who signs can't be traded for three months or until December 15, whichever is later. After a big raise from his own team that can be January 15, and new draft picks and two-way players wait 30 days. A sign-and-trade itself is fine, but when he can be traded again after a big raise isn't confirmed.
+
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** December 15, January 15, 3 months or 30 days
 - **Sign-and-trades:** the December 15 rule doesn't stop the sign-and-trade itself. That the January 15 one doesn't either is our reading. The new team then has to wait, and after a big raise with Bird rights the sources disagree on which day counts. From December 15 to January 14 we say "likely legal", with both sides below.
@@ -410,6 +452,8 @@ A free agent who signs cannot be traded until December 15 or three months later,
 
 Six months if the extension is bigger than a trade partner could have offered. Any one of these is enough: it covers five seasons; its first new season pays more than 120% of his last old season, or of the league’s estimated average salary if that is higher; a later raise or cut is above 5%; or his current pay is renegotiated too. The five seasons include the one he signs in and any left on his old deal. One year after a supermax, a new deal above 30% of the cap that awards made possible (S9) as well as an extension. Rookie-deal extensions follow L12 instead.
 
+> **In plain words:** A player can't be traded for six months after an extension that is bigger than another team could have given him in a trade. Extensions of rookie deals don't have this wait. If awards lifted his new deal or extension above 30% of the cap, he can't be traded for a year.
+
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** 6 months or 1 year
 - **Not legal:** Two seasons left and three added on July 10, 2026, with small raises, then traded in December 2026. That is five seasons
@@ -424,6 +468,8 @@ Six months if the extension is bigger than a trade partner could have offered. A
 
 A player just added by trade or waiver claim can be moved again on his own, but his salary cannot be combined with another’s for two months. After a claim he also has to wait out T16. Players acquired by December 16 are free from the day before the deadline. It does not apply if he was added with cap room.
 
+> **In plain words:** After getting a player by trade or waiver claim, a team can't combine his salary with another player's for two months, unless it took him in with cap room. If it got him by December 16, the wait is over by the day before the trade deadline at the latest. Only the NBA's own summary names waiver claims, so that part isn't fully confirmed.
+
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** 2 months
 - **Quote:** "No player whose Player Contract was acquired pursuant to an Exception in the two (2) month period preceding the trade may be among the Traded Players whose Contracts are being aggregated" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -437,6 +483,8 @@ A player just added by trade or waiver claim can be moved again on his own, but 
 
 A few players can block a trade. Written clauses need 8 years in the league and 4 with the team. Many players who re-signed for one year get an automatic veto unless they gave it up. After a matched offer sheet, the player has a veto for a year and cannot go to the team that made the offer.
 
+> **In plain words:** A few players can say no to a trade. Some have that in their contract, and many others get it when they sign again with their team for one year, unless they gave it up. A player whose offer sheet was matched has it for a year, and in that year he can't go to the team that made the offer at all.
+
 - **Kind:** trade. **Season:** 2026-27
 - **Quote:** "would be a Qualifying Veteran Free Agent or an Early Qualifying Veteran Free Agent upon completing the playing services called for under his Contract cannot be traded without the player’s consent" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
 - **Source:** [CBA Article VII 8(b); XXIV 2(b); XI 5(j)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
@@ -445,6 +493,8 @@ A few players can block a trade. Written clauses need 8 years in the league and 
 ### T15. Roster size after the trade
 
 A team needs 14 or 15 regular players in season, with short dips to 12 allowed. If a trade would leave it with more than 15, it first has to waive players it isn't trading. A waived player is off the roster as soon as the league has the request, so the trade can happen the same day. There is no grace period for being over. Two-way players are extra, up to three.
+
+> **In plain words:** During the season a team can have up to 15 regular players, and up to three on two-way deals. If a trade would leave it with more, it has to waive someone first. That this can't be a player it gets in the trade isn't confirmed.
 
 - **Kind:** roster. **Season:** 2026-27
 - **Numbers for 2026-27:** 15 + 3 two-way. 21 in the offseason
@@ -469,6 +519,8 @@ A team needs 14 or 15 regular players in season, with short dips to 12 allowed. 
 
 A player claimed off waivers can't be traded for 30 days. The day of the claim doesn't count and day 30 is still blocked, so the first day is the 31st day after the claim. If day 30 is a weekend or a holiday, he waits through the next business day too. If he was claimed between seasons, the 30 days start on opening night, and that night counts as day 1.
 
+> **In plain words:** A player claimed off waivers can't be traded for 30 days. If he was claimed before the season, the days start on opening night. The exact day he can be traded isn't confirmed, so we use the later one.
+
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** The last claim that can still be traded at the February 11 deadline is January 11. Claimed January 12, he is free February 12, a day too late. Claimed before the season, he was free November 19
 - **Trap:** The CBA starts a "Season" at training camp. The by-laws start it at the first regular-season game, and this is a by-law. Hoops Rumors' date for Jordan Goodwin (claimed July 2025, tradeable in the third week of November) fits opening night.
@@ -485,6 +537,8 @@ A player claimed off waivers can't be traded for 30 days. The day of the claim d
 
 He waits like a new signing: three months or December 15, whichever is later. It is the same if the team uses its conversion option or signs him to a new regular deal.
 
+> **In plain words:** A two-way player who moves to a regular deal waits like a new signing: three months or until December 15, whichever is later. That the wait is the same if he signs a new regular deal, instead of having his two-way deal changed into one, isn't confirmed.
+
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** A conversion after November 11 can't be traded by the February 11 deadline
 - **Not legal:** Converted December 1, traded February 10
@@ -498,6 +552,8 @@ He waits like a new signing: three months or December 15, whichever is later. It
 ### T21. Playoff teams can’t trade their playoff roster
 
 Trades open again the day after the regular season (T10). But a team in the play-in or the playoffs can’t trade anyone on its postseason roster, up to 15 players, until it is knocked out. It can still trade picks and draft rights. Teams that are out can trade players signed past this season.
+
+> **In plain words:** A team in the play-in or the playoffs can't trade anyone on its playoff roster until it's knocked out. It can still trade picks and draft rights.
 
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** From April 12, 2027 until each team is out
@@ -516,6 +572,8 @@ Trades open again the day after the regular season (T10). But a team in the play
 
 Each team is checked with the same rules, plus T19. The work is in tracking who sends what to whom.
 
+> **In plain words:** In a trade with three or more teams, each team has to pass the same rules on its own, and also has to deal with at least two of the others. One cap guide says each team is checked on its own, but the league's rules don't say it outright, so it isn't fully confirmed.
+
 - **Kind:** trade. **Season:** 2026-27
 - **Why now:** Trades with three or more teams are common, so the first version has to handle them
 - **Quote:** "pursuant to a negotiated exchange between two or more Teams following a trade conference call with the NBA league office" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -526,6 +584,8 @@ Each team is checked with the same rules, plus T19. The work is in tracking who 
 ### T19. Three or more teams: each must "touch" two others
 
 In a trade with three or more teams, each team has to send something to, or get something from, at least two of the others. A player, draft rights, a pick that is sure to be delivered, or $1,100,000 in cash counts. The right to swap picks likely doesn't count on its own. Each team also has to send something and get something. Less is enough for that: any one player, pick or swap, or $110,000 in cash in total.
+
+> **In plain words:** In a trade with three or more teams, each one has to deal with at least two others, and has to both send and get something. A player, draft rights, a pick that is sure to arrive or $1,100,000 in cash counts as dealing with a team. This is only on cap sites and we found no official text, so it isn't confirmed.
 
 - **Kind:** trade. **Season:** 2026-27
 - **Cash amount:** cbaguide and Yahoo both say $1.1M.
@@ -560,6 +620,8 @@ In a trade with three or more teams, each team has to send something to, or get 
 
 A team cannot make a trade that might leave it with no first-round pick in two drafts in a row. Another team’s first counts. Protections matter, because the rule looks at what could happen.
 
+> **In plain words:** A team can't make a trade that might leave it without a first-round pick in two future drafts in a row. A first it has from another team is enough to fill a year. With protected picks, every way they could turn out counts.
+
 - **Kind:** draft pick. **Season:** 2026-27
 - **A protected pick that turns into another:** every way it can turn out counts. A 2028 first that can move to 2029 also blocks the 2027 and 2030 firsts, unless the team has another first in the right year.
 - **New protection on top of older terms:** a pick lands in one place, and both are judged by that place. If a team owes its 2029 first at 6-30, and its 2030 first when it stays, it can still send the 2029 first top-5 protected, because that never leaves it without one. With top-3 protection it can't: the 2029 first could go at 4-5, and then the 2030 one goes too.
@@ -571,6 +633,8 @@ A team cannot make a trade that might leave it with no first-round pick in two d
 ### P2. Seven-draft limit
 
 Picks can only be traded up to seven drafts ahead. The window moves after each draft.
+
+> **In plain words:** A team can only trade picks in the next seven drafts. This comes from cap sites and we found no official text, so it isn't confirmed.
 
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Latest pick now: 2033
@@ -584,6 +648,8 @@ Picks can only be traded up to seven drafts ahead. The window moves after each d
 
 A team that ends a season over the second apron cannot trade its first-round pick seven years out. It unfreezes after three of the next four seasons under the line. Two more seasons over in those four years moves it to the end of the round.
 
+> **In plain words:** A team that ends a season over the second apron can't trade its first-round pick seven years out. It can again after three of the next four seasons under that line. That the pick can't be used in a swap either isn't confirmed.
+
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** A team over the second apron at the end of this season would have its 2034 first frozen
 - **Quote:** "the Team shall be prohibited from trading (either conditionally or unconditionally) its first round draft pick in the first NBA Draft that occurs following the seventh Season" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -596,6 +662,8 @@ A team that ends a season over the second apron cannot trade its first-round pic
 ### P4. New ban on 12-15 protections
 
 Teams can no longer put top-12, top-13, top-14 or top-15 protection on a first in the 2027, 2028 or 2029 draft when they trade it. So "lottery protected" is out for new trades. Whether the ban covers 2030 and later isn't known. Older protections are not covered by it.
+
+> **In plain words:** A team that trades a first-round pick in the 2027, 2028 and 2029 drafts can no longer give it top-12, top-13, top-14 or top-15 protection. Protection from older trades stays, by one news report. Whether the ban also holds for later drafts isn't confirmed.
 
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Part of the lottery system for the 2027, 2028 and 2029 drafts
@@ -611,6 +679,8 @@ Teams can no longer put top-12, top-13, top-14 or top-15 protection on a first i
 ### P5. Does the team really own the pick, or the draft rights?
 
 A team can trade a pick only if it already holds the right to it, and only what is left after earlier trades, swaps, penalties and freezes. A pick it got from another team counts as its own, on the terms it came with. The same goes for the draft rights to a player who hasn't signed yet.
+
+> **In plain words:** A team can only trade a pick, or the draft rights to a player, if it has them. If part of a pick is already promised in an earlier trade, it can only send what's left. Cap sites and past trades show this, but the league's own texts only imply it, so it isn't fully confirmed.
 
 - **Kind:** draft pick. **Season:** 2026-27
 - **Already traded:** it can't trade the pick again.
@@ -640,6 +710,8 @@ A team can trade a pick only if it already holds the right to it, and only what 
 
 A team can’t give up a first-round pick and get only money for it. Second-round picks can be sold, inside the yearly cash limit (L11). The team that pays is hard-capped at the second apron (M4).
 
+> **In plain words:** A team can't give up a first-round pick and get only cash for it. Second-round picks can be sold, within the season's cash limit ($8,495,000). What else counts the same as cash isn't confirmed.
+
 - **Kind:** draft pick. **Season:** 2026-27
 - **Numbers for 2026-27:** Covers every first, this year’s and future ones
 - **With a player:** A first for cash and a real player is allowed. The Raptors did it for Kawhi Leonard in 2018, and the Bucks for George Hill that December.
@@ -661,6 +733,8 @@ A team can’t give up a first-round pick and get only money for it. Second-roun
 
 A team under the cap can sign anyone up to its room, up to the player’s maximum, for up to four years.
 
+> **In plain words:** A team under the salary cap ($164,961,000) can sign anyone, as long as his pay fits in the room it has left under the cap. He can't get more than his maximum, and the deal can last up to four seasons.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** Raises 5% of first-year pay
 - **Quote:** "a Team’s then-current Team Salary is less than the Salary Cap" ([source](https://atlhawksfanatic.github.io/NBA-CBA/definitions.html))
@@ -670,6 +744,8 @@ A team under the cap can sign anyone up to its room, up to the player’s maximu
 ### S2. Bird rights: who has them
 
 A team can go over the cap for its own free agents. The longer he has been there without changing teams as a free agent, the more it can pay. A trade carries the rights along. Agreeing to a trade on a one-year veto deal resets them. A player his team let go and then signed again keeps his years, if he joined no other team in between and finishes his newest deal.
+
+> **In plain words:** A team can go over the cap to sign its own free agents, and that right is called Bird rights. The longer a player has gone without changing teams as a free agent, the more his team can pay him. If he's traded, the rights go with him.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** Full: 3 seasons. Early: 2. Non-Bird: 1
@@ -681,6 +757,8 @@ A team can go over the cap for its own free agents. The longer he has been there
 ### S3. Bird rights: how much
 
 Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a set amount if higher, 2 to 4 years, 8% raises. The two years can’t include an option year, so one year plus an option isn’t allowed. Non-Bird: 120% of his last pay, 120% of his full-season minimum or his qualifying offer, whichever is highest, 1 to 4 years, 5% raises. A team can give up early Bird rights and use non-Bird ones. A team that turned down his rookie option can never pay him more than that option in his next deal.
+
+> **In plain words:** With full Bird rights a team can pay its own free agent up to his maximum, for up to five seasons. Early Bird rights allow 175% of his last pay, or $15,235,500 if that's more, but only for at least two seasons without an option. Non-Bird rights allow less, and using them instead of early ones for a restricted free agent isn't confirmed, but we say it's allowed.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** Early Bird set amount: $15,235,500
@@ -702,6 +780,8 @@ Full: up to his maximum, 5 years, 8% raises. Early: 175% of his last pay or a se
 
 For teams over the cap but able to stay under the first apron. Can be split among players. Sets a first-apron hard cap.
 
+> **In plain words:** A team over the cap that stays under the first apron ($209,015,000) has free agent money called the full mid-level, $15,044,000 this season. It can split it among players, on deals of up to four seasons. Using any of it puts a hard spending limit on the team at the first apron.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** $15,044,000. Up to 4 years, 5% raises
 - **Quote:** "in the first Salary Cap Year totaling up to 9.12% of the Salary Cap for such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -712,6 +792,8 @@ For teams over the cap but able to stay under the first apron. Can be split amon
 ### S5. Taxpayer mid-level
 
 A smaller version, only for teams over the first apron after the signing. Sets a second-apron hard cap and blocks every first-apron tool that year, with no way back. If a team used the full mid-level lightly (signings only, up to 2 years, within this amount), it can switch to this one. A signing that leaves the team at or under the first apron is the full mid-level, however small.
+
+> **In plain words:** A team that is over the first apron after the signing has a smaller amount of free agent money, $6,064,000, for up to two seasons. Using it puts a hard spending limit on the team at the second apron ($221,686,000). It also rules out every move that would limit the team to the first apron that year.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** $6,064,000. Up to 2 years, 5% raises
@@ -725,6 +807,8 @@ A smaller version, only for teams over the first apron after the signing. Sets a
 
 For teams that dropped under the cap and used their room. They lose the other mid-levels and the bi-annual.
 
+> **In plain words:** A team that dropped under the cap and used its room gets $9,366,000 of free agent money, for deals of up to three seasons. It loses the other free agent money teams get each year.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** $9,366,000. Up to 3 years, 5% raises
 - **Quote:** "in the first Salary Cap Year totaling up to 5.678% of the Salary Cap for such Salary Cap Year" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -735,6 +819,8 @@ For teams that dropped under the cap and used their room. They lose the other mi
 ### S7. Bi-annual exception
 
 A small extra exception, not in back-to-back years. Sets a first-apron hard cap.
+
+> **In plain words:** This is a small extra amount of free agent money, $5,477,000, for deals of up to two seasons. A team can't use it two seasons in a row. Using it puts a hard spending limit on the team at the first apron ($209,015,000).
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** $5,477,000. Up to 2 years, 5% raises
@@ -747,6 +833,8 @@ A small extra exception, not in back-to-back years. Sets a first-apron hard cap.
 
 Any team can always sign players for the minimum, up to two years. On a one-year deal, a veteran is charged to the team at the 2-year minimum and the league pays the rest. A deal signed during the season is paid and charged by the days left in it, counting the day it is signed. A free agent with under two years in the league is charged less than the 2-year minimum, and the difference counts for the tax and the aprons.
 
+> **In plain words:** Any team can sign a player for the minimum, for up to two seasons. The minimum goes by his years in the league, from $1,357,763 to $3,876,529 for a full season. On a one-year deal the league pays part of a veteran's minimum, so he counts for less.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 10-year veteran: paid $3,876,529, charged $2,449,421
 - **Quote:** "the portion of such Minimum Player Salary that is not reimbursed out of the League-wide benefits fund" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -757,6 +845,8 @@ Any team can always sign players for the minimum, up to two years. On a one-year
 ### S9. Maximum salary
 
 The most a player can earn in year one, based on years in the league. Awards can lift a player to the next level on his own team: one MVP in the last three seasons, or All-NBA or Defensive Player of the Year last season or in two of the last three. It takes 4 years in the league and a deal of 4 or more seasons without an option, or 8 or 9 years, full Bird rights and a deal of exactly 5, if he never changed teams or only by trade in his first four seasons. After the second kind he can’t be traded for a year (T12). He can always get 105% of his last salary.
+
+> **In plain words:** A player's highest first-season pay is $41,240,250 with up to 6 years in the league, $49,488,300 with 7 to 9 and $57,736,350 with 10 or more, or 105% of his last salary if that's more. After four, eight or nine years, big awards can lift it on his own team. A few cases of that lift aren't confirmed, such as a four-year player who sat out a season.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 0-6 years $41,240,250. 7-9 $49,488,300. 10+ $57,736,350
@@ -777,6 +867,8 @@ The most a player can earn in year one, based on years in the league. Awards can
 
 Four years at most, or five with full Bird rights. Raises are a percentage of the first-year pay, not of last year’s.
 
+> **In plain words:** A new deal can last up to four seasons, or five with full Bird rights. Raises are at most 8% of the first season's pay with full or early Bird rights, and 5% without them.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 8% with full or early Bird rights, 5% otherwise
 - **Quote:** "up to but no more than four (4) Seasons from the date such Contract is signed" ([source](https://atlhawksfanatic.github.io/NBA-CBA/length-of-player-contracts.html))
@@ -787,6 +879,8 @@ Four years at most, or five with full Bird rights. Raises are a percentage of th
 
 A deal must fit its exception with unlikely bonuses included. Unlikely bonuses can be at most 15% of the salary.
 
+> **In plain words:** When a player signs, bonuses he is unlikely to earn have to fit in the money the team uses too. They can be at most 15% of his salary.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 15%
 - **Quote:** "no Player Contract may provide for Unlikely Bonuses in any Salary Cap Year that exceed fifteen percent (15%) of the player’s Regular Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
@@ -796,6 +890,8 @@ A deal must fit its exception with unlikely bonuses included. Unlikely bonuses c
 ### S12. Exceptions shrink late in the season
 
 From January 10 unused mid-level, room and bi-annual exceptions, and full, early and non-Bird rights, lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Nothing shrinks for a team that is matching an offer sheet. Trade exceptions, disabled player exceptions and minimum deals do not shrink.
+
+> **In plain words:** From January 10 most free agent money a team hasn't used shrinks every day, and so do Bird rights. The full amount can still be used through the trade deadline, February 11, and after that all of the cut counts at once. Whether a new offer sheet can still use the full amount after it isn't confirmed, but we say it can't.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 1/174 a day. 34/174 is gone on February 12
@@ -815,7 +911,9 @@ From January 10 unused mid-level, room and bi-annual exceptions, and full, early
 
 ### S13. Buyout rule
 
-A team over the first apron cannot sign a player waived this season if his old salary was above the full mid-level. That includes minimum deals. A player waived after March 1 cannot play in the playoffs for a new team.
+During the regular season, a team over the first apron cannot sign a player waived since opening night if his old salary was above the full mid-level. That includes minimum deals. A team under it can, and is then hard-capped there (M4). A player waived after March 1 cannot play in the playoffs for a new team.
+
+> **In plain words:** During the season, a team over the first apron ($209,015,000) can't sign a player who was waived since opening night from a salary above $15,044,000, even for the minimum. A team under that line can, but then has a hard spending limit there. Whether a team over it can claim him off waivers isn't confirmed, but we say it can.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** Old salary above $15,044,000. March 1, 11:59 pm ET
@@ -834,6 +932,8 @@ A team over the first apron cannot sign a player waived this season if his old s
 
 A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. An offer sheet needs two seasons without an option, can be signed from July 1, in the freeze too, until March 1, and can’t start above the full mid-level for a player with one or two years in the league. An offer the old team gets before noon ET has to be matched by 11:59 p.m. the next day, one from noon on by the day after that, and one in the July freeze by July 7. It can match with its rights, cap room, a mid-level, a bi-annual or the minimum exception.
 
+> **In plain words:** When a player is a restricted free agent, his team can keep him by matching another team's offer sheet. An offer sheet has to cover at least two seasons, without counting an option, and can be signed until March 1. Whether the minimum alone is enough to make one isn't confirmed.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** Offer sheet: at least 2 years, not counting an option. 3 if his old team also offered the maximum after a rookie deal
 - **Quote:** "The Offer Sheet must be for a Player Contract with a term of more than one (1) Season (not including any Option Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html))
@@ -850,6 +950,8 @@ A team can keep the right to match offers for players finishing rookie deals, pl
 
 Talks with other teams open June 30 at 6 pm ET. Most deals cannot be signed until the moratorium ends at noon ET on July 6. Minimum deals, rookie deals and offer sheets can be signed from July 1. The last day is the day of the team's last regular-season game, April 11, before it starts. After that nobody can be signed until June 30 is over.
 
+> **In plain words:** Each July, most deals can't be signed until noon ET on July 6, but minimum deals, rookie deals and offer sheets can be signed from July 1. In spring, a team can't sign anyone from the start of its last regular-season game through June 30.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** June 30, July 1, July 6, April 11
 - **Quote:** "eastern time on June 30 to negotiate" ([source](https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html))
@@ -861,6 +963,8 @@ Talks with other teams open June 30 at 6 pm ET. Most deals cannot be signed unti
 ### S16. Claiming a waived player
 
 The new team takes over his whole contract, so his full salary for this season counts, even in January. It needs an open roster spot, plus either cap room for that salary or one exception big enough for it. Exceptions can’t be combined. If several teams claim him, the one with the worst record gets him.
+
+> **In plain words:** A team that claims a waived player takes over his whole contract. It needs a roster spot and a way to fit his full salary for the season, such as cap room or trade credit. If several teams claim him, the worst record gets him, but how some ties are broken isn't confirmed.
 
 - **Kind:** waiver. **Season:** 2026-27
 - **Numbers for 2026-27:** Works: A trade exception (T3). The room mid-level, $9,366,000, with up to 3 seasons left. The injured player exception (L15), with only this season left. The minimum exception, for 1 or 2-season deals that pay only the minimum
@@ -895,6 +999,8 @@ The new team takes over his whole contract, so his full salary for this season c
 
 If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers, or three if he is waived after 5 PM ET. If he is still under contract on January 10, his whole pay for the season counts.
 
+> **In plain words:** If nobody claims a waived player, what his team still owes him keeps counting as dead money. That is his pay for the days so far or his guaranteed pay, whichever is more, and all of this season's pay if he's still under contract on January 10. When an expected bonus stops counting isn't confirmed.
+
 - **Kind:** waiver. **Season:** 2026-27
 - **Numbers for 2026-27:** 174 days, October 20 to April 11. The last day to waive a player before his pay is guaranteed is January 7
 - **One-year minimum deals:** The days are counted on the player's own minimum, not on the smaller amount his team is charged. The result can't be more than that smaller amount, because the league pays back the rest.
@@ -923,6 +1029,8 @@ If nobody claims a waived player, his team keeps counting what it still owes him
 
 Only the team a player is on a two-way deal with can give him a regular one. It can do that alone with the option in his two-way deal: the minimum, for exactly what is left of that deal. For more money or more seasons he has to agree. Either way he skips waivers, and the two-way deal ends that day.
 
+> **In plain words:** Only his own team can move a two-way player to a regular deal. It can do that alone only for the minimum and the time left on his two-way deal, and for more money or seasons he has to agree. That his team can't use Bird rights to pay him more is our reading, and isn't confirmed.
+
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** The last day is April 11, the day of every team's last regular-season game, before it starts (S15)
 - **How long a new deal can be:** up to four seasons with cap room or the full mid-level, three with the room mid-level, and two with the minimum, the smaller mid-level or the bi-annual. It uses up the exception and can bring a hard cap, like any other signing (S3, S7, S8, L4).
@@ -948,6 +1056,8 @@ Only the team a player is on a two-way deal with can give him a regular one. It 
 
 From the day after the regular season to June 30, most moves that lock a team under an apron also need it to fit under next season’s line, and to stay there all next season.
 
+> **In plain words:** After the regular season, most moves that bring a hard spending limit also have to fit under next season's apron. The team then has to stay under that line all next season. Until July 1 we use this season's amounts for it, as the league's rules say.
+
 - **Kind:** apron. **Season:** 2026-27
 - **Numbers for 2026-27:** Until July 1, next season’s lines are this season’s: $209,015,000 and $221,686,000
 - **Which moves:** bringing in a player with the bigger matching rule (T1), combined salaries (T4) or a trade exception from before the season ended (T3), and sending cash. A waiver claim with such a trade exception counts too. Plain matching (T2), minimum deals (T7) and cap room (T6) don’t.
@@ -971,6 +1081,8 @@ From the day after the regular season to June 30, most moves that lock a team un
 
 Teams can agree to a trade from July 1 but can't complete it until after noon ET on July 6.
 
+> **In plain words:** From July 1 until noon ET on July 6, teams can agree to a trade but can't complete it.
+
 - **Kind:** trade date. **Season:** 2026-27
 - **Numbers for 2026-27:** Next one is July 1 to July 6, 2027
 - **Covers:** players, draft rights and picks, with any number of teams. We found no kind of trade that is exempt. Only the by-laws name picks and draft rights. The other sources just say trades.
@@ -986,6 +1098,8 @@ Teams can agree to a trade from July 1 but can't complete it until after noon ET
 ### L18. League bans on getting a player
 
 The league can bar a team from getting a player, as a penalty for breaking the salary cap rules. That team can't sign him, trade for him, claim him or match an offer sheet to him. Other teams aren't affected.
+
+> **In plain words:** The league can bar a team from getting a player, as a penalty for breaking the salary cap rules. That team can't sign him, trade for him or claim him, and other teams still can. That it can't match an offer sheet to him either is our reading, and isn't confirmed.
 
 - **Kind:** league. **Season:** 2026-27
 - **Numbers for 2026-27:** One ban so far, in `rules/bans.json`: the Bucks can't get Gary Trent Jr. back. The league announced it on December 19, 2026 and gave no end date
@@ -1010,6 +1124,8 @@ The league can bar a team from getting a player, as a penalty for breaking the s
 
 A player can be on two-way deals with the same team in at most three seasons. A team can't sign him to a two-way deal, turn his deal into one, trade for his two-way deal or claim it if that would or could make a fourth.
 
+> **In plain words:** A player can be on two-way deals with the same team in at most three seasons. Any part of a season counts as one. That a deal which ended in the summer counts too is our reading, and isn't confirmed.
+
 - **Kind:** league. **Season:** 2026-27
 - **What counts as a season:** any part of one. A few days on a two-way deal count as much as the whole year, and two deals with that team in one season count once.
 - **The seasons still to come count too:** a deal that also covers next season adds two. If we don't know when it ends and that would make four, the answer is "can't tell".
@@ -1027,6 +1143,8 @@ A player can be on two-way deals with the same team in at most three seasons. A 
 ### L11. Yearly cash limit
 
 A team can send up to $8,495,000 in cash in trades each season, and get up to $8,495,000. The two are counted apart, so getting cash back never frees up room to send. The count restarts on July 1. Exactly at the limit is fine. Sending any cash also locks a team under the second apron (M4).
+
+> **In plain words:** In trades a team can send up to $8,495,000 in cash each season, and get just as much. The two are counted apart, so getting cash doesn't let it send more. Whether cash tied to a pick counts again when that pick is traded on isn't confirmed.
 
 - **Kind:** trade. **Season:** 2026-27
 - **An amount only one source has:** if a team's total includes one and the trade leaves it $500,000 or less from the limit, the answer is "likely legal". Over the limit by $500,000 or less is "likely not legal". The $500,000 is our choice, not a league rule.
@@ -1046,6 +1164,8 @@ A team can send up to $8,495,000 in cash in trades each season, and get up to $8
 ### L12. Players just given an extension ("poison pill")
 
 Until July 1, a player who was just given an extension of his rookie deal counts as two numbers. His old team sends what he is paid this season. His new team has to fit the average of this season and every season of the extension. Every total after the trade uses what he is paid this season.
+
+> **In plain words:** Until July 1, a player who just got an extension of his rookie deal counts as two numbers in a trade. For his old team it's this season's pay, and for his new team it's the average of this season and the extension. How a trade bonus in the extension counts isn't confirmed.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** $43,096,000 for the first season of a maximum extension, which is 25% of a cap 4.5% above this season's
@@ -1077,6 +1197,8 @@ Until July 1, a player who was just given an extension of his rookie deal counts
 
 A team can't trade for a player it traded away until the season's last Finals game is over. If the team it sent him to waives him, it can trade for him again, but it can't sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.
 
+> **In plain words:** A team can't trade for a player it traded away until the day after the season's last Finals game. If the team that got him waives him it can trade for him again, but it can't sign or claim him for up to a year after the trade. What happens if a later team waives him isn't fully confirmed.
+
 - **Kind:** trade. **Season:** 2026-27
 - **Trades:** It doesn't matter which team has him now. A trade made after the last Finals game (June 13, 2026) counts toward the next season, also before July 1. The day of the last Finals game is still too early.
 - **When it ends early:** If the team it sent him to waives him, it can trade for him again once another team has him. If a team he went to later waives him, we say "likely legal".
@@ -1104,6 +1226,8 @@ A team can't trade for a player it traded away until the season's last Finals ga
 ### L14. Two-way and 10-day contracts
 
 Two-way: one or two seasons without an option, for a player with fewer than four years in the league for the whole deal. The last day is March 4. It needs no cap room and no exception, and a team can have three such players. 10-day: from January 5, or any time with a hardship spot, two per player. It lasts ten days, or until the team has played three games if that is longer. It then ends without waivers, and what it paid still counts.
+
+> **In plain words:** A two-way deal is for one or two seasons, needs no cap room and can't be signed after March 4. The player must have fewer than four years in the league for the whole deal, and a team can have three such players. A team that let him go with too much pay guaranteed can't give him one until July 1, but the exact limit isn't confirmed.
 
 - **Kind:** roster. **Season:** 2026-27
 - **Numbers for 2026-27:** A two-way deal pays $678,882 for a full season, and the days left after that. Too much guaranteed: over $90,957 by the CBA's sum, or $91,000 as cap sites print it
@@ -1148,6 +1272,8 @@ Two-way: one or two seasons without an option, for a player with fewer than four
 ### L15. Injured player exception
 
 A team that loses a player for the season can get half his salary, up to the mid-level, to replace him. In a trade it takes in one player who is paid up to that and $100,000 more, if his deal ends this season. Nothing is left of it after that.
+
+> **In plain words:** A team that loses a player for the season can get free agent money worth half his salary, up to $15,044,000. In a trade it can take in one player paid up to $100,000 more than that, if his deal ends this season. A few details aren't confirmed, such as whether a player fits if his deal has an option for next season.
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** $100,000 more in a trade
@@ -1204,6 +1330,8 @@ A team that loses a player for the season can get half his salary, up to the mid
 
 In a two-team trade each team has to send and receive at least one thing: a player, a pick, draft rights, swap rights or $110,000 in cash. Less cash than that is fine next to something else.
 
+> **In plain words:** In a two-team trade, each team has to send something and get something. That can be a player, a pick, draft rights, the right to swap picks or at least $110,000 in cash. Whether draft rights to someone picked long ago are enough isn't confirmed.
+
 - **Kind:** trade. **Season:** 2026-27
 - **Where the $110,000 comes from:** cbaguide, Spotrac and Hoops Rumors all give it, and exactly $110,000 was all one team got in 13 two-team trades since July 2022. We found none with less. No official text we found has it.
 - **Smaller cash as an extra:** the Rockets sent the Hawks [$85,300](https://www.hoopsrumors.com/2025/08/cash-sent-received-in-nba-trades-for-2025-26.html), all their cash in 2025-26, in a seven-team trade the league approved. Against it, Hoops Rumors wrote in [2024-25](https://www.hoopsrumors.com/2024/11/cash-sent-received-in-nba-trades-for-2024-25.html) that $110,000 is the least in any trade with cash. We go by the trade, and found no two-team one that shows it.
@@ -1224,7 +1352,9 @@ In a two-team trade each team has to send and receive at least one thing: a play
 
 ### L2. Non-guaranteed pay counts less for the sender
 
-A player with little guaranteed money brings back less in a trade. From January 8 to the end of the season this does not matter.
+A player with little guaranteed money brings back less in a trade. From January 8 to the end of the regular season this does not matter.
+
+> **In plain words:** A player whose pay isn't fully guaranteed brings back less in a trade. From January 8 to the end of the regular season his full pay counts. After that, what he's guaranteed for next season matters.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Why later:** It stops mattering on January 8
@@ -1235,6 +1365,8 @@ A player with little guaranteed money brings back less in a trade. From January 
 ### L3. Limit on stacking minimum players
 
 Outside December 15 to the deadline, only one minimum player can be combined when sending three or more players for fewer.
+
+> **In plain words:** A team that sends three or more players for fewer players can combine only one who is on a minimum deal. From December 15 to the trade deadline this limit is off.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Why later:** It is switched off until the deadline
@@ -1249,6 +1381,8 @@ Outside December 15 to the deadline, only one minimum player can be combined whe
 ### L4. Sign-and-trades
 
 A team re-signs its own free agent and trades him right away. 3 or 4 years, before the season, first year guaranteed. The new team gets a first-apron hard cap. A big raise can count at only half for the team sending him.
+
+> **In plain words:** Before the season starts, a team can sign its own free agent and trade him right away, on a deal of three or four seasons. His new team gets a hard spending limit at the first apron ($209,015,000). A bonus his old team pays counts as cash in the trade, but whether it does if he never earns it isn't confirmed.
 
 - **Kind:** trade. **Season:** 2026-27
 - **Why later:** None can happen until July
@@ -1305,6 +1439,8 @@ Veterans: up to 140% of the last salary or of the league’s estimated average, 
 ### L9. Waive and stretch
 
 A team can spread a waived player’s pay over twice the years left, plus one. Dead money cannot pass 15% of the cap ($24,744,000). A team that bought a player out or stretched him has to wait before it can get him back.
+
+> **In plain words:** A team can spread a waived player's pay over more seasons, but then can't get him back until the July 1 after his old deal would have ended. A team that bought him out can't sign or claim him until then, or for one year if that's longer. That it can still trade for him after a buyout is our reading, and isn't confirmed.
 
 - **Kind:** waiver. **Season:** 2026-27
 - **Why later:** Contracts stretched in the past already show up as dead money. Spreading the money is for "what if" questions. The ban on getting him back is built, for signings, claims and trades (#109)

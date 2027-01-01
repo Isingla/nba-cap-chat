@@ -142,7 +142,7 @@ Compared on 2026-12-31: what `--json` gives for the made-up league, against what
 | Trade | The reason in a few words. The data says which check failed and by how much, and the page would have to word it |
 | Player | If he can be traded, from which day, if he can say no, if he can be combined and what he counts for. Today it's only his contract |
 | Team | Which firsts it can send, how many at once, and which it has to keep. Today each pick has an owner and terms, and the Stepien rule is only checked in a trade |
-| Cap rule | The plain summary, the figures, and what a team can and can't do. Today it's the name, kind, link and what isn't confirmed. The summary and figures are in `rules/rules.json` |
+| Cap rule | The plain summary, the figures, and what a team can and can't do. Today it's the name, kind, link, a plain explanation and what isn't confirmed. The figures are in `rules/rules.json` |
 | League | All 30 teams in one answer from the command line. The code behind it already takes a list of teams |
 | Unclear name | Which match is likeliest. Today it lists the matches and stops |
 | Step 4 | Wins with their range, who gets more, what a player is playing like, his rank, and the odds for a pick |
