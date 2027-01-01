@@ -671,6 +671,7 @@ def test_a_story_without_his_ending_has_to_name_his_team(job, text, used):
     [
         "The Miners waived Abner Applewhite Jr. In Gulls news, Abner Applewhite cleared waivers on Wednesday.",
         "The Miners waived Abner Applewhite Jr. on Monday. Abner Applewhite III cleared waivers on Wednesday.",
+        "The Miners waived Abner Applewhite Jr. The Goats cut Magnus Applewhite. Applewhite cleared waivers.",
         "Abner Applewhite Sr., father of Abner Applewhite Jr., is a coach. Applewhite cleared waivers on Wednesday.",
         "Abner Applewhite, Abner Applewhite Jr.’s father, was waived. Applewhite cleared waivers on Wednesday.",
     ],
