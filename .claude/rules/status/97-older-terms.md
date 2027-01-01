@@ -9,5 +9,5 @@ Updated: 2027-01-01
   checked by trying every draft order.
 - Checked on the real teams: 1,506 protected firsts give what random drafts give, and 9 Nuggets trades what we worked out by hand.
 - New "can't tell": protection on a second that's still open, because our data doesn't say where those land. Before, it was "legal" without looking.
-- Next: #171, and #207 for the seconds.
+- Next: #171. Left open: #207 (seconds), #223 (two picks of one draft in the same spot, doubts in a row of trades), #224 (may a team send such a pick).
 - Out of date in STATUS.md: nothing.
