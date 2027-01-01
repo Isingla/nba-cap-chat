@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from .data import BadData, load
 from .engine import NOT_CHECKED, answer
+from .form_answers import QUESTION, answer_form, in_form_words
 from .typed import pieces
 from .words import in_words
 
@@ -36,7 +37,7 @@ SIGN_USAGE = (
     "guaranteed"
 )
 THEN = "then"
-NOT_A_MOVE = ("sheet", "player", "scenario", "-h", "--help")
+NOT_A_MOVE = ("sheet", "player", "form", "scenario", "-h", "--help")
 SCENARIO_USAGE = (
     f"cap scenario MOVE {THEN} MOVE [{THEN} MOVE ...]. Type each move as you would on its own, such as "
     f'cap scenario waive Gulls "PLAYER" {THEN} sign Gulls "PLAYER" minimum 1 --on 2027-01-15. '
@@ -90,6 +91,14 @@ def _asked(args: argparse.Namespace) -> dict:
     for team, typed in zip(args.sides[::2], args.sides[1::2], strict=True):
         sends.append((team, pieces(typed)))
     return {"moves": [{"kind": "trade", "sends": sends, "day": args.on}], "all_ways": args.all_ways}
+
+
+def _form(file: str) -> object:
+    """What is in the file, or None if it can't be read as a form. answer_form() then says so."""
+    try:
+        return json.loads(sys.stdin.read() if file == "-" else Path(file).read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -146,6 +155,9 @@ def main(argv: list[str] | None = None) -> int:
             waiver.add_argument("--all-ways", action="store_true", help="show the other ways to pay for it too")
     for kind, name in NOT_CHECKED.items():
         commands.add_parser(kind, parents=[shared], help=f"{name}: not checked yet").add_argument("rest", nargs="*")
+    form = commands.add_parser("form", parents=[shared], help="answer a filled-in form, the way the chat does")
+    form.add_argument("file", metavar="FILE", help="a form as JSON, or - to read it from what is piped in")
+    form.add_argument("--all-ways", action="store_true", help="show the other legal ways for each move too")
     commands.add_parser("scenario", help="check several moves in a row", usage=SCENARIO_USAGE)
     argv = sys.argv[1:] if argv is None else argv
     lines_up = argv[:1] == ["scenario"] and argv[1:2] not in (["-h"], ["--help"])
@@ -164,6 +176,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print("\n".join(["This data can't be used until these are fixed:", *(f"  {p}" for p in error.problems)]))
         return 1
+    if args.command == "form":
+        result = answer_form(league, _form(args.file), all_ways=args.all_ways, clock=clock())
+        print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else in_form_words(result))
+        return 1 if any(one["result"] == QUESTION for one in result["answers"]) else 0
     result = answer(league, **_asked(args), clock=clock())
     print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else in_words(result))
     return 1 if result["questions"] else 0

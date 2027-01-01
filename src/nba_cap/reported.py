@@ -208,7 +208,8 @@ def look_up(league: League, typed: str, pick, questions: list[dict]) -> Reported
         if one.id == typed:
             return one
     # One that is out of date still counts here, so that asking for it says why
-    names = {player: [league.players[player].name] for one in listed for player in one.named}
+    everyone = known_names(league)[1]
+    names = {player: everyone[player] for one in listed for player in one.named}
     known = find(typed, names)[0]
     found = pick(typed, "player", names) if known else []
     those = [one for one in listed if one.named & set(found)]

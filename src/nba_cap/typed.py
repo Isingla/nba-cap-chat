@@ -1,16 +1,19 @@
 """Read a trade or a signing the way a person typed it."""
 
+import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
+from functools import cache
+from pathlib import Path
 
 from . import draft_rights
 from .data import League
 from .facts import draft_year
 from .most import AskedMost
-from .names import find
+from .names import about_as_close, exactly, find
 from .options import problem_with
 from .parcels import PICKED_UP, TURNED_DOWN, Asset, Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import ROUNDS, find_pick
@@ -21,6 +24,7 @@ from .two_way_deals import TwoWayOffer
 NOT_ON, DRAFT_OVER, SEVERAL = "not on the", "is from a draft that is over", "fits several"
 HAS_SIGNED = "so nobody holds his draft rights any more"
 
+A_NAME = re.compile(r"[^\W\d_](?:\w|[ .,'’‘‐‑–-])*|\d+")  # or an id
 ONE_PIECE = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end one
 TWO_WAY = ("two-way", "two way", "2-way", "a two-way deal", "two-way deal", "two-way contract")
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
@@ -106,10 +110,27 @@ def pieces(typed: str) -> list[str]:
     return [] if [name.lower() for name in names] == ["nothing"] else names
 
 
+def only_a_name(typed: str) -> bool:
+    """Whether this can only be read as a player's name, and not as a pick, cash, an option or who gets him."""
+    other = (PICK, CASH, TAKER, THEN, AND, WAITS, PUT_OFF, EARLY_END, *OPTIONS.values())
+    if len(typed) > 60 or not A_NAME.fullmatch(typed) or YEAR_ONLY.fullmatch(typed):
+        return False
+    return not any(shape.search(typed) for shape in other)
+
+
 def known_names(league: League) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
-    """What each team and each player can be called, by id, with the full name first."""
-    teams = {team.id: [team.full_name, team.name] for team in league.teams.values()}
-    return teams, {player.id: [player.name] for player in league.players.values()}
+    """What each team and each player can be called, by id, with the full name first and nicknames last."""
+    called = nicknames()["made up" if league.made_up else "real"]
+    teams = {team.id: [team.full_name, team.name, *called["teams"].get(team.id, ())] for team in league.teams.values()}
+    return teams, {
+        player.id: [player.name, *called["players"].get(player.id, ())] for player in league.players.values()
+    }
+
+
+@cache
+def nicknames() -> dict:
+    """What people call teams and players, by id, for the real league and the made-up one."""
+    return json.loads(Path(__file__).with_name("nicknames.json").read_text(encoding="utf-8"))
 
 
 class _Unread(Exception):
@@ -442,7 +463,7 @@ def _rights(league: League, name: str) -> Rights:
 
     if not name:
         raise unread('doesn\'t say whose they are. Write it like "draft rights to" and his name')
-    everyone = {id_: [player.name] for id_, player in league.players.items()}
+    everyone = known_names(league)[1]
     fits, close = find(name, {id_: everyone[id_] for id_ in league.draft_rights})
     if len(fits) == 1:
         return Rights(league.players[fits[0]].name, fits[0])
@@ -578,6 +599,8 @@ def read_trade(
             other = taker or others[0]
             words_only = ONLY_ASSET.fullmatch(name) and not name.isdigit()
             fits = () if words_only else find(name, ours)[0]
+            if fits and not exactly(name, ours) and exactly(name, player_names):
+                fits = ()  # it's all of someone else's name or nickname, and only the start of a teammate's
             if len(fits) == 1 and (same := _same_name(league, fits[0], name, team)):
                 options = [{"id": fits[0], "name": player_names[fits[0]][0], "team": league.teams[team].full_name}]
                 options += [draft_rights.option(league, player) for player in same]
@@ -596,7 +619,8 @@ def read_trade(
                 if asset:
                     assets.setdefault((team, other), []).append(asset)
                     continue
-            if found := pick(name, "player", ours if fits else player_names):
+            ours_first = fits or not known and about_as_close(name, ours, player_names)
+            if found := pick(name, "player", ours if ours_first else player_names):
                 if fits:
                     players.setdefault((team, other), []).extend(found)
                     if how and (problem := problem_with(league, found[0], how)):

@@ -222,6 +222,14 @@
       "commands": [["python3", "checks/real_injured.py"]]
     },
     {
+      "id": "real-forms",
+      "step": 3,
+      "remember": true,
+      "what": "Through the real command line: filled-in forms about all 30 real teams give the same answer as their typed commands, and every nickname finds exactly who it's listed for",
+      "starts_with": [],
+      "commands": [["uv", "run", "python", "checks/real_forms.py"]]
+    },
+    {
       "id": "trade-value",
       "step": 4,
       "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a result, and past trades are called right at least as often as by naming whoever got the best player",
