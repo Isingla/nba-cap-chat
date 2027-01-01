@@ -552,6 +552,8 @@ def _new_exceptions(move: _Move, deal: Deal, side: _Side) -> None:
     went_to = {player: parcel.taker for parcel in deal.out_of(side.id) for player in parcel.players}
     new = {e["player"]: e["amount"] for e in side.way["new_exceptions"]} if side.way else {}
     open_ = {e["player"] for e in side.way["new_exceptions"] if e["not_sure_because_of"]} if side.way else set()
+    if side.way and any(one["status"] == "used up" for one in side.way["injured"]["unknown"]):
+        open_ = set(side.sent)  # the one they used an injured player exception for leaves none (rule L15)
     ends = dates.a_year_on(move.day).isoformat()
     for player in side.sent:
         claims = side.printed.get(player, [])
@@ -589,6 +591,7 @@ def _gone_with_him(move: _Move, league: League, side: _Side) -> set[int]:
             continue
         row = {"team": side.id, "season": e.season, "exception": e.kind, "status": e.status, "detail": e.detail}
         row |= {"expires": e.expires.isoformat() if e.expires else ""}
+        row |= {"amount": "" if e.amount is None else e.amount} if e.kind == DISABLED else {}  # a team can have two
         old = {"status": e.status, "amount": e.amount, "expires": row["expires"], "detail": e.detail}
         old |= {"unclear": e.unclear}
         if e.injured_player:
@@ -614,12 +617,18 @@ def _used_exceptions(move: _Move, league: League, side: _Side, settled: Collecti
     amounts = figures(league.season)
     left = _left(side.way) if side.way else {}
     lost = {one["key"] for one in side.way["gives_up"]} if side.way else set()
-    could = [e for e in ours.values() if e.kind == DISABLED or EXCEPTION_RULES.get(e.kind) in ("T3", "T8")]
+    fits = {key for way in side.ways for key in _left(way)}
+    could = [
+        e
+        for key, e in ours.items()
+        if EXCEPTION_RULES.get(e.kind) in ("T3", "T8") or e.kind == DISABLED and (key in fits or not side.ways)
+    ]
     name_of = move.team(side.id)
     for key, e in ours.items():
         claims = side.printed.get(_made_by(league, e), [])
         row = {"team": side.id, "season": e.season, "exception": e.kind, "status": e.status, "detail": e.detail}
         row |= {"expires": e.expires.isoformat() if e.expires else ""}
+        row |= {"amount": "" if e.amount is None else e.amount} if e.kind == DISABLED else {}  # a team can have two
         old = {"status": e.status, "amount": e.amount, "expires": row["expires"], "detail": e.detail}
         old |= {"unclear": e.unclear}
         name = f"{e.kind} exception{f' ({e.detail})' if e.detail else ''}"

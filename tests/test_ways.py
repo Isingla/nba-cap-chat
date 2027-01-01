@@ -149,6 +149,14 @@ def test_the_search_gives_the_same_answers_as_trying_everything(seed):
             holds_up(case, way)
 
 
+def test_the_injured_player_does_not_take_the_place_of_another_minimum_player():
+    """Rule L15 bars player 0. Of players on minimum deals one can go in a group of three, and that is player 1."""
+    sent = (2_300_000, 2_000_000, 10_000_000, 8_000_000)
+    both = Case(LIMITS, sent, (20_000_000,), 215_000_000, minimums=frozenset({0, 1}), replaced=frozenset({0}))
+    (way,) = search(both).ways
+    assert [(piece.rule, piece.sent) for piece in way.pieces] == [("T4", (1, 2, 3))]
+
+
 def cut(case, less):
     """Could it match if it took back this much less pay in all? Every cut that lands on a limit is tried."""
     limits = {sum(case.sent[i] for i in group) for r in range(4) for group in combinations(range(len(case.sent)), r)}

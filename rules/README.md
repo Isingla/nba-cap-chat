@@ -1141,7 +1141,7 @@ A team that loses a player for the season can get half his salary, up to the mid
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** $100,000 more in a trade
 - **Who fits:** one player, with no season after this one on his deal, guaranteed or not. His trade bonus counts.
-- **The $100,000** is still there for a team over the first apron, unlike the $250,000 in T2 and T3.
+- **The $100,000** is still there for a team over the first apron, unlike the $250,000 in T2 and T3. Only the CBA itself says so, so if it turns on that we say "likely".
 - **No hard cap:** using it locks a team under no apron. A team that is locked already still can't go over its line.
 - **In the same trade** other players can come in by matching salaries. One player's pay can't be split over two ways.
 - **The injured player:** if the team trades him first, or he plays again, the exception is gone. Our data can't see that he plays again, so a person changes it. Once it's used, trading him later that season makes no trade exception.

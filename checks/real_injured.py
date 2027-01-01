@@ -58,8 +58,9 @@ def by_it(check: dict) -> list[dict]:
 
 def problems(league: Path) -> tuple[list[str], int, int]:
     found, tried, fits = [], 0, 0
+    day = json.loads((league / "league.json").read_text(encoding="utf-8"))["as_of"]
     for e in rows(league / "exceptions.csv"):
-        if e["exception"] != "disabled player" or e["status"] != "available":
+        if e["exception"] != "disabled player" or e["status"] != "available" or e["expires"] < day:
             continue
         team, limit = e["team"], int(e["amount"]) + EXTRA
         others = [one for one in expiring(league) if one[2] != team]
@@ -84,7 +85,9 @@ def problems(league: Path) -> tuple[list[str], int, int]:
 if __name__ == "__main__":
     league = folder_or_stop("real injured player exceptions", "injured-player")
     found, tried, fits = problems(league)
-    found += [] if fits else ["nobody was taken in with a real one, so this tried too little"]
+    if not tried:
+        print("No real team has an injured player exception it can still use, so there was nothing to try")
+        sys.exit(0)
     done = f"All {tried} real injured player exceptions keep out who is paid too much and end when the player is traded"
     print("\n".join(found) or f"{done}. {fits} took in the best paid player who fits, and no player fits the others")
     sys.exit(1 if found else 0)

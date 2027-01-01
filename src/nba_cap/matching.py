@@ -118,13 +118,14 @@ class Side:
     twice: Doubt | bool = TWICE  # whether it can combine salaries for two groups in one trade
     both: Doubt | bool = BOTH  # whether it can use cap room and the room mid-level in one trade
     replaced: frozenset[str] = frozenset()  # outgoing players whose injury exception it used before this trade (L15)
+    maybe_replaced: frozenset[str] = frozenset()  # and the ones for whom we don't know that
     replaced_can_match: Doubt | None = None  # when we leave open that their pay could still match someone
     unconfirmed: frozenset[str] = frozenset()  # players whose amount we take as right, though it isn't confirmed
 
     @property
     def may_be_replaced(self) -> frozenset[str]:
         """The injured players whose exception it has used, or could use in this trade."""
-        return self.replaced | {h.instead_of for h in self.has if h.instead_of}
+        return self.replaced | self.maybe_replaced | {h.instead_of for h in self.has if h.instead_of}
 
     def rule_doubts(self) -> list[Doubt]:
         """Doubts about whether a way of matching can be used at all."""
@@ -190,6 +191,7 @@ class Side:
             combine_twice=allowed(self.twice),
             room_and_tools=allowed(self.both),
             replaced=frozenset(i for player, i in places.items() if player in self.replaced),
+            maybe_replaced=frozenset(i for player, i in places.items() if player in self.maybe_replaced),
             replaced_can_match=self.replaced_can_match is not None and sure(self.replaced_can_match),
         )
 
@@ -338,6 +340,7 @@ def check(side: Side, all_ways: bool = False, *, how_far_off: bool = True) -> di
         "lock_rule": None,
         "pieces": [],
         "new_exceptions": [],
+        "could_keep_it": False,
         "lock_may_be_avoided_by": [],
         "other_ways": [],
         "depends_on": [],
@@ -359,6 +362,8 @@ def check(side: Side, all_ways: bool = False, *, how_far_off: bool = True) -> di
             result["depends_on"] = [side.maybe_room]
         if way.cost:
             result["lock_may_be_avoided_by"] = _lighter(side, way.cost, found)
+        # Another way limits it no more and keeps its injured player exception for a later move
+        result["could_keep_it"] = way.ones > min(w.ones for w in found.ways if w.cost == way.cost)
         if all_ways:
             result["other_ways"] = [_plain_way(side, other) for other in found.ways[1:]]
         return result

@@ -10,7 +10,7 @@ from datetime import date
 from fractions import Fraction
 
 from . import dates
-from .assets import INJURED_PLAYER, RIGHTS, CapException, TradedAway, from_a_cell
+from .assets import DISABLED, INJURED_PLAYER, RIGHTS, CapException, TradedAway, from_a_cell
 from .data import NEW_DEAL, HardCap, League, Player, Salary
 from .day import AskOwner, Done, Line, Now, RightsTrade, rows
 from .facts import FIRST, figures, season_of
@@ -181,7 +181,7 @@ class Deal:
         for i, new in changed.items():
             if i < len(before) and new == before[i]:
                 continue
-            cells = _exception_cells(new) | unclear
+            cells = _exception_cells(new) | ({"unclear": new.unclear} if new.kind == DISABLED else {}) | unclear
             if i >= len(before):
                 cells = {
                     "team": new.team,

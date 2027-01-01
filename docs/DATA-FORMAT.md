@@ -150,7 +150,7 @@ exception that runs past July 1 needs a new row then. A team with no rows for th
 | `expires` | The last day it can be used. Empty when not available |
 | `locks_under` | Only for `trade`: `first apron`, `second apron` or `none`, for using it during the season. Once the regular season is over, one made before that always brings the first apron, and the code sees to it. The rules settle it for the others |
 | `detail` | For `trade`, how it was made. For `not available`, why |
-| `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it. Keep our best figure in `amount`: a move that rests on it is "likely". For a `disabled player` one it's shown as the reason, so write a whole sentence, such as `Only one reporter says the league granted it` |
+| `unclear` | Why the amount or status isn't settled. Empty when it is. Cap room is then only given if the dispute can't change it. Keep our best figure in `amount`: a move that rests on it is "likely". For a `disabled player` one it's shown as the reason, so write a whole sentence, such as `Only one reporter says the league granted it`. There it means that the grant isn't settled: the size follows from the CBA, so leave `amount` empty if you don't know it |
 | `source` | Never empty |
 | `injured_player` | For a `disabled player` exception: the id of the player it's for (rule L15). Keep it when the exception is used up, because trading him later that season then leaves no trade exception. Empty if nobody knows, and for every other kind. The change `injured-player` (#91) |
 

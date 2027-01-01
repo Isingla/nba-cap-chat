@@ -19,6 +19,10 @@ from .unconfirmed import Fact, exception_can_be_used, exception_is_open
 
 OPTION, SAME_TRADE = "L15-open-option", "L15-same-trade"  # the questions in rules.json
 BONUSES, HIS_PAY = "L15-unlikely-bonuses", "L15-pay-of-the-injured"
+# Not in rules.json: a gap in our data, and a rule that only the CBA states
+WHO, EXTRA = "L15-who", "L15-extra-over-the-apron"
+NOT_SAID = "Our data doesn't say who he is"
+MAY_BE_KEPT = "The team could also have matched salaries in an earlier move here, and then it still has it"
 NOT_THE_PLAYER = "It is lost if the player it's for was in an earlier trade, and our data doesn't say who that is"
 
 
@@ -32,7 +36,7 @@ def _ours(league: League, team: str) -> list[tuple[int, CapException]]:
 
 
 def _used(league: League, team: str) -> list[CapException]:
-    """The ones it has used this season. They still count once their last day is over."""
+    """The ones it has used this season, or may have. They still count once their last day is over."""
     mine = (e for e in league.exceptions if (e.team, e.season, e.kind) == (team, league.season, DISABLED))
     return [e for e in mine if e.status == "used up"]
 
@@ -56,6 +60,16 @@ def facts(league: League, deal: Deal) -> list[Fact]:
         sends = {player for parcel in deal.out_of(team) for player in parcel.players}
         gets = [player for parcel in deal.into(team) for player in parcel.players]
         ours, name = _ours(league, team), league.teams[team].name
+        if gets and not sends and any(not e.injured_player for _, e in ours):
+            what = f"that the {name} still have the player their injured player exception is for"
+            found.append(Fact(_key(WHO, "", team), "L15", what, None, "", (), why=NOT_SAID))
+        if sends and any(not e.injured_player for e in _used(league, team)):
+            what = f"that the {name} don't send the player they used an injured player exception for"
+            found.append(Fact(_key(WHO, "", team), "L15", what, None, "", (), why=NOT_SAID))
+        if gets and ours:
+            what = "that a team over the first apron gets the extra $100,000 in an injured player exception"
+            only = "The CBA says so, and no other source we found does"
+            found.append(Fact(_key(EXTRA, "", team), "L15", what, None, "", (), why=only))
         for player in gets if ours else ():
             who = league.players[player].name
             if open_option(league, player):
@@ -80,12 +94,18 @@ def held(
     into: Sequence[Amount],
     with_bonuses: Sequence[Amount],
     amounts: dict,
+    over: bool,
 ) -> list[HeldException]:
-    """Its injured player exceptions as ways to take a player in. with_bonuses is into with unlikely bonuses on top."""
+    """Its injured player exceptions as ways to take a player in. with_bonuses is into with unlikely bonuses on top.
+    over is if the team may end up over the first apron."""
     uses = tuple(_uses(league, *one) for one in zip(comes, into, with_bonuses, strict=True))
+    extra = amounts["injured_player_extra"]
+    if over and _is_open(league, EXTRA, "", team):
+        doubt = Doubt("L15", "whether a team over the first apron gets the extra $100,000", missing=True)
+        uses = tuple(a and replace(a, ranges=(*a.ranges, Range(doubt, up=extra))) for a in uses)
     return [
         HeldException(
-            *(key, "L15", NO_LIMIT_KNOWN if e.amount is None else e.amount + amounts["injured_player_extra"], None),
+            *(key, "L15", NO_LIMIT_KNOWN if _size_is_open(e) else e.amount + extra, None),
             uses,
             doubt=_doubt(league, e, sends),
             one=True,
@@ -93,6 +113,10 @@ def held(
         )
         for key, e in _ours(league, team)
     ]
+
+
+def _size_is_open(e: CapException) -> bool:
+    return e.amount is None or e.status == "used up"  # one that's used up is only here if that isn't settled
 
 
 def _uses(league: League, salary: Salary, amount: Amount, with_bonuses: Amount) -> Amount | None:
@@ -116,15 +140,19 @@ def _uses(league: League, salary: Salary, amount: Amount, with_bonuses: Amount) 
 def _doubt(league: League, e: CapException, sends: Collection[str]) -> Doubt | None:
     """Why it isn't settled that the team can use this one."""
     team, about = league.teams[e.team].name, None
-    if e.amount is None or e.status == "used up":
+    if e.status == "used up":
+        about = f"if the {team} still have their injured player exception"
+    elif e.amount is None:
         about = f"how big the {team}' injured player exception is"
     elif e.status == "asked for":
         about = f"if the league will give the {team} the injured player exception they asked for"
     elif exception_is_open(league, e):
         about = f"if the {team} can use their injured player exception"
     elif not e.injured_player:
-        about = f"which player the {team}' injured player exception is for. If they send him here, it may not work"
-        about = about if sends else None
+        if sends:
+            about = f"which player the {team}' injured player exception is for. If they send him here, it may not work"
+        elif _is_open(league, WHO, "", e.team):
+            about = f"if the {team} still have the player their injured player exception is for"
     elif e.injured_player in sends:
         if _is_open(league, SAME_TRADE, e.injured_player, e.team):
             about = f"if the {team} can use an injured player's exception in the trade he leaves in"
@@ -134,16 +162,20 @@ def _doubt(league: League, e: CapException, sends: Collection[str]) -> Doubt | N
     return Doubt("L15", about, missing=True) if about else None
 
 
-def replaced(league: League, team: str, sends: Collection[str]) -> tuple[frozenset[str], Doubt | None]:
-    """The players it sends whose exception it has used already, and the doubt while we leave open that his pay could
-    still bring someone back."""
-    before = frozenset(e.injured_player for e in _used(league, team) if e.injured_player in sends)
+def replaced(league: League, team: str, sends: Collection[str]) -> tuple[frozenset[str], frozenset[str], Doubt | None]:
+    """The players it sends whose exception it has used already, the ones who may be that player, and the doubt while
+    we leave open that his pay could still bring someone back."""
+    used = _used(league, team)
+    before = frozenset(e.injured_player for e in used if e.injured_player in sends)
+    if sends and any(not e.injured_player for e in used) and _is_open(league, WHO, "", team):
+        what = f"if the {league.teams[team].name} send the player they used an injured player exception for"
+        return before, frozenset(sends), Doubt("L15", what, missing=True)
     here = {e.injured_player for _, e in _ours(league, team) if e.injured_player in sends}
     open_ = [player for player in sorted(before | here) if _is_open(league, HIS_PAY, player, team)]
     if not open_:
-        return before, None
+        return before, frozenset(), None
     what = f"whether {league.players[open_[0]].name}'s pay can bring someone back once the exception for him is used"
-    return before, Doubt("L15", what, missing=True)
+    return before, frozenset(), Doubt("L15", what, missing=True)
 
 
 def effects(league: League, team: str, sends: Collection[str], uses: Collection[int]) -> dict:
@@ -161,9 +193,7 @@ def effects(league: League, team: str, sends: Collection[str], uses: Collection[
 
     return {
         "loses": [
-            about(key, e)
-            for key, e in ours
-            if key not in uses and e.injured_player in sends and e.status != "used up"
+            about(key, e) for key, e in ours if key not in uses and e.injured_player in sends and e.status != "used up"
         ],
         "no_exception_for": [
             {"player": e.injured_player, "name": league.players[e.injured_player].name}

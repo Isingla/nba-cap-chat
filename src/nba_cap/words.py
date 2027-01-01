@@ -441,6 +441,9 @@ def _pieces(way: dict, sends_one: bool) -> list[str]:
         if used and piece["rule"] == "L15":
             one = f"its {_money(used['had'])} injured player exception, rule L15, which allows one player paid up to "
             said.append(f"  {gets}: {one}{_money(piece['most_it_can_take'])}. After this nothing is left of it.")
+            said.append(
+                "  Our data can't show if the injured player has played again. If he has, the exception is gone."
+            )
         elif used:
             name = "trade exception" if used["exception"] == "trade" else f"{used['exception']} exception"
             made = f" ({used['detail']})" if used["detail"] else ""
@@ -484,7 +487,7 @@ def _injured(effects: dict) -> list[str]:
     """What sending a player does to an exception the team has for an injured one (rule L15)."""
     said = [
         f"It loses the {_money(lost['amount'])} exception it "
-        f"{'asked for' if lost['status'] == 'asked for' else 'has'} for {lost['name']}'s injury, "
+        f"{'asked the league for after' if lost['status'] == 'asked for' else 'has for'} {lost['name']}'s injury, "
         "because it trades him without using it (rule L15)."
         for lost in effects["loses"]
     ]

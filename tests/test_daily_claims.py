@@ -132,10 +132,12 @@ def test_two_sources_say_a_trade_exception_took_him(start):
 
 def test_nothing_is_left_of_an_injured_player_exception_that_took_him(start):
     """Rule L15. It takes one player, and he is paid $3,612,737 of the $6,000,000."""
-    start["exceptions.csv"] += f"HCG,{NOW},disabled player,available,6000000,2027-03-10,,,,made up,9005\n"
+    start["exceptions.csv"] += (
+        f"HCG,{NOW},disabled player,available,6000000,2027-03-10,,,Only one report,made up,9005\n"
+    )
     said = [says("exception", player=WINTERBOURNE, team="HCG", says="disabled player")]
     result = fine(run(*claimed(WINTERBOURNE, story=said, caps=said), start, {}))
-    assert exception(result.files, "HCG", "disabled player")[:2] == ("used up", "0")
+    assert exception(result.files, "HCG", "disabled player") == ("used up", "0", "")
     assert next(r for r in result.files["exceptions.csv"].splitlines() if "disabled player,used up" in r).endswith(
         ",9005"
     )

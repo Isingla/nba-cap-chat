@@ -139,6 +139,11 @@ A right to sign or trade for a player while over the cap, up to an amount and a 
 from a trade is "trade credit", and one for signing players is "free agent money".
 _Avoid_: Slot, MLE, TPE
 
+**Injured player exception**:
+An exception the league gives a team for a player who is out for the season. It brings in one player, whose deal has to end this
+season. Our data calls it a `disabled player` one, as the CBA does.
+_Avoid_: DPE, disabled player exception
+
 **Hard spending limit**:
 The apron a team can't go over until June 30, because of a move it made. In our notes and code it's a hard cap.
 _Avoid_: Hard cap on screen

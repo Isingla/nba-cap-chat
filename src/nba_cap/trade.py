@@ -133,7 +133,13 @@ def _got(league: League, arrival: Arrival) -> Amount:
 
 
 def _has(
-    league: League, team: str, sends: Collection[str], comes: Sequence[Salary], into: Sequence[Amount], amounts: dict
+    league: League,
+    team: str,
+    sends: Collection[str],
+    comes: Sequence[Salary],
+    into: Sequence[Amount],
+    over: bool,
+    amounts: dict,
 ) -> tuple[HeldException, ...]:
     """The exceptions that could take in a player: rules T3, T8 and L15."""
     ours = current_exceptions(league, team)
@@ -168,7 +174,7 @@ def _has(
                 doubt=doubt,
             )
         )
-    return (*found, *injured_player.held(league, team, sends, comes, into, with_bonuses, amounts))
+    return (*found, *injured_player.held(league, team, sends, comes, into, with_bonuses, amounts, over))
 
 
 def _seasons_left(league: League, player: str) -> int:
@@ -332,20 +338,23 @@ def _side(
             else _facts(league, s.player).minimum_deal is not False
         )
     ]
-    replaced, can_match = injured_player.replaced(league, team, [s.player for s in counts])
+    replaced, maybe_replaced, can_match = injured_player.replaced(league, team, [s.player for s in counts])
+    apron_after = apron(after, tuple(pays.values()), [*others, *(r for p in paid for r in his_pay(p))])
+    over = apron_after.high > amounts[FIRST]
     return matching.Side(
         figures=amounts,
         sent=tuple(_sent(league, s, amounts) for s in counts),
         got=into,
         free=tuple(amount for p, amount in got.items() if free[p] is True),
         maybe_free=tuple((s.player, free[s.player]) for s in comes if free[s.player]),
-        apron=apron(after, tuple(pays.values()), [*others, *(r for p in paid for r in his_pay(p))]),
+        apron=apron_after,
         next_apron=then.apron if then else matching.Amount("", 0),
         used_taxpayer=used_taxpayer(league, before) is True,
         maybe_taxpayer=USED_TAXPAYER if before["hard_cap"]["status"] == "unknown" else None,
         locked=_locked(league, before, amounts),
-        has=_has(league, team, [s.player for s in sent], comes, into, amounts),
+        has=_has(league, team, [s.player for s in sent], comes, into, over, amounts),
         replaced=replaced,
+        maybe_replaced=maybe_replaced,
         replaced_can_match=can_match,
         rooms=_rooms(league, before, after, on_arrival, amounts, others),
         can_match=before["cap_room"]["status"] != "room",
@@ -486,16 +495,23 @@ def _way(
     ours = current_exceptions(league, before["team"]["id"])
     gives_up = [i for i, e in ours if given_up and e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room]
     # Rule M7: a team that ends up under the cap by as much as all its exceptions, new ones too, loses them.
-    left = {i: e.amount or 0 for i, e in ours if e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room}
+    injured = injured_player.effects(league, before["team"]["id"], sends, used)
+    gone = {one["key"] for one in injured["loses"]}
+    counts = [
+        (i, e) for i, e in ours if e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room and i not in gone
+    ]
+    left = {i: e.amount or 0 for i, e in counts}
     left |= {p["exception"]["key"]: p["exception"]["left"] for p in pieces if p["exception"]}
     under = under_cap(after)
     if new and under is not None and 0 < under >= sum(left.values()) + sum(e["amount"] or 0 for e in new):
         new = []
+    if any(one["status"] == "used up" for one in injured["unknown"]):  # the injured player leaves none (rule L15)
+        new = [e | {"sure": False} for e in new]
     return way | {
         "new_lock": _new_lock(locked, way["locks_under"]),
         "pieces": pieces,
         "new_exceptions": new,
-        "injured": injured_player.effects(league, before["team"]["id"], sends, used),
+        "injured": injured,
         "gives_up": [
             {"key": i, "exception": league.exceptions[i].kind, "amount": league.exceptions[i].amount} for i in gives_up
         ],
@@ -779,7 +795,9 @@ def _settled(before: League, league: League, deal: Deal, teams: list[dict], amou
             was = old.on_january_10
             if late and EXCEPTION_KINDS[old.kind].shrinks:  # rule S12 goes by what was unused that day
                 was = (old.amount if was is None else was) if used["left"] else None
-            unclear = "" if old.kind == DISABLED else old.unclear  # the grant was open, and not if some is left
+            unclear = old.unclear
+            if old.kind == DISABLED:  # whether the league granted it was open, and not if some is left
+                unclear = injured_player.MAY_BE_KEPT if match["could_keep_it"] else ""
             if used["not_sure_because_of"]:
                 unclear = "The CBA doesn't say if an exception shrinks by what he is paid or by what he had to fit at"
             new_row = {"amount": used["left"], "status": status, "on_january_10": was, "unclear": unclear}

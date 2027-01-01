@@ -292,14 +292,15 @@ def facts_for(league: League, teams: Collection[str], players: Collection[str] =
             amount = 0 if e.status == "used up" else e.amount
             if amount is None:
                 continue  # there is no figure to go by
-            if e.kind == DISABLED and e.status != "used up":  # its size follows from the CBA. Only the grant is open
-                what = f"that the {league.teams[e.team].name} can use their injured player exception"
+            if e.kind == DISABLED:  # its size follows from the CBA. Only the grant is open, or if it's used
+                can = "have nothing left of" if e.status == "used up" else "can use"
+                what = f"that the {league.teams[e.team].name} {can} their injured player exception"
                 key, links, why = _exception_key(e), links_in(e.source), e.unclear.rstrip(".")
                 found[key] = Fact(key, "L15", what, None, _sites(e.source), links, why=why)
                 continue
             about = f" ({e.detail})" if e.detail else ""
             what = f"how much is left of the {league.teams[e.team].name}' {e.kind} exception{about}"
-            rule = {"trade": "T3", DISABLED: "L15"}.get(e.kind, "T8")
+            rule = "T3" if e.kind == "trade" else "T8"
             add(_exception_key(e), rule, what, amount, _sites(e.source), e.source)
     for b in league.bonuses:
         if b.player in players and b.season == league.season and not b.all_known and bonus_is_open(league, b.player):

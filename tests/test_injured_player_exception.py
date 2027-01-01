@@ -71,13 +71,19 @@ def add_row(league, file, row):
 # What fits
 
 
-@pytest.mark.parametrize("before", [150_000_000, 200_000_000, 215_000_000, OVER_BOTH])
+@pytest.mark.parametrize("before", [170_000_000, 200_000_000, 215_000_000, OVER_BOTH])
 @pytest.mark.parametrize(("pay", "result"), [(4_100_000, ("pass", ["L15"])), (4_100_001, ("broken", []))])
 def test_it_takes_in_a_player_paid_up_to_100000_more_over_any_apron(goats, before, pay, result):
-    if before == 150_000_000:
-        before = 170_000_000  # over the cap of $164,961,000, so there is no cap room
-    assert came_to(goats([], [pay], before=before)) == result
-    assert goats.move["verdict"] == ("legal" if result[1] else "not legal")
+    team = goats([], [pay], before=before)
+    assert came_to(team) == result
+    over = before > 205_000_000  # then only the CBA itself says that the $100,000 is still there
+    assert goats.move["verdict"] == ("not legal" if not result[1] else "likely legal" if over else "legal")
+    extra = ["that a team over the first apron gets the extra $100,000 in an injured player exception"]
+    assert facts(team) == (extra if result[1] and over else [])
+
+
+def test_what_it_is_worth_without_the_100000_is_sure_over_the_apron_too(goats):
+    assert goats([], [4_000_000]) and goats.move["verdict"] == "legal"
 
 
 def test_it_takes_one_player_and_nothing_is_left(goats):
@@ -167,7 +173,7 @@ def test_unlikely_bonuses_do_not_count_but_the_answer_is_likely(goats, again, bo
 
 
 def test_unlikely_bonuses_that_fit_too_settle_it(goats, again, bonus):
-    goats([], [4_000_000])
+    goats([], [4_000_000], before=200_000_000)
     bonus(100_000, "no")
     again(unlikely(4_000_000, 100_000))
     assert again.move["verdict"] == "legal"
@@ -334,6 +340,34 @@ def test_that_lasts_after_the_exceptions_own_last_day(goats, again, league):
     assert made(again(sides=sides)) == []
 
 
+def test_using_it_where_matching_works_too_leaves_a_later_move_open(goats, league, ask):
+    """Each way is legal. Matching $2,000,000 for $2,000,000 would have kept the $12,000,000."""
+    goats([2_000_000], [2_000_000], "disabled player,available,12000000,2027-03-10", others=10_000_000)
+    first = ["trade", "Goats", "9048", "Herons", "9063"]
+    second = ["trade", "Goats", "2028 second", "Herons", "9064"]
+    moves = ask("scenario", *first, "then", *second, "--data", league.folder)["moves"]
+    after = next(team for team in moves[1]["teams"] if team["team"]["id"] == "RDG")
+    assert moves[1]["verdict"] == "likely not legal"
+    assert facts(after) == ["that the Goats have nothing left of their injured player exception"]
+
+
+def test_one_that_may_be_used_up_is_named(goats, league, again):
+    """$3,000,000 would fit in all of it. Nobody knows if it's gone."""
+    team = goats([], [3_000_000], USED)
+    assert goats.move["verdict"] == "not legal"
+    row = f"RDG,2026-27,{USED},,"
+    team = again(("exceptions.csv", row + ",,made up", row + ",Two reports differ,made up"))
+    assert again.move["verdict"] == "likely not legal"
+    assert facts(team) == ["that the Goats have nothing left of their injured player exception"]
+
+
+def test_the_exception_he_ends_does_not_keep_another_one(goats, league):
+    """Rule M7. The Goats end up $30,000,000 under the cap of $164,961,000, by more than the exception he leaves. The
+    one for his injury goes with him, so it doesn't count."""
+    team = goats([25_000_000], [], "disabled player,available,12000000,2027-03-10", "9048", before=159_961_000)
+    assert match(team)["injured"]["loses"] and made(team) == []
+
+
 def test_an_injured_player_who_was_waived(goats, league, again):
     """The CBA doesn't say, and Hoops Rumors says he has to be on the roster."""
     goats([], [4_000_000], injured="9050")
@@ -421,3 +455,22 @@ def test_every_answer_names_the_rule_with_its_kind_and_link(goats, ask, league, 
     goats([], [4_000_000])
     rule = ask("trade", *one_side.sides, "--data", league.folder)["rules"]["L15"]
     assert rule["kind"] == "salary cap" and rule["link"].startswith("https://")
+
+
+def test_a_trade_is_not_sure_if_we_do_not_know_whose_exception_was_used(goats, ask, league, one_side):
+    """If it was for him, his pay likely brings nobody back and he leaves no exception."""
+    team = goats([8_000_000], [8_000_000], USED, "")
+    assert goats.move["verdict"] == "likely legal"
+    assert facts(team) == ["that the Goats don't send the player they used an injured player exception for"]
+    goats([8_000_000], [7_500_000], USED, "")
+    first = ["trade", "Goats", "9048", "Herons", "2027 second"]
+    moves = ask("scenario", *first, "then", "trade", "Goats", "2028 second", "Herons", "9063", "--data", league.folder)
+    (new,) = next(t for t in moves["moves"][0]["teams"] if t["team"]["id"] == "RDG")["checks"][0]["new_exceptions"]
+    assert (new["amount"], new["sure"]) == (8_000_000, False)
+    assert moves["moves"][1]["verdict"] == "likely legal"
+
+
+def test_it_is_likely_if_we_do_not_know_that_the_injured_player_is_still_there(goats):
+    team = goats([], [4_000_000], injured="")
+    assert came_to(team) == ("pass", ["L15"]) and goats.move["verdict"] == "likely legal"
+    assert facts(team) == ["that the Goats still have the player their injured player exception is for"]

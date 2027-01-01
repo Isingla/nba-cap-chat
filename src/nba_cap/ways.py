@@ -87,6 +87,7 @@ class Case:
     combine_twice: bool = False  # T4 for two groups in one trade, which no source confirms
     room_and_tools: bool = False  # cap room and the room mid-level in one trade, which no source confirms
     replaced: frozenset[int] = frozenset()  # outgoing players whose injury exception is used: no exception for them
+    maybe_replaced: frozenset[int] = frozenset()  # and the ones for whom we don't know that
     replaced_can_match: bool = False  # whether their pay can still bring someone back in this trade
 
     @property
@@ -108,7 +109,7 @@ class Case:
     @property
     def cannot_match(self) -> frozenset[int]:
         """Outgoing players whose pay brings nobody back (L15)."""
-        return frozenset() if self.replaced_can_match else self.replaced
+        return frozenset() if self.replaced_can_match else self.replaced | self.maybe_replaced
 
     def can_combine(self, sent: tuple[int, ...], back: int) -> bool:
         """May these outgoing players go as one group for this many players? (T13 and L3)"""
@@ -257,11 +258,12 @@ def _splits(case: Case) -> Iterator[list[tuple[int, ...]]]:
     if not players:
         yield []
         return
-    apart = case.alone | case.cannot_match | set(sorted(case.minimums - case.alone, key=lambda i: case.sent[i])[:-1])
+    useless = case.alone | case.cannot_match
+    apart = useless | set(sorted(case.minimums - useless, key=lambda i: case.sent[i])[:-1])
     alone, together = [(p,) for p in players], [tuple(players)]
     most = [(p,) for p in sorted(apart)] + [tuple(p for p in players if p not in apart)] * (len(apart) < len(players))
     # Two players on minimum deals can be combined at any time of year. Only three or more players are limited (L3).
-    small = sorted(case.minimums - case.alone, key=lambda i: -case.sent[i])[:2]
+    small = sorted(case.minimums - useless, key=lambda i: -case.sent[i])[:2]
     pair = [tuple(sorted(small)), *((p,) for p in players if p not in small)] if len(small) == 2 else alone
     first = [alone, *(groups for groups in (together, most, pair) if groups != alone)]
     first = [groups for i, groups in enumerate(first) if groups not in first[:i]]
