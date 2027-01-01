@@ -735,9 +735,9 @@ def test_when_neither_page_can_be_read_it_is_said_once(job, second):
 AB, ABS_PAGE = PLAYER + "ab-applewhite", "Hoops Rumors,ab-applewhite,9026,by hand\n"
 
 
-def with_a_page_by_hand(job, page, line=ABS_PAGE, **more):
+def with_a_page_by_hand(job, page, line=ABS_PAGE, hour=8, **more):
     others = {url: NotRead("it's down") for url in MINERS} | {WITH: NOT_THERE, WITHOUT: NOT_THERE, AB: page}
-    return job(NOW.replace(day=31), log=log(JUNIOR), links=NO_LINKS + BY_HAND + line, more=others | more)
+    return job(NOW.replace(day=31, hour=hour), log=log(JUNIOR), links=NO_LINKS + BY_HAND + line, more=others | more)
 
 
 def test_a_page_added_by_hand_is_the_only_one_asked_for_and_can_clear_him(job):
@@ -767,6 +767,7 @@ def test_a_page_added_by_hand_can_leave_out_his_ending_in_its_title(job):
     ("page", "why"),
     [
         (player_page("Applewhite cleared waivers.", "Abner Applewhite Sr."), "that is about Abner Applewhite Sr."),
+        (player_page("Applewhite cleared waivers.", "Ab Applewhite Sr."), "that is about Ab Applewhite Sr."),
         (NOT_THERE, "it answered 404"),
     ],
 )
@@ -1165,3 +1166,30 @@ def test_nothing_is_read_once_the_whole_season_is_in(job):
     job.start["games.csv"] += "2026-10-20,HCG,PNH,HCG,x\n2027-04-11,none,none,none,x\n"
     job(datetime(2027, 4, 20, 13, 0, tzinfo=UTC))
     assert job.results_asked == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The Goats waived Ab Applewhite Sr. on Monday. Ab Applewhite Sr. cleared waivers.",
+        "The Miners waived Ab Applewhite Jr. Ab Applewhite III cleared waivers.",
+        "Ab Applewhite Sr., father of Ab Applewhite Jr., is a coach. Applewhite cleared waivers.",
+        "The Goats waived Ab Applewhite. Applewhite cleared waivers.",  # he was the Miners'
+    ],
+)
+def test_a_relatives_waivers_on_a_page_added_by_hand_do_not_clear_him(job, text):
+    with_a_page_by_hand(job, player_page(text, "Ab Applewhite"))
+    assert claims(job) == [] and len(saved(job)["stories"]) == 1
+
+
+def test_a_page_corrected_by_hand_takes_the_place_of_the_wrong_one(job):
+    page = player_page("The Miners waived Ab Applewhite.", "Ab Applewhite")
+    with_a_page_by_hand(job, page, ABS_PAGE.replace("ab-", "aa-"), **{PLAYER + "aa-applewhite": NOT_THERE})
+    job.asked.clear()
+    with_a_page_by_hand(job, page, hour=20)
+    assert players_asked(job) == [AB] and "aa-applewhite" not in (job.practice / "player_links.csv").read_text()
+
+
+def test_a_page_about_someone_else_says_how_to_add_his(job):
+    report = waived_junior(job, player_page("He signed.", "Somebody Else"))
+    assert "it's about Somebody Else. If he has another page there, add the end of its address" in about_him(report)[0]

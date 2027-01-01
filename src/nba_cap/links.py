@@ -9,7 +9,9 @@ from .data import BadData
 from .names import exact
 
 FILE = "player_links.csv"
-COLUMNS = ("source", "theirs", "player_id", "how")  # theirs is the site's id for him, or the name if it has no ids
+# theirs is the site's id for him, or the name if it has no ids. For Hoops Rumors it's the end of his page's address, and
+# only a person adds one.
+COLUMNS = ("source", "theirs", "player_id", "how")
 BY_NAME, BY_HAND = "name", "by hand"
 
 
@@ -22,7 +24,8 @@ class Links:
         self.unmatched: list[str] = []
 
     def settle(self, text: str) -> None:
-        """Take over the links a person made in another copy of the file. They win."""
+        """Take over the links a person made in another copy of the file. They win, and one that isn't there is gone."""
+        self.rows = {key: value for key, value in self.rows.items() if value[1] != BY_HAND}
         self.rows |= {key: value for key, value in self._rows(text).items() if value[1] == BY_HAND}
 
     @staticmethod
@@ -63,7 +66,7 @@ class Links:
         return None
 
     def page(self, source: str, player: str) -> str | None:
-        """What a person says the site calls him, or None if nobody had to say it."""
+        """The page a person gave for him on a site without ids, or None if nobody had to."""
         return next((key[1] for key, kept in self.rows.items() if key[0] == source and kept == (player, BY_HAND)), None)
 
     def anyone(self, source: str, theirs: str, name: str) -> str:
