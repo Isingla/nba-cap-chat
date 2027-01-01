@@ -12,7 +12,8 @@ from test_trade_picks import trade  # noqa: F401  (every team has its own picks 
 TEAMS = {"Gulls": "HCG", "Foxes": "LKF", "Herons": "PNH", "Goats": "RDG"}
 OWED = "HCG LKF|LKF HCG"
 LANDS = "6-30 1-30|1-5 1-30"
-NEVER, NOT_SAID = "can never arrive", "our data doesn't say where"
+NEVER, NEVER_SWAPS = "can never arrive", "can never happen"
+NOT_SAID = "our data doesn't say where"
 
 
 def terms(landings=LANDS, ways=OWED, unclear=""):
@@ -73,7 +74,7 @@ def test_it_says_so_in_words(words, league, send):
 
 
 @pytest.mark.parametrize("sent", ["2029 first top-3 protected", "2029 first", "2031 first top-5 protected"])
-def test_a_pick_that_can_arrive_is_not_called_dead(send, sent):
+def test_a_pick_that_can_arrive_is_not_said_to_be_stuck(send, sent):
     assert results(send(sent), "P5") == ["pass"]
 
 
@@ -158,6 +159,76 @@ def test_the_better_of_two_can_be_protected(trade):  # noqa: F811
     assert NEVER in " ".join(unsure(move, "P5"))  # the better of two is never 30th
 
 
+def test_two_picks_in_one_draft_may_not_land_there_together(trade):  # noqa: F811
+    """They have both 2029 firsts and no 2030 one only if both land 1-5. Our data has the places for each pick by
+    itself, so once one has to land 4-5 we can't be sure what that leaves for the other."""
+    ways = "LKF LKF HCG|LKF RDG LKF|RDG LKF LKF,,1-5 1-5 1-30|1-30 6-30 1-30|6-30 1-5 1-30"
+    edits = [
+        ("picks.csv", "LKF,2029,1,LKF,,", "LKF,2029,1,,LKF RDG,see the Herons' one"),
+        ("picks.csv", "PNH,2029,1,PNH,,", "PNH,2029,1,,LKF RDG,Foxes get it at 1-5"),
+        ("picks.csv", "LKF,2030,1,LKF,,", "LKF,2030,1,,HCG LKF,Gulls get it if the Foxes have both"),
+        ("linked_firsts.csv", "HCM-2027,", f"LKF-2029 PNH-2029 LKF-2030,{ways}\nHCM-2027,"),
+    ]
+    sent = [f"2029 first from the {name} top-3 protected" for name in ("Foxes", "Herons")]
+    move = trade("Foxes", f"9033, {', '.join(sent)}", "Gulls", "9006", edits=edits)
+    assert results(move, "P1") == ["unclear"]
+    assert "can land that way together" in " ".join(unsure(move, "P1"))
+
+
+# Swaps
+
+
+@pytest.mark.parametrize(
+    ("protection", "landings", "p5"),
+    [
+        ("top-5", LANDS, NEVER_SWAPS),
+        ("top-3", LANDS, None),
+        ("top-5", "", NOT_SAID),
+        ("top-3", "", NOT_SAID),
+    ],
+)
+def test_a_protected_swap_is_judged_by_the_same_place(send, protection, landings, p5):
+    """The Foxes only still have that first at 1-5, so top-5 protection never lets the Herons swap."""
+    move = send(f"right to swap 2029 firsts {protection} protected", landings=landings)
+    said = " ".join(unsure(move, "P5"))
+    assert (p5 in said) if p5 else not said
+    assert move["verdict"] == ("can't tell" if p5 else "legal")
+
+
+def test_a_swap_that_can_never_happen_may_not_be_enough_to_send(trade):  # noqa: F811
+    move = trade("Foxes", "right to swap 2029 firsts top-5 protected", "Herons", "2033 second", edits=terms())
+    assert NEVER_SWAPS in " ".join(unsure(move, "X12"))
+
+
+def test_a_swap_that_can_never_happen_is_no_link(trade):  # noqa: F811
+    touch = check(circle(trade, "right to swap 2029 firsts top-5 protected"), "LKF", "touch")
+    assert touch["result"] == "likely broken" and NEVER_SWAPS in touch["what"]
+
+
+def test_a_swap_with_a_pick_the_other_team_may_lose(trade):  # noqa: F811
+    """The Goats only keep their first at 1-5, and the Foxes own theirs. Protection on theirs doesn't stop the swap."""
+    edits = [(file, old.replace("LKF", "RDG"), new.replace("LKF", "RDG")) for file, old, new in terms()]
+    move = trade("Foxes", "9033, right to swap 2029 firsts top-5 protected", "Goats", "9053", edits=edits)
+    assert results(move, "P5") == ["pass", "pass"]
+
+
+def test_a_swap_that_older_terms_never_leave_room_for(trade):  # noqa: F811
+    """The Foxes only keep their 2029 first when the Herons have none to swap for it."""
+    ways = "LKF HCG|RDG PNH,,1-5 1-30|6-30 1-30"
+    edits = [
+        ("picks.csv", "LKF,2029,1,LKF,,", "LKF,2029,1,,LKF RDG,Goats get it at 6-30"),
+        ("picks.csv", "PNH,2029,1,PNH,,", "PNH,2029,1,,HCG PNH,Gulls get it if the Foxes' one lands 1-5"),
+        ("linked_firsts.csv", "HCM-2027,", f"LKF-2029 PNH-2029,{ways}\nHCM-2027,"),
+    ]
+    move = trade("Foxes", "9033, right to swap 2029 firsts", "Herons", "9063", edits=edits)
+    assert NEVER_SWAPS in " ".join(unsure(move, "P5")) and "protection" not in " ".join(unsure(move, "P5"))
+
+
+def test_sending_a_pick_we_cannot_place_may_not_be_enough(trade):  # noqa: F811
+    move = trade("Foxes", "2029 first top-5 protected", "Herons", "2033 second", edits=terms(""))
+    assert "may never arrive" in " ".join(unsure(move, "X12"))
+
+
 # Three teams
 
 
@@ -188,7 +259,7 @@ def test_a_link_on_a_pick_with_no_landing_places_cant_be_told(trade):  # noqa: F
     assert touch["result"] == "unclear" and "may never arrive" in touch["unclear"][0]["what"]
 
 
-def test_a_dead_pick_may_not_be_enough_to_send(trade):  # noqa: F811
+def test_a_pick_that_can_never_arrive_may_not_be_enough_to_send(trade):  # noqa: F811
     move = trade("Foxes", "2029 first top-5 protected", "Herons", "2033 second", edits=terms())
     assert NEVER in " ".join(unsure(move, "X12"))
 
@@ -206,6 +277,16 @@ def test_the_second_trade_knows_where_the_first_one_left_the_pick(plan, trade, p
     assert any("only still has the 2029 first at 1-3" in what for what in unsure(move, "P5")) == (result == "unclear")
 
 
+def test_a_first_with_an_owner_again_still_decides_who_gets_the_next_one(plan, trade):  # noqa: F811
+    """The 2031 first comes back, so it's the Foxes'. The Herons still get the 2032 one only if it lands 1-5, and then
+    the Foxes keep the 2031 one."""
+    trade("Foxes", "2033 second", "Herons", "2033 second")
+    first = ("trade", "Foxes", "2031 first top-5 protected, then 2032 first", "Herons", "2033 second")
+    back = ("trade", "Herons", "2031 first from the Foxes", "Foxes", "2030 second")
+    third = ("trade", "Foxes", "2031 first top-5 protected", "Goats", "2033 second")
+    assert results(plan(first, back, third)["moves"][2], "P1") == ["pass"]
+
+
 # The data
 
 
@@ -217,6 +298,7 @@ def test_the_second_trade_knows_where_the_first_one_left_the_pick(plan, trade, p
         ("6-31 1-30|1-5 1-30", "6-31"),
         ("6-30 1-30|5-1 1-30", "5-1"),
         ("6-30 x|1-5 1-30", "'x'"),
+        ("6-30 1-30|1-4 1-30", "landings never has LKF-2029 at 5"),
     ],
 )
 def test_landing_places_that_cannot_be_right_are_refused(ask, league, trade, landings, problem):  # noqa: F811

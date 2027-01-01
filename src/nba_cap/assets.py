@@ -6,10 +6,12 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
+from functools import reduce
+from operator import or_
 
 from .facts import DAYS_ON_WAIVERS, FIRST, SECOND, figures, season_after, season_of
 from .judge import BALLDONTLIE, CAPSHEETS, ESPN, STORY
-from .landings import Box, read_places
+from .landings import Box, places, read_places, stretches
 from .rows import Row, unique
 
 
@@ -109,6 +111,8 @@ PLACES = {1: (1, 30), 2: (31, 60)}  # the places in each round
 @dataclass(frozen=True)
 class LinkedFirsts:
     """First-round picks whose owners are settled together, and every way that can turn out.
+
+    After a trade that's worked out, a pick that has an owner for sure now stays in if it can decide who gets another.
 
     A way has one owner for each pick, in the order of picks, and whether it is only there because a source is unclear.
     One that is sure in some places and unclear in others is there twice.
@@ -554,11 +558,11 @@ def _box(row: Row, picks_: tuple[tuple[str, int], ...], text: str) -> Box | None
         return None
     found = []
     for (team, year), part in zip(picks_, parts, strict=True):
-        places = read_places(part, *PLACES[1])
-        if not places:
+        here = read_places(part, *PLACES[1])
+        if not here:
             row.bad(f"{LANDINGS} has {part!r}. Write places in the first round, like 1-5 or 1-3+6-30")
             return None
-        found.append(((team, year, 1), places))
+        found.append(((team, year, 1), here))
     return Box(tuple(found))
 
 
@@ -579,6 +583,10 @@ def _with_places(
         for text in entry.split("/"):
             if box := _box(row, picks_, text.strip().removeprefix("?")):
                 lands.setdefault((owners, unclear or text.strip().startswith("?")), []).append(box)
+    for team, year in picks_:  # it always lands somewhere, so every place has to be in one of the ways
+        found = reduce(or_, (box.of((team, year, 1)) for boxes in lands.values() for box in boxes), 0)
+        if missing := places(*PLACES[1]) & ~found:
+            row.bad(f"{LANDINGS} never has {team}-{year} at {', '.join(stretches(missing))}. Add those places to a way")
     return LinkedFirsts(picks_, tuple(lands), tuple(map(tuple, lands.values())))
 
 

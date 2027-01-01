@@ -6,7 +6,7 @@ player, a pick that is sure to go, draft rights to a player picked not too long 
 have sent or gotten something: any pick, a swap, or less cash, added up over all the teams.
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import date
 
@@ -16,7 +16,7 @@ from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
 from .parcels import Asset, Cash, Deal, Parcel, PickSent, Rights
-from .pick_trades import CAN, NEVER, NOT_KNOWN, and_, arrives, might_go, sure_to_go, surely_has
+from .pick_trades import CAN, NEVER, NOT_KNOWN, and_, can_arrive, might_go, sure_to_go, surely_has
 
 ONLY_ON_CAP_SITES = {
     "rule": "T19",
@@ -29,7 +29,7 @@ OURS = {"might go": MIGHT_GO, "promised": PROMISED}
 SWAP_BASIS = (
     "One report says a swap doesn't count on its own, and a cap site leaves it off its list. No official text says"
 )
-NEVER_ARRIVES = "a pick that can never arrive"
+UNKNOWN_PICK = "a pick, and our data doesn't say where it lands, so it may never arrive"
 NEVER_BASIS = (
     "Three cap guides want a pick that really arrives, though they may share one source. No official text says it"
 )
@@ -79,7 +79,7 @@ def _counts(league: League, parcel: Parcel, amounts: dict) -> tuple[str, str]:
     "never" or "no", and why it isn't sure."""
     least_cash, rights = amounts["touch_cash"], _rights(league, parcel.assets, amounts)
     cash = [asset.amount for asset in parcel.assets if isinstance(asset, Cash)]
-    sent = {asset: arrives(league, parcel.giver, asset) for asset in parcel.assets if isinstance(asset, PickSent)}
+    sent = _can_arrive(league, parcel)
     picks = [asset for asset, can in sent.items() if can == CAN]
     if parcel.players or rights == "" or sum(amount or 0 for amount in cash) >= least_cash:
         return "sure", ""
@@ -100,12 +100,12 @@ def _counts(league: League, parcel: Parcel, amounts: dict) -> tuple[str, str]:
         if parcel.promised() and _may_be_enough([*parcel.cash(), *parcel.promised()], least_cash):
             return "maybe", "a pick that might not go, or cash if it stays. It isn't sure that enough of either goes"
         return "might go", "a pick that might not go. Cap sites disagree on whether that counts"
-    if NOT_KNOWN in sent.values():
-        return "maybe", "a pick, and our data doesn't say where it lands, so it may never arrive"
-    if picks:
+    if any(can == NOT_KNOWN and not asset.swap for asset, can in sent.items()):
+        return "maybe", UNKNOWN_PICK
+    if set(sent.values()) - {NEVER}:
         return "swap", ""
     if sent:
-        return "never", f"all that moves is {NEVER_ARRIVES}"
+        return "never", f"all that moves is {_stuck(sent)}"
     return "no", f"${sum(cash):,} in cash is too little to count, because it takes ${least_cash:,}"
 
 
@@ -196,8 +196,8 @@ def _something(league: League, parcels: tuple[Parcel, ...], amounts: dict) -> st
     """Do these add up to something? "yes", "no", or the thing that leaves it open."""
     assets, least_cash = [asset for parcel in parcels for asset in parcel.assets], amounts["send_or_get_cash"]
     rights = _rights(league, assets, amounts)
-    can = [arrives(league, p.giver, asset) for p in parcels for asset in p.assets if isinstance(asset, PickSent)]
-    if any(parcel.players for parcel in parcels) or CAN in can:
+    sent = {asset: can for parcel in parcels for asset, can in _can_arrive(league, parcel).items()}
+    if any(parcel.players for parcel in parcels) or CAN in sent.values():
         return "yes"
     if rights == "" or _cash(parcels) >= least_cash:
         return "yes"
@@ -205,9 +205,19 @@ def _something(league: League, parcels: tuple[Parcel, ...], amounts: dict) -> st
         return rights
     if Cash(None) in assets:
         return f"cash, which has to be at least ${least_cash:,} in total"
-    if NOT_KNOWN in can:
-        return "a pick, and our data doesn't say where it lands, so it may never arrive"
-    return NEVER_ARRIVES if NEVER in can else "no"
+    if NOT_KNOWN in sent.values():
+        return UNKNOWN_PICK
+    return _stuck(sent) if sent else "no"
+
+
+def _can_arrive(league: League, parcel: Parcel) -> dict[PickSent, str]:
+    picks = [asset for asset in parcel.assets if isinstance(asset, PickSent)]
+    return {pick: can_arrive(league, parcel.giver, parcel.taker, pick) for pick in picks}
+
+
+def _stuck(sent: Collection[PickSent]) -> str:
+    """What picks and swaps that never go are called."""
+    return "a swap that can never happen" if all(pick.swap for pick in sent) else "a pick that can never arrive"
 
 
 def _cash(parcels: tuple[Parcel, ...]) -> int:

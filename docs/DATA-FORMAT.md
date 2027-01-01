@@ -321,7 +321,7 @@ file lists every way each group can turn out. It has no `source`, because it fol
 
 Two picks never land in the same place, so a mix where they would is ignored. With `landings` empty, a trade that adds protection to one of
 the picks is "can't tell" wherever it matters. So it is for a second that's still open, because nothing says yet where those land. Loading stops
-if an entry doesn't fit its group.
+if an entry doesn't fit its group, or if one of the picks could never land in some place.
 
 The ways have to give each pick exactly the teams in its `could_go_to`. An open first that isn't in any group is allowed.
 A trade that rests on it is then "can't tell". When a pick moves, change its row here too.

@@ -191,7 +191,7 @@ Picks where one landing somewhere changes who gets another, so they are settled 
 _Avoid_: Pick chain, conditional group
 
 **Landing places**:
-The places in the draft where a pick can land for one way its linked picks turn out. Older terms and new protection are judged by the same place.
+The places in the draft where a pick can land for one way its linked picks turn out.
 _Avoid_: Range, slots
 
 **Pick that can never arrive**:
