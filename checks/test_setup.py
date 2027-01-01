@@ -207,6 +207,49 @@ class LeaksEverywhereTest(TempProject):
             [("file name", "notes/oldemployer.md", "notes/oldemployer.md")], ["oldemployer"]
         )
         self.assertEqual(found, [("private word", "file name", "notes/[...].md")])
+        found = leaks_everywhere.search(
+            [("file name", "oldemployer/epm_1.csv", "oldemployer/epm_1.csv")], ["oldemployer"]
+        )
+        self.assertEqual({place for _, _, place in found}, {"[...]/epm_1.csv"})
+
+    def test_reads_branches_that_were_deleted(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "Start")
+        self.git("checkout", "-q", "-b", "gone")
+        self.git("commit", "-q", "--allow-empty", "-m", "Ask oldemployer")
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True).stdout.strip()
+        self.git("checkout", "-q", "-")
+        self.git("branch", "-q", "-D", "gone")
+        self.git("config", "uploadpack.allowAnySHA1InWant", "true")
+        self.assertEqual(self.found(), set())
+        real = leaks_everywhere.run
+
+        def run(*args, **more):
+            return real(*(str(self.root) if str(a).startswith("https://github.com/") else a for a in args), **more)
+
+        activity = [{"activity_type": "branch_deletion", "before": sha}]
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.object(leaks_everywhere, "run", run),
+            mock.patch.object(leaks_everywhere, "api", return_value=activity),
+        ):
+            texts = leaks_everywhere.git_texts(leaks_everywhere.copy_repo(Path(folder)))
+        self.assertEqual([k for _, k, _ in leaks_everywhere.search(texts, ["oldemployer"])], ["commit message"])
+
+    def test_stops_when_something_cant_be_read(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            leaks_everywhere.run("git", "show", "nothing-here", cwd=self.root)
+
+    def test_fails_when_something_is_found(self):
+        texts = [("comment", "link", "from oldemployer")]
+        with (
+            mock.patch.object(leaks_everywhere, "private_words", return_value=["oldemployer"]),
+            mock.patch.object(leaks_everywhere, "copy_repo"),
+            mock.patch.object(leaks_everywhere, "git_texts", return_value=[]),
+            mock.patch.object(leaks_everywhere, "github_texts", return_value=texts),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            self.assertEqual(leaks_everywhere.main(), 1)
+        self.assertNotIn("oldemployer", out.getvalue())
 
     def test_says_not_checked_without_the_list(self):
         out = io.StringIO()

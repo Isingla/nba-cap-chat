@@ -127,9 +127,9 @@ def search(texts: list[Text], words: list[str]) -> list[tuple[str, str, str]]:
     found = []
     checks = checks_for(words)
     for kind, place, text in texts:
-        for name, pattern in checks:
-            if pattern.search(text):
-                found.append((name, kind, pattern.sub("[...]", place)))
+        for _, pattern in checks:
+            place = pattern.sub("[...]", place)
+        found += [(name, kind, place) for name, pattern in checks if pattern.search(text)]
         if kind == "file name" and PAID_DATA.search(Path(text).name):
             found.append(("paid EPM data file", kind, place))
     return found
