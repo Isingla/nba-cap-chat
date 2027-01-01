@@ -21,10 +21,11 @@ TEN_DAY = re.compile(r"\b10-Day\b", re.I)
 SIGNED, TRADED = {"signing", "conversion"}, {"trade"}
 SAYS = {
     r"re-?sign(?:s|ed)?|sign(?:s|ed)?|ink(?:s|ed)?|brings? back|brought back|exten(?:d|ds|ded|sion)": SIGNED,
-    r"convert(?:s|ed)?|promote[sd]?|elevate[sd]?": SIGNED,
+    r"convert(?:s|ed)?|promote[sd]?|elevate[sd]?|finaliz(?:e|es|ed)|secure[sd]?": SIGNED,
     r"waive[sd]?|release[sd]?|cuts?|part(?:s|ed)? ways|buy(?:s|ing)? out|bought out|buyout|terminate[sd]?": {"waive"},
+    r"let go|lets go|moved? on from|request(?:s|ed)? waivers": {"waive"},
     r"claim(?:s|ed)?": {"claim"},
-    r"trade[sd]?|deal(?:s|t)?|send(?:s)?|sent|swap(?:s|ped)?": TRADED,
+    r"trade[sd]?|deal(?:s|t)?|send(?:s)?|sent|swap(?:s|ped)?|dumps?|dumped": TRADED,
     r"acquire[sd]?|lands?|landed|gets?|add(?:s|ed)?": {*SIGNED, *TRADED, "claim"},
 }
 VERBS = re.compile("|".join(rf"\b(?P<k{n}>{words})\b" for n, words in enumerate(SAYS)), re.I)
@@ -52,12 +53,16 @@ def read_all(
     league, not_read = json.loads(start["league.json"]), []
     since, season = league["as_of"], _season(league["as_of"])
 
-    def page(what: str, url: str, parse: Callable[[str], object]) -> object | None:
-        try:
-            return parse(read(url))
-        except Unread as why:
-            not_read.append(f"{what}: {why}. {url}")
-            return None
+    def page(what: str, url: str | list[str], parse: Callable[[str], object]) -> object | None:
+        """What a page says. With more than one address, the first that can be read counts."""
+        problems = []
+        for one in [url] if isinstance(url, str) else url:
+            try:
+                return parse(read(one))
+            except Unread as why:
+                problems.append(f"{why}. {one}")
+        not_read.append(f"{what}: {' And '.join(problems)}")
+        return None
 
     found = {"day": day, "season": season, "log": None, "log_size": log_size, "sheets": {}, "schedules": {}}
     found |= {"stories": [], "cleared": {}, "not_read": not_read}
@@ -92,7 +97,9 @@ def read_all(
     for line in lines:
         if line["kind"] == "waive" and after(line["day"], FRESH) >= day:
             url = f"https://www.hoopsrumors.com/players/{line['slug']}"
-            for story in page(f"Hoops Rumors on {known[line['player']]}", url, sites.rumors) or []:
+            short = re.sub(r"-(?:jr|sr|i{2,3}|iv)$", "", url)  # some of its addresses leave the ending out
+            what = f"Hoops Rumors on {known[line['player']]}"
+            for story in page(what, [url, short] if short != url else [url], sites.rumors) or []:
                 if story["day"] >= after(line["day"], 2) and CLEARED.search(f"{story['title']} {story['text']}"):
                     found["cleared"][line["id"]] = story["link"]
     return found

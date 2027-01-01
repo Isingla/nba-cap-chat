@@ -34,7 +34,7 @@ LEFT = "Made by trading Abner Whitlock to HCG"
 
 
 def line(id_, player, slug, team, words="", day="2026-12-28", giver=None):
-    kind = id_.split()[0]
+    kind = {"AwardedOnWaivers": "AwardOnWaivers"}.get(id_.split()[0], id_.split()[0])  # the log has it both ways
     row = {"Transaction_Type": kind, "TRANSACTION_DATE": f"{day}T00:00:00", "GroupSort": id_}
     row |= {"TRANSACTION_DESCRIPTION": words or f"{kind} of {slug}.", "TEAM_ID": float(NUMBERS[team])}
     row |= {"PLAYER_ID": float(player), "PLAYER_SLUG": slug}
@@ -381,7 +381,7 @@ def test_a_story_on_hoops_rumors_page_of_moves_counts_too(both):
     both.pages[MOVES] = rumors("Herons Sign Emeric Winterbourne", "2026-12-30", ["Emeric Winterbourne"]) + rumors()
     both.now = NOW.replace(hour=14)
     (story,) = both.answers()["outside_log"]
-    assert (story["where"], story["players"]) == ("Hoops Rumors", [WINTERBOURNE])
+    assert (story["where"], list(story["players"])) == ("Hoops Rumors", [WINTERBOURNE])
 
 
 def test_a_plan_or_a_move_in_the_log_is_not_one_that_is_missing(world):
@@ -431,7 +431,7 @@ def facts_of(world):
 
 
 def test_after_a_claim_the_old_team_owes_nothing(world):
-    claimed = line("AwardOnWaivers 8", SALTMARSH, "montague-saltmarsh", "LKF", day="2026-12-30")
+    claimed = line("AwardedOnWaivers 8", SALTMARSH, "montague-saltmarsh", "LKF", day="2026-12-30")
     world.pages[LOG] = log(WAIVED, *SWAP, claimed)
     world.pages[at("LKF")] = sheet("LKF")
     facts = facts_of(world)
@@ -713,7 +713,7 @@ def test_waived_on_the_day_he_signed_still_waits(world):
 
 
 def test_claimed_and_waived_on_one_day_is_on_no_team(world):
-    claimed = line("AwardOnWaivers 8", SALTMARSH, "m-s", "LKF", day="2026-12-30")
+    claimed = line("AwardedOnWaivers 8", SALTMARSH, "m-s", "LKF", day="2026-12-30")
     world.pages[LOG] = log(WAIVED, *SWAP, claimed, line("Waive 9", SALTMARSH, "m-s", "LKF", day="2026-12-30"))
     assert facts_of(world)[("team", SALTMARSH)]["value"] == "on no team"
 
@@ -733,7 +733,7 @@ def test_a_cap_sheet_from_before_a_claim_settles_nothing(world):
     """The Herons waive a $3,612,737 player. The Gulls claim him, with an exception of $6,500,000 or their
     bi-annual one."""
     waived = line("Waive 8", WINTERBOURNE, "e-w", "PNH")
-    world.pages[LOG] = log(waived, line("AwardOnWaivers 9", WINTERBOURNE, "e-w", "HCG", day="2026-12-30"))
+    world.pages[LOG] = log(waived, line("AwardedOnWaivers 9", WINTERBOURNE, "e-w", "HCG", day="2026-12-30"))
     old, name = ("2/5/27", "TPE (Dexter Coalbrook)", 6_500_000), "Made by trading Dexter Coalbrook"
     world.pages[at("HCG")] = sheet("HCG", exceptions=[old])
     assert "doesn't show" in facts_of(world)[("trade exceptions", "HCG")]["not_checked"]
@@ -747,3 +747,76 @@ def test_a_later_season_that_became_guaranteed_before_he_was_waived(world, start
     assert later.count("until") == 1
     start["salaries.csv"] = start["salaries.csv"].replace(row, f"{row}\n{later}")
     assert facts_of(world)[("owed", "PNH", SALTMARSH, "2027-28")]["not_checked"]
+
+
+# What the second reviewer found: a job that is right has to come out right
+
+
+def test_a_player_who_is_let_go_and_signs_there_again(world):
+    """The Herons owe him for the first deal, and he is on the team."""
+    world.pages[LOG] = log(WAIVED, *SWAP, signed("2026-12-31"))
+    world.now = NOW.replace(day=2)
+    world.job()
+    world.check()
+    found = world.compare()
+    assert found["serious"] == [] and status(found, "owed", "PNH", SALTMARSH, "2026-27") == "same"
+    (row,) = [one for one in rows_of(world, SALTMARSH) if ",waived," in one]
+    world.plant("salaries.csv", row, row.replace(str(OWED), "1"))
+    assert serious(world.compare()) == [(["owed", "PNH", SALTMARSH], "different")]
+
+
+def test_answers_from_an_earlier_day_are_not_compared(world):
+    world.now = NOW.replace(day=1)
+    world.check()
+    world.now = NOW.replace(day=2)
+    world.job()
+    assert "the job ran on 2027-01-02" in world.compare()["why"][0]
+
+
+def test_a_waiver_and_its_claim_in_one_record_are_on_the_right_day(world):
+    claimed = line("AwardedOnWaivers 8", SALTMARSH, "montague-saltmarsh", "LKF", day="2026-12-30")
+    world.pages[LOG] = log(WAIVED, *SWAP, claimed)
+    world.job()
+    world.check()
+    found = world.compare()
+    assert status(found, "move", "Waive 7") == status(found, "move", "AwardedOnWaivers 8") == "same"
+
+
+def test_a_page_whose_address_leaves_out_jr_is_found(world, start):
+    world.now = datetime(2026, 12, 31, 13, 0, tzinfo=UTC)
+    world.pages[LOG] = log(line("Waive 7", SALTMARSH, "montague-saltmarsh-jr", "PNH"))
+    story = rumors("Montague Saltmarsh Clears Waivers", "2026-12-30", text="He cleared waivers.")
+    world.pages["https://www.hoopsrumors.com/players/montague-saltmarsh"] = story
+    answers = world.answers()
+    assert answers["not_read"] == []
+    facts = {tuple(fact["about"]): fact for fact in answers["facts"]}
+    assert "a person has to read it" in facts[("cleared", SALTMARSH)]["not_checked"]
+
+
+def by_hand(world, id_):
+    (path,) = (world.practice / "moves").glob("*.json")
+    moves = json.loads(path.read_text())
+    moves["moves"].append({"what": "made up", "log": [id_], "official": [], "facts": []})
+    path.write_text(json.dumps(moves))
+
+
+@pytest.mark.parametrize(
+    ("title", "backed"), [("Herons Waive Emeric Winterbourne", True), ("Foxes Sign Emeric Winterbourne", False)]
+)
+def test_a_move_added_by_hand_needs_a_story_that_says_the_same(both, title, backed):
+    id_ = f"Announced waive 2026-12-30 PNH {WINTERBOURNE}"
+    by_hand(both, id_)
+    both.pages[MOVES] = rumors(title, "2026-12-30", ["Emeric Winterbourne"]) + rumors()
+    both.now = NOW.replace(hour=14)
+    both.check()
+    assert status(both.compare(), "move", id_) == ("same" if backed else "only the job has it")
+
+
+def test_an_amount_from_before_that_is_called_confirmed_is_listed(both):
+    """The Gulls' small exception is from two reports that differ."""
+    (row,) = [one for one in (both.practice / "exceptions.csv").read_text().splitlines() if "Ansel Rookwood" in one]
+    cells = next(csv.reader([row]))
+    cells[8] = ""
+    both.plant("exceptions.csv", row, ",".join(cells))
+    found = both.compare()
+    assert [row["job"] for row in found["facts"] if row["about"][0] == "confirmed"] == ["confirmed"]

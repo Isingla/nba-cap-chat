@@ -82,7 +82,10 @@ def compare_saved(mine: Path, start: Files, job: Job, now: datetime) -> dict:
 
 
 def _newer(answers: dict, job: Job) -> list[str]:
-    """Moves the job's log had and ours didn't yet. Then the job can be right about something we haven't seen."""
+    """Why the job can be right about something we haven't seen: it ran on a later day, or its log has more moves."""
+    mine = datetime.fromisoformat(answers["saved_at"]).astimezone(NEW_YORK).date().isoformat()
+    if job.day > mine:
+        return [f"the job ran on {job.day}, and the check on {mine}. Check again"]
     if not job.log or answers["moves"] is None:
         return []
     lines = [row for row in json.loads(job.log) if row["TRANSACTION_DATE"][:10] >= answers["start"]]

@@ -605,20 +605,29 @@ two have in common. In the private repo the command is `python3 separate_check.p
 | `answers.json` | `saved_at`, `moves` (each one in the log, and where else it was found), `facts` and `outside_log`, stories about moves that the log doesn't have |
 | `compared.json` | Added by the second step: every fact with both answers and a status, which answers were compared, and the `serious` ones |
 
-It works out which team a player is on and how, when his waivers end, what his old team owes him (S17), and what each team has
-left of its trade exceptions (T1 to T8). An amount that is only on Capsheets is never enough: our own math has to give it too. These stay `not checked`:
-what a new deal pays (#187), exceptions in a trade with a trade bonus or with cap room, and later seasons that could be given up or stretched.
-It doesn't look at picks, holds, bonuses, dates in `trade_facts.csv` or the other files. `compared.json` counts the rows the job changed there in `rest`.
+What it works out:
+
+- which team a player is on and how, when his waivers end, and whether he cleared them (S16)
+- every season of every deal: one that is traded or claimed goes along as it is, and nobody else's changes
+- what a team owes someone it waived (S17). An amount that is only on Capsheets is never enough: our own math has to give it too
+- what each team has left of its trade exceptions (T1 to T8)
+
+What stays `not checked`, each with its reason: what a new deal, an extension or a 10-day deal pays (#187) and the exceptions it used,
+trade exceptions after a trade bonus, cap room, pay that wasn't guaranteed (L2) or a rookie extension (L12), a player one team waived twice, exceptions for
+injured players, and later seasons that could be given up or stretched.
+
+What it doesn't look at: picks, holds, bonuses, dates in `trade_facts.csv` and the other files. `compared.json` counts the rows the job changed there in `rest`.
 
 | Status | What it means |
 |---|---|
 | `same`, `different` | The two have the same answer or not. An amount can be $1 off |
-| `only the job has it`, `only the check has it` | A move or a fact that the other one doesn't have |
-| `being checked` | The job itself says that it isn't confirmed yet |
+| `only the job has it`, `only the check has it` | A move or a fact that the other one doesn't have. An option, a guarantee or an amount from before the moves that became confirmed is listed here too, because the log never shows those |
+| `being checked` | The job itself says that it isn't confirmed yet. The note says if the two differ so far |
 | `not checked` | The check can't work it out. It never counts as the same |
-| `for a person` | Every hard cap that is new or changed, and a trade that may have brought one when the job has none. The check doesn't decide these |
+| `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these |
 
-`serious` is a wrong fact that the job calls confirmed, or a move it missed. Without the log nothing is compared.
+`serious` is a wrong fact that the job calls confirmed, a move it missed or put on the wrong day, or a change with no move behind it. Nothing is compared
+without the log, or when the job ran on a later day or read more of the log than the check.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and

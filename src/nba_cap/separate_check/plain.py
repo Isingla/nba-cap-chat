@@ -6,12 +6,19 @@ import re
 import unicodedata
 from collections.abc import Mapping
 from datetime import date, timedelta
+from functools import lru_cache
 
 Files = Mapping[str, str]
 
 
 def rows(files: Files, name: str) -> list[dict[str, str]]:
-    return list(csv.DictReader(io.StringIO(files.get(name, ""), newline="")))
+    """A file's rows. They are kept for the next time it's asked for, so nobody may change one."""
+    return list(_rows(files.get(name, "")))
+
+
+@lru_cache(maxsize=64)
+def _rows(text: str) -> tuple[dict[str, str], ...]:
+    return tuple(csv.DictReader(io.StringIO(text, newline="")))
 
 
 def plain(name: str) -> str:

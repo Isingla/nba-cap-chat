@@ -17,6 +17,7 @@ CHECKING, NOT_CHECKED, PERSON = "being checked", "not checked", "for a person"
 MONEY = ("cap_hit", "unlikely_bonus", "min_top_up")
 STATUSES = (SAME, DIFFERENT, ONLY_JOB, ONLY_CHECK, CHECKING, NOT_CHECKED, PERSON)
 NOTHING = {"compared": False, "why": [], "facts": [], "counts": {}, "serious": [], "rest": {}}
+CALLED = "the job calls an amount from before the moves confirmed now, and the check doesn't look for who says so"
 LATE = 2  # days that a move can take to show up in the log
 
 
@@ -36,6 +37,7 @@ class _Table:
     season: str
     start: Files
     job: Job
+    where: dict[str, object] = field(default_factory=dict)  # which team the check has each player who moved on
     found: list[dict] = field(default_factory=list)
 
     def add(self, about: list, name: str, status: str, job: object, check: object, note: str = "", *, serious=False):
@@ -92,9 +94,14 @@ def _values(table: _Table, about: list) -> tuple[object, bool]:
         free = [row.get("cleared", "") for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
         return ("nothing" if not free or not free[0] else "yes" if free[0] == "yes" else "not yet"), False
     if what == "owed":
-        if _team(files, about[2], table.season).startswith(about[1]):
+        here, owed = (
+            _team(files, about[2], table.season).startswith(about[1]),
+            _owed(files),
+        )
+        back = str(table.where.get(about[2])).startswith(about[1])  # they let him go and signed him again
+        if here and not back and tuple(about[1:]) not in owed:
             return "he is still on the team", False
-        return _owed(files).get(tuple(about[1:]), (0, False))
+        return owed.get(tuple(about[1:]), (0, False))
     if what == "trade exception":
         return _exceptions(files).get((about[1], plain(about[2]), about[3]), (0, False))
     pay = [row for row in rows(files, "salaries.csv") if [row["team"], row["player_id"], row["season"]] == about[1:]]
@@ -143,7 +150,9 @@ def _moves(table: _Table, answers: dict) -> dict[str, str]:
     for move in answers["moves"]:
         words, about = " ".join(move["words"]), ["move", move["id"]]
         if day := job.recorded.get(move["id"]):
-            right = day == move["day"]
+            # A waiver and its claim that the job saw on one day are one record, under the day of the claim.
+            later = {one["day"] for one in answers["moves"] if set(one["players"]) & set(move["players"])}
+            right = day == move["day"] or day > move["day"] and day in later
             table.add(about, words, SAME if right else DIFFERENT, f"on {day}", f"on {move['day']}", serious=not right)
             continue
         asked = any(re.match(rf"{re.escape(move['id'])}\b", one) for one in job.asked)
@@ -164,12 +173,15 @@ def _moves(table: _Table, answers: dict) -> dict[str, str]:
             serious=not asked and not new,
         )
     mine = {move["id"] for move in answers["moves"]}
-    stories = {player for story in answers["outside_log"] for player in story["players"]}
+    stories = {
+        (kind, player) for story in answers["outside_log"] for player, said in story["players"].items() for kind in said
+    }
     for id_, day in job.recorded.items():
         if id_ in mine or day < answers["start"]:
             continue
         by_hand = id_.startswith("Announced ")
-        backed = by_hand and any(player in id_.split() for player in stories)
+        words = id_.split()  # such as Announced waive 2026-12-30 PNH 9070
+        backed = by_hand and len(words) > 4 and (words[1], words[4]) in stories
         note = (
             "a person added it" + (", and the check found a story" if backed else "")
             if by_hand
@@ -182,11 +194,12 @@ def _moves(table: _Table, answers: dict) -> dict[str, str]:
 def _outside(table: _Table, answers: dict) -> None:
     """Moves in a story that the log doesn't have. The check only reads the title, so a person has to look."""
     for story in answers["outside_log"]:
-        waived = bool(re.search(r"\bwaive|\brelease|\bpart(?:s|ed)? ways|\bb(?:uy|ought)", story["title"], re.I))
         where = {player: _team(table.job.files, player, table.season) for player in story["players"]}
         done = bool(where) and all(
-            team == GOES if waived else bool(story["team"]) and team.startswith(story["team"])
-            for team in where.values()
+            team == GOES
+            if story["players"][player] == ["waive"]
+            else bool(story["team"]) and team.startswith(story["team"])
+            for player, team in where.items()
         )
         moved = any(_team(table.start, player, table.season) != team for player, team in where.items())
         note = f'{story["day"]}: "{story["title"]}" {story["link"]}'
@@ -227,7 +240,11 @@ def _only_the_job(table: _Table, answers: dict, names: dict[str, str]) -> None:
     }
     old, new = _exceptions(start), _exceptions(files)
     for key in sorted(old.keys() | new.keys()):
-        if old.get(key, (0, False))[0] == new.get(key, (0, False))[0] or key in mine:
+        if key in mine:
+            continue
+        if old.get(key, (0, False))[0] == new.get(key, (0, False))[0]:
+            if old.get(key, (0, False))[1] and not new.get(key, (0, False))[1]:
+                table.add(["confirmed", *key], "", ONLY_JOB, "confirmed", "being checked", CALLED)
             continue
         (amount, checking), team = new.get(key, (0, False)), facts.get(("trade exceptions", key[0]), {})
         about, was = ["trade exception", *key], old.get(key, (0, False))[0]
@@ -289,6 +306,9 @@ def _seasons(table: _Table, player: str, name: str, want: list[dict], now: list[
         add = partial(table.add, ["contract", player, season], name)
         values = " and ".join(map(_deal, theirs)) or "nothing", " and ".join(map(_deal, mine)) or "nothing"
         if same("team", "status", *MONEY, "option", "guaranteed"):
+            if any(one["checking"] for one in mine) and not any(one["checking"] for one in theirs):
+                about = ["confirmed", player, season]
+                table.add(about, name, ONLY_JOB, "confirmed", "being checked", CALLED)
             continue
         open_option = bool(mine) and "option" in mine[0]["option"] and "picked up" not in mine[0]["option"]
         turned_down = not theirs and open_option
@@ -375,7 +395,8 @@ def compare(answers: dict, start: Files, job: Job) -> dict:
     """Every fact that either one has. rest counts the rows the job changed in files the check doesn't look at."""
     if answers["moves"] is None:
         return NOTHING | {"why": answers["not_read"]}
-    table = _Table(answers["season"], start, job)
+    where = {fact["about"][1]: fact.get("value") for fact in answers["facts"] if fact["about"][0] == "team"}
+    table = _Table(answers["season"], start, job, where)
     missed = _moves(table, answers)
     for fact in answers["facts"]:
         if fact["about"][0] not in ("trade exceptions", "may lock", "contract"):
@@ -388,7 +409,7 @@ def compare(answers: dict, start: Files, job: Job) -> dict:
     _others(table, answers)
     _outside(table, answers)
     _locks(table, answers)
-    looked_at = {"salaries.csv", "exceptions.csv", "hard_caps.csv", "league.json", "games.csv"}
+    looked_at = {"salaries.csv", "exceptions.csv", "hard_caps.csv", "league.json"}
     rest = {}
     for name in sorted((set(start) | set(job.files)) - looked_at):
         if name.endswith(".csv") and name in start:

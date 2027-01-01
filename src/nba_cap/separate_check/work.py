@@ -22,7 +22,7 @@ SECOND = "what a new deal pays is for the second trial (#187)"
 TEN_DAY_PAY = "what a 10-day deal paid is an amount of a new deal, so it's for the second trial (#187)"
 GOES = "on no team"
 TWICE = "they waived him twice, and owe him for both deals"
-TERMS = ("status", "cap_hit", "unlikely_bonus", "min_top_up", "option", "guaranteed")
+TERMS = ("status", "cap_hit", "unlikely_bonus", "min_top_up", "option", "guaranteed", "checking")
 LOOSE = 3  # days between Capsheets' last day of an exception and ours. It types them by hand
 PLAYER = re.compile(r"\b(?:guard|forward|center|wing|big man|player)\b", re.I)  # and not a coach or the front office
 
@@ -91,7 +91,12 @@ class Work:
         return max(days, default="")
 
     def fact(self, line: dict, about: tuple, **found: object) -> None:
-        self.facts[about] = {"about": list(about), "move": line["id"], "day": line["day"]} | found
+        self.facts[about] = {
+            "about": list(about),
+            "move": line["id"],
+            "day": line["day"],
+            "kind": line.get("kind", ""),
+        } | found
 
     # Moves
 
@@ -514,9 +519,7 @@ class Work:
     def _caught_up(self, team: str, sheet: dict) -> bool:
         """Does the page have the players who came and not the ones who left?"""
         there = {plain(name) for name in sheet["players"]}
-        moved = [
-            player for (kind, player), fact in self._teams() if fact["move"].startswith(("Trade", "AwardOnWaivers"))
-        ]
+        moved = [player for (kind, player), fact in self._teams() if fact["kind"] in ("trade", "claim")]
         here = [player for player in moved if self._is_on(player, team) and self.deals[player].kind != "two-way"]
         gone = [player for player in moved if self.before.get(player) == team and not self._is_on(player, team)]
         return all(plain(self.names[one]) in there for one in here) and not any(
@@ -560,15 +563,17 @@ def outside_log(read: dict, names: dict[str, str]) -> list[dict]:
     found = []
     for story in read["stories"]:
         words = story["sentence"] or story["title"]
+        said = {player: said_of(words, names[player]) for player in story["players"]}
         missing = [
-            player
-            for player in story["players"]
-            if (kinds := said_of(words, names[player])) and not in_log(read["log"], player, story["day"], kinds)
+            player for player, kinds in said.items() if kinds and not in_log(read["log"], player, story["day"], kinds)
         ]
         about = {key: story[key] for key in ("where", "team", "title", "link", "day", "sentence")}
         nobody = not story["players"] and (story["where"] != "team" or PLAYER.search(story["sentence"]))
         if missing or nobody or story.get("unknown"):
-            found.append(about | {"players": missing, "names": [names[one] for one in missing]})
+            found.append(
+                about
+                | {"players": {one: sorted(said[one]) for one in missing}, "names": [names[one] for one in missing]}
+            )
     return found
 
 
@@ -582,9 +587,11 @@ def work_out(start: Files, read: dict) -> dict:
     for line in read["log"]:
         if line["day"] >= work.as_of:
             one = moves.setdefault(
-                line["id"], {"id": line["id"], "day": line["day"], "words": [], "where": ["the NBA's log"]}
+                line["id"],
+                {"id": line["id"], "day": line["day"], "words": [], "players": [], "where": ["the NBA's log"]},
             )
             one["words"].append(line["words"])
+            one["players"].append(line["player"])
             for story in read["stories"]:
                 if line["player"] in story["players"] and apart(story["day"], line["day"]) <= NEAR:
                     one["where"].append(story["link"])
