@@ -9,6 +9,5 @@ Updated: 2027-01-01
   checked by trying every draft order.
 - Checked on the real teams: 1,506 protected firsts give what random drafts give, and 9 Nuggets trades what we worked out by hand.
 - New "can't tell": protection on a second that's still open, because our data doesn't say where those land. Before, it was "legal" without looking.
-- Also fixed: `checks/real_years.py` let players go "today", so it broke once the data was more than three days old. Now it uses the data's day.
 - Next: #171, and #207 for the seconds.
 - Out of date in STATUS.md: nothing.
