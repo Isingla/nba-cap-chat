@@ -51,7 +51,7 @@ _Avoid_: Interpretation, summary
 
 **Form**:
 What the AI fills in from a typed question: the kind of answer and the teams, players, picks, pay and day in it, plus
-a topic from our list when it's something we don't do.
+a topic from our list when it's something we don't do. Example questions and taps hand one over too, without the AI.
 _Avoid_: Prompt, query
 
 **Builder**:
