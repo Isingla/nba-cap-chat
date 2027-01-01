@@ -195,7 +195,8 @@ def explained_ids(root: Path, listed: list[dict]) -> set[str]:
     """
     code = [path for path in (root / "src" / "nba_cap").glob("*.py") if not path.name.startswith("daily")]
     named = {found for path in code for found in NAMED_IN_CODE.findall(path.read_text())}
-    return {str(rule.get("id")) for rule in listed if rule.get("status") == "now" or rule.get("id") in named}
+    open_ = {rule.get("id") for rule in listed if rule.get("leans") or rule.get("likely")}  # an answer can rest on it
+    return {str(rule.get("id")) for rule in listed if rule.get("status") == "now" or rule.get("id") in named | open_}
 
 
 def explanation_problems(rule: dict, amounts: dict | None) -> list[str]:
@@ -238,13 +239,12 @@ def problems(root: Path = ROOT) -> list[str]:
     counts = {status: sum(rule.get("status") == status for rule in listed) for status in COUNTS}
     if counts != COUNTS:
         found.append(f"the list has {say_counts(counts)}. It should have {say_counts(COUNTS)}")
-    needed = explained_ids(root, listed)
+    needed, amounts = explained_ids(root, listed), amounts_by_season(root)
     for rule in listed:
         found += rule_problems(rule, set(ids), matched, copied)
         name = rule.get("id") or rule.get("name") or "a rule"
         if rule.get("explanation"):
-            amounts = amounts_by_season(root).get(rule.get("season"))
-            found += [f"{name}: {problem}" for problem in explanation_problems(rule, amounts)]
+            found += [f"{name}: {problem}" for problem in explanation_problems(rule, amounts.get(rule.get("season")))]
         elif rule.get("id") in needed:
             found.append(f"{name}: explanation is missing: say the rule in plain words, because answers name it")
     leans = [lean.get("id") for rule in listed for lean in rule.get("leans", [])]
@@ -252,7 +252,7 @@ def problems(root: Path = ROOT) -> list[str]:
     card = root / "rules" / "scorecard.json"
     found += scorecard_problems(json.loads(card.read_text())) if card.exists() else ["rules/scorecard.json is missing"]
     page = root / "rules" / "README.md"
-    if not found and (not page.exists() or page.read_text() != render(listed, amounts_by_season(root))):
+    if not found and (not page.exists() or page.read_text() != render(listed, amounts)):
         found.append("rules/README.md doesn't match rules.json. Run --page")
     return found
 

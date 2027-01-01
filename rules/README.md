@@ -123,9 +123,9 @@ Some moves lock a team under an apron until June 30. It must be at or under the 
 
 ### M5. Free-agent holds
 
-Until a team re-signs or gives up its free agent, a placeholder counts against its cap room. The team can renounce him to clear it, but then loses the right to go over the cap for him, except for the minimum or a two-way deal. A player coming off a minimum deal is held at the minimum, not at a share of his pay.
+Until a team re-signs or gives up its free agent, a placeholder counts against its cap room. The team can renounce him to clear it, but then loses his Bird rights: it can only re-sign him with cap room, another exception such as a mid-level, the minimum or a two-way deal. A player coming off a minimum deal is held at the minimum, not at a share of his pay.
 
-> **In plain words:** When a player becomes a free agent, an amount called a hold counts against his team's cap room until he signs, with any team, or his team gives him up. Giving him up clears the hold. After that the team needs cap room to sign him again, unless it's for the minimum or a two-way deal.
+> **In plain words:** When a player becomes a free agent, an amount called a hold counts against his team's cap room until he signs, with any team, or his team gives him up. Giving him up clears the hold, but the team loses his Bird rights. It can still sign him again the way it could sign any other team's free agent, such as with cap room, free agent money or the minimum.
 
 - **Kind:** salary cap. **Season:** 2026-27
 - **Numbers for 2026-27:** Share of last salary, counting the bonuses he really earned: 3+ years with team 150% (190% if below the league’s estimated average). After a full rookie deal 250% (300%). 2 years 130%. 1 year 120%. Minimum deal: the 2-year minimum, $2,449,421, or his own minimum if he has fewer years. Two-way: the 1-year minimum, $2,185,116. Never above his maximum
@@ -572,7 +572,7 @@ Trades open again the day after the regular season (T10). But a team in the play
 
 Each team is checked with the same rules, plus T19. The work is in tracking who sends what to whom.
 
-> **In plain words:** In a trade with three or more teams, each team has to pass the same rules on its own, and also has to deal with at least two of the others. One cap guide says each team is checked on its own, but the league's rules don't say it outright, so it isn't fully confirmed.
+> **In plain words:** In a trade with three or more teams, each team has to pass the same rules on its own. Cap sites say each one also has to deal with at least two of the others. The league's rules don't say either outright, so this isn't fully confirmed.
 
 - **Kind:** trade. **Season:** 2026-27
 - **Why now:** Trades with three or more teams are common, so the first version has to handle them

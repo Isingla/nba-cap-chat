@@ -69,7 +69,10 @@ def explain(rule_id: str, season: str) -> str | None:
 
 
 def fill(text: str, amounts: dict | None) -> str | None:
-    """Put a season's figures where the text names them: {cap}, or {maximum_by_years.7} for one of several."""
+    """Put a season's figures where the text names them: {cap}, or {maximum_by_years.7} for one of several.
+
+    None if one of them isn't there, or can't be written in a sentence.
+    """
     missing = False
 
     def figure(found: re.Match) -> str:
@@ -80,21 +83,25 @@ def fill(text: str, amounts: dict | None) -> str | None:
                 value = dict(enumerate(value)).get(int(part)) if part.isdigit() else None
             else:
                 value = value.get(part) if isinstance(value, dict) else None
-        missing = missing or value is None
-        return "" if value is None else _written(value)
+        said = _written(value)
+        missing = missing or said is None
+        return said or ""
 
     said = re.sub(r"\{([\w.]+)\}", figure, text)
     return None if missing else said
 
 
-def _written(value: object) -> str:
-    if isinstance(value, list):  # a list on its own is years or places in the draft, never dollars
-        *most, last = map(str, value)
-        return f"{', '.join(most)} and {last}" if most else last
-    if isinstance(value, str):
+def _written(value: object) -> str | None:
+    """Dollars, a day, or a list of years such as the drafts a rule covers. None for anything else."""
+    if isinstance(value, int):
+        return f"${value:,}"
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         day = date.fromisoformat(value)
         return f"{day:%B} {day.day}"
-    return f"${value:,}"
+    if isinstance(value, list) and value and all(isinstance(one, int) and 2000 <= one < 2100 for one in value):
+        *most, last = map(str, value)
+        return f"{', '.join(most)} and {last}" if most else last
+    return None
 
 
 def season_of(day: date) -> str:

@@ -207,6 +207,8 @@ class RulesTest(unittest.TestCase):
     def test_every_rule_an_answer_can_name_needs_an_explanation(self):
         self.assertIn("T1: explanation is missing", self.problems_after(lambda r: r[0].pop("explanation")))
         self.assertNotIn("explanation", self.problems_after(lambda r: r[64].pop("explanation")))
+        found = self.problems_after(lambda r: [r[66].update(likely=[{"id": "x"}]), r[66].pop("explanation")])
+        self.assertIn("T67: explanation is missing", found)
         code = self.root / "src" / "nba_cap"
         (code / "separate_check").mkdir(parents=True)
         (code / "trade.py").write_text('{"rule": "T65"}')

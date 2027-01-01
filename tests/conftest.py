@@ -40,7 +40,7 @@ def ask(words):
     def run(*args, code=0):
         answer = json.loads(words(*args, "--json", code=code))
         rules = answer.get("rules", {})
-        assert not [rule for rule, about in rules.items() if not about["explanation"]]
+        assert not [rule for rule in rules if not facts._rules()[rule].get("explanation")]
         assert {rule for move in answer.get("moves", []) for rule in move["rules"]} <= set(rules)
         return answer
 

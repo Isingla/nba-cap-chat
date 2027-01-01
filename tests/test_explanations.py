@@ -17,12 +17,19 @@ def test_an_answer_explains_its_rules_with_the_seasons_amounts(ask, monkeypatch)
 
 
 def test_every_kind_of_figure_is_written_out():
-    amounts = {"cap": 1_500_000, "by_years": {"7": 20_000}, "pay": [5, 6_000], "day": "2027-02-11", "drafts": [1, 2, 3]}
+    amounts = {
+        "cap": 1_500_000,
+        "by_years": {"7": 20_000},
+        "pay": [5, 6_000],
+        "day": "2027-02-11",
+        "drafts": [2027, 2028, 2029],
+    }
     said = facts.fill("{cap}, {by_years.7}, {pay.1}, {day}, {drafts}", amounts)
-    assert said == "$1,500,000, $20,000, $6,000, February 11, 1, 2 and 3"
+    assert said == "$1,500,000, $20,000, $6,000, February 11, 2027, 2028 and 2029"
 
 
 def test_a_figure_that_isnt_out_leaves_no_explanation():
-    for missing in ("{tax}", "{by_years.9}", "{pay.4}", "{cap.1}"):
-        assert facts.fill(f"The line is {missing}.", {"cap": 1, "by_years": {"7": 2}, "pay": [5]}) is None
+    amounts = {"cap": 1, "by_years": {"7": 2}, "pay": [5_000], "time": "15:00"}
+    for missing in ("{tax}", "{by_years.9}", "{pay.4}", "{cap.1}", "{by_years}", "{pay}", "{time}"):
+        assert facts.fill(f"The line is {missing}.", amounts) is None
     assert facts.fill("No amount here.", None) == "No amount here."
