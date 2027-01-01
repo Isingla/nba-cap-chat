@@ -632,6 +632,9 @@ Jimmy Butler's III). The team isn't enough if someone else in our data has the s
 He isn't `cleared waivers` if the story also names someone with another ending, or has his name both with and without the ending. A story
 that never writes the ending has to say that his team waived him. When it isn't clear, he waits for the two days.
 
+**Two players with one surname:** if a story also names another player we know of with his surname, a sentence with only the surname clears neither of them.
+One with the full name still does. A shorter or longer first name counts too, such as Ron for Ronald, but not for a coach: Mike Brown isn't Mikel.
+
 Nobody reads the amounts out of the stories yet, so until #54 their `claims` can only say `cleared waivers`.
 
 ## The separate check

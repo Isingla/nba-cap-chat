@@ -172,12 +172,13 @@ def collect(
         for line in movers.values():
             stories = _stories(reader, league, links, line, links.names[line["player_id"]])
             waived = [one for one in new if one["kind"] == "waive" and one["player_id"] == line["player_id"]]
+            others = [name for id_, name in links.names.items() if id_ != line["player_id"]]
             for story in stories:
                 story["claims"] = [
                     {"player_id": one["player_id"], "team": one["team"], "season": league.season}
                     | {"what": CLEARED, "says": one["day"]}
                     for one in waived
-                    if says_he_cleared(story, links.names[one["player_id"]], one["day"])
+                    if says_he_cleared(story, links.names[one["player_id"]], one["day"], others)
                     and not may_be_someone_else(
                         story, _in_full(line, links.names[one["player_id"]]), _called(league, one["team"])
                     )
