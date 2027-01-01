@@ -955,7 +955,9 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         return move | {"unclear": plain([no_lines])}, league
     sent = [league.contract(player) for parcel in deal.parcels for player in parcel.players]
     facts = facts_for(league, deal.teams, [salary.player for salary in sent]) + options.facts(league, deal, amounts)
-    facts += cash_limit.facts(league, deal) + draft_rights.facts(league, deal, amounts)
+    facts += (
+        cash_limit.facts(league, deal) + draft_rights.facts(league, deal, amounts) + pick_trades.facts(league, deal)
+    )
     goes_to = [(player, parcel.taker) for parcel in deal.parcels for player in parcel.players]
     facts += filter(None, (trade_back.free_again(league, to, player, amounts) for player, to in goes_to))
     team_of = _remembered_teams(deal, amounts, all_ways)

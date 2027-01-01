@@ -1,0 +1,8 @@
+{
+  "adds": "Which teams once owned a pick outright and put the terms on it themselves",
+  "columns": {"picks.csv": {"once_owned": ""}},
+  "without_it": {
+    "ask": ["trade", "Foxes", "9040, 2027 first from the Miners top-3 protected", "Goats", "9053"],
+    "says": "our data doesn't say if it did"
+  }
+}

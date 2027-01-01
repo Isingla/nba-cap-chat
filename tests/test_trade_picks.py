@@ -19,7 +19,7 @@ SECOND_APRON = 221_686_000
 def trade(ask, league):
     """Check a trade on a day. Every team has its own picks from 2029 to 2033, unless a test changes that."""
     path = league.folder / "picks.csv"
-    rows = [f"{t},{y},{r},{t},,,no,,made up\n" for t in TEAMS.values() for y in range(2029, 2034) for r in (1, 2)]
+    rows = [f"{t},{y},{r},{t},,,no,,made up,\n" for t in TEAMS.values() for y in range(2029, 2034) for r in (1, 2)]
     path.write_text(path.read_text() + "".join(rows))
 
     def run(*sides, on=None, edits=()):
