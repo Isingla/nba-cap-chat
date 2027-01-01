@@ -279,6 +279,24 @@ team's pick can be missing. With no rows at all, the sheet says we don't know.
 | `frozen` | `yes` if it can't be traded (rule P3), or `no` |
 | `unclear` | Why the owner isn't known, when sources disagree or nobody has published it. Empty if it only depends on where picks land |
 | `source` | Never empty |
+| `once_owned` | With no owner, the other teams that once owned the pick outright, put the terms on it themselves and can still get it (rule P5). See below. The change `pick-once-owned` (#81) |
+
+`once_owned` decides if a team can add protection to another team's pick that it only has on terms:
+
+| The cell | What it means |
+|---|---|
+| `PHX:1-16` | Phoenix owned it outright, then traded it with protection that leaves it the pick at 1 to 16 at most. It can likely add protection there |
+| `PHX:?` | It owned it outright, but on terms that no source covers: the better of some picks, a right to swap the pick, or something that depends on another pick |
+| `none` | We checked, and no other team did. Any team not named only ever had it on terms, so it likely can't add protection |
+| empty | Not known, or the pick has an owner. Every answer that needs it is "can't tell" |
+
+Several teams go with spaces between them: `PHX:1-16 UTA:?`.
+The pick's first team is never named, because it can always protect its own pick. Nor is a team that traded the pick away whole and got it
+back on terms: another team put those on it. Every named team has to be in `could_go_to`, and loading stops if it isn't, or if a pick with an owner has the
+cell filled. The private data says for each team which trade brought the pick in, and which one put the terms on it.
+
+A trade that's worked out changes the cell for the next one in a row. The daily update can't see the terms of a traded pick in the league's log, so it
+empties the cell and asks a person to fill it in with the terms.
 
 ## linked_firsts.csv
 The Stepien rule (P1) asks whether a team could be left with no first two years in a row. For firsts that are still

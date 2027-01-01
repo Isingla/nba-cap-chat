@@ -171,6 +171,13 @@ _Avoid_: Pick exchange
 The places in the draft where a traded pick stays with the team that sent it.
 _Avoid_: Restriction, condition
 
+**On terms**:
+How a team has a pick that it only gets if something happens, such as where the pick lands or another team's choice.
+
+**Owns outright**:
+Has a pick for sure, with nothing that can send it to someone else.
+_Avoid_: Unconditionally
+
 **Fallback pick**:
 The pick a team sends instead when a protected one stays. It can be protected too, with its own fallback.
 _Avoid_: Rollover, chain, conditional pick

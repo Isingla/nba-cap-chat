@@ -1,21 +1,21 @@
-team,year,round,owner,could_go_to,terms,frozen,unclear,source
-HCG,2027,1,RDG,,,no,,made up
-HCG,2027,2,HCG,,,no,,made up
-HCG,2028,1,,HCG LKF,Gulls get the better of the Gulls and Foxes picks,no,,made up
-HCG,2028,2,HCG,,,no,,made up
-HCM,2027,1,,HCM LKF,Foxes get it at 6-30. Miners keep it at 1-5,no,,made up
-HCM,2027,2,HCM,,,no,,made up
-HCM,2028,1,HCM,,,no,,made up
-HCM,2028,2,HCG,,,no,,made up
-LKF,2027,1,LKF,,,no,,made up
-LKF,2027,2,none,,,no,,made up
-LKF,2028,1,,HCG LKF,Gulls get the better of the Gulls and Foxes picks,no,,made up
-LKF,2028,2,LKF,,,no,,made up
-RDG,2027,1,RDG,,,no,,made up
-RDG,2027,2,RDG,,,no,,made up
-RDG,2028,1,RDG,,,yes,,made up
-RDG,2028,2,RDG,,,no,,made up
-PNH,2027,1,PNH,,,no,,made up
-PNH,2027,2,PNH,,,no,,made up
-PNH,2028,1,,HCM RDG,One of them gets it. Two reports disagree on which,no,"One report says the Miners get it, another says the Goats",made up
-PNH,2028,2,PNH,,,no,,made up
+team,year,round,owner,could_go_to,terms,frozen,unclear,source,once_owned
+HCG,2027,1,RDG,,,no,,made up,
+HCG,2027,2,HCG,,,no,,made up,
+HCG,2028,1,,HCG LKF,Gulls get the better of the Gulls and Foxes picks,no,,made up,none
+HCG,2028,2,HCG,,,no,,made up,
+HCM,2027,1,,HCM LKF,Foxes get it at 6-30. Miners keep it at 1-5,no,,made up,none
+HCM,2027,2,HCM,,,no,,made up,
+HCM,2028,1,HCM,,,no,,made up,
+HCM,2028,2,HCG,,,no,,made up,
+LKF,2027,1,LKF,,,no,,made up,
+LKF,2027,2,none,,,no,,made up,
+LKF,2028,1,,HCG LKF,Gulls get the better of the Gulls and Foxes picks,no,,made up,none
+LKF,2028,2,LKF,,,no,,made up,
+RDG,2027,1,RDG,,,no,,made up,
+RDG,2027,2,RDG,,,no,,made up,
+RDG,2028,1,RDG,,,yes,,made up,
+RDG,2028,2,RDG,,,no,,made up,
+PNH,2027,1,PNH,,,no,,made up,
+PNH,2027,2,PNH,,,no,,made up,
+PNH,2028,1,,HCM RDG,One of them gets it. Two reports disagree on which,no,"One report says the Miners get it, another says the Goats",made up,
+PNH,2028,2,PNH,,,no,,made up,

@@ -58,6 +58,7 @@ def before(league: Path, copy: Path, giver: str) -> None:
         ours = pick["team"] == giver and (pick["year"], pick["round"]) in PICKS[giver]
         if ours or pick["round"] == "1" and f"{pick['team']}-{pick['year']}" in names:
             pick |= {"owner": pick["team"], "could_go_to": "", "terms": "", "unclear": "", "frozen": "no"}
+            pick |= {"once_owned": ""} if "once_owned" in pick else {}  # only for a pick nobody surely has
     save(copy / "linked_firsts.csv", [group for group in linked if group not in apart])
     save(copy / "picks.csv", picks)
 

@@ -190,6 +190,14 @@
       "commands": [["python3", "checks/real_rights.py"]]
     },
     {
+      "id": "real-once-owned",
+      "step": 3,
+      "remember": true,
+      "what": "Through the real command line: every real team adds protection to each pick of another team that it only has on terms, and the answer is what the data says about who put the terms on it",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_once_owned.py"]]
+    },
+    {
       "id": "trade-value",
       "step": 4,
       "what": "Through the real command line: fixed trades keep their hand-checked numbers, giving up more never raises a result, and past trades are called right at least as often as by naming whoever got the best player",

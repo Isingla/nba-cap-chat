@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import league_days
-from .assets import CLEARED
+from .assets import CLEARED, ONCE_OWNED
 from .data import UNLESS_CLAIMED, BadData, League, Salary
 from .day import Done, rows
 from .dead_money import NOT_CLEARED
@@ -340,9 +340,21 @@ def _better(old: dict, new: dict) -> bool:
         if not good:
             return False
     # Outside pay we can't tell which of two unsure versions is weaker, so nothing unsure may be new.
+    # A record from before once_owned lacks that column. One where a person filled it in is different, and stays.
     return all(
-        _changes(fact) in ours or fact["file"] == "free_agents.csv" for fact in unsure if fact["file"] != "salaries.csv"
+        _changes(fact) in ours or _but_who_owned(_changes(fact)) in ours or fact["file"] == "free_agents.csv"
+        for fact in unsure
+        if fact["file"] != "salaries.csv"
     )
+
+
+def _but_who_owned(change: dict) -> dict:
+    return {
+        part: {column: value for column, value in cells.items() if column != ONCE_OWNED}
+        if isinstance(cells, dict)
+        else cells
+        for part, cells in change.items()
+    }
 
 
 def _changes(fact: dict) -> dict:

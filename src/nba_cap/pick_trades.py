@@ -9,19 +9,23 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from itertools import product
 
-from .assets import LinkedFirsts, Pick
+from .assets import PLACES, LinkedFirsts, OnceOwned, Pick
 from .data import League
 from .draft_rights import drafted
 from .facts import draft_year
 from .leans import LEGAL, settled
 from .matching import Doubt
 from .parcels import Asset, Cash, Deal, Key, Parcel, PickSent, Rights
+from .trade_back import CBAGUIDE
+from .unconfirmed import Fact
 
 DRAFTS_AHEAD = 7  # rule P2
 ROUNDS = {1: "first", 2: "second"}
 FIRST_PLACES = (1, 31)  # where each round starts
 GONE_FIRST = Doubt("P5", "what is owed if older terms send a pick to another team before its protection counts", True)
 NOT_LINKED = Doubt("P5", "how the picks it could still get are linked", missing=True)
+CBA_101 = "https://sportsbusinessclassroom.com/wp-content/uploads/2026/09/CBA-101-2.pdf"  # question 100
+TWO_GUIDES = "two cap guides with nearly the same words, so probably from one league source, and no official text"
 FIRST_BACK = "P6-first-back-and-cash"  # a question in rules/rules.json that we have a lean on
 
 
@@ -166,7 +170,7 @@ def _join(groups: list[_Group], keys: Sequence[Key]) -> _Group:
     return parts[0]
 
 
-def _move(groups: list[_Group], asset: PickSent, giver: str, taker: str) -> None:
+def _move(groups: list[_Group], asset: PickSent, giver: str, taker: str, keeps_none: bool) -> None:
     theirs = asset.keys(theirs=True)
     ours = [key for step in asset.steps() for key in step.keys()]
     known = {key for g in groups for key in g.ways[0].before}
@@ -187,11 +191,14 @@ def _move(groups: list[_Group], asset: PickSent, giver: str, taker: str) -> None
             # Staying because of its protection is one thing. No source says what happens if it was never the team's
             gone = give and any(giver not in [way.before.get(k, giver) for k in pick.keys()] for pick in skipped)
             ways.append(replace(way, after=way.after | give, doubt=way.doubt or (GONE_FIRST if gone else None)))
+    if keeps_none:
+        ways = [way for way in ways if way.after[asset.keys()[0]] != giver]
     group.ways = _unique(ways)
 
 
 def _new_terms(league: League, pick: Pick, moved: list[tuple[str, str, PickSent]]) -> str:
     said = [pick.terms] if pick.terms else []
+    already_open = not pick.owner
     for giver, taker, asset in moved:
         key = (pick.team, pick.year, pick.round)
         if key not in asset.every_key():
@@ -210,7 +217,8 @@ def _new_terms(league: League, pick: Pick, moved: list[tuple[str, str, PickSent]
         elif asset.protected:
             low, high = asset.protected
             owe = f" and owe {_owed(league, giver, asset)}" if asset.cash else ""
-            said.append(f"The {names[1]} get it unless it lands {low}-{high}. Then the {names[0]} keep it{owe}.")
+            its = f"If it would have gone to the {names[0]}, the" if already_open else "The"
+            said.append(f"{its} {names[1]} get it unless it lands {low}-{high}. Then the {names[0]} keep it{owe}.")
         else:
             said.append(f"The {names[1]} get it if it would have gone to the {names[0]}.")
     return " ".join(said)
@@ -243,6 +251,60 @@ def _owed(league: League, giver: str, step: PickSent) -> str:
     return and_([name_of(league, giver, cash) for cash in step.cash])
 
 
+def _mine(pick: Pick, team: str) -> OnceOwned | None:
+    """The team's place in once_owned, or None if we know it only ever had the pick on terms."""
+    if pick.once_owned is None:
+        return OnceOwned(team, None)
+    return next((one for one in pick.once_owned if one.team == team), None)
+
+
+def _put_terms_on(team: str, on_terms: Sequence[Pick]) -> bool:
+    """Do we know that it once owned all of these outright and put the terms on them itself?"""
+    return all((one := _mine(pick, team)) and one.still_at for pick in on_terms)
+
+
+def _overlap(one: tuple[int, int], other: tuple[int, int]) -> tuple[int, int] | None:
+    low, high = max(one[0], other[0]), min(one[1], other[1])
+    return (low, high) if low <= high else None
+
+
+def _keeps_none(league: League, team: str, asset: PickSent) -> bool:
+    """Is its protection only about places where an earlier trade already sent the pick to someone else? Then all the
+    team had left of it goes."""
+    if not asset.protected or asset.swap or len(asset.of) > 1:
+        return False
+    pick = find_pick(league, asset.keys()[0])
+    his = _mine(pick, team) if pick and not pick.owner and pick.team != team else None
+    return bool(his and his.still_at and not _overlap(his.still_at, asset.protected))
+
+
+def _once_owned_after(
+    pick: Pick, could: Sequence[str], moved: list[tuple[str, str, PickSent]]
+) -> tuple[OnceOwned, ...] | None:
+    """once_owned for a pick that is open after this trade. Only protection on the pick itself surely counts as terms: a
+    swap, or a pick that only goes if another one stays, leaves it open whether that team can add protection later."""
+    key = (pick.team, pick.year, pick.round)
+    involved = [(giver, taker, asset) for giver, taker, asset in moved if key in asset.every_key()]
+    before = (OnceOwned(pick.owner, PLACES[pick.round]),) if pick.owner else pick.once_owned
+    if before is None:
+        return None
+    after = []
+    for one in before:
+        if one.team == pick.team:
+            continue
+        if one.team not in could:  # it put the terms on, so if it ever gets some back we can't say it never did
+            after.append(OnceOwned(one.team, None))
+            continue
+        for giver, taker, asset in involved:
+            if one.team not in (giver, taker):
+                continue
+            protects = giver == one.team and key in asset.keys() and not asset.swap and len(asset.of) == 1
+            kept = _overlap(one.still_at, asset.protected) if protects and one.still_at and asset.protected else None
+            one = OnceOwned(one.team, kept)
+        after.append(one)
+    return tuple(after)
+
+
 def _settle(league: League, groups: list[_Group], moved: list[tuple[str, str, PickSent]]) -> League:
     """The league with every pick on one team again, or with the teams that could get it."""
     changed, dropped, new = {}, set(), []
@@ -254,11 +316,14 @@ def _settle(league: League, groups: list[_Group], moved: list[tuple[str, str, Pi
             owners = sorted({way.after[key] for way in group.ways})
             pick = find_pick(league, key)
             if len(owners) == 1:
-                changed[key] = replace(pick, owner=owners[0] or None, could_go_to=(), terms="", unclear="")
+                changed[key] = replace(
+                    pick, owner=owners[0] or None, could_go_to=(), terms="", unclear="", once_owned=None
+                )
             else:
                 still_open.append(key)
                 terms = _new_terms(league, pick, moved)
-                changed[key] = replace(pick, owner=None, could_go_to=tuple(owners), terms=terms)
+                once = _once_owned_after(pick, owners, moved)
+                changed[key] = replace(pick, owner=None, could_go_to=tuple(owners), terms=terms, once_owned=once)
         unlinked = any(way.doubt == NOT_LINKED for way in group.ways)
         firsts = [key for key in still_open if key[2] == 1]
         if firsts and not unlinked:
@@ -345,19 +410,66 @@ def _owns(league: League, team: str, asset: PickSent, later: bool) -> dict:
         gone = "the league took it away" if pick.taken_away else f"it goes to the {to}"
         return _result("P5", f"it doesn't have the {name}: {gone}", "broken")
     doubts = [Doubt("P5", f"who owns the {name}. {p.unclear.rstrip('.')}", missing=True) for p in ours if p.unclear]
-    if not doubts and asset.protected and any(not pick.owner and pick.team != team for pick in ours):
+    on_terms = [pick for pick in ours if not pick.owner and pick.team != team]
+    if doubts or not on_terms:
+        return _result("P5", unclear=doubts)
+    if asset.protected and (found := _cannot_protect(league, team, asset, ours, on_terms)):
+        return found
+    if later:
+        what = f"whether the {name} can come after a protected pick. It's another team's pick that this one only gets "
+        what += "on terms, and no source says if that counts as adding protection"
+        return _result("P5", unclear=[Doubt("P5", what, missing=True)])
+    return _result("P5")
+
+
+def _cannot_protect(
+    league: League, team: str, asset: PickSent, ours: Sequence[Pick], on_terms: Sequence[Pick]
+) -> dict | None:
+    """Rule P5 for protection on another team's pick that this one only gets on terms. None if it can add it."""
+    name, mine = _bare_name(league, team, asset), [_mine(pick, team) for pick in on_terms]
+    if None in mine:
         what = f"it can't add protection to the {name}, which came from another team and which it only gets on terms"
-        basis = (
-            "It could if it once owned that pick outright and put the terms on it itself. Our list doesn't show that"
+        basis = "Two cap guides say a team can if it once owned that pick outright and protected it itself, and "
+        basis += (
+            "our list says it didn't. No official text says it, and no source says outright that other teams can't. "
         )
+        basis += "If the pick had this protection already, leave it out: passing on what it has is fine"
         return _result("P5", what, "likely broken", rests_on=[Doubt("P5", basis)])
-    if not doubts and later and any(not pick.owner and pick.team != team for pick in ours):
-        what = (
-            f"whether the {name} can come after a protected pick. It's another team's pick that this one only gets on "
-        )
-        what += "terms, and no source says if that counts as adding protection"
-        doubts = [Doubt("P5", what, missing=True)]
-    return _result("P5", unclear=doubts)
+    if not _put_terms_on(team, on_terms):
+        what = f"whether it can add protection to the {name}, which came from another team. It can if it once owned "
+        what += "that pick outright and protected it itself, and "
+        known = all(pick.once_owned is not None for pick in on_terms)
+        what += "no source covers what happened to this one since" if known else "our data doesn't say if it did"
+        return _result("P5", unclear=[Doubt("P5", what, missing=True)])
+    low, high = asset.protected
+    if len(on_terms) == len(ours) and all(low <= one.still_at[0] and one.still_at[1] <= high for one in mine):
+        left = and_([f"{first}-{last}" for first, last in dict.fromkeys(one.still_at for one in mine)], "or")
+        what = f"whether it can send a pick that can never arrive: it only still has the {name} at {left}, and the "
+        what += "protection keeps all of that. An earlier trade already sent the rest. No source covers it"
+        return _result("P5", unclear=[Doubt("P5", what, missing=True)])
+    fact = _added_protection(league, team, asset, on_terms)
+    return None if fact.key in league.trusted else _result("P5", unclear=[Doubt("P5", fact.what, missing=True)])
+
+
+def _added_protection(league: League, team: str, asset: PickSent, on_terms: Sequence[Pick]) -> Fact:
+    """That the team can add protection, which no official text says."""
+    key = ("once owned", team, *(f"{pick.team}-{pick.year}-{pick.round}" for pick in on_terms))
+    what = "that a team can add protection to another team's pick if it once owned that pick outright and "
+    what += f"protected it itself, as the {league.teams[team].name} did with the {_bare_name(league, team, asset)}"
+    return Fact(key, "P5", what, None, TWO_GUIDES, (CBAGUIDE, CBA_101))
+
+
+def facts(league: League, deal: Deal) -> list[Fact]:
+    """What isn't confirmed about the picks in a trade."""
+    found = []
+    for parcel in deal.parcels:
+        for step in (s for asset in parcel.assets if isinstance(asset, PickSent) for s in asset.steps() if s.protected):
+            picks = [pick for key in step.keys() if (pick := find_pick(league, key))]
+            giver = parcel.giver
+            on_terms = [p for p in picks if giver in p.could_go_to and p.team != giver]
+            if on_terms and _put_terms_on(giver, on_terms):
+                found.append(_added_protection(league, giver, step, on_terms))
+    return found
 
 
 def _can_swap(league: League, taker: str, asset: PickSent) -> dict:
@@ -540,7 +652,7 @@ def check(league: League, deal: Deal, amounts: dict) -> tuple[dict[str, list[dic
     moved = [(p.giver, p.taker, a) for p in deal.parcels for a in p.assets if isinstance(a, PickSent)]
     groups = _groups(league)
     for giver, taker, asset in moved:
-        _move(groups, asset, giver, taker)
+        _move(groups, asset, giver, taker, _keeps_none(league, giver, asset))
     checks: dict[str, list[dict]] = {team: [] for team in deal.teams}
     for giver, taker, asset in moved:
         for step in asset.steps():
