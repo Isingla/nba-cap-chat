@@ -633,6 +633,44 @@ that never writes the ending has to say that his team waived him. When it isn't 
 
 Nobody reads the amounts out of the stories yet, so until #54 their `claims` can only say `cleared waivers`.
 
+## The separate check
+`src/nba_cap/separate_check/` works every move out a second time without the daily job (#185). It reads the sites with its own
+code, starts from the starting point's files and never sees the job's folder. `SHARED` in its `__init__.py` is everything the
+two have in common. In the private repo the command is `python3 separate_check.py`, and the files go in `separate-check/DAY/TIME/`.
+
+| File | What it holds |
+|---|---|
+| `sources.json` | What each site said, already read into rows. The stories' text isn't kept, only the sentence that says what happened |
+| `answers.json` | `saved_at`, `moves` (each one in the log, and where else it was found), `facts` and `outside_log`, stories about moves that the log doesn't have |
+| `compared.json` | Added by the second step: every fact with both answers and a status, which answers were compared, and the `serious` ones |
+
+What it works out:
+
+- which team a player is on and how, when his waivers end, and whether he cleared them (S16)
+- every season of every deal: one that is traded or claimed goes along as it is, and nobody else's changes
+- what a team owes someone it waived (S17). An amount that is only on Capsheets is never enough: our own math has to give it too
+- what each team has left of its trade exceptions (T1 to T8)
+
+What stays `not checked`, each with its reason: what a new deal, an extension or a 10-day deal pays (#187) and the exceptions it used,
+trade exceptions after a trade bonus, cap room, pay that wasn't guaranteed (L2) or a rookie extension (L12), a player one team waived twice, exceptions for
+injured players, and later seasons that could be given up or stretched.
+
+What it doesn't look at: picks, holds, rookie extensions, bonuses, dates in `trade_facts.csv` and the other files. `compared.json` counts the rows the job changed there in `rest`.
+
+| Status | What it means |
+|---|---|
+| `same`, `different` | The two have the same answer or not. An amount can be $1 off |
+| `only the job has it`, `only the check has it` | A move or a fact that the other one doesn't have. An option, a guarantee or an amount from before the moves that became confirmed is listed here too, because the log never shows those |
+| `being checked` | The job itself says that it isn't confirmed yet. The note says if the two differ so far |
+| `not checked` | The check can't work it out. It never counts as the same |
+| `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these |
+
+`serious` is a wrong fact that the job calls confirmed, a move it missed or put on the wrong day, or a change with no move behind it. Nothing is compared
+without the log, or when the two ran on different days or the job read more of the log than the check. What a player's own move from `announced.csv`
+changed for him is `for a person`, not serious, until the log has that move on the same day. Three right answers still show
+as serious: a trade exception that an added claim used, what the old team owes after an added claim, and its dead money when he signs elsewhere after an
+added waiver.
+
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and
 `update` takes its text. The job then does the move like a line of the log, with the announcement as its link. If the log has
