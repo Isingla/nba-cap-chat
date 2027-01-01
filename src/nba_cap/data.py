@@ -127,6 +127,8 @@ class League:
     draft_rights: dict[str, assets.DraftRights]
     rookie_extensions: dict[str, assets.RookieExtension] | None = None  # None if the data doesn't have them yet
     departures: tuple[assets.Departure, ...] | None = None  # None if the data doesn't have them yet
+    awards: tuple[assets.Award, ...] | None = None  # the same, and so is how those players changed teams
+    team_changes: dict[str, bool | None] | None = None
     not_yet: dict[str, changes.Change] = field(default_factory=dict)  # what the data lacks, so it isn't known
     results: standings.Results = standings.Results()  # this season's games, for who comes first on a claim (S16)
     reported: tuple["Reported", ...] = ()  # trades in the news that aren't official yet
@@ -450,6 +452,8 @@ def load(folder: Path) -> League:
     rights = assets.draft_rights(tables["draft_rights.csv"], teams, players, playing, now_held, as_of)
     departures = assets.departures(tables.get("departures.csv"), teams, players)
     extensions = assets.rookie_extensions(tables.get("rookie_extensions.csv"), players, trade_facts, now)
+    given = assets.awards(tables.get("awards.csv"))
+    team_changes = assets.team_changes(tables.get("team_changes.csv"), players)
     bans = league_bans.read(teams, {id_: player.name for id_, player in players.items()}, problems)
     if problems:
         raise BadData(problems)
@@ -475,6 +479,8 @@ def load(folder: Path) -> League:
         results=results,
         rookie_extensions=extensions,
         departures=departures,
+        awards=given,
+        team_changes=team_changes,
         not_yet={change.name: change for change in has.not_yet},
     )
     from . import reported  # it reads trades as a person types them, and that needs a league

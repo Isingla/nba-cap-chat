@@ -754,12 +754,15 @@ Any team can always sign players for the minimum, up to two years. On a one-year
 
 ### S9. Maximum salary
 
-The most a player can earn in year one, based on years in the league. All-NBA, MVP or Defensive Player of the Year can lift a player to the next level on his own team: with 4 years in the league on a deal of 4 or more seasons without an option, or with 8 or 9 years and full Bird rights on a deal of exactly 5, if he only changed teams by trade in his first four seasons. He can always get 105% of his last salary. We have no list of awards, so a deal that needs one is “can’t tell”.
+The most a player can earn in year one, based on years in the league. Awards can lift a player to the next level on his own team: one MVP in the last three seasons, or All-NBA or Defensive Player of the Year last season or in two of the last three. It takes 4 years in the league and a deal of 4 or more seasons without an option, or 8 or 9 years, full Bird rights and a deal of exactly 5, if he never changed teams or only by trade in his first four seasons. After the second kind he can’t be traded for a year (T12). He can always get 105% of his last salary.
 
 - **Kind:** signing. **Season:** 2026-27
 - **Numbers for 2026-27:** 0-6 years $41,240,250. 7-9 $49,488,300. 10+ $57,736,350
 - **Quote:** "for any player who has completed fewer than seven (7) Years of Service, the greater of (x) twenty-five percent (25%) of the Salary Cap" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
 - **Quote:** "shall be eligible to receive from his Prior Team up to thirty percent (30%) of the Salary Cap in effect at the time the Contract is executed if the player has met at least one of the following criteria" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote:** "in the immediately preceding Season or in two (2) Seasons during the immediately preceding three (3) Seasons" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote:** "changed Teams only by trade during the first four (4) Salary Cap Years in which he was under a Player Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
+- **Quote:** "must be for at least four (4) Seasons (excluding any Option Year)" ([source](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html))
 - **Source:** [CBA Article II 7(a)](https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html)
 - **Second source:** [Hoops Rumors, 2026-27 figures](https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html)
 - **Blind second answer:** agrees. 2026-12-31

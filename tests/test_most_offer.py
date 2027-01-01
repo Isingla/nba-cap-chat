@@ -189,12 +189,13 @@ def test_a_most_that_is_our_own_call_shows_it(sign, words, league):
 
 def test_a_bigger_offer_we_cannot_rule_out_is_named(sign, words, league):
     """After 8 years, awards can lift a player with full Bird rights to 35% of the cap on a five-season deal."""
-    move = sign("Goats", "Dovetail", edits=[hold("RDG", "full bird")])
+    edits = [hold("RDG", "full bird"), ("awards.csv", "2025-26,MVP,9033,made up\n", "")]
+    move = sign("Goats", "Dovetail", edits=edits)
     above = move["most_offer"]["above"]
     assert (above["verdict"], above["salary"], above["seasons"]) == ("can't tell", 57_736_350, 5)
     assert {doubt["rule"] for doubt in above["unclear"]} == {"S9"} and "S9" in move["rules"]
     said = words("sign", "Goats", "Dovetail", "--data", league.folder)
-    assert "It may be able to offer more, up to $57,736,350" in said and "All-NBA" in said
+    assert "It may be able to offer more, up to $57,736,350" in said and "who won every award for 2025-26" in said
 
 
 def test_when_a_fact_is_missing_for_any_offer_the_most_is_cant_tell(sign, words):

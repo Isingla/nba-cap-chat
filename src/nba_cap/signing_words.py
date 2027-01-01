@@ -354,7 +354,7 @@ def _check(check: dict, move: dict) -> list[str]:
     by = _money(int(check["by"])) if check["by"] else ""
     said = {
         "under his minimum": f"{name}'s minimum for the rest of this season is {money}, so this is {by} too little",
-        "over his maximum": f"the most {name} can be paid is {money}, so this is {by} too much",
+        "over his maximum": f"the most {name} can be paid is {money}, so this is {by} too much" + _no_help(check),
         "too many seasons": f"{check['limit']} seasons is the most"
         + ", unless a team has his full Bird rights" * (check["limit"] < 5),
         "over his old option": f"the team turned down a rookie option worth {money}, so it can't pay him more. "
@@ -375,6 +375,34 @@ def _check(check: dict, move: dict) -> list[str]:
         }
     said = said[why]
     return [f"NOT LEGAL: {said} {rule}."]
+
+
+NO_HELP = {
+    "not his own team": "only the team that has his rights from his last deal can pay him that",
+    "needs four seasons": "only on a deal of at least four seasons, not counting an option",
+    "needs five seasons": "only on a deal of exactly five seasons from a team with his full Bird rights",
+    "changed teams": "not for a player who changed teams after his first four seasons, or in them without a trade",
+}
+
+
+def _won(given: list[dict]) -> str:
+    """The awards and their seasons, in the order he won them."""
+    return _list([f"{one['award']} in {one['season']}" for one in sorted(given, key=lambda one: one["season"])])
+
+
+def _no_help(check: dict) -> str:
+    """Why awards that are good enough don't give him a higher maximum here."""
+    if not (awards := check.get("awards")):
+        return ""
+    higher = f". His awards ({_won(awards['given'])}) could raise it to {_money(awards['most'])}"
+    return f"{higher}, but {NO_HELP[awards['because']]}"
+
+
+def _by_awards(note: dict, name: str) -> str:
+    return (
+        f"The most {name} could usually be paid is {_money(note['usual'])}. His own team can go up to "
+        f"{_money(note['most'])}, because he has {note['years']} years in the league and was {_won(note['given'])}"
+    )
 
 
 NOTES = {
@@ -499,7 +527,8 @@ def _notes(move: dict) -> list[str]:
     said = []
     for note in move["notes"]:
         about = {"day": _day(note["day"]) if note.get("day") else "", "name": move["player"]["name"]}
-        said.append(f"{NOTES[note['note']].format(**about)} (rule {note['rule']}).")
+        what = _by_awards(note, about["name"]) if note["note"] == "awards" else NOTES[note["note"]].format(**about)
+        said.append(f"{what} (rule {note['rule']}).")
     return said
 
 
