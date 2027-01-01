@@ -41,6 +41,27 @@
             "https://news.example/brambleton-waived"
           ],
           "checked": "2026-12-30"
+        },
+        {
+          "file": "departures.csv",
+          "add": {
+            "team": "PNH",
+            "player_id": "9072",
+            "day": "2026-12-27",
+            "how": "waived",
+            "claimed_by": "",
+            "two_way": "no",
+            "guaranteed": 2449421,
+            "at_least": "",
+            "at_most": "",
+            "going_by": ""
+          },
+          "state": "confirmed",
+          "sources": [
+            "https://news.example/brambleton-waived",
+            "https://salaries.example/herons"
+          ],
+          "checked": "2026-12-30"
         }
       ]
     },

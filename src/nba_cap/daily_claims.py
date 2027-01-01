@@ -4,14 +4,16 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from .assets import FreeAgent, in_a_cell, join_wait, split_wait
+from .assets import WAIVED, FreeAgent, in_a_cell, join_wait, split_wait
 from .daily_deals import PAID_BY, Deal, off_waivers, traded_away_once_waived, waived_after_trade
 from .data import HardCap, League
 from .dates import after_season, claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
+from .departures import as_cells, leaving, to_ask
 from .facts import FIRST, cite, figures, season_after, season_of
 from .judge import Judged
 from .limits import apron
+from .records import league_of
 from .sheet import cap_sheet
 from .signing import MOST_SEASONS, Offer, routes
 
@@ -87,6 +89,7 @@ class _Claim(Deal):
         for row in self.now.rows("let_go.csv", player_id=self.line.player, team=self.waived.team):
             if row["ended"] >= self.waived.day:  # he was claimed, so that deal never ended
                 self._fact("let_go.csv", "remove", {k: row[k] for k in ("team", "player_id", "ended")}, "S16")
+        self._departure()
         if self.then is self.now.files:  # his waiver is one move with this
             contract = self.now.contract(self.line.player)
             if trade := waived_after_trade(self.line.player, self.waived.team, self.waived.day, contract, self.now):
@@ -98,6 +101,21 @@ class _Claim(Deal):
         self._trade_facts(used)
         old = self.league.teams[self.waived.team].name
         return self._finish(f"The {self.team} claimed {self.name} off waivers from the {old}", self.log)
+
+    def _departure(self) -> None:
+        """Rule L14: what his contract guaranteed still counts for the team that waived him."""
+        row = {"team": self.waived.team, "player_id": self.line.player, "day": self.waived.day, "how": WAIVED}
+        if found := self.now.rows("departures.csv", **row):
+            cells = {"from": {"claimed_by": found[0]["claimed_by"]}, "to": {"claimed_by": self.line.team}}
+            self._fact("departures.csv", "change", row, "L14")
+            self.facts[-1] |= cells
+            return
+        league = self.now.league if self.then is self.now.files else league_of(self.then)
+        league = replace(league, day=date.fromisoformat(self.waived.day))
+        gone = leaving(league, league.contract_rows(self.line.player), WAIVED)
+        cells = as_cells(replace(gone, claimed_by=self.line.team))
+        self._fact("departures.csv", "add", cells, "L14", not gone.going_by)
+        self.to_check += filter(None, [to_ask(league, gone)])
 
     def _contract(self) -> None:
         """His rows go over as they were, in place of the dead money if his waiver is already in."""
