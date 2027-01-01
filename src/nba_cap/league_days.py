@@ -4,7 +4,9 @@ Most contracts do on the same day of the season (rule S17). One with a date of i
 """
 
 import json
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
+from dataclasses import replace
+from datetime import date
 
 from .data import League, Salary
 from .day import rows
@@ -80,6 +82,34 @@ def _moves(text: str) -> list[dict]:
 def _pays(move: dict, player: str) -> bool:
     facts = [fact for fact in move["facts"] if fact["file"] == "salaries.csv"]
     return any(fact.get(part, {}).get("player_id") == player for fact in facts for part in ("add", "change", "remove"))
+
+
+def in_writing(
+    start: dict[str, str], records: dict[str, str], league: League, contract: Sequence[Salary]
+) -> tuple[League, list[Salary]]:
+    """His contract as it says itself, without what has become guaranteed since our starting point because a day had
+    come, and the league as of that starting point. After that day the data alone can't tell the two apart."""
+    amounts, player, before = figures(league.season), contract[0].player, {}
+    for day, text in sorted(records.items()):
+        for move in _moves(text):
+            for fact in move["facts"]:
+                row = fact.get("add") or fact.get("change") or {}
+                if fact["file"] != "salaries.csv" or row.get("player_id") != player:
+                    continue
+                season, new = row["season"], fact.get("to", {})
+                if "add" in fact and fact.get("rule") != "S16" or "status" in new:
+                    before.pop(season, None)  # a new contract. A claim takes over the old one
+                    if season == league.season and day >= amounts["full_pay_counts_from"]:
+                        before[season] = "not reported"  # the job writes "yes" then, because all of it counts
+                elif "guaranteed" in new and "from" in fact:
+                    if move.get("note") == OURS:
+                        before.setdefault(season, fact["from"]["guaranteed"])
+                    elif fact.get("rule") == "S17" and day >= amounts["pay_guaranteed_from"]:
+                        before[season] = "not reported"  # the day or the contract? A person has to say
+                    else:
+                        before.pop(season, None)  # someone found out what the contract says
+    as_of = date.fromisoformat(json.loads(start["league.json"])["as_of"])
+    return replace(league, as_of=as_of), [replace(s, guaranteed=before.get(s.season, s.guaranteed)) for s in contract]
 
 
 def undone(records: dict[str, str], players: Collection[str], since: str) -> dict[str, str]:
