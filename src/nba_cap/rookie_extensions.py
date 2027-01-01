@@ -128,8 +128,8 @@ def bonus_fact(league: League, player: str) -> Fact | None:
 
 
 def no_bonus_fact(league: League, player: str) -> Fact | None:
-    """That his extension has no trade bonus, while only one source says so. With one, his new team's answer would rest on
-    our own reading (bonus_fact). It could only make him count for more, so an answer that fails doesn't rest on it."""
+    """That his extension has no trade bonus, while only one source says so. With one, his new team's answer would rest
+    on our own reading (bonus_fact). It could only make him count for more, so an answer that fails doesn't rest on it."""
     his = extension_of(league, player)
     if not his or not his.no_bonus_by:
         return None

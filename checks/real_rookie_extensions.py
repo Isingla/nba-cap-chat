@@ -3,8 +3,7 @@
 Each one is typed in a trade for the next one, until the extensions start. What he counts for on his own team and on
 the new one has to be within $300 of Hoops Rumors' list, and the new team's answer has to name a trade bonus in the
 extension if there is one. That someone has none is named too while only one source says so, unless the trade fails.
-That list is in the private data, in
-team-status/rookie_extensions.csv, and no answer is built from it.
+That list is in the private data, in team-status/rookie_extensions.csv, and no answer is built from it.
 """
 
 import json
