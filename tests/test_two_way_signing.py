@@ -10,13 +10,13 @@ import re
 
 import pytest
 
-ONE_YEAR = "9102,1,1357763,none,,,,made up"
+ONE_YEAR = "9102,1,1357763,none,,,,none,made up"
 THIS, NEXT = "2026-27", "2027-28"
 
 
 def free_agent(years="1", waived="none", free_from="", old=""):
     cleared = "yes" if free_from else ""
-    return ("free_agents.csv", ONE_YEAR, f"9102,{years},,{waived},{free_from},{old},{cleared},made up")
+    return ("free_agents.csv", ONE_YEAR, f"9102,{years},,{waived},{free_from},{old},{cleared},none,made up")
 
 
 def broken(move):

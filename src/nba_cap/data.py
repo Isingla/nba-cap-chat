@@ -429,7 +429,7 @@ def load(folder: Path) -> League:
     team_results = assets.team_results(tables["team_results.csv"], teams)
     results = standings.read(tables.get(standings.FILE, []), teams)  # without rows, the results aren't known
     playing = {player for player, season in signed if season == now}
-    free_agents = assets.free_agents(tables["free_agents.csv"], players, playing)
+    free_agents = assets.free_agents(tables["free_agents.csv"], teams, players, playing)
     on_waivers = _on_waivers(tables["on_waivers.csv"], teams, players, free_agents, now)
     last_trades = assets.last_trades(tables["last_trades.csv"], teams, players)
     let_go = assets.let_go(tables["let_go.csv"], teams, players)

@@ -363,8 +363,8 @@ def _better(old: dict, new: dict) -> bool:
             good = any(_same_or_filled(fact, other) for other in unsure)
         elif fact["file"] == "salaries.csv":
             good = any(_as_good(fact, other) for other in new["facts"])
-        elif fact["file"] == "free_agents.csv":
-            good = any(_same_or_filled(fact, other, but="cleared") for other in new["facts"])
+        elif fact["file"] == "free_agents.csv":  # a trade of his draft rights can be written down after the waiver
+            good = any(_same_or_filled(fact, other, but=("cleared", "traded_away_by")) for other in new["facts"])
         elif fact["file"] == EXTENSIONS and "add" in fact:
             good = any(_extension_as_good(fact, other) for other in new["facts"])
         elif "add" in fact:  # an exception from a trade
@@ -402,16 +402,17 @@ def _changes(fact: dict) -> dict:
     }
 
 
-def _same_or_filled(old: dict, new: dict, but: str = "") -> bool:
-    """Does the new fact do the same, apart from cells that were empty and aren't any more? but is a column that can
-    be different."""
+def _same_or_filled(old: dict, new: dict, but: tuple[str, ...] = ()) -> bool:
+    """Does the new fact do the same, apart from cells that were empty and aren't any more? but has the columns that
+    can be different."""
     was, now = _changes(old), _changes(new)
     for part in ("add", "to"):
         if part in was and part in now:
             blank = [column for column, value in was[part].items() if value == "" and column in now[part]]
             now[part] |= dict.fromkeys(blank, "")
             for cells in (was[part], now[part]):
-                cells.pop(but, None)
+                for column in but:
+                    cells.pop(column, None)
     return was == now
 
 

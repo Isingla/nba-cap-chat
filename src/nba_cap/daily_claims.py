@@ -4,8 +4,8 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from .assets import FreeAgent, from_a_cell, in_a_cell, join_wait, split_wait
-from .daily_deals import PAID_BY, Deal, off_waivers, sent_to_waiver, traded_away_by, waived_after_trade
+from .assets import FreeAgent, in_a_cell, join_wait, split_wait
+from .daily_deals import PAID_BY, Deal, off_waivers, traded_away_once_waived, waived_after_trade
 from .data import HardCap, League
 from .dates import after_season, claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
@@ -14,7 +14,6 @@ from .judge import Judged
 from .limits import apron
 from .sheet import cap_sheet
 from .signing import MOST_SEASONS, Offer, routes
-from .trade_back import after_waiver
 
 
 def claim_of(line: Line, now: Now) -> Line | None:
@@ -136,13 +135,7 @@ class _Claim(Deal):
         combine = combine_from(self.day, self.amounts).isoformat()
         if used and "S1" in used:
             combine = "none" if used["S1"] else ""
-        known = row["traded_away_by"]
-        if known:
-            # A trade the log missed is only in our own list
-            senders = {trade["team"] for trade in self._his("last_trades.csv", traded_to=self.waived.team)}
-            away = after_waiver(from_a_cell(known), senders | sent_to_waiver(self.now, self.line))
-        else:
-            away = traded_away_by(self.now, self.line)
+        away = traded_away_once_waived(self.now, self.line, self.waived.team, self.then)
         row |= {"combine_from": combine, "traded_away_by": in_a_cell(away)}
         row["years"] = row["years"] or self.now.years(self.line.player)
         if not row["years"]:

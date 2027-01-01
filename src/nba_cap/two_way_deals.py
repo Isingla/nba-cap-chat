@@ -256,7 +256,8 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
 def _may_hide_an_earlier_team(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict) -> bool:
     """Could this team have let him go earlier this season with too much guaranteed, without our data showing it?
 
-    The data has no trace of a team whose waived player was claimed, or of a trade before his last one. But what his
+    The data has no trace of a team whose waived player was claimed, or of what he was guaranteed when a team traded
+    him before his last trade (free_agents.csv only says which teams did). But what his
     contract guaranteed goes along to the next team, and the one that waives him in the end still owes it. So if no
     team owes him more than the limit, no earlier one can have guaranteed more. A buyout can hide it, and a two-way
     deal leaves no debt, but two_way_seasons.csv has the teams he was on one with. A regular deal that was claimed and
