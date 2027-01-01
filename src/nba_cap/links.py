@@ -62,6 +62,10 @@ class Links:
         self.unmatched.append(f"{source} has {name} on {team}, and that {why}. Add him to {FILE} by hand as {theirs}")
         return None
 
+    def page(self, source: str, player: str) -> str | None:
+        """What a person says the site calls him, or None if nobody had to say it."""
+        return next((key[1] for key, kept in self.rows.items() if key[0] == source and kept == (player, BY_HAND)), None)
+
     def anyone(self, source: str, theirs: str, name: str) -> str:
         """Who the site most likely means, on whatever team, or empty. Only for saying that our data may be wrong."""
         if kept := self.rows.get((source, theirs)):

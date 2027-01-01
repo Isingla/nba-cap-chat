@@ -695,6 +695,10 @@ Jimmy Butler's III). The team isn't enough if someone else in our data has the s
 He isn't `cleared waivers` if the story also names someone with another ending, or has his name both with and without the ending. A story
 that never writes the ending has to say that his team waived him. When it isn't clear, he waits for the two days.
 
+**Another first name:** Hoops Rumors calls a few players something else than the log does, such as Ron Holland for Ronald. The report then says
+that his page isn't there, or is about someone else. A person adds a line to the real `player_links.csv`: `Hoops Rumors,ron-holland,1641842,by hand`, where `theirs`
+is the end of the page's address. Only that page is read from then on, and its stories are searched for the site's own name for him. Look at the page first, because a father can have one too.
+
 **Two players with one surname:** if a story also names another player we know of with his surname, a sentence with only the surname clears neither of them.
 One with the full name still does. A shorter or longer first name counts too, such as Ron for Ronald, but not for a coach: Mike Brown isn't Mikel.
 

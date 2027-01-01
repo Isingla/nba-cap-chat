@@ -31,6 +31,9 @@ from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, TEAMS_HO
 
 LOG_FILE = f"https://{LOG_HOST}/js/data/playermovement/NBA_Player_Movement.json"
 PLAYER_PAGE = f"https://{NEWS_HOST}/players/"
+HOOPS_RUMORS = "Hoops Rumors"
+# What to do when the site calls him by another name than the log does
+_ADD = f"If he has another page there, add the end of its address to {LINKS} by hand, for player {{}}"
 LOG_PAGE = "https://www.nba.com/players/transactions"  # the same moves, for a person to open
 SHORT = re.compile(r"(Two-Way|10-Day) Contract\.?$")  # these have nothing more to look up
 TOLD, UNDONE = "told.json", "undone.json"
@@ -173,15 +176,16 @@ def collect(
             stories = _stories(reader, league, links, line, links.names[line["player_id"]])
             waived = [one for one in new if one["kind"] == "waive" and one["player_id"] == line["player_id"]]
             others = [name for id_, name in links.names.items() if id_ != line["player_id"]]
+            # If a person said which page is his, the site's own name for him is the one its stories use.
+            by_hand, name = links.page(HOOPS_RUMORS, line["player_id"]), links.names[line["player_id"]]
             for story in stories:
+                called = story.pop("called", name)
                 story["claims"] = [
                     {"player_id": one["player_id"], "team": one["team"], "season": league.season}
                     | {"what": CLEARED, "says": one["day"]}
                     for one in waived
-                    if says_he_cleared(story, links.names[one["player_id"]], one["day"], others)
-                    and not may_be_someone_else(
-                        story, _in_full(line, links.names[one["player_id"]]), _called(league, one["team"])
-                    )
+                    if says_he_cleared(story, called, one["day"], others)
+                    and (by_hand or not may_be_someone_else(story, _in_full(line, name), _called(league, one["team"])))
                 ]
             evidence["stories"] += stories
         evidence["schedules"] = _schedules(reader, league, every, new, day, teams)
@@ -429,16 +433,17 @@ def _stories(reader: _Reader, league: League, links: Links, line: dict, name: st
     Hoops Rumors leaves Jr., III and the like out of many addresses, so a page that isn't there is tried without it.
     That one can be his father's, or someone else's with the same name.
     """
-    what, player = f"Hoops Rumors' page for {name}", line["player_id"]
+    what, player = f"{HOOPS_RUMORS}' page for {name}", line["player_id"]
+    if by_hand := links.page(HOOPS_RUMORS, player):
+        return _stories_by_hand(reader, what, player, by_hand, line["day"])
     full = _in_full(line, name)
     news = _player_page(reader, what, player, full)
     if not news:
         return []
     if not any(exact(news.name, {player: name})):
-        reader.not_read.append(f"{what} wasn't used: it's about {news.name}")
+        reader.not_read.append(f"{what} wasn't used: it's about {news.name}. {_ADD.format(player)}")
         return []
-    since = (date.fromisoformat(line["day"]) - timedelta(days=STORY_DAYS)).isoformat()
-    recent = [story for story in news.stories if story["published"][:10] >= since]
+    recent = _recent(news, line["day"])
     if full != without_ending(full) and not exact(news.name, {player: full})[0]:
         shared = [id_ for id_ in exact(news.name, links.names)[0] if id_ != player]
         teams = [] if shared else [one for team in links.teams.get(player, ()) for one in _called(league, team)]
@@ -448,6 +453,23 @@ def _stories(reader: _Reader, league: League, links: Links, line: dict, name: st
             return []
         recent = [story for story in recent if story in his]
     return [story | {"claims": []} for story in recent]
+
+
+def _stories_by_hand(reader: _Reader, what: str, player: str, address: str, day: str) -> list[dict]:
+    """The same from the page a person gave. It has to have that name, and no other address is tried for it."""
+    url = PLAYER_PAGE + quote(address, safe="")
+    news = reader.page(what, url, f"hoopsrumors-{player}.html", lambda text: pages.stories(text, NEWS_HOST))
+    if not news:
+        return []
+    if without_ending(slug(news.name)) != without_ending(address):
+        reader.not_read.append(f"{what} wasn't used: {LINKS} says it's {address}, and that is about {news.name}")
+        return []
+    return [story | {"claims": [], "called": news.name} for story in _recent(news, day)]
+
+
+def _recent(news: pages.News, day: str) -> list[dict]:
+    since = (date.fromisoformat(day) - timedelta(days=STORY_DAYS)).isoformat()
+    return [story for story in news.stories if story["published"][:10] >= since]
 
 
 def _in_full(line: dict, name: str) -> str:
@@ -464,19 +486,20 @@ def _called(league: League, team: str) -> tuple[str, ...]:
 def _player_page(reader: _Reader, what: str, player: str, address: str) -> pages.News | None:
     short = without_ending(address)
 
-    def read(link: str, *, or_raise: bool) -> pages.News | None:
+    def read(link: str) -> pages.News | None:
         url, file = PLAYER_PAGE + quote(link, safe=""), f"hoopsrumors-{player}.html"
-        return reader.page(what, url, file, lambda text: pages.stories(text, NEWS_HOST), or_raise=or_raise)
+        return reader.page(what, url, file, lambda text: pages.stories(text, NEWS_HOST), or_raise=True)
 
-    if address == short:
-        return read(address, or_raise=False)
-    try:
-        return read(address, or_raise=True)
-    except (NotFound, Moved) as error:
-        if isinstance(error, Moved) and error.to.rstrip("/") != PLAYER_PAGE + quote(short, safe=""):
-            reader.not_read.append(f"{what} wasn't used: {error}")
-            return None
-    return read(short, or_raise=False)
+    for link in dict.fromkeys([address, short]):
+        try:
+            return read(link)
+        except (NotFound, Moved) as error:
+            to_short = isinstance(error, Moved) and error.to.rstrip("/") == PLAYER_PAGE + quote(short, safe="")
+            if link == short or not (to_short or isinstance(error, NotFound)):
+                more = f". {_ADD.format(player)}" if isinstance(error, NotFound) else ""
+                reader.not_read.append(f"{what} wasn't used: {error}{more}")
+                return None
+    return None
 
 
 def _is_his(text: str, full: str, teams: list[str]) -> bool:
