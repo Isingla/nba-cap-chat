@@ -305,3 +305,14 @@ def test_a_salary_without_years_is_a_question(sign):
 
 def test_an_ordinary_signing_has_no_most(sign):
     assert sign("Gulls", "Dovetail", 5_000_000, 2)["most_offer"] is None
+
+
+def test_the_most_when_his_years_are_not_known_but_his_last_pay_was_near_the_maximum(sign):
+    """The Herons have room. 25% of the cap is fine for any number of years, so it has to be tried."""
+    edits = [
+        ("free_agents.csv", "9105,,3000000", "9105,,52000000"),
+        ("salaries.csv", "9063,active,45000000,", "9063,active,3000000,"),
+        ("salaries.csv", "9064,active,35000000,", "9064,active,3000000,"),
+    ]
+    assert sign("Herons", "Pemberley", edits=edits)["most_offer"]["salary"] == 41_240_250
+    assert sign("Herons", "Pemberley", 41_240_250, 4)["verdict"] == "legal"

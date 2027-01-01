@@ -360,16 +360,21 @@ class _Signing(Deal):
         years, last = self.free.years, self.free.pay_last_season
         if years not in (8, 9):
             return False
-        if judged.source != MINIMUM and judged.amount is not None:
-            return judged.amount > maximum(last or 0, years, self.amounts)
+        paid = None if judged.source == MINIMUM else judged.amount
+        if paid is not None and paid <= maximum(last or 0, years, self.amounts):
+            return False
         own = Standing(hold=hold_on(self.league, self.line.player))
         awards = higher_maximum(self.league, own, self.line.player, years, LONGER, LONGER, self.amounts)
-        if awards and not awards.because:
-            self.to_check.append(
-                f"If {self.name}'s deal pays over his usual maximum because of his awards. Then he can't be traded "
-                f"before {a_year_on(self.day)} (rule T12)"
-            )
-        return False
+        good = awards is not None and not awards.because
+        if paid is None and not good:
+            return False
+        if paid is not None and last is not None and good and not awards.doubts and judged.confirmed:
+            return True
+        self.to_check.append(
+            f"If {self.name}'s deal pays over his usual maximum because of his awards, and not because he can "
+            f"always get 105% of his last pay. Then he can't be traded before {a_year_on(self.day)} (rule T12)"
+        )
+        return paid is not None and good and last is not None
 
     def _wait(self, judged: Judged) -> date | None:
         """The first day he can be traded (rule T11). None if a raise with Bird rights could make it later."""

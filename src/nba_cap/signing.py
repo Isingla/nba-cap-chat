@@ -1210,7 +1210,8 @@ def turning_points(league: League, team: str, player: str, seasons: int) -> set[
     years = hold.years if free.years is None and hold else free.years
     any_years = _years_he_may_have(league, player, amounts) if years is None else [years]
     league = trusting(league, facts_for(league, [team]))
-    return set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
+    points = set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
+    return points | (set(amounts["maximum_by_years"].values()) if years is None else set())
 
 
 def _turning_points(league: League, team: str, free: FreeAgent, seasons: int, amounts: dict) -> set[int]:

@@ -11,6 +11,6 @@ Updated: 2027-01-01
 - Done: the daily update gives such a deal the year's wait too, or asks a person when the pay isn't known.
 - Not confirmed, so "can't tell": a four-year player with no team holding his rights, and one who sat out a season and has an
   award but not enough. Both are in S9's list of what isn't confirmed.
-- Ty Lawson's years stay open: he signed late in 2017-18 and isn't on either list of players for the games after it.
+- Ty Lawson's years stay open: one source, and we found no list with him on it.
 - Next: #198, which waited for this.
 - Out of date in STATUS.md: nothing.
