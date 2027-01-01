@@ -225,9 +225,10 @@ def _apply_fact(tables: Tables, fact: object, day: str, has: Layout) -> str:
         name == "free_agents.csv"
         and clears
         and fact["state"] == "confirmed"
-        and row.get("cleared", "") not in ("", CLEARED)
+        and "cleared" in row
+        and row["cleared"] != (CLEARED if row["waived"] not in ("", "none") else "")
     ):
-        raise _Wrong(f"is confirmed, so cleared has to be {CLEARED}, or empty if he wasn't waived")
+        raise _Wrong(f"is confirmed, so cleared has to be {CLEARED} if he was waived, and empty if he wasn't")
     if fact["state"] == "confirmed" and says_pay and row.get("checking"):
         raise _Wrong("is confirmed, so checking has to be empty")
     return name

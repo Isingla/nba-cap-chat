@@ -302,6 +302,16 @@ def test_a_person_s_links_stay_when_he_clears(start, waiting):  # noqa: F811
     assert free_row(result)["source"].split()[0] == "https://years.example/saltmarsh"
 
 
+def test_a_cell_that_a_person_filled_in_does_not_keep_it_open(start, two_way_waiting):  # noqa: F811
+    moves = json.loads(two_way_waiting.records["2026-12-28"])
+    (fact,) = [fact for fact in moves["moves"][0]["facts"] if fact["file"] == "free_agents.csv"]
+    assert fact["add"]["pay_last_season"] == ""
+    fact["add"]["pay_last_season"] = 636435
+    day, evidence = saved("2027-01-01", TWO_WAY_WAIVED, player=TWO_WAY, team="HCG", cleared=False)
+    result = run(day, evidence | {"again": ["Waive 8"]}, start, {"2026-12-28": json.dumps(moves)})
+    assert (free_row(result, TWO_WAY)["cleared"], free_row(result, TWO_WAY)["pay_last_season"]) == ("yes", "636435")
+
+
 def test_years_that_turn_up_while_he_waits_go_in(start):  # noqa: F811
     first = run(*saved("2026-12-29", WAIVED, caps=ODD, years=None, cleared=False), start, {})
     assert free_row(first)["years"] == ""
@@ -327,12 +337,14 @@ def test_a_claimed_two_way_player_leaves_the_list(start, two_way_waiting):  # no
     assert free_row(result, TWO_WAY) is None and result.report["failed"] == []
 
 
-def test_a_record_cannot_call_it_confirmed_and_open(waiting, start):  # noqa: F811
+@pytest.mark.parametrize("cleared", [NO_CLAIM, ""])
+def test_a_record_cannot_call_it_confirmed_and_open(waiting, start, cleared):  # noqa: F811
     text = waiting.records["2026-12-28"]
     moves = json.loads(text)
     for fact in moves["moves"][0]["facts"]:
         if fact["file"] == "free_agents.csv":
             fact["state"] = "confirmed"
+            fact["add"]["cleared"] = cleared
     with pytest.raises(BadData, match="cleared has to be yes"):
         build(start, {"2026-12-28": json.dumps(moves)})
 

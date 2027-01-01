@@ -930,10 +930,12 @@ def sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, Le
 
 def _if_nobody_claimed_him(league: League, move: dict) -> dict:
     """The answer with the fact that he cleared waivers, if that isn't confirmed (rule S16). A yes is then only likely.
-    A no stays as it is, because he can't sign that deal either way."""
+    A no stays as it is, because he can't sign that deal either way, but the offer that would work rests on it."""
     free = league.free_agents.get(move["player"]["id"])
-    if "not legal" in move["verdict"] or not free or not (fact := cleared_fact(league, free)):
+    if not free or not (fact := cleared_fact(league, free)):
         return move
+    if "not legal" in move["verdict"]:
+        return move | {"fix": move["fix"] and move["fix"] | {"rests_on": [fact.plain()]}}
     verdict = "likely legal" if move["verdict"] == limits.LEGAL else move["verdict"]
     return move | {"verdict": verdict, "rests_on": [*move["rests_on"], fact.plain()]}
 

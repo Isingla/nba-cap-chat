@@ -170,15 +170,19 @@ def _not_cleared(fact: dict) -> bool:
 
 
 def _keep_clearing(old: dict, new: dict) -> None:
-    """Keep what we had on whether he cleared waivers, unless it's confirmed now. A source that said so can be gone the
-    next day, and the day on which the log had no claim would be another one in every run."""
+    """Keep what we had in his row that today's sources don't say. The same for whether he cleared waivers, unless it's
+    confirmed now: a source that said so can be gone the next day, and the day on which the log had no claim would be
+    another one in every run."""
 
     def his_row(move: dict) -> dict | None:
         return next((fact for fact in move["facts"] if fact["file"] == "free_agents.csv" and "add" in fact), None)
 
     was, now = his_row(old), his_row(new)
+    if was and now:  # a person can have filled in his years or pay, and a source can be down today
+        now["add"] |= {column: was["add"].get(column, "") for column, value in now["add"].items() if value == ""}
     if was and now and now["state"] == CHECKING and ("cleared" not in now["add"] or _not_cleared(now)):
-        now["add"] |= {column: was["add"][column] for column in ("cleared",) if column in was["add"]}
+        if "cleared" in was["add"]:
+            now["add"]["cleared"] = was["add"]["cleared"]
         now |= {part: was[part] for part in ("state", "sources", "checked")}
     elif was and now:  # its links are also for his years and last season's pay, which a person may have looked up
         now["sources"] = list(dict.fromkeys([*was["sources"], *now["sources"]]))

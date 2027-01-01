@@ -156,7 +156,8 @@ def _not_allowed(check: dict, move: dict) -> str:
             cleared = f"He cleared waivers on {_day(check['ended'])}" if check["ended"] else "He isn't on waivers"
             said = f"{cleared}, so {name} can only be signed, not claimed"
         else:  # a team may have claimed him
-            said = f"His waivers ended on {_day(check['ended'])}, so {name} can't be claimed any more"
+            said = f"His waivers ended on {_day(check['ended'])}, so {name} can't be claimed any more. "
+            said += "We don't know for sure if a team claimed him"
     else:
         said = {
             "own waiver": f"the {team} waived him, and only the other teams can claim him",

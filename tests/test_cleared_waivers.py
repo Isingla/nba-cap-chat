@@ -5,8 +5,15 @@ In the made-up league the Foxes waived Fergus Quimby on December 26, so his waiv
 known yet if a team claimed him. Roderick Hartsock was waived on December 22 and has cleared.
 """
 
-import pytest
+import json
+from pathlib import Path
 
+import pytest
+from test_format_changes import drop
+
+from nba_cap.assets import NOT_SAID
+
+CHANGES = Path(__file__).resolve().parents[1] / "format-changes"
 AFTER = "--on", "2026-12-29"
 LOG = "the NBA's log, with no claim on December 26, 2026"
 WAITS = f'"{LOG}"'
@@ -100,3 +107,26 @@ def test_only_a_waived_player_can_have_it(ask, league, cell):
     folder = league("free_agents.csv", "9101,8,9000000,none,,,,", f"9101,8,9000000,none,,,{cell},")
     (problem,) = ask("sheet", "Gulls", "--data", folder, code=1)["problems"]
     assert "cleared has to be empty unless he was waived this season" in problem
+
+
+def test_the_offer_that_would_work_is_only_likely_legal(sign, words):
+    offer = ("sign", "Gulls", "Quimby", "60,000,000", 1, *AFTER)
+    assert "That would only likely be legal, because it isn't confirmed that no team claimed" in words(*offer)
+    assert "rests_on" not in sign(*offer[1:], edits=[DONE])["fix"]
+
+
+@pytest.fixture
+def before_the_change(league):
+    drop(league.folder, json.loads((CHANGES / "cleared-waivers.json").read_text()), "cleared-waivers")
+
+
+@pytest.mark.parametrize("deal", [("minimum", 1), ("two-way", 1), ()])
+def test_data_without_the_change_says_that_it_is_not_known(before_the_change, sign, deal):
+    move = sign("Gulls", "Quimby", *deal, *AFTER, edits=[("free_agents.csv", "9104,5", "9104,2")])
+    assert move["verdict"] == "likely legal" and NOT_SAID in str(move["rests_on"])
+
+
+def test_a_claim_without_the_change_says_that_it_is_not_known(before_the_change, words, league):
+    assert "We don't know for sure if a team claimed him" in words(
+        "claim", "Gulls", "Hartsock", *AFTER, "--data", league.folder
+    )
