@@ -12,6 +12,7 @@ import json
 import pytest
 from conftest import LEAGUE, NO_CASH_YET
 
+from nba_cap import daily_again
 from nba_cap.daily import run
 
 LOG, NEWS = "https://log.example/moves", "https://news.example/trade"
@@ -205,6 +206,37 @@ def test_a_pick_that_a_story_names_is_the_only_one_open(start):
     moved = [r for r in rows(result, "picks.csv") if r["owner"] != before[r["team"], r["year"], r["round"]]["owner"]]
     assert [(r["team"], r["year"], r["round"], r["could_go_to"]) for r in moved] == [("HCG", "2027", "2", "HCG RDG")]
     assert facts(result, "picks.csv")[0]["sources"] == [NEWS]
+
+
+def test_who_put_the_terms_on_a_traded_pick_is_not_known_until_someone_reads_them(start):
+    """Rule P5 asks that before a team adds protection. Before the trade we knew that nobody had."""
+    log = got(CHEAP, "RDG", "HCG"), got(PICK, "HCG", "RDG")
+    result = run(*saved(*log, story=[pick("HCG", 2028, 1, "HCG", "RDG")]), start, {})
+    done(result)
+    (change,) = facts(result, "picks.csv")
+    assert (change["from"]["once_owned"], change["to"]["once_owned"]) == ("none", "")
+    assert rows(result, "picks.csv", team="HCG", year="2028", round="1")[0]["once_owned"] == ""
+    assert any("once_owned in picks.csv" in one for one in result.report["to_check"])
+
+
+def test_a_record_from_before_the_column_still_gets_its_amounts_confirmed():
+    """Only once_owned is new in the pick's change. It says nobody has read the terms, as the record did already."""
+    row = {"team": "HCM", "year": 2027, "round": 1}
+    was = {
+        "file": "picks.csv",
+        "change": row,
+        "from": {"unclear": ""},
+        "to": {"unclear": "why"},
+        "state": daily_again.CHECKING,
+    }
+    now = was | {"from": {"unclear": "", "once_owned": "none"}, "to": {"unclear": "why", "once_owned": ""}}
+    made = {"file": "exceptions.csv", "add": {"team": "RDG", "amount": 2837738}}
+    old = {"facts": [was, made | {"state": daily_again.CHECKING}]}
+    assert daily_again._better(old, {"facts": [now, made | {"state": "confirmed"}]})
+    filled = {"facts": [now | {"to": {"unclear": "why", "once_owned": "RDG:1-16"}}, old["facts"][1]]}
+    assert not daily_again._better(filled, {"facts": [now, made | {"state": "confirmed"}]})  # a person's answer stays
+    other = now | {"change": row | {"team": "HCG"}}
+    assert not daily_again._better(old, {"facts": [now, other, made | {"state": "confirmed"}]})
 
 
 def test_a_named_pick_the_team_does_not_have_is_not_believed(start):
@@ -632,3 +664,54 @@ def test_a_real_trade_our_unconfirmed_figure_rules_out_says_which_figure_to_chec
 def test_a_person_is_asked_to_add_draft_rights_that_moved(start):
     result = run(*saved(*SWAP, caps=LEFT), start, {})
     assert any("draft rights" in one and "draft_rights.csv" in one for one in result.report["to_check"])
+
+
+def test_a_trade_bonus_in_a_new_extension_is_used_up_and_someone_is_asked_about_it(start):
+    """Silverthorn of the Foxes is paid $8,000,000, which is 120% of his rookie scale amount here."""
+    row = "9039,2027-28,24482759,142000000,5,0,,,made up"
+    start = edited(
+        start, "rookie_extensions.csv", row, '9039,2027-28,24482759,142000000,5,"15, up to 900000",8000000,,made up'
+    )
+    log = got("9039", "LKF", "RDG"), got("9051", "RDG", "LKF")
+    result = run(*saved(*log), start, {})
+    assert [one["trade_bonus"] for one in rows(result, "rookie_extensions.csv", player_id="9039")] == ["0"]
+    assert any("new extension came to" in one for one in result.report["to_check"])
+    assert teams_of(result, "9039") == {"RDG"}
+
+
+def test_no_bonus_that_only_one_source_says_is_settled_by_the_trade_and_someone_is_asked(start):
+    row = "9039,2027-28,24482759,142000000,5,0,,,made up"
+    start = edited(
+        start, "rookie_extensions.csv", row, '9039,2027-28,24482759,142000000,5,"0, only Hoops Rumors",,,made up'
+    )
+    log = got("9039", "LKF", "RDG"), got("9051", "RDG", "LKF")
+    result = run(*saved(*log), start, {})
+    assert [one["trade_bonus"] for one in rows(result, "rookie_extensions.csv", player_id="9039")] == ["0"]
+    assert any("Only Hoops Rumors says" in one for one in result.report["to_check"])
+    (now,) = rows(result, "salaries.csv", player_id="9039", season="2026-27")
+    assert (now["cap_hit"], now["checking"]) == ("8000000", "")
+
+
+def test_what_is_left_after_a_player_with_a_new_extension_is_what_two_sites_print(start):
+    """$55,000,000 for him makes an exception of $30,000,000 by his average or $47,000,000 by his pay."""
+    log = got("9039", "LKF", "RDG"), got("9048", "RDG", "LKF")
+    printed = exception("RDG", "9048", 47_000_000)
+    came = pay("RDG", "9039", 8_000_000)
+    result = run(*saved(*log, story=[printed], caps={"RDG": ([came, printed], "none")}), start, {})
+    (made,) = [found for text, found in new_exceptions(result, "RDG").items() if "to LKF" in text]
+    assert made == ("47000000", "2027-12-28", False)
+    result = run(*saved(*log), start, {})
+    (made,) = [found for text, found in new_exceptions(result, "RDG").items() if "to LKF" in text]
+    assert made[0] == "30000000" and made[2]
+    result = run(*saved(*log, caps={"RDG": ([came, exception("RDG", "9048", 30_000_000)], "none")}), start, {})
+    (made,) = [found for text, found in new_exceptions(result, "RDG").items() if "to LKF" in text]
+    assert made[2]  # one site, and our own amount is a guess
+
+
+def test_pay_from_one_page_after_a_trade_with_a_bonus_in_the_extension_can_be_any_amount(start):
+    row = "9039,2027-28,24482759,142000000,5,0,,,made up"
+    start = edited(start, "rookie_extensions.csv", row, "9039,2027-28,24482759,142000000,5,15,9000000,,made up")
+    log = got("9039", "LKF", "RDG"), got("9051", "RDG", "LKF")
+    result = run(*saved(*log, caps={"RDG": ([pay("RDG", "9039", 8_600_000)], "none")}), start, {})
+    (now,) = rows(result, "salaries.csv", player_id="9039", season="2026-27")
+    assert (now["cap_hit"], now["checking"], now["just_changed"]) == ("8600000", "Capsheets", "trade bonus")

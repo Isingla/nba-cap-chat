@@ -1,0 +1,12 @@
+{
+  "adds": "What each new extension of a rookie deal pays, until it starts",
+  "files": {
+    "rookie_extensions.csv": [
+      "player_id", "starts", "first_pay", "total", "seasons", "trade_bonus", "most_this_season", "going_by", "source"
+    ]
+  },
+  "without_it": {
+    "ask": ["trade", "Foxes", "9039", "Goats", "9054"],
+    "says": "what Gideon Silverthorn's new extension pays"
+  }
+}

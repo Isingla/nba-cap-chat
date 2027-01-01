@@ -132,13 +132,13 @@ def test_a_team_over_the_line_it_is_locked_under_gets_a_warning(ask, league):
 
 def test_a_season_without_cap_figures_gets_no_distances(ask, league):
     for row in ("HCG", "HCM", "LKF", "RDG", "PNH"):
-        text = (league.folder / "salaries.csv").read_text().replace(f"{row},2026-27", f"{row},2030-31")
+        text = (league.folder / "salaries.csv").read_text().replace(f"{row},2026-27", f"{row},2035-36")
         (league.folder / "salaries.csv").write_text(text)
-    folder = league("league.json", "2026-12-26", "2030-12-26")
+    folder = league("league.json", "2026-12-26", "2035-12-26")
     sheet = ask("sheet", "Gulls", "--data", folder)["cap_sheets"][0]
     assert sheet["team_salary"]["amount"] == 198_000_000
     assert sheet["lines"] == []
-    assert "2030-31" in sheet["warnings"][0]
+    assert "2035-36" in sheet["warnings"][0]
 
 
 def test_the_answer_carries_its_date_and_the_rules_it_rests_on(ask):

@@ -60,7 +60,7 @@ def test_frozen_and_taken_away_picks(ask):
 def test_a_draft_that_is_over_is_left_out(ask, league):
     league("league.json", "2026-12-26", "2026-07-20")
     text = (league.folder / "picks.csv").read_text()
-    first = "".join(f"{t},2026,{r},{t},,,no,,made up\n" for t in ("HCG", "HCM", "LKF", "RDG", "PNH") for r in (1, 2))
+    first = "".join(f"{t},2026,{r},{t},,,no,,made up,\n" for t in ("HCG", "HCM", "LKF", "RDG", "PNH") for r in (1, 2))
     (league.folder / "picks.csv").write_text(text.rstrip("\n") + "\n" + first)
     for edit in NO_CASH_YET:
         league(*edit)

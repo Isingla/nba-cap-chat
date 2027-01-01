@@ -779,7 +779,7 @@ def test_cant_tell_in_words_says_what_is_missing_and_what_is_not_checked(words, 
     folder = league(*facts("9053", rookie_extension="yes", can_veto=""))
     said = words("trade", *SWAP, "--data", folder)
     assert "CAN'T TELL, checked" in said
-    assert "Not checked yet: Abner Whitlock was just given a rookie extension" in said
+    assert "We don't know what Abner Whitlock's new extension pays (rule L12)." in said
     assert "We don't know whether Abner Whitlock can block a trade (rule T14)." in said
 
 

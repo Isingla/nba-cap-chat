@@ -143,6 +143,14 @@
       "commands": [["python3", "checks/real_two_way_seasons.py"]]
     },
     {
+      "id": "real-rookie-extensions",
+      "step": 3,
+      "remember": true,
+      "what": "Through the real command line: every real player with a new extension of his rookie deal counts for what Hoops Rumors says in a trade, on both teams",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_rookie_extensions.py"]]
+    },
+    {
       "id": "real-most",
       "step": 3,
       "remember": true,
@@ -188,6 +196,14 @@
       "what": "Through the real command line: every real player whose draft rights a team holds is read by name and can only be sent by that team, and afterwards the other team has him",
       "starts_with": [],
       "commands": [["python3", "checks/real_rights.py"]]
+    },
+    {
+      "id": "real-once-owned",
+      "step": 3,
+      "remember": true,
+      "what": "Through the real command line: every real team adds protection to each pick of another team that it only has on terms, and the answer is what the data says about who put the terms on it",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_once_owned.py"]]
     },
     {
       "id": "trade-value",

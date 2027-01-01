@@ -141,6 +141,8 @@ def _exceptions(start: dict, end: dict) -> list[str]:
         for one in sheet["exceptions"]["list"]:
             is_trade, gone = one["exception"] == "trade", one["status"] == "not available"
             amount = {"used up": "used up", "not available": "none"}.get(one["status"]) or _money(one["amount"])
+            if one["unclear"] and amount != "none":  # the amount, or if it's there at all
+                amount = f"{amount}, not sure"
             if one["lost"]:
                 amount = "none"
             if not (is_trade and gone):

@@ -129,7 +129,7 @@ REGULAR = "9001,no,0,0,no,none,,none,no,none,none,,,"
         ("holds.csv", "PNH,2026-27,,none,,,,,,", "HCG,2026-27,9074,minimum,1,1,0,,,", "says HCG has no holds"),
         ("picks.csv", "HCG,2027,2,HCG", "HCG,2027,3,HCG", "line 3: round"),
         ("picks.csv", "HCG,2027,2,HCG", "HCG,2027,1,HCG", "team year round HCG 2027 1 is already on line 2"),
-        ("picks.csv", "HCG,2027,2,HCG,,,no,,made up\n", "", "picks.csv: 2027 has no row for HCG round 2"),
+        ("picks.csv", "HCG,2027,2,HCG,,,no,,made up,\n", "", "picks.csv: 2027 has no row for HCG round 2"),
         ("picks.csv", "HCG,2027,2,HCG", "HCG,2027,2,XXX", "line 3: owner XXX isn't in teams.csv"),
         ("trade_facts.csv", "9001,no,", "9001,maybe,", "trade_facts.csv line 2: minimum_deal is 'maybe'"),
         ("trade_facts.csv", "9001,no,0,0,", "9001,no,0,all,", "line 2: trade_bonus is 'all'"),

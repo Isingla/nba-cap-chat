@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import league_days
-from .assets import CLEARED
+from .assets import CLEARED, ONCE_OWNED
 from .data import UNLESS_CLAIMED, BadData, League, Salary
 from .day import Done, rows
 from .dead_money import NOT_CLEARED
@@ -20,6 +20,7 @@ from .records import build
 from .unconfirmed import printed_off_by
 
 CHECKING = "being checked"
+EXTENSIONS = "rookie_extensions.csv"
 # A fact's row, and the column that says it isn't sure. Only these files can say so.
 ROWS = {
     "salaries.csv": (("player_id", "season", "cap_hit"), "checking"),
@@ -117,6 +118,7 @@ def look_again(
         _keep_let_go(one.move, done.move)
         _keep_waiting(one.move, done, build(start, before))
         _keep_clearing(one.move, done.move)
+        _keep_extension(one.move, done.move)
     if done is None or not _better(one.move, done.move):
         return None
     done.move["log"] = one.log
@@ -162,6 +164,36 @@ def _keep_let_go(old: dict, new: dict) -> None:
         if row(fact) and (by_hand := said.get(tuple(row(fact)[c] for c in ("team", "player_id", "ended")))):
             if row(by_hand).get("bought_out") or row(by_hand).get("stretched"):
                 new["facts"][i] = by_hand
+
+
+def _keep_extension(old: dict, new: dict) -> None:
+    """Carry over what a person looked up about a new rookie extension: its trade bonus, or that it's a maximum deal,
+    which is then written as a percent. A row that a person confirmed stays as it is."""
+    was, now = (next((f for f in move["facts"] if f["file"] == EXTENSIONS and "add" in f), None) for move in (old, new))
+    if not was or not now:
+        return
+    if was["state"] != CHECKING and now["state"] == CHECKING:
+        new["facts"][new["facts"].index(now)] = was
+        return
+    row = was["add"]
+    if "%" in f"{row['first_pay']}{row['total']}":
+        now["add"] |= {"first_pay": row["first_pay"], "total": row["total"]}
+    now["add"] |= {
+        column: row.get(column, "") for column, value in now["add"].items() if value == "" and column != "going_by"
+    }
+
+
+def _extension_as_good(old: dict, new: dict) -> bool:
+    """Is it the same extension, with nothing left out and no weaker source?"""
+    if new["file"] != EXTENSIONS or "add" not in new:
+        return False
+    was, now = _written(old), _written(new)
+    if (was["player_id"], was["starts"]) != (now["player_id"], now["starts"]):
+        return False
+    if any(value and not now[column] for column, value in was.items() if column != "going_by"):
+        return False
+    rank = {"": -1} | {name: place for place, name in enumerate(SOURCES)}
+    return not was["total"] or rank.get(now["going_by"], len(rank)) <= rank.get(was["going_by"], len(rank))
 
 
 def _not_cleared(fact: dict) -> bool:
@@ -333,6 +365,8 @@ def _better(old: dict, new: dict) -> bool:
             good = any(_as_good(fact, other) for other in new["facts"])
         elif fact["file"] == "free_agents.csv":
             good = any(_same_or_filled(fact, other, but="cleared") for other in new["facts"])
+        elif fact["file"] == EXTENSIONS and "add" in fact:
+            good = any(_extension_as_good(fact, other) for other in new["facts"])
         elif "add" in fact:  # an exception from a trade
             good = any(other["file"] == fact["file"] and "add" in other for other in new["facts"])
         else:
@@ -340,9 +374,23 @@ def _better(old: dict, new: dict) -> bool:
         if not good:
             return False
     # Outside pay we can't tell which of two unsure versions is weaker, so nothing unsure may be new.
+    # A record from before once_owned lacks that column. One where a person filled it in is different, and stays.
     return all(
-        _changes(fact) in ours or fact["file"] == "free_agents.csv" for fact in unsure if fact["file"] != "salaries.csv"
+        _changes(fact) in ours
+        or _but_who_owned(_changes(fact)) in ours
+        or fact["file"] in ("free_agents.csv", EXTENSIONS)
+        for fact in unsure
+        if fact["file"] != "salaries.csv"
     )
+
+
+def _but_who_owned(change: dict) -> dict:
+    return {
+        part: {column: value for column, value in cells.items() if column != ONCE_OWNED}
+        if isinstance(cells, dict)
+        else cells
+        for part, cells in change.items()
+    }
 
 
 def _changes(fact: dict) -> dict:

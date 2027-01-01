@@ -10,10 +10,11 @@ import pytest
 from test_trade import check, team
 
 TEAMS = {"Gulls": "HCG", "Miners": "HCM", "Foxes": "LKF", "Goats": "RDG", "Herons": "PNH"}
+BEST = "Gulls get the better of the Gulls and Foxes picks,no,,made up,none"
 OWNED = {
-    "HCG,2028,1,,HCG LKF,Gulls get the better of the Gulls and Foxes picks": "HCG,2028,1,HCG,,",
-    "LKF,2028,1,,HCG LKF,Gulls get the better of the Gulls and Foxes picks": "LKF,2028,1,LKF,,",
-    "HCM,2027,1,,HCM LKF,Foxes get it at 6-30. Miners keep it at 1-5": "HCM,2027,1,HCM,,",
+    f"HCG,2028,1,,HCG LKF,{BEST}": "HCG,2028,1,HCG,,,no,,made up,",
+    f"LKF,2028,1,,HCG LKF,{BEST}": "LKF,2028,1,LKF,,,no,,made up,",
+    "HCM,2027,1,,HCM LKF,Foxes get it at 6-30. Miners keep it at 1-5,no,,made up,none": "HCM,2027,1,HCM,,,no,,made up,",
 }
 FALLBACK = "2028 first top-10 protected, then 2029 first"
 
@@ -24,7 +25,7 @@ def league(league):
         league("picks.csv", old, new)
     league("linked_firsts.csv", "HCG-2028 LKF-2028,HCG LKF|LKF HCG,\nHCM-2027,HCM|LKF,\n", "")
     path = league.folder / "picks.csv"
-    rows = [f"{t},{y},{r},{t},,,no,,made up\n" for t in TEAMS.values() for y in range(2029, 2034) for r in (1, 2)]
+    rows = [f"{t},{y},{r},{t},,,no,,made up,\n" for t in TEAMS.values() for y in range(2029, 2034) for r in (1, 2)]
     path.write_text(path.read_text() + "".join(rows))
     return league
 

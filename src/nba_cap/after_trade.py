@@ -12,6 +12,7 @@ from .bonuses import arrives
 from .data import TRADE_BONUS, League, Salary
 from .judge import OURS
 from .parcels import Deal
+from .rookie_extensions import after_a_trade, extension_of
 from .trade_back import traded_away
 
 
@@ -32,8 +33,10 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
             arrival = arrives(before, player, parcel.taker, amounts)
             changes = arrival.changes
             judged.update(changes)
-            if his.trade_bonus is None or arrival.ranges:
+            extension = extension_of(before, player)
+            if his.trade_bonus is None or arrival.ranges or (extension and extension.may_have_bonus):
                 not_sure.add(player)
+            after = after_a_trade(after, player)
             if his.trade_bonus != 0:
                 paid_a_bonus.add(player)
             facts[player] = replace(
