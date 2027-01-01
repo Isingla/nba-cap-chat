@@ -383,6 +383,9 @@ NOTES = {
     "clears waivers": "He can only sign once he has cleared waivers that day, at 5 p.m. ET",
     "no playoffs": "He was waived after {day}, so he can't play for a new team in the playoffs",
     "ban on two-way": "That this also stops a two-way deal is our reading of the CBA. No source says it outright",
+    "let go earlier": "We can't see if the {team} waived him or traded him away earlier this season, before his last "
+    "team had him. If they did, with more than about {limit} guaranteed, they can't give him a two-way deal until "
+    "{day}",
     "written guarantee": "He is still owed more than the limit for a two-way deal, but his contract guaranteed no more "
     "than that. That only a written guarantee counts is our reading, from one real case",
     "any years": "We don't know how long {name} has been in the league, but no number of years changes this answer",
@@ -407,7 +410,11 @@ def _legal_if(conditions: list[dict]) -> str:
 
     def what(one: dict) -> str:
         only_two_way = one["rule"] == "T15" and one.get("two_way") and not one.get("players")
-        return "first waive a two-way player" if only_two_way else does[one["rule"]]
+        if not only_two_way:
+            return does[one["rule"]]
+        return (
+            "first waive a two-way player" if one["two_way"] == 1 else f"first waive {one['two_way']} two-way players"
+        )
 
     said = [f"the {one['name']} {what(one)} (rule {one['rule']})" for one in conditions]
     return f", if {' and '.join(said)}" if said else ""
@@ -492,6 +499,7 @@ def _notes(move: dict) -> list[str]:
     said = []
     for note in move["notes"]:
         about = {"day": _day(note["day"]) if note.get("day") else "", "name": move["player"]["name"]}
+        about |= {"team": move["team"]["name"], "limit": _money(note.get("limit") or 0)}
         said.append(f"{NOTES[note['note']].format(**about)} (rule {note['rule']}).")
     return said
 
@@ -515,7 +523,8 @@ def _two_way_deal(move: dict) -> list[str]:
             lines.append(_lock({}, depends_on=lock["depends_on"]))
         if not move["conditions"]:
             lines.append(f"The team has an open two-way spot. After this it has {after['two_way']} of 3 (rule T15).")
-        lines.append(f"He is paid {_money(deal['pays'])} for the rest of this season (rule L14).")
+        when = "this season" if deal["whole_season"] else "the rest of this season"
+        lines.append(f"He is paid {_money(deal['pays'])} for {when} (rule L14).")
         lines.append(_when_traded(deal))
         lines.append(_after(after, next(check for check in move["checks"] if check["about"] == "roster")))
     return [*said, *(f"  {line}" for line in lines), ""]
