@@ -164,7 +164,7 @@ def _where(pick: Pick, owner: str) -> Box:
     if not pick.could_go_to:
         return Box(((key, places(*PLACES[pick.round])),))
     his = _mine(pick, owner) if owner != pick.team else None
-    return Box(((key, places(*his.still_at)),), frozenset({key})) if his and his.still_at else Box()
+    return Box(((key, places(*his.still_at)),)) if his and his.still_at else Box()
 
 
 def _unique(ways: list[_Way]) -> list[_Way]:
