@@ -36,7 +36,7 @@ player_id,minimum_deal,likely_bonus,trade_bonus,rookie_extension,tradeable_from,
 9036,no,0,0,no,none,,none,no,none,none,,,,3,,made up
 9037,no,0,0,no,none,,none,no,none,none,,,,4,,made up
 9038,no,0,0,no,none,,none,no,none,none,,,,5,,made up
-9039,no,0,0,no,none,,none,no,none,none,,,,6,,made up
+9039,no,0,0,yes,none,,none,no,none,none,,,,3,,made up
 9040,no,0,0,no,none,,none,yes,none,none,,,,7,,made up
 9041,no,0,0,no,2027-03-01,T17,none,no,none,none,,,,8,,made up
 9042,no,0,0,no,none,,none,no,none,none,,,,9,,made up

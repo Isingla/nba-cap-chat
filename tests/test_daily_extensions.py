@@ -137,6 +137,22 @@ def test_a_rookie_extension_has_no_wait(start):
     result = fine(run(*extended(kind="Rookie Scale", story=printed, caps=printed), start, {}))
     (row,) = rows(result, EXPIRING, "trade_facts.csv")
     assert row.split(",")[4:7] == ["yes", "none", ""]  # rule L12 instead
+    assert rows(result, EXPIRING, "rookie_extensions.csv") == [f"{EXPIRING},2027-28,40000000,83200000,2,,,"]
+    (asked,) = [one for one in result.report["to_check"] if "rookie_extensions.csv" in one]
+    assert "Cormac Thistlewood" in asked and "trade bonus" in asked
+
+
+def test_a_rookie_extension_with_only_a_total_says_whose_word_it_is(start):
+    said = [total(48_600_000, 3)]
+    result = fine(run(*extended(kind="Rookie Scale", story=said, caps=said), start, {}))
+    row = f"{EXPIRING},2027-28,15000000,48600000,3,,,our estimate"
+    assert rows(result, EXPIRING, "rookie_extensions.csv") == [row]
+
+
+def test_a_rookie_extension_that_is_only_partly_known_keeps_the_total_open(start):
+    printed = pays(40_000_000, 43_200_000)[1:]  # nobody says what the first season pays
+    result = fine(run(*extended(kind="Rookie Scale", story=printed, caps=printed), start, {}))
+    assert rows(result, EXPIRING, "rookie_extensions.csv") == [f"{EXPIRING},2027-28,,,2,,,nobody yet"]
 
 
 def test_an_extension_can_replace_an_option_nobody_picked_up(start):

@@ -1,0 +1,333 @@
+"""Rule L12: a player with a new extension of his rookie deal counts as two numbers until it starts on July 1.
+
+Amounts are worked out by hand. Gideon Silverthorn (9039, on the Foxes) is paid $8,000,000, and his extension is
+$142,000,000 over five seasons: $150,000,000 over six seasons is $25,000,000.
+"""
+
+import pytest
+
+HIM = "9039"
+SALARY = f"LKF,2026-27,{HIM},active,8000000,0,0,,yes"
+ROW = f"{HIM},2027-28,24482759,142000000,5,0,,,made up"
+
+
+def extended(**changed):
+    """Another extension for him."""
+    names = "player_id starts first_pay total seasons trade_bonus most_this_season going_by source".split()
+    row = dict(zip(names, ROW.split(","), strict=True)) | changed
+    return "rookie_extensions.csv", ROW, ",".join(f'"{v}"' if "," in v else v for v in map(str, row.values()))
+
+
+def paid(now):
+    return "salaries.csv", SALARY, SALARY.replace("8000000", str(now))
+
+
+def side(move, team):
+    return next(one for one in move["teams"] if one["team"]["id"] == team)
+
+
+def match(move, team):
+    return side(move, team)["checks"][0]
+
+
+def test_he_counts_as_this_season_for_one_team_and_the_average_for_the_other(trade):
+    """$10,000,000 and $140,000,000 over five seasons is $150,000,000 over six."""
+    move = trade("Foxes", HIM, "Goats", "9054", edits=[paid(10_000_000), extended(total=140_000_000)])
+    assert match(move, "LKF")["sends"] == 10_000_000
+    assert match(move, "RDG")["takes_back"] == 25_000_000
+    assert match(move, "RDG")["result"] == "broken"
+    assert move["verdict"] == "not legal"
+
+
+# How the average is worked out. Next season's cap is taken as $172,384,000, so a maximum starts at $43,096,000
+
+
+@pytest.mark.parametrize(
+    ("now", "row", "counts"),
+    [
+        (10_000_000, {"total": 140_000_000}, 25_000_000),
+        # raises of 8% of the first season: 5.8 times $43,096,000 is $249,956,800
+        (10_000_000, {"first_pay": "25%", "total": "145%"}, 43_326_133),
+        # the same share of the cap, with the seasons all alike: $43,096,000 five times
+        (10_000_000, {"first_pay": "25%", "total": "125%"}, 37_580_000),
+        # a start $904,000 above the maximum: all of it is cut by 43,096 / 44,000, to $204,510,109
+        (15_000_000, {"first_pay": 44_000_000, "total": 208_800_000}, 36_585_018),
+        (15_000_000, {"first_pay": 43_096_000, "total": 208_800_000}, 37_300_000),  # exactly the maximum
+        (12_000_000, {"first_pay": 18_000_000, "total": 80_000_000, "seasons": 4}, 18_400_000),
+        (8_000_000, {"first_pay": 12_000_000, "total": 12_000_000, "seasons": 1}, 10_000_000),
+    ],
+)
+def test_the_average(trade, now, row, counts):
+    move = trade("Foxes", HIM, "Goats", "9054", edits=[paid(now), extended(**row)])
+    assert match(move, "RDG")["takes_back"] == counts
+    assert match(move, "LKF")["sends"] == now
+
+
+def test_unlikely_bonuses_stay_out_of_the_average(trade):
+    bonus = "salaries.csv", SALARY, SALARY.replace("8000000,0,0", "8000000,600000,0")
+    assert match(trade("Foxes", HIM, "Goats", "9054", edits=[bonus]), "RDG")["takes_back"] == 25_000_000
+
+
+# Whether he fits, to the dollar. The Goats start with the same $200,000,000 as the Herons' others
+
+
+@pytest.fixture
+def fits(one_side, league, ask):
+    """The Goats' part when they get 9063 from the Herons. He is paid $8,000,000 now, and counts as $25,000,000."""
+
+    def run(before, sends, exception=None, seasons=5, total=142_000_000, now=8_000_000, **more):
+        one_side(before, sends, [now], **more)
+        with (league.folder / "exceptions.csv").open("a") as file:
+            file.write(f"RDG,2026-27,{exception},,made up\n" if exception else "")
+        league("trade_facts.csv", "9063,no,0,0,no,", "9063,no,0,0,yes,")
+        row = f"9063,2027-28,{total // seasons},{total},{seasons},0,,,made up"
+        league("rookie_extensions.csv", ROW, f"{ROW}\n{row}")
+        path = league.folder / "salaries.csv"
+        later = [
+            f"PNH,20{y}-{y + 1},9063,active,{total // seasons},0,,,yes,,,made up\n" for y in range(27, 27 + seasons)
+        ]
+        path.write_text(path.read_text() + "".join(later))
+        run.move = ask("trade", *one_side.sides, "--data", league.folder)["moves"][0]
+        return side(run.move, "RDG")
+
+    return run
+
+
+@pytest.mark.parametrize(
+    ("before", "sends", "exception", "rule"),
+    [
+        (190_000_000, [24_750_000], None, "T2"),  # and $250,000 more
+        (190_000_000, [15_904_000], None, "T1"),  # and $9,096,000 more
+        (190_000_000, [], "trade,available,24750000,2027-05-01,none,Made by trading X", "T3"),
+        (140_211_000, [], None, "T6"),  # $24,750,000 under the cap of $164,961,000, and $250,000 more
+    ],
+)
+def test_he_fits_to_the_dollar(fits, before, sends, exception, rule):
+    team = fits(before, sends, exception)
+    assert (team["checks"][0]["result"], team["checks"][0]["way"]) == ("pass", [rule])
+
+
+@pytest.mark.parametrize(
+    ("before", "sends", "exception"),
+    [
+        (190_000_000, [15_903_999], None),
+        (190_000_000, [], "trade,available,24749999,2027-05-01,none,Made by trading X"),
+        (140_211_001, [], None),
+    ],
+)
+def test_a_dollar_short_is_not_legal(fits, before, sends, exception):
+    assert fits(before, sends, exception)["checks"][0]["result"] == "broken"
+
+
+def test_a_dollar_short_of_plain_matching(fits):
+    """Over the first apron there is no bigger rule, and no $250,000 more."""
+    assert fits(240_000_000, [25_000_000])["checks"][0]["result"] == "pass"
+    assert fits.move["verdict"] == "legal"
+
+
+def test_a_dollar_short_of_plain_matching_over_the_apron(fits):
+    assert fits(240_000_000, [24_999_999])["checks"][0]["result"] == "broken"
+
+
+def test_every_total_after_the_trade_uses_what_he_is_paid(fits):
+    """$190,000,000 without the $20,000,000 they send, and with his $8,000,000."""
+    team = fits(190_000_000, [20_000_000], lock="first apron,T1,Bigger matching,2026-12-15")
+    assert team["after"]["team_salary"]["amount"] == team["after"]["apron_salary"]["amount"] == 178_000_000
+    assert fits.move["verdict"] == "legal"
+    (herons,) = [one for one in fits.move["teams"] if one["team"]["id"] == "PNH"]
+    assert herons["checks"][0]["sends"] == 8_000_000
+    assert herons["after"]["team_salary"]["amount"] == 120_000_000
+
+
+def test_a_hard_cap_goes_by_what_he_is_paid(fits):
+    """$216,015,000 less the $15,000,000 they send and with his $8,000,000 is the first apron exactly. By the average
+    they would be $17,000,000 over it."""
+    lock = "first apron,T1,Bigger matching,2026-12-15"
+    team = fits(226_015_000, [25_000_000], lock=lock)
+    (cap,) = [check for check in team["checks"] if check["about"] == "hard cap"]
+    assert cap["result"] == "pass" and team["after"]["apron_salary"]["amount"] == 209_015_000
+
+
+@pytest.mark.parametrize(("seasons", "result"), [(3, "pass"), (4, "broken")])
+def test_a_mid_level_exception_needs_four_seasons_or_fewer(fits, seasons, result):
+    """This season and the extension's all count. The average is $10,000,000 both times."""
+    total = 10_000_000 * (seasons + 1) - 8_000_000
+    team = fits(190_000_000, [], "full mid-level,available,15044000,2027-04-11,,", seasons=seasons, total=total)
+    assert team["checks"][0]["result"] == result
+    if result == "pass":
+        assert team["checks"][0]["way"] == ["T8"]
+
+
+def test_the_mid_level_is_used_at_the_average(fits):
+    team = fits(190_000_000, [], "full mid-level,available,9999999,2027-04-11,,", seasons=3, total=32_000_000)
+    assert team["checks"][0]["result"] == "broken"
+
+
+# What is left of an exception isn't settled
+
+
+def test_part_of_a_saved_exception_is_left_and_we_are_not_sure_how_much(fits, one_side, words, league):
+    team = fits(190_000_000, [], "trade,available,30000000,2027-05-01,none,Made by trading X")
+    (piece,) = team["checks"][0]["pieces"]
+    assert piece["exception"]["left"] == 5_000_000  # or $22,000,000, by what he is paid
+    said = words("trade", *one_side.sides, "--data", league.folder)
+    assert "We aren't sure how much is left." in said
+
+
+# The Goats' exception is made $27,000,000, and they are far under the first apron
+BIG_EXCEPTION = [
+    ("exceptions.csv", "RDG,2026-27,trade,available,2000000", "RDG,2026-27,trade,available,27000000"),
+    ("salaries.csv", "RDG,2026-27,9048,active,55000000", "RDG,2026-27,9048,active,25000000"),
+]
+INTO_IT = ["trade", "Foxes", HIM, "Goats", "2027 second"]
+
+
+def test_the_next_move_knows_that_the_rest_of_the_exception_is_not_sure(plan):
+    """$2,000,000 of it is left, or $19,000,000, and the next player is paid $3,612,737."""
+    moves = plan(INTO_IT, ["trade", "Herons", "9070", "Goats", "2028 second"], edits=BIG_EXCEPTION)["moves"]
+    assert moves[0]["verdict"] == "legal"
+    rests_on = side(moves[1], "RDG")["rests_on"]
+    assert moves[1]["verdict"] == "likely not legal" and any("exception" in fact["what"] for fact in rests_on)
+
+
+# A trade bonus in the extension
+
+
+def likely(move, team="RDG"):
+    return [fact for fact in side(move, team)["rests_on"] if fact["rule"] == "L12"]
+
+
+def test_without_a_trade_bonus_the_answer_is_firm(trade):
+    move = trade("Foxes", HIM, "Goats", "9054")
+    assert move["verdict"] == "not legal" and not likely(move)
+
+
+TWENTY_FIVE = "salaries.csv", "9051,active,26000000", "9051,active,25000000"  # what the Goats send for him
+BONUS = {"trade_bonus": "15", "most_this_season": 8_000_000}
+
+
+def at_the_most(**row):
+    return extended(**BONUS | row)
+
+
+def test_a_bonus_that_has_no_room_is_named_and_makes_the_answer_likely(fits, one_side, league, ask, words):
+    fits(190_000_000, [24_750_000])
+    assert fits.move["verdict"] == "legal"
+    league("rookie_extensions.csv", "28400000,142000000,5,0,,", "28400000,142000000,5,15,8000000,")
+    asked = ("trade", *one_side.sides, "--data", league.folder)
+    (move,) = ask(*asked)["moves"]
+    assert move["verdict"] == "likely legal"
+    (fact,) = likely(move)
+    assert "trade bonus" in fact["what"] and fact["both_sides"]
+    assert side(move, "RDG")["after"]["apron_salary"]["amount"] == 173_250_000  # nothing was added
+    assert "trade bonus in Leopold Marchbanks's new extension adds nothing" in words(*asked)
+
+
+def test_a_trade_that_fails_by_the_average_is_likely_not_legal_with_such_a_bonus(trade):
+    """Here only the Goats' money is wrong: the Foxes get $8,000,000 for $8,000,000."""
+    eight = "salaries.csv", "9054,active,9000000", "9054,active,8000000"
+    firm = trade("Foxes", HIM, "Goats", "9054", edits=[eight])
+    assert match(firm, "LKF")["result"] == "pass" and firm["verdict"] == "not legal"
+    move = trade("Foxes", HIM, "Goats", "9054", edits=[at_the_most()])
+    assert move["verdict"] == "likely not legal" and likely(move)
+
+
+def test_a_broken_date_is_still_not_legal_with_such_a_bonus(trade):
+    wait = ("trade_facts.csv", "9039,no,0,0,yes,none,,", "9039,no,0,0,yes,2027-02-01,T11,")
+    assert trade("Foxes", HIM, "Goats", "9054", edits=[at_the_most(), wait])["verdict"] == "not legal"
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"trade_bonus": "15", "most_this_season": 9_000_000},  # $1,000,000 of room
+        {"trade_bonus": "15", "most_this_season": ""},
+        {"trade_bonus": "", "most_this_season": 9_000_000},
+    ],
+)
+def test_a_bonus_with_room_left_is_cant_tell_where_it_could_change_the_answer(trade, row):
+    """The Goats match to the dollar without it: $25,000,000 for $25,000,000 and over the first apron."""
+    edits = [("salaries.csv", "9048,active,55000000", "9048,active,75000000"), TWENTY_FIVE, extended(**row)]
+    move = trade("Foxes", HIM, "Goats", "9051", edits=edits)
+    found = [d for d in side(move, "RDG")["unclear"] if d["rule"] == "T9"]
+    assert match(move, "RDG")["result"] == "unclear" and "new extension adds" in found[0]["what"]
+
+
+def test_a_small_bonus_with_room_does_not_matter_when_there_is_space(trade):
+    """$1,000,000 more this season is $166,667 more on average, and the Goats send $26,000,000."""
+    move = trade("Foxes", HIM, "Goats", "9051", edits=[extended(trade_bonus="15, up to 1000000", most_this_season="")])
+    assert match(move, "RDG")["result"] == "pass" and not side(move, "RDG")["unclear"]
+
+
+def test_the_bonus_is_used_up_by_the_first_trade(plan):
+    moves = plan(INTO_IT, ["trade", "Goats", HIM, "Herons", "9065"], edits=[*BIG_EXCEPTION, at_the_most()])["moves"]
+    assert moves[0]["verdict"] == "likely legal" and likely(moves[0])
+    assert match(moves[1], "PNH")["takes_back"] == 25_000_000
+    assert not likely(moves[1], "PNH")
+
+
+# Facts we don't have
+
+
+def test_an_extension_we_have_no_amounts_for_is_cant_tell_and_named(trade):
+    move = trade("Foxes", HIM, "Goats", "9051", edits=[extended(first_pay="", total="")])
+    (doubt,) = [d for d in side(move, "RDG")["unclear"] if d["rule"] == "L12"]
+    assert doubt["what"] == "what Gideon Silverthorn's new extension pays" and doubt["missing_fact"]
+
+
+def test_amounts_from_one_source_make_the_answer_likely(trade):
+    move = trade("Foxes", HIM, "Goats", "9051", edits=[extended(going_by="Capsheets"), TWENTY_FIVE])
+    (fact,) = likely(move)
+    assert match(move, "RDG")["result"] == "pass" and fact["figure"]["source"] == "Capsheets"
+
+
+def test_he_has_one_number_once_the_extension_has_started(trade):
+    """A row is left behind on July 1, and then it does nothing."""
+    move = trade("Foxes", HIM, "Goats", "9054", edits=[extended(starts="2026-27")])
+    assert match(move, "RDG")["takes_back"] == 8_000_000 and match(move, "RDG")["result"] == "pass"
+
+
+def test_after_the_season_he_still_counts_as_the_average(after):
+    move = after("Foxes", HIM, "Goats", "9054")
+    assert match(move, "RDG")["takes_back"] == 25_000_000 and match(move, "LKF")["sends"] == 8_000_000
+
+
+def test_it_is_said_in_words_with_the_rule_and_its_link(words):
+    said = words("trade", "Foxes", HIM, "Goats", "9054")
+    assert (
+        "Gideon Silverthorn counts as $8,000,000 for the Foxes and $25,000,000 for the Goats, because his new "
+        "extension is averaged in (rule L12)." in said
+    )
+    assert "L12 Players just given an extension" in said and "(salary matching" in said
+
+
+@pytest.mark.parametrize(
+    ("changed", "says"),
+    [
+        ({"first_pay": "25%"}, "both dollars or both a share"),
+        ({"first_pay": "30%", "total": "170%"}, "as 25%"),
+        ({"seasons": 6}, "seasons"),
+        ({"total": 20_000_000}, "all the new seasons"),
+        ({"trade_bonus": "20"}, "15%"),
+        ({"trade_bonus": "a lot"}, "trade_bonus"),
+        ({"starts": "2027"}, "starts"),
+        ({"source": ""}, "source"),
+    ],
+)
+def test_a_wrong_row_is_refused(ask, league, changed, says):
+    folder = league(*extended(**changed))
+    problems = ask("sheet", "Gulls", "--data", folder, code=1)["problems"]
+    assert any(one.startswith("rookie_extensions.csv line 2") and says in one for one in problems), problems
+
+
+def test_a_row_for_someone_without_such_an_extension_is_refused(ask, league):
+    folder = league("trade_facts.csv", "9039,no,0,0,yes", "9039,no,0,0,no")
+    (problem,) = ask("sheet", "Gulls", "--data", folder, code=1)["problems"]
+    assert "has to be yes" in problem
+
+
+def test_his_trade_bonus_is_only_in_one_file(ask, league):
+    league("trade_facts.csv", "9039,no,0,0,yes", "9039,no,0,10,yes")
+    folder = league(*at_the_most())
+    (problem,) = ask("sheet", "Gulls", "--data", folder, code=1)["problems"]
+    assert "only goes here" in problem

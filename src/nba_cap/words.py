@@ -432,6 +432,12 @@ def _pieces(way: dict, sends_one: bool) -> list[str]:
             made = f" ({used['detail']})" if used["detail"] else ""
             left = f"{_money(used['left'])} of it is left" if used["left"] else "nothing is left of it"
             said.append(f"  {gets}: its {_money(used['had'])} {name}{made}, rule {piece['rule']}. After this {left}.")
+            if used["not_sure_because_of"]:
+                who = _list(used["not_sure_because_of"])
+                said.append(
+                    f"  We aren't sure how much is left. The CBA doesn't say if {who} uses up what he is paid or what "
+                    "he had to fit at, so this is the lower amount (rule L12)."
+                )
         elif sends:
             said.append(f"  {gets} for {sends}: {WAYS[piece['rule']]} (rule {piece['rule']}){most}.")
         else:
@@ -523,13 +529,15 @@ def _limits(check: dict) -> list[str]:
 
 
 def _fix(fix: dict | None, season_over: bool) -> list[str]:
-    if not fix or fix["take_back_less"] is None:
+    if not fix or fix["take_back_less"] is None and fix["or_send_more"] is None:
         return []
-    least = "at least " * fix["at_least"]
-    less, more = _money(fix["take_back_less"]), _money(fix["or_send_more"])
-    who = "who counts as" if season_over else "paid"  # rule T20
-    said = f"To fix the money, take back {least}{less} less"
-    said += "." if fix["or_send_more"] is None else f", or add a player {who} {least}{more}."
+    least, who = "at least " * fix["at_least"], "who counts as" if season_over else "paid"  # rule T20
+    ways = []
+    if fix["take_back_less"] is not None:
+        ways.append(f"take back {least}{_money(fix['take_back_less'])} less")
+    if fix["or_send_more"] is not None:
+        ways.append(f"add a player {who} {least}{_money(fix['or_send_more'])}")
+    said = f"To fix the money, {', or '.join(ways)}."
     if rules := fix["smaller_change_by"]:
         said += f" A smaller change might do, but we can't be sure (rules: {', '.join(rules)})."
     return [said]
@@ -952,6 +960,12 @@ def _counts(team: dict) -> list[str]:
     said, given_up = [], {player["player"] for player in team["without_trade_bonuses"]}
     for player in team["counts"]:
         name, here = player["name"], player["new_team"]
+        if fits := player["fits_at"]:
+            said.append(
+                f"{name} counts as {_money(player['on_old_team'])} for the {player['old_team']} and "
+                f"{_money(fits['amount'])} for the {here}, because his new extension is averaged in "
+                f"(rule {fits['rule']}). Every total after the trade uses what he is paid this season."
+            )
         if bonus := player["trade_bonus"]:
             most, uncut = bonus["adds"] + bonus["gives_up"], _money(bonus["before_maximum"])
             if not most:

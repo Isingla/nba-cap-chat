@@ -112,6 +112,15 @@ def test_a_10_day_deal_counts_for_ten_days(start):
     assert (pay["was"], pay["now"], pay["state"]) == (None, 140_771, "confirmed")
 
 
+def test_a_new_deal_leaves_nothing_of_an_extension_that_went_with_the_old_one(start):
+    """A waiver ends the extension too, and its row stays until he signs somewhere."""
+    row = "9039,2027-28,24482759,142000000,5,0,,,made up"
+    assert row in start["rookie_extensions.csv"]
+    start = {**start, "rookie_extensions.csv": start["rookie_extensions.csv"].replace("9039,", "9074,")}
+    result = fine(run(*day_of(signed("10-Day Contract"), caps=[says(amount=140_771)], years=4), start, {}))
+    assert rows(result, name="rookie_extensions.csv") == []
+
+
 def test_a_free_agent_with_one_year_in_the_league_counts_more_for_the_tax(start):
     result = fine(run(*day_of(signed("10-Day Contract"), caps=[says(amount=125_581)], years=1), start, {}))
     assert rows(result) == [f"PNH,{NOW},9074,active,125581,0,15190,,yes,"]

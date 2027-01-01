@@ -3590,27 +3590,115 @@
       "id": "L12",
       "name": "Players just given an extension (\"poison pill\")",
       "kind": "salary matching",
-      "status": "later",
+      "status": "now",
       "season": "2026-27",
-      "summary": "For the new team, he counts at the average of this season and the whole extension. For the old team, his current pay.",
-      "why": "Rare. Until it is built, the tool should name the player and say it can't check him",
+      "summary": "Until July 1, a player who was just given an extension of his rookie deal counts as two numbers. His old team sends what he is paid this season. His new team has to fit the average of this season and every season of the extension. Every total after the trade uses what he is paid this season.",
+      "figures": "$43,096,000 for the first season of a maximum extension, which is 25% of a cap 4.5% above this season's",
+      "details": [
+        "**What the average has:** option seasons count. Unlikely bonuses don't.",
+        "**A maximum deal**, or one that starts above that maximum, is worked out from it, as if he wins no awards. The cap is taken to the nearest $1,000, like a real one.",
+        "**Where it applies:** plain and bigger matching, saved trade exceptions, cap room, and the full mid-level, room and bi-annual exceptions. Those last three also need a deal with few enough seasons left (T8), and the extension's seasons count.",
+        "**A trade bonus in the extension** is owed on the first trade, even before the extension starts. It can't take him over 120% of his rookie scale amount, so it comes to $0 for someone already there. No real trade has tested that, so those answers are \"likely\", with both sides below."
+      ],
+      "must_block": "A player paid $10,000,000 this season, with $140,000,000 over five new ones, goes to a team over the first apron for someone paid $24,999,999",
       "quotes": [
         {
           "text": "shall be deemed to equal the average of the aggregate Salaries for such Salary Cap Year and each Salary Cap Year of the extended term",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "only for purposes of determining whether the acquiring Team has Room for the Contract",
+          "about": "what the average is for",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "the Salary Cap in the first Salary Cap Year covered by the extended term will equal one hundred four and one-half percent (104.5%) of the Salary Cap in effect at the time that the proposed trade would occur, and (b) the player does not meet any of the applicable Higher Max Criteria",
+          "about": "a maximum deal",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "If the Contract provides for Salary plus Unlikely Bonuses in the first Salary Cap Year of the extended term that exceeds the applicable Maximum Annual Salary",
+          "about": "a deal that starts above the maximum",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "such player’s trade bonus shall be deemed amended to the extent necessary to reduce the player’s Salary plus Unlikely Bonuses for such Salary Cap Year to one hundred twenty percent (120%) of the applicable Rookie Scale Amount",
+          "about": "a trade bonus",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html"
+        },
+        {
+          "text": "payable only the first time that the Contract is traded following the signing of the Extension",
+          "about": "a trade bonus",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 8(g)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article VIII 1(d)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html"
+        },
+        {
+          "name": "CBA Article XXIV 2(a)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
         }
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-26",
-        "note": "The two answers differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as \"room\". Ishaan approved it 2026-12-26"
-      }
+        "date": "2027-01-01",
+        "note": "A new blind check for the build agreed on all of it. It was about 85% sure that the bonus comes to nothing in the extension's seasons too. The first check, on 2026-12-26, differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as \"room\". Ishaan approved that the same day"
+      },
+      "likely": [
+        {
+          "id": "L12-trade-bonus",
+          "question": "Does a trade bonus in the new extension come to nothing when he is already paid 120% of his rookie scale amount?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "The CBA cuts the bonus until his pay this season is no more than 120% of his rookie scale amount (Article VIII 1(d)). He is there already, so nothing is left",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html"
+            },
+            {
+              "text": "cbaguide says a bonus that is cut by the maximum is cut by the same share in the later seasons, and counts this limit as such a maximum",
+              "url": "https://cbaguide.com/transactions/trades/tradebonus/"
+            }
+          ],
+          "against": [
+            {
+              "text": "That line names only the season of the trade. The part of the bonus for the new seasons could still be owed"
+            },
+            {
+              "text": "In 2018 Hoops Rumors said it wasn't clear how the league handles a bonus in an extension that hasn't started. That was about a veteran",
+              "url": "https://www.hoopsrumors.com/2018/12/hoops-rumors-glossary-trade-kickers.html"
+            }
+          ],
+          "would_settle": "A real trade of such a player before July 1, with what his bonus came to. None was found",
+          "sure_way": "wait until July 1, when his new season's pay counts for both teams",
+          "second_check": {
+            "likely": "legal",
+            "date": "2027-01-01",
+            "note": "It was about 96% sure for this season and 85% for the later ones"
+          }
+        }
+      ],
+      "not_confirmed": [
+        "That a trade bonus in the extension comes to nothing when he is already at 120% of his rookie scale amount. Both sides are below.",
+        "How much a saved exception shrinks when he is taken into it: by what he is paid, or by the average. The CBA doesn't say, so the answer gives the lower amount and says it isn't sure.",
+        "That this season's unlikely bonuses are added to the average in a full mid-level, room or bi-annual exception. That is our reading."
+      ],
+      "second_sources": [
+        {
+          "name": "Hoops Rumors, this season's seven players",
+          "url": "https://www.hoopsrumors.com/2026/11/seven-players-affected-by-poison-pill-provision-in-2026-27.html"
+        },
+        {
+          "name": "cbaguide, trade salary",
+          "url": "https://cbaguide.com/transactions/trades/tradesalary/"
+        }
+      ]
     },
     {
       "id": "L13",

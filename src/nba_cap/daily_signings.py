@@ -400,6 +400,8 @@ class _Signing(Deal):
         if self.line.player in self.league.trade_facts:  # from the deal before this one
             if self.deal == STANDARD:
                 self._fact("trade_facts.csv", "remove", {"player_id": self.line.player}, rule)
+        if self.now.rows("rookie_extensions.csv", player_id=self.line.player):  # it went with that deal
+            self._fact("rookie_extensions.csv", "remove", {"player_id": self.line.player}, rule)
         last, known = self.free.pay_last_season, self.league.trade_facts.get(self.line.player)
         if last is None and known:
             last = known.pay_last_season

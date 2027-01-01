@@ -92,6 +92,7 @@ Write each team, then what it sends, with commas in between.
     uv run cap trade Herons "9068, 2027 first" Goats 9054           # NOT LEGAL: it could have no first two drafts in a row
     uv run cap trade Gulls "draft rights to Lindqvist" Goats "2028 second"    # LEGAL
     uv run cap trade Gulls "draft rights to Marchmain" Goats "2028 second"    # LIKELY LEGAL: he was picked long ago
+    uv run cap trade Foxes 9039 Goats 9054                          # NOT LEGAL: with his new extension he counts for more on the Goats
     uv run cap trade Herons "2028 second" Goats nothing             # NOT LEGAL: each team has to send something
 
 With three or more teams, say who gets each thing:

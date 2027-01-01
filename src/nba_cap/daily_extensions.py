@@ -68,6 +68,7 @@ class _Extension(Deal):
         sure, rule = True, "L12"
         if self.line.text.endswith(f"{ROOKIE}."):
             new = {"rookie_extension": "yes"}
+            self._rookie_extension(seasons, judged)
         else:
             wait, rule = self._wait(last_pay, seasons, [one.amount for one in judged]), "T12"
             sure = all(one.confirmed for one in judged)
@@ -85,6 +86,25 @@ class _Extension(Deal):
             change = {"change": {"player_id": self.line.player}, "from": old, "to": {c: new[c] for c in old}}
             state = {"state": "confirmed" if sure else "being checked", "rule": rule}
             self.facts.append({"file": "trade_facts.csv"} | change | state | self.checked)
+
+    def _rookie_extension(self, seasons: list[str], judged: list[Judged]) -> None:
+        """Rule L12: what the extension pays in all, which decides who can trade for him before it starts."""
+        amounts, printed = [one.amount for one in judged], self._printed_total(seasons)
+        total = sum(amounts) if None not in amounts else printed.amount if printed else None
+        sure = total is not None and all(one.confirmed for one in judged)
+        whose = next((one.source for one in judged if one.source and not one.confirmed), "nobody yet")
+        row = {
+            "player_id": self.line.player,
+            "starts": seasons[0],
+            "first_pay": "" if amounts[0] is None else amounts[0],
+        }
+        row |= {"total": "" if total is None else total, "seasons": len(seasons), "trade_bonus": ""}
+        row |= {"most_this_season": "", "going_by": "" if sure else whose}
+        self._fact("rookie_extensions.csv", "add", row, "L12", sure)
+        self.to_check.append(
+            f"{self.name}'s row in rookie_extensions.csv (rule L12): whether his extension is a maximum deal, and "
+            "if it has a trade bonus. With one, 120% of his rookie scale amount this season goes in most_this_season"
+        )
 
     def _wait(self, last_pay: int | None, seasons: list[str], amounts: list[int | None]) -> str:
         """Rule T12: the first day he can be traded, or "none". Empty if we can't tell."""

@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
@@ -951,4 +951,95 @@ def draft_rights(
         if player in holds_ and holds_[player].team != team:
             row.bad(f"holds.csv has him with {holds_[player].team}")
         found[player] = DraftRights(player, team, year, pick, since, hold_off, row.cells["going_by"], away, source)
+    return found
+
+
+@dataclass(frozen=True)
+class RookieExtension:
+    """An extension of a rookie deal (rule L12). None is an amount we don't know.
+
+    first_pay and total are dollars, or parts of the cap if is_share. Every option season counts. trade_bonus is the
+    percent of the bonus in the extension, and bonus_limit the most it can be in dollars, if the deal has such a limit.
+    most_this_season is 120% of his rookie scale amount. going_by is whose word the pay is while it isn't confirmed.
+    """
+
+    player: str
+    starts: str
+    first_pay: Fraction | None
+    total: Fraction | None
+    is_share: bool
+    seasons: int
+    trade_bonus: Fraction | None
+    bonus_limit: int | None
+    most_this_season: int | None
+    going_by: str = ""
+    source: str = ""
+
+
+SHARE_OR_DOLLARS = re.compile(r"(\d+|\d{1,3}(\.\d+)?%)?")
+EXTENSION_BONUS = re.compile(r"((?P<percent>\d{1,2}(\.\d+)?)(, up to (?P<limit>\d+))?)?")
+MOST_NEW_SEASONS = 5  # Article IX 1(c)
+
+
+def bonus_cell(his: RookieExtension) -> str:
+    """The trade bonus as the file has it."""
+    if his.trade_bonus is None:
+        return ""
+    return f"{float(his.trade_bonus):g}" + (f", up to {his.bonus_limit}" if his.bonus_limit is not None else "")
+
+
+def _extension_pay(row: Row, column: str) -> Fraction | None:
+    cell = row.shaped(column, SHARE_OR_DOLLARS)
+    if not SHARE_OR_DOLLARS.fullmatch(cell) or not cell:
+        return None
+    amount = Fraction(cell.removesuffix("%")) / (100 if cell.endswith("%") else 1)
+    if not amount:
+        row.bad(f"{column} is 0. Leave it empty if it isn't known")
+        return None
+    return amount
+
+
+def _rookie_extension(row: Row, players: Collection[str]) -> RookieExtension:
+    player, starts = row.known("player_id", players, "players.csv"), row.season("starts")
+    first, total = _extension_pay(row, "first_pay"), _extension_pay(row, "total")
+    shares = {row.cells[column].endswith("%") for column in ("first_pay", "total") if row.cells[column]}
+    if len(shares) > 1:
+        row.bad("first_pay and total have to be both dollars or both a share of the cap")
+    if True in shares and row.cells["first_pay"] not in ("", "25%"):
+        row.bad("first_pay is a share of the cap, and rule L12 always counts a maximum deal as 25%")
+    if row.cells["seasons"] not in map(str, range(1, MOST_NEW_SEASONS + 1)):
+        row.bad(f"seasons is {row.cells['seasons']!r}. It has to be 1 to {MOST_NEW_SEASONS}, with any option season")
+    seasons = int(row.cells["seasons"]) if row.cells["seasons"].isdecimal() else 1
+    if first and total and not first <= total <= first * seasons * 2:
+        row.bad("total has to be the pay of all the new seasons together")
+    bonus = EXTENSION_BONUS.fullmatch(row.shaped("trade_bonus", EXTENSION_BONUS))
+    percent = Fraction(bonus["percent"]) if bonus and bonus["percent"] else None
+    if percent is not None and percent > MOST_TRADE_BONUS:
+        row.bad(f"trade_bonus is over {MOST_TRADE_BONUS}%, the most the CBA allows (rule T9)")
+    limit = int(bonus["limit"]) if bonus and bonus["limit"] else None
+    row.text("source")
+    return RookieExtension(
+        *(player, starts, first, total, True in shares, seasons, percent, limit, row.dollars("most_this_season")),
+        going_by=row.cells["going_by"],
+        source=row.cells["source"],
+    )
+
+
+def rookie_extensions(
+    rows: list[Row] | None, players: Collection[str], trade_facts: Mapping[str, TradeFacts], now: str
+) -> dict[str, RookieExtension] | None:
+    """None if the data doesn't have the file yet. One that has started by now stays, and does nothing."""
+    if rows is None:
+        return None
+    unique(rows, "player_id")
+    found = {}
+    for row in rows:
+        his = found[row.cells["player_id"]] = _rookie_extension(row, players)
+        facts = trade_facts.get(his.player)
+        if not facts or his.starts <= now:
+            continue
+        if not facts.rookie_extension:
+            row.bad("has an extension that hasn't started, so rookie_extension in trade_facts.csv has to be yes")
+        if facts.trade_bonus and his.trade_bonus:
+            row.bad("trade_bonus is in trade_facts.csv too. The one in his extension only goes here")
     return found

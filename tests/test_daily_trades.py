@@ -632,3 +632,16 @@ def test_a_real_trade_our_unconfirmed_figure_rules_out_says_which_figure_to_chec
 def test_a_person_is_asked_to_add_draft_rights_that_moved(start):
     result = run(*saved(*SWAP, caps=LEFT), start, {})
     assert any("draft rights" in one and "draft_rights.csv" in one for one in result.report["to_check"])
+
+
+def test_a_trade_bonus_in_a_new_extension_is_used_up_and_someone_is_asked_about_it(start):
+    """Silverthorn of the Foxes is paid $8,000,000, which is 120% of his rookie scale amount here."""
+    row = "9039,2027-28,24482759,142000000,5,0,,,made up"
+    start = edited(
+        start, "rookie_extensions.csv", row, '9039,2027-28,24482759,142000000,5,"15, up to 900000",8000000,,made up'
+    )
+    log = got("9039", "LKF", "RDG"), got("9051", "RDG", "LKF")
+    result = run(*saved(*log), start, {})
+    assert [one["trade_bonus"] for one in rows(result, "rookie_extensions.csv", player_id="9039")] == ["0"]
+    assert any("new extension came to" in one for one in result.report["to_check"])
+    assert teams_of(result, "9039") == {"RDG"}

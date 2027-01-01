@@ -37,7 +37,7 @@ class RulesTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         self.copies = self.root / "copies"
         self.copies.mkdir()
-        statuses = ["now"] * 62 + ["later"] * 11 + ["skip"] * 12
+        statuses = ["now"] * 63 + ["later"] * 10 + ["skip"] * 12
         self.good = [rule(n, status) for n, status in enumerate(statuses, 1)]
         # The copy has straight quotes and a word split over two lines, like the league's PDFs.
         self.source = " ".join(f"a player's wait is {n} da-\nys" for n in range(1, 86))
@@ -84,9 +84,9 @@ class RulesTest(unittest.TestCase):
             (lambda r: r[0]["quotes"][0].update(url="https://example.com/other"), "sources"),
             (lambda r: r[0]["quotes"][0].update(text=" "), "quote"),
             (lambda r: r[1].update(id="T1"), "used twice"),
-            (lambda r: r[0].update(status="later"), "61 now"),
+            (lambda r: r[0].update(status="later"), "62 now"),
             (lambda r: r.pop(), "12 skip"),
-            (lambda r: r[62].pop("why"), "why"),
+            (lambda r: r[63].pop("why"), "why"),
             (lambda r: r[0].update(summary="See T99."), "T99"),
             (lambda r: r[0].update(second_check={"result": "agrees"}), "second_check"),
             (lambda r: r[0].update(second_check={"result": "not done"}), "second_check"),
