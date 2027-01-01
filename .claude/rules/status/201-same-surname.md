@@ -8,5 +8,6 @@ Updated: 2027-01-01
   The other is "Jerami Grant and Robert Williams" read as Grant Williams too, and it only makes Robert wait.
 - Not fixed, all rare: a nickname that isn't the start of his name (Nick for Nicolas), "A. J." with a space, a middle initial,
   and two written with a comma or more words between, such as "Bo, Abner Applewhite" or "Bo and his brother Abner Applewhite".
+  Nor is another one counted who isn't in our data or the league's log, but a waived player always is in the log or in `announced.csv`.
 - Next: nothing.
 - Out of date in STATUS.md: nothing.
