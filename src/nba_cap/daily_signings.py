@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
 
-from .assets import FreeAgent, in_a_cell
+from .assets import CLEARED, FreeAgent, in_a_cell
 from .daily_deals import PAID_BY, Deal, end_holds, off_waivers, traded_away_by
 from .data import League
 from .dates import signing_wait, trade_facts_of
@@ -175,12 +175,13 @@ def _last_waiver(line: Line, now: Now) -> dict:
     past = [one for one in now.seen.lines if (one.player, one.kind) == (line.player, "waive") and one.day <= line.day]
     past = [one for one in past if season_of(date.fromisoformat(one.day)) == now.league.season]
     if not past:
-        return {"waived": "none", "free_from": "", "old_salary": ""}
+        return {"waived": "none", "free_from": "", "old_salary": "", "cleared": ""}
     last = max(past, key=lambda one: one.day)
     clears = (date.fromisoformat(last.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
     # A two-way deal leaves no pay behind. Any other old deal's full pay isn't in the data any more.
     paid = now.rows("salaries.csv", player_id=line.player, team=last.team, season=now.league.season, status="waived")
-    return {"waived": last.day, "free_from": clears, "old_salary": "" if paid else "two-way"}
+    row = {"waived": last.day, "free_from": clears, "old_salary": "" if paid else "two-way"}
+    return row | {"cleared": CLEARED}  # he couldn't have signed the 10-day deal otherwise
 
 
 def _deal_link(line: Line, now: Now) -> str:

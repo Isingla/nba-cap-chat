@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import league_days
+from .assets import CLEARED
 from .data import UNLESS_CLAIMED, BadData, League, Salary
 from .day import Done, rows
 from .dead_money import NOT_CLEARED
@@ -24,6 +25,7 @@ ROWS = {
     "salaries.csv": (("player_id", "season", "cap_hit"), "checking"),
     "exceptions.csv": (("team", "season", "exception"), "unclear"),
     "picks.csv": (("team", "year", "round"), "unclear"),
+    "free_agents.csv": (("player_id", "waived"), "cleared"),
 }
 MISS = re.compile(r"\w+ had \$[\d,]+, and the confirmed amount is .* we allow for")  # what too_far_off says
 ABOUT_THE_CHECK = ("state", "sources", "checked", "rule", "note")  # the rest of a fact is what it changes
@@ -68,6 +70,8 @@ def _row(fact: dict, files: dict[str, str]) -> dict[str, str] | None:
     if fact["file"] not in ROWS or "remove" in fact:
         return None
     columns, flag = ROWS[fact["file"]]
+    if fact["file"] == "free_agents.csv" and not _not_cleared(fact):
+        return None
     cells = _written(fact)
     fits = rows(files, fact["file"], **{column: cells[column] for column in columns if column in cells})
     # Pay that nobody knows has no source, so an empty amount says it isn't settled.
@@ -83,11 +87,13 @@ def in_words(one: Open, files: dict[str, str], league: League) -> tuple[list[str
         if fact["file"] == "picks.csv":
             picks += 1
             continue
-        team = league.teams[row["team"]].name
+        team = league.teams[row["team"]].name if "team" in row else ""
         if fact["file"] == "salaries.csv":
             amount = f"${int(row['cap_hit']):,} from {row['checking']}" if row["cap_hit"] else "no amount yet"
             name = league.players[row["player_id"]].name
             said = f"{name}'s {row['season']} pay from the {team}, {amount}"
+        elif fact["file"] == "free_agents.csv":
+            said = f"If {league.players[row['player_id']].name} cleared waivers"
         elif fact["file"] == "exceptions.csv":
             said = f"The {row['exception']} exception of the {team}"
         else:
@@ -110,6 +116,7 @@ def look_again(
         _keep_cash(one.move, done.move)
         _keep_let_go(one.move, done.move)
         _keep_waiting(one.move, done, build(start, before))
+        _keep_clearing(one.move, done.move)
     if done is None or not _better(one.move, done.move):
         return None
     done.move["log"] = one.log
@@ -155,6 +162,30 @@ def _keep_let_go(old: dict, new: dict) -> None:
         if row(fact) and (by_hand := said.get(tuple(row(fact)[c] for c in ("team", "player_id", "ended")))):
             if row(by_hand).get("bought_out") or row(by_hand).get("stretched"):
                 new["facts"][i] = by_hand
+
+
+def _not_cleared(fact: dict) -> bool:
+    """Is it the row of a waived player that says it isn't confirmed that he cleared waivers?"""
+    return fact["file"] == "free_agents.csv" and _written(fact).get("cleared", "") not in ("", CLEARED)
+
+
+def _keep_clearing(old: dict, new: dict) -> None:
+    """Keep what we had in his row that today's sources don't say. The same for whether he cleared waivers, unless it's
+    confirmed now: a source that said so can be gone the next day, and the day on which the log had no claim would be
+    another one in every run."""
+
+    def his_row(move: dict) -> dict | None:
+        return next((fact for fact in move["facts"] if fact["file"] == "free_agents.csv" and "add" in fact), None)
+
+    was, now = his_row(old), his_row(new)
+    if was and now:  # a person can have filled in his years or pay, and a source can be down today
+        now["add"] |= {column: was["add"].get(column, "") for column, value in now["add"].items() if value == ""}
+    if was and now and now["state"] == CHECKING and ("cleared" not in now["add"] or _not_cleared(now)):
+        if "cleared" in was["add"]:
+            now["add"]["cleared"] = was["add"]["cleared"]
+        now |= {part: was[part] for part in ("state", "sources", "checked")}
+    elif was and now:  # its links are also for his years and last season's pay, which a person may have looked up
+        now["sources"] = list(dict.fromkeys([*was["sources"], *now["sources"]]))
 
 
 def _waits(fact: dict) -> bool:
@@ -228,8 +259,9 @@ def only_cleared(old: dict, new: dict) -> bool:
     def rest(fact: dict) -> tuple:
         changes = _changes(fact)
         for part in ("add", "from", "to"):
-            changes.get(part, {}).pop("guaranteed", None)
-        return fact["state"], changes
+            for column in ("guaranteed", "cleared"):
+                changes.get(part, {}).pop(column, None)
+        return fact["state"] if fact["file"] != "free_agents.csv" else "", changes
 
     waited = any(map(_waits, old["facts"])) and not any(map(_waits, new["facts"]))
     return waited and [rest(fact) for fact in old["facts"]] == [rest(fact) for fact in new["facts"]]
@@ -299,6 +331,8 @@ def _better(old: dict, new: dict) -> bool:
             good = any(_same_or_filled(fact, other) for other in unsure)
         elif fact["file"] == "salaries.csv":
             good = any(_as_good(fact, other) for other in new["facts"])
+        elif fact["file"] == "free_agents.csv":
+            good = any(_same_or_filled(fact, other, but="cleared") for other in new["facts"])
         elif "add" in fact:  # an exception from a trade
             good = any(other["file"] == fact["file"] and "add" in other for other in new["facts"])
         else:
@@ -306,7 +340,9 @@ def _better(old: dict, new: dict) -> bool:
         if not good:
             return False
     # Outside pay we can't tell which of two unsure versions is weaker, so nothing unsure may be new.
-    return all(_changes(fact) in ours for fact in unsure if fact["file"] != "salaries.csv")
+    return all(
+        _changes(fact) in ours or fact["file"] == "free_agents.csv" for fact in unsure if fact["file"] != "salaries.csv"
+    )
 
 
 def _changes(fact: dict) -> dict:
@@ -318,12 +354,16 @@ def _changes(fact: dict) -> dict:
     }
 
 
-def _same_or_filled(old: dict, new: dict) -> bool:
-    """Does the new fact do the same, apart from cells that were empty and aren't any more?"""
+def _same_or_filled(old: dict, new: dict, but: str = "") -> bool:
+    """Does the new fact do the same, apart from cells that were empty and aren't any more? but is a column that can
+    be different."""
     was, now = _changes(old), _changes(new)
     for part in ("add", "to"):
         if part in was and part in now:
-            now[part] |= {column: "" for column, value in was[part].items() if value == "" and column in now[part]}
+            blank = [column for column, value in was[part].items() if value == "" and column in now[part]]
+            now[part] |= dict.fromkeys(blank, "")
+            for cells in (was[part], now[part]):
+                cells.pop(but, None)
     return was == now
 
 

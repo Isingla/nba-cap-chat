@@ -334,7 +334,8 @@ def test_a_team_cannot_get_back_a_player_it_traded_to_the_team_that_waived_him(m
     typed = ("Herons", "Quimby") if kind == "claim" else ("Herons", "Quimby", "minimum", 1, "--on", "2026-12-28")
     said = move(kind, *typed, edits=[quimby(4_000_000), traded_away(*rows)])
     assert broken(said) == ({("L13", "traded him away")} if first else set())
-    assert said["verdict"] == ("not legal" if first else "legal")
+    legal = "legal" if kind == "claim" else "likely legal"  # it isn't confirmed yet that he cleared waivers
+    assert said["verdict"] == ("not legal" if first else legal)
     if first:
         assert [c["first_day"] for c in said["checks"] if c["rule"] == "L13"] == [first]
 

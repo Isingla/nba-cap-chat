@@ -98,9 +98,9 @@ def test_a_waived_player_gets_dead_money_a_record_and_a_report(start):
 
 def test_a_waived_player_can_be_signed_once_he_clears(start):
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED), start, {})
-    assert f"\n9073,9,,2026-12-28,2026-12-30,2449421,{LOG}\n" in result.files["free_agents.csv"]
+    assert f"\n9073,9,,2026-12-28,2026-12-30,2449421,yes,{LOG} {FREE}\n" in result.files["free_agents.csv"]
     result = run(*saved("2026-12-29", WAIVED, story=OWED, caps=OWED, years=None), start, {})
-    assert f"\n9073,,,2026-12-28,2026-12-30,2449421,{LOG}\n" in result.files["free_agents.csv"]
+    assert f"\n9073,,,2026-12-28,2026-12-30,2449421,yes,{LOG} {FREE}\n" in result.files["free_agents.csv"]
 
 
 def test_the_years_in_our_data_count_when_no_source_has_them(start):
@@ -301,7 +301,7 @@ def test_a_two_way_player_leaves_no_dead_money(start):
     result = run(*saved("2026-12-29", waived, player=TWO_WAY, team="HCG"), start, {})
     assert rows(result.files, TWO_WAY) == []
     assert result.report["changed"][0]["pay"] == []
-    assert f"\n{TWO_WAY},9,,2026-12-28,2026-12-30,two-way,{LOG}\n" in result.files["free_agents.csv"]
+    assert f"\n{TWO_WAY},9,,2026-12-28,2026-12-30,two-way,yes,{LOG} {FREE}\n" in result.files["free_agents.csv"]
 
 
 def test_a_two_way_deal_of_two_seasons_goes_as_a_whole(start):

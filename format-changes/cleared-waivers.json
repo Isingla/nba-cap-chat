@@ -1,0 +1,18 @@
+{
+  "adds": "Whether a waived player is known to have cleared waivers, or where that stands",
+  "columns": {
+    "free_agents.csv": {
+      "cleared": ""
+    }
+  },
+  "without_it": {
+    "ask": [
+      "sign",
+      "Gulls",
+      "Hartsock",
+      "minimum",
+      "1"
+    ],
+    "says": "our data doesn't say if a team claimed him"
+  }
+}
