@@ -233,6 +233,8 @@ def test_a_record_from_before_the_column_still_gets_its_amounts_confirmed():
     made = {"file": "exceptions.csv", "add": {"team": "RDG", "amount": 2837738}}
     old = {"facts": [was, made | {"state": daily_again.CHECKING}]}
     assert daily_again._better(old, {"facts": [now, made | {"state": "confirmed"}]})
+    filled = {"facts": [now | {"to": {"unclear": "why", "once_owned": "RDG:1-16"}}, old["facts"][1]]}
+    assert not daily_again._better(filled, {"facts": [now, made | {"state": "confirmed"}]})  # a person's answer stays
     other = now | {"change": row | {"team": "HCG"}}
     assert not daily_again._better(old, {"facts": [now, other, made | {"state": "confirmed"}]})
 

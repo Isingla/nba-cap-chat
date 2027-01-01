@@ -340,10 +340,9 @@ def _better(old: dict, new: dict) -> bool:
         if not good:
             return False
     # Outside pay we can't tell which of two unsure versions is weaker, so nothing unsure may be new.
-    # A pick's once_owned only says that nobody has read the terms, and a record from before that column lacks it.
-    had = [_but_who_owned(one) for one in ours]
+    # A record from before once_owned lacks that column. One where a person filled it in is different, and stays.
     return all(
-        _but_who_owned(_changes(fact)) in had or fact["file"] == "free_agents.csv"
+        _changes(fact) in ours or _but_who_owned(_changes(fact)) in ours or fact["file"] == "free_agents.csv"
         for fact in unsure
         if fact["file"] != "salaries.csv"
     )
