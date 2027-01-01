@@ -277,8 +277,18 @@ def test_only_a_confirmed_row_takes_the_place_of_an_unsure_one(before, now, kept
         return {"facts": [{"file": NAME, "add": add, "state": "being checked" if by else "confirmed"}]}
 
     new = move(now)
-    _keep_required_offer(move(before), new)
+    _keep_required_offer(move(before), new, {})
     assert [fact["add"]["going_by"] for fact in new["facts"]] == [kept]
+
+
+def test_a_row_that_a_person_changed_since_stays():
+    """Else that change would have no row to fit, and the waiver could never be settled."""
+    add = {"player_id": "9070", "team": "none", "going_by": "ESPN"}
+    old = {"facts": [{"file": NAME, "add": add, "state": "being checked"}]}
+    new = {"facts": [{"file": NAME, "add": add | {"going_by": ""}, "state": "confirmed"}]}
+    answer = {"file": NAME, "change": {"player_id": "9070"}, "from": {"going_by": "ESPN"}, "to": {"going_by": ""}}
+    _keep_required_offer(old, new, {"2026-12-30": json.dumps({"moves": [{"facts": [answer]}]})})
+    assert new["facts"] == old["facts"]
 
 
 def test_data_without_the_file_still_gets_the_move_and_a_person_is_told(start):

@@ -6,7 +6,8 @@ Updated: 2027-01-01
 - Done: nobody signed one this season. All 157 newcomers let go since July 1 have a row, and the 70 others new to the league, each from two sources.
 - Of the 19 real two-way signings since opening night 17 are now legal and 2 likely legal. It was 12 and 7. The two had a two-way deal with the
   same team before, and nobody prints what that guaranteed.
-- The daily update writes `none` for a newcomer waived from a two-way deal or one for more seasons. After a one-season deal it asks a person.
+- The daily update writes `none` for a newcomer waived from a two-way deal or one for more seasons. After a
+  one-season deal, or one turned into a two-way deal, it asks a person.
 - Our own reading, not confirmed: if a later team waived him, another team is "likely not legal" after a claim and "likely legal" after a trade. No real player is in that spot.
 - Next: #231, which waited for this.
 - Out of date in STATUS.md: nothing. In the note on #183, the counts and "Next".
