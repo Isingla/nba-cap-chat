@@ -42,6 +42,12 @@ def before_a_move(move: dict, answer: dict) -> list[str]:
                 f"  This builds on move {number}, which counts {name} at the most the team could pay him. "
                 f"{NO_PAY}. If it's less, this answer can change."
             )
+        if on["may_lock"]:
+            line = LINE_NAMES[on["may_lock"]]
+            said.append(
+                f"  This builds on move {number}, which may have locked the team under the {line}. Whether it did can "
+                "change this answer."
+            )
         if verdict != "legal":
             said.append(f'  This builds on move {number}, which is only "{verdict}". If that changes, so can this.')
         elif on["if_pay_is_off"]:

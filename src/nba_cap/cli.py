@@ -29,9 +29,10 @@ TRADE_USAGE = (
 SIGN_USAGE = (
     "cap sign TEAM PLAYER [SALARY] [YEARS] [--unlikely-bonuses $X] [--raise PERCENT] [--option] "
     "[--guaranteed SEASON HOW_MUCH] [--on DAY] [--all-ways] [--json] [--data DATA]. SALARY is what he's paid this "
-    "season, like '$5,000,000' or 'minimum'. YEARS counts this season. Leave both out for the most the team can offer, "
-    "or write 'most' and then YEARS. HOW_MUCH of a season is guaranteed is yes, no or an amount, and a "
-    "SEASON is written like the one on a cap sheet. Repeat it for each season. One you leave out counts as fully "
+    "season, like '$5,000,000' or 'minimum', or 'two-way' for a two-way deal. YEARS counts this season. Leave both out "
+    "for the most the team can offer, or write 'most' and then YEARS. HOW_MUCH of a season is guaranteed is yes, no or "
+    "an amount, and a SEASON is written like the one on a cap sheet. Repeat it for each season. One you leave out "
+    "counts as fully "
     "guaranteed"
 )
 THEN = "then"
@@ -115,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     sign = commands.add_parser(
         "sign",
         parents=[shared],
-        help="check signing a free agent, or moving a two-way player to a regular deal",
+        help="check signing a free agent, also to a two-way deal, or moving a two-way player to a regular deal",
         usage=SIGN_USAGE,
     )
     for name in ("team", "player"):

@@ -566,7 +566,7 @@ def _date_checks(
         found.append({"rule": "S15", "why": "moratorium", "first_day": opens.isoformat()})
     if free.free_from and day < free.free_from:
         found.append({"rule": "S16", "why": "on waivers", "first_day": free.free_from.isoformat()})
-    found += [ban for ban in _bans(league, offer) if isinstance(ban, dict)]
+    found += [ban for ban in _bans(league, offer.team, offer.player) if isinstance(ban, dict)]
     return [{"about": "date", "result": "broken"} | check for check in found]
 
 
@@ -763,13 +763,7 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
     )
     if off_two_way and was and "traded_away_by" not in was.unknown:  # he never left the team
         facts = replace(facts, traded_away_by=was.traded_away_by, unknown=facts.unknown - {"traded_away_by"})
-    # Waived by an earlier made-up move: then we still know who traded him away
-    if (held := league.on_waivers.get(offer.player)) and held.facts and "traded_away_by" not in held.facts.unknown:
-        away = held.facts.traded_away_by
-        facts = replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
-    if his := league.draft_rights.get(offer.player):
-        away = his.traded_away_by
-        facts = replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
+    facts = who_traded_him_away(league, offer.player, facts)
     if free:
         facts = replace(facts, years=free.years, years_by=free.years_by)
     if facts.years is None and his_hold:
@@ -787,6 +781,18 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         draft_rights=draft_rights.without(league, {offer.player}),
         taken_as_guaranteed=frozenset(one for one in league.taken_as_guaranteed if one[0] != offer.player) | not_said,
     )
+
+
+def who_traded_him_away(league: League, player: str, facts: TradeFacts) -> TradeFacts:
+    """The facts of a new deal with the teams that traded him away since the last Finals, where we know them (L13)."""
+    held, his = league.on_waivers.get(player), league.draft_rights.get(player)
+    if his:
+        away = his.traded_away_by
+    elif held and held.facts and "traded_away_by" not in held.facts.unknown:  # waived by an earlier made-up move
+        away = held.facts.traded_away_by
+    else:
+        return facts
+    return replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
 
 
 def _exceptions_after(league: League, team: str, way: _Way, deal: _Deal, amounts: dict) -> tuple[CapException, ...]:
@@ -837,22 +843,22 @@ def _after_use(e: CapException, way: _Way, deal: _Deal, league: League, amounts:
     return replace(e, kind=kind, amount=size - deal.uses, on_january_10=was)
 
 
-def _status_doubts(league: League, offer: Offer) -> list[Doubt]:
+def _status_doubts(league: League, team: str, player: str) -> list[Doubt]:
     """What isn't settled about his old teams: S14 if we don't know he is free to go, L9 and L13."""
-    name, hold = league.players[offer.player].name, own.hold_on(league, offer.player)
+    name, hold = league.players[player].name, own.hold_on(league, player)
     doubts = []
-    if hold and hold.team != offer.team and hold.offer is None:
+    if hold and hold.team != team and hold.offer is None:
         what = f"whether {name} is a restricted free agent, whose old team gets a day or two to match an offer"
         doubts.append(Doubt("S14", what, missing=True))
-    return doubts + [ban for ban in _bans(league, offer) if isinstance(ban, Doubt)]
+    return doubts + [ban for ban in _bans(league, team, player) if isinstance(ban, Doubt)]
 
 
-def _bans(league: League, offer: Offer) -> list[dict | Doubt | None]:
+def _bans(league: League, team: str, player: str) -> list[dict | Doubt | None]:
     """What the rules on getting back a player the team bought out, stretched (L9) or traded away (L13) say, and L18."""
-    free = league.free_agents.get(offer.player)
+    free = league.free_agents.get(player)
     if free and free.off_two_way:  # he is on the team already
         return []
-    return dates.return_bans(league, offer.team, offer.player)
+    return dates.return_bans(league, team, player)
 
 
 def _assumed_years(league: League, offer: Offer, free: FreeAgent, amounts: dict) -> int | None:
@@ -1080,7 +1086,7 @@ def _work_out(
     after = cap_sheet(signed, league.teams[offer.team])
     roster = limits.roster_check(league, sheet, after, amounts)
     deal_checks, unclear = _deal_checks(league, offer, free, deal, minimum, standing, amounts, years_known)
-    unclear += [*_status_doubts(league, offer), *roster["unclear"]]
+    unclear += [*_status_doubts(league, offer.team, offer.player), *roster["unclear"]]
     restricted_by = standing.restricted_by
     checks = [*_date_checks(league, offer, free, deal, amounts, offer_sheet=restricted_by is not None), *deal_checks]
     checks += [roster | {"unclear": limits.plain(roster["unclear"])}]
@@ -1093,6 +1099,7 @@ def _work_out(
             way = limits.BROKEN
     move = move | {
         "deal": {
+            "two_way": False,
             "pays": deal.pays,
             "counts": deal.counts,
             "unlikely_bonuses": deal.unlikely,
@@ -1339,7 +1346,10 @@ def rules_in(move: dict) -> set[str]:
         rules |= {"S12"} if way["shrunk"] else set()
         rules |= {"M5"} if way["renounces"] else set()
     if deal := move["deal"]:
-        rules |= {"S10"} | ({"S11"} if deal["unlikely_bonuses"] else set())
+        rules |= {"L14"} if deal["two_way"] else {"S10"}
+        if deal["two_way"] and move["after"]:
+            rules |= {"T11"} | ({"T10"} if deal["after_deadline"] else set())
+        rules |= {"S11"} if deal["unlikely_bonuses"] else set()
         rules |= {"S8"} if deal["at_minimum"] else set()
         rules |= {"S17"} if deal["guaranteed"] else set()
         rules |= {"M3"} if deal["top_up"] or deal["maybe_top_up"] else set()

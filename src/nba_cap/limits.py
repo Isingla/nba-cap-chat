@@ -138,8 +138,9 @@ def roster_check(league: League, before: dict, after: dict, amounts: dict) -> di
     playing = after_season.still_playing(league, before["team"]["id"]) if is_over else None
     strict = playing or dates.in_season(league.day, amounts)
     if not strict:
-        too_many, two_too_many = max(0, now + two_now - MOST_BEFORE_SEASON), 0
-        grew = two_grew = now + two_now > was + two_was
+        two_too_many = max(0, two_now - MOST_TWO_WAY)  # all year, II 11(b)(i) and by-laws 6.04
+        too_many = max(0, now + two_now - two_too_many - MOST_BEFORE_SEASON)
+        grew, two_grew = now + two_now > was + two_was, two_now > two_was
     else:
         too_many, two_too_many = max(0, now - MOST_STANDARD), max(0, two_now - MOST_TWO_WAY)
         grew, two_grew = now > was, two_now > two_was
@@ -157,7 +158,7 @@ def roster_check(league: League, before: dict, after: dict, amounts: dict) -> di
             for kind in ("players", "two_way")
         )
         if not strict:  # one limit for both kinds, so either can be waived
-            stay += two_stay
+            stay += two_stay - two_too_many
         result = "waive first" if too_many <= stay and two_too_many <= two_stay else "broken"
         return check | {"result": result, "too_many": too_many, "too_many_two_way": two_too_many}
     if already_over:

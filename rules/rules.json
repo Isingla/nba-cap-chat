@@ -1357,6 +1357,11 @@
           "url": "https://cbaguide.com/transactions/trades/traderules/"
         },
         {
+          "text": "No Member may have on its roster at any one time more than three (3) Two-Way Players",
+          "about": "two-way players",
+          "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+        },
+        {
           "text": "for Teams that qualify for the Postseason, through the Team’s last game of the Season",
           "about": "how long the limits last",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
@@ -1368,7 +1373,7 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html"
         },
         {
-          "name": "League by-laws 4.05(e), 6.03 and 6.11 (June 2024)",
+          "name": "League by-laws 4.05(e), 6.03, 6.04 and 6.11 (June 2024)",
           "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
         }
       ],
@@ -1379,7 +1384,7 @@
       },
       "details": [
         "**Answer:** If this is the only thing wrong, the trade is legal if the team first waives enough players. If another rule is broken too, it is not legal.",
-        "**After the regular season:** a team in the play-in or the playoffs keeps these limits until its last game. Then, and for every other team right away, the most is 21, two-way players included."
+        "**After the regular season:** a team in the play-in or the playoffs keeps these limits until its last game. Then, and for every other team right away, the most is 21, two-way players included. Never more than three of them are two-way players, in any part of the year."
       ],
       "second_sources": [
         {
@@ -3692,14 +3697,43 @@
       "id": "L14",
       "name": "Two-way and 10-day contracts",
       "kind": "roster",
-      "status": "later",
+      "status": "now",
       "season": "2026-27",
-      "summary": "Two-way: $678,882, up to 4 years of service, last day March 4. 10-day: from January 5, or any time with a hardship spot, two per player. It lasts ten days, or until the team has played three games if that is longer. It then ends without waivers, and what it paid still counts. Neither changes the cap picture much.",
-      "why": "Two-way players already count as $0 in M2",
+      "summary": "Two-way: one or two seasons without an option, for a player with fewer than four years in the league for the whole deal. The last day is March 4. It needs no cap room and no exception, and a team can have three such players. 10-day: from January 5, or any time with a hardship spot, two per player. It lasts ten days, or until the team has played three games if that is longer. It then ends without waivers, and what it paid still counts.",
       "quotes": [
         {
           "text": "No Team may sign a player to a Two-Way Contract after March 4 of any Season",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "No Team may sign or convert a player to a Two-Way Contract if the player has or may have four (4) or more Years of Service at any point during the Contract.",
+          "about": "his years in the league",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "The term of a Two-Way Contract may not exceed two (2) Seasons in length and may not include any Option Year or Early Termination Option.",
+          "about": "how long",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "entering into a Two-Way Contract with such Team",
+          "about": "what a team that guaranteed too much can't do",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "The “Maximum Two-Way Protection Amount” shall be $75,000 for the 2023-24 Season",
+          "about": "the limit, which goes up with the cap",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+        },
+        {
+          "text": "shall have exclusive rights to negotiate with and sign (or convert) the player to a Two-Way Contract for the Season covered by the Required Tender",
+          "about": "a second-round pick who was waived",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
+        },
+        {
+          "text": "The Offer Sheet cannot be for a Two-Way Contract.",
+          "about": "restricted free agents",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         },
         {
           "text": "a Team may enter into a Player Contract (other than a Two-Way Contract) with a player for the longer of (i) ten (10) days, or (ii) a period encompassing three (3) games played by such Team",
@@ -3745,9 +3779,21 @@
         {
           "name": "CBA Article XX 4(c), the NBA Cup final",
           "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+        },
+        {
+          "name": "CBA Article X 4(d)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
+        },
+        {
+          "name": "CBA Article XI 5(b)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         }
       ],
       "second_sources": [
+        {
+          "name": "Hoops Rumors, two-way contracts",
+          "url": "https://www.hoopsrumors.com/2023/08/hoops-rumors-glossary-two-way-contract.html"
+        },
         {
           "name": "Hoops Rumors, 2026-27 figures",
           "url": "https://www.hoopsrumors.com/2026/06/salary-cap-tax-line-set-for-2026-27-nba-season.html"
@@ -3759,6 +3805,10 @@
         {
           "name": "Hoops Rumors, 10-day contracts",
           "url": "https://www.hoopsrumors.com/2024/01/hoops-rumors-glossary-10-day-contract.html"
+        },
+        {
+          "name": "Hoops Rumors, the $91,000 limit in a real case",
+          "url": "https://www.hoopsrumors.com/2026/10/checking-in-on-roster-situations-around-the-nba-5.html"
         }
       ],
       "second_check": {
@@ -3766,15 +3816,30 @@
         "date": "2026-12-31"
       },
       "details": [
+        "**His years:** someone with three years in the league can only get one season. Someone with exactly four can too, but only if he spent one of them on a roster for the whole regular season without playing a game. We don't have that, so the answer is \"can't tell\".",
+        "**Too much guaranteed pay:** a team that waived a player or traded him away, with more than the limit guaranteed for that season and later ones together, can't give him a two-way deal until the next July 1. Other teams can.",
+        "**A second-round pick** who signed the one-season offer his team had to make him, and was then waived, can only get a two-way deal from that team that season. We don't know who signed such an offer, so for a newcomer who was waived the answer is \"likely\".",
+        "**A restricted free agent** can't get a two-way deal from another team, because an offer sheet can't be one (S14).",
+        "**Goes with:** T11 (no trade for 30 days), T15 (three two-way players), L19 (three seasons with one team), S18 (moving him to a regular deal).",
+        "**What `cap sign` can't do yet:** 10-day deals, and turning a training camp deal into a two-way one. The daily update knows how a 10-day deal ends and what it counts for.",
         "**How long it lasts:** the day he signs is the first of the ten days, and it ends the day of the third game if that is later. A deal signed February 14 with games on February 14, 22 and 24 lasts 11 days. The NBA Cup final counts as a game here, although it doesn't count in the standings (CBA XX 4(c)).",
         "**At the end of the season:** a normal one has to be over before the team's last regular-season game. A hardship one stops with the season and pays for those days only.",
         "**What a 10-day deal pays:** his minimum times the days it covers, out of the days in the season. The team counts no more than two years' minimum, and for the tax and aprons a free agent with under two years counts as if he had two (M8).",
         "**Not confirmed:** that an ended one still counts for the aprons. The CBA's general wording says so, and cap sites say it for the cap and the tax."
       ],
       "not_confirmed": [
+        "What a two-way deal guaranteed when a team waives him from it. It can be more than the limit, and then that team can't give him another one this season. In the league's log four teams did since 2023, so we say \"likely legal\".",
+        "That only pay the contract itself guarantees counts toward the limit, and not what a player is owed because he was waived after January 10. This is our reading, from one real case: the Pistons waived [Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-to-sign-isaac-jones-to-two-way-contract.html) in February 2026, owed him the season, and signed him to a two-way deal six days later.",
+        "The limit to the dollar. We haven't seen the league print it, so between the two numbers we say \"can't tell\".",
+        "That the bans on getting a player back (L9, L13, L18) and the rule on players let go from a big deal (S13) reach two-way deals. This is our reading: the CBA's word \"Contract\" covers both kinds. No outside source says it either way. For S13 we say \"likely\".",
+        "The rule about a waived second-round pick is only in the CBA's own text.",
+        "Whether a first-round pick who hasn't signed yet can take a two-way deal from his own team. We say \"can't tell\".",
         "Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters.",
         "Whether the end moves when a game is moved after he signed. The CBA says \"games played by such Team\", and we found no real case. We move it, and the daily update says so."
-      ]
+      ],
+      "figures": "A two-way deal pays $678,882 for a full season, and the days left after that. Too much guaranteed: over $90,957 by the CBA's sum, or $91,000 as cap sites print it",
+      "example": "a team over the second apron signs a player with one year in the league to a two-way deal for two seasons. Nothing in its cap sheet changes",
+      "must_block": "A two-way deal signed on March 5. A two-season one for a player with three years in the league"
     },
     {
       "id": "L15",

@@ -15,12 +15,14 @@ from .options import problem_with
 from .parcels import PICKED_UP, TURNED_DOWN, Asset, Cash, Deal, Parcel, PickSent, Rights
 from .pick_trades import ROUNDS, find_pick
 from .signing import MINIMUM, Offer, pay_each_season, seasons_in
+from .two_way_deals import TwoWayOffer
 
 # Problems that reported.py looks for, to tell a trade that has gone through from one that was typed wrong
 NOT_ON, DRAFT_OVER, SEVERAL = "not on the", "is from a draft that is over", "fits several"
 HAS_SIGNED = "so nobody holds his draft rights any more"
 
 ONE_PIECE = re.compile(r"(?:\$\s*\d{1,3}(?:,\d{3})+(?!\d)|[^,])+")  # the commas inside $1,000,000 don't end one
+TWO_WAY = ("two-way", "two way", "2-way", "a two-way deal", "two-way deal", "two-way contract")
 CASH = re.compile(r"\$|\bcash\b", re.IGNORECASE)
 PICK = re.compile(r"\b(picks?|firsts?|seconds?|1st|2nd|round|swaps?|draft|rights)\b", re.IGNORECASE)
 
@@ -139,7 +141,7 @@ def _dollars(typed: str) -> Decimal | None:
 
 def read_offer(
     league: League, move: dict, pick, questions: list[dict], team_names: dict, player_names: dict
-) -> Offer | AskedMost | None:
+) -> Offer | TwoWayOffer | AskedMost | None:
     """The signing as typed, or the question about the most the team can offer if it has no salary. None if something in
     it has to be cleared up first. Then questions says what."""
     had = len(questions)
@@ -154,16 +156,20 @@ def read_offer(
             return least
         return int(amount)
 
-    teams, players = pick(move["team"], "team", team_names), pick(move["player"], "player", player_names)
-    for player in players:
-        contract = league.contract(player)
-        if contract and contract.status != "two-way":  # his own team can move him to a regular deal (rule S18)
-            team = league.teams[contract.team].full_name
-            option = {"id": player, "name": league.players[player].name, "team": team}
-            ask(move["player"], "player", "is under contract, so he can't be signed", [option])
     typed_salary, seasons = (
         "" if move.get(part) is None else str(move[part]).strip() for part in ("salary", "seasons")
     )
+    is_two_way = typed_salary.lower() in TWO_WAY
+    teams, players = pick(move["team"], "team", team_names), pick(move["player"], "player", player_names)
+    for player in players:
+        contract = league.contract(player)
+        if contract and (is_two_way or contract.status != "two-way"):  # his own team can move him (rule S18)
+            team = league.teams[contract.team].full_name
+            option = {"id": player, "name": league.players[player].name, "team": team}
+            problem = "is under contract, so he can't be signed"
+            if contract.status == "two-way":
+                problem = "is on a two-way deal already, so he can't sign another one now"
+            ask(move["player"], "player", problem, [option])
     asks_most = typed_salary.lower() in ("", "most", "the most", "max", "maximum")
     if asks_most and any(move.get(part) for part in ("unlikely_bonuses", "raise", "option", "guaranteed")):
         ask(
@@ -171,13 +177,16 @@ def read_offer(
             "salary",
             "needs a salary with it. Leave it out to see the most he can get",
         )
+    if is_two_way and any(move.get(part) for part in ("unlikely_bonuses", "raise", "guaranteed")):
+        ask("bonuses, a raise or a guarantee", "salary", "can't be part of a two-way deal, because its pay is set")
     salary = MINIMUM
-    if not asks_most and typed_salary.lower() not in ("minimum", "min", "the minimum"):
+    if not asks_most and not is_two_way and typed_salary.lower() not in ("minimum", "min", "the minimum"):
         salary = money(move["salary"], "salary", 1)
     unlikely = money(move.get("unlikely_bonuses") or 0, "bonuses", 0)
     if not re.fullmatch(r"[1-9]\d?", seasons) and (seasons or not asks_most):
         if not seasons:
             how = "has no number of seasons after it. Add one, like 2, or write 'most 2' for the most for two"
+            how = "has no number of seasons after it. Add 1 or 2" if is_two_way else how
             ask(typed_salary, "seasons", how)
             return None
         ask(seasons, "seasons", "isn't a number of seasons we can read. Write it like 2, and count this season")
@@ -190,6 +199,8 @@ def read_offer(
         return None
     if asks_most:
         return AskedMost(teams[0], players[0], int(seasons) if seasons else None)
+    if is_two_way:
+        return TwoWayOffer(teams[0], players[0], int(seasons), bool(move.get("option")))
     offer = Offer(teams[0], players[0], salary, int(seasons), unlikely, Fraction(raises), bool(move.get("option")))
     offer = replace(offer, guaranteed=_guarantees(league, offer, move.get("guaranteed") or (), ask))
     return None if len(questions) > had else offer

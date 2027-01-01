@@ -1,8 +1,9 @@
 """What a waived player still counts on his old team's books. Rule S17."""
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, timedelta
+from math import inf
 
 from .assets import TradeFacts
 from .data import Salary
@@ -82,6 +83,11 @@ def _terms(guaranteed: str, waived: date) -> str:
     until = UNTIL.search(guaranteed)
     if until and waived >= date.fromisoformat(until[1]):
         return "yes"
+    return _says(guaranteed)
+
+
+def _says(guaranteed: str) -> str:
+    """The same before the day it all becomes guaranteed."""
     if PART.match(guaranteed):
         return "partly"
     return next((word for word in ("yes", "no") if re.match(rf"{word}\b(?! reported)", guaranteed)), "unknown")
@@ -97,6 +103,32 @@ def part_of(guaranteed: str) -> int | None:
     """The dollars in "partly, $1,000,000". None if it isn't an amount."""
     part = PART.match(guaranteed)
     return int(part[1].replace(",", "")) if part else None
+
+
+def guaranteed_in_writing(
+    contract: Sequence[Salary], waived: date, as_of: date, amounts: dict, guessed: Collection[str]
+) -> tuple[float, float]:
+    """The least and the most his contract itself guaranteed on the day he was waived, this season and later ones
+    together (rule L14). guessed has the seasons nobody said anything about.
+
+    On January 10 the league guarantees everyone's pay, whatever his contract says. That isn't in writing, but in data
+    from that day on a contract that always said yes looks the same.
+    """
+    by_league, least, most = amounts["pay_guaranteed_from"], 0, 0
+    for row in contract:
+        if row.option.startswith("team") and "picked up" not in row.option:
+            continue
+        whole = inf if row.cap_hit is None else row.cap_hit
+        until = UNTIL.search(row.guaranteed)
+        by_then = until and until[1] == by_league
+        terms = _says(row.guaranteed) if by_then else _terms(row.guaranteed, waived)
+        now = row.season == contract[0].season
+        if row.season in guessed or terms == "yes" and now and not until and as_of >= date.fromisoformat(by_league):
+            terms = "unknown"
+        sure = {"no": 0, "partly": part_of(row.guaranteed) or 0, "yes": whole}.get(terms)
+        least += 0 if sure in (None, inf) else sure
+        most += whole if sure is None else sure
+    return least, most
 
 
 def _later(salary: Salary, waived: date, bonus: int) -> Limits:

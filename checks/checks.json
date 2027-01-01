@@ -167,6 +167,13 @@
       "commands": [["python3", "checks/real_two_way.py"]]
     },
     {
+      "id": "real-two-way-signings",
+      "step": 3,
+      "what": "Through the real command line: every real two-way signing since opening night comes out legal or likely legal on the league as it was just before it",
+      "starts_with": [],
+      "commands": [["uv", "run", "python", "checks/real_two_way_signings.py"]]
+    },
+    {
       "id": "daily-updates",
       "step": 3,
       "remember": true,

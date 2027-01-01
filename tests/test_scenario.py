@@ -118,7 +118,14 @@ def test_it_carries_on_after_a_cant_tell_and_later_answers_say_so(plan):
     assert answer["scenario"]["stopped_at"] is None
     for later in answer["moves"][1:]:
         assert later["builds_on"] == [
-            {"move": 1, "verdict": "can't tell", "left_out": False, "if_pay_is_off": False, "pay_not_reported": False}
+            {
+                "move": 1,
+                "verdict": "can't tell",
+                "left_out": False,
+                "if_pay_is_off": False,
+                "pay_not_reported": False,
+                "may_lock": None,
+            }
         ]
     assert "9056" in [p["player"] for p in sheet(answer, "HCG")["players"]]
 
@@ -145,7 +152,14 @@ def test_a_move_we_do_not_check_is_left_out_and_later_answers_say_so(plan):
     answer = plan(("extend", "Larkspur"), LAST)
     assert verdicts(answer) == ["can't tell", "legal"]
     assert answer["moves"][1]["builds_on"] == [
-        {"move": 1, "verdict": "can't tell", "left_out": True, "if_pay_is_off": False, "pay_not_reported": False}
+        {
+            "move": 1,
+            "verdict": "can't tell",
+            "left_out": True,
+            "if_pay_is_off": False,
+            "pay_not_reported": False,
+            "may_lock": None,
+        }
     ]
 
 
