@@ -50,7 +50,8 @@ The line on top of an answer that says how we read the question. A tap on any pa
 _Avoid_: Interpretation, summary
 
 **Form**:
-What the AI fills in from a typed question: the kind of answer and the teams, players, picks, pay and day in it.
+What the AI fills in from a typed question: the kind of answer and the teams, players, picks, pay and day in it, plus
+a topic from our list when it's something we don't do.
 _Avoid_: Prompt, query
 
 **Builder**:

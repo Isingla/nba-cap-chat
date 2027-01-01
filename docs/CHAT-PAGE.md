@@ -91,12 +91,12 @@ We haven't decided if the site launches with this. The page works with or withou
 
 ## Limits, privacy and hosting
 - 20 questions a visitor a day to start. The final number comes after we measure real costs. Only messages the AI reads count. When someone runs out, one line says
-  so and the simple builder shows. Saved chats and team pages still work.
-- We keep questions and answers for 90 days, without a name or address, and the page says so in one line. That line also says why, who reads them and not to type
-  anything private. The code that counts a visitor's
+  so and the simple builder takes the place of the ask box. Saved chats and team pages still work.
+- We keep questions and answers for 90 days, without a name or address, and the page says so in one line. That line also says why, who
+  reads them and not to type anything private (our pick). The code that counts a visitor's
   questions is deleted every day and never attached to them.
 - "This looks wrong" sits in Details. One tap, with a note if they want, sends the question, the answer and the data's date to a private list for Ishaan.
-- Questions we couldn't answer, or may have got wrong, are marked and counted by topic, so we see what to build and fix (Ishaan, 2026-12-31). How is in
+- Questions we couldn't answer, or may have got wrong, are marked and counted by topic, so we see what to build and fix (Ishaan, 2026-12-31). The details are in
   [CHAT-AI.md](CHAT-AI.md#learning-from-questions).
 - The page starts on Vercel's free plan, with a warning before its limits. That plan is for non-commercial use only
   ([Vercel](https://vercel.com/docs/plans/hobby)). First test that our Python code runs there.
