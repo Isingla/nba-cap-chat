@@ -20,7 +20,9 @@ sys.path[:0] = [str(ROOT / "checks"), str(ROOT / ".claude" / "hooks")]
 import credits  # noqa: E402
 import footer  # noqa: E402
 import leaks  # noqa: E402
+import passed  # noqa: E402
 import run  # noqa: E402
+import run_tests  # noqa: E402
 import status  # noqa: E402
 
 try:
@@ -320,10 +322,176 @@ class RunTest(TempProject):
         self.assertIn("NEEDS PERSON: two sources disagree", output.getvalue())
 
 
+class PassedBeforeTest(TempProject):
+    """A check marked "remember" isn't run twice on the same files. Each one here writes a line when it really runs."""
+
+    def setUp(self):
+        super().setUp()
+        self.data, self.memory, self.log = (Path(tempfile.mkdtemp()).resolve() for _ in range(3))
+        for folder in (self.data, self.memory, self.log):
+            self.addCleanup(shutil.rmtree, folder)
+        for folder in (self.root, self.data):
+            subprocess.run(["git", "init", "-q"], cwd=folder, check=True)
+        (self.data / "salaries.csv").write_text("1")
+        self.write("src/engine.py", "1")
+        self.settings = {"NBA_CAP_DATA": str(self.data), "XDG_CACHE_HOME": str(self.memory)}
+        self.set_checks("slow")
+
+    def set_checks(self, *remembered, then="true"):
+        def check(id_, **more):
+            log = f"echo {id_} >> {self.log}/ran"
+            return {"id": id_, "step": 1, "what": "", "starts_with": [], "commands": [["sh", "-c", log]], **more}
+
+        last = {**check("last"), "commands": [["sh", "-c", then]]}
+        checks = [check("quick"), *(check(id_, remember=True) for id_ in remembered), last]
+        self.write("checks/checks.json", json.dumps({"checks": checks}))
+
+    def ran(self, *args, **settings) -> list[str]:
+        """Which checks really ran, in one run of everything."""
+        (self.log / "ran").unlink(missing_ok=True)
+        env = {k: v for k, v in os.environ.items() if k not in ("CI", "NBA_CAP_DATA")} | self.settings | settings
+        with contextlib.redirect_stdout(io.StringIO()) as output, mock.patch.dict(os.environ, env, clear=True):
+            self.code = run.main(self.root, *args)
+        self.output = output.getvalue()
+        return sorted((self.log / "ran").read_text().split())
+
+    def test_the_same_files_run_only_the_quick_checks_again(self):
+        self.assertEqual(self.ran(), ["quick", "slow"])
+        self.assertEqual(self.ran(), ["quick"])
+        self.assertEqual(self.code, 0)
+        self.assertIn("PASS  slow", self.output)
+        self.assertIn("already passed on these files", self.output)
+
+    def test_any_change_in_either_repo_runs_them_again(self):
+        self.ran()
+        changes = {
+            "a change nobody committed": lambda: self.write("src/engine.py", "2"),
+            "a new file": lambda: self.write("src/more.py", ""),
+            "a file gone": lambda: (self.root / "src/more.py").unlink(),
+            "a change in the data": lambda: (self.data / "salaries.csv").write_text("2"),
+            "a new file in the data": lambda: (self.data / "cash.csv").write_text(""),
+            "a moved line between two files": lambda: (self.write("src/a", "x"), self.write("src/b", "")),
+            "the same line in the other one": lambda: (self.write("src/a", ""), self.write("src/b", "x")),
+        }
+        for name, change in changes.items():
+            with self.subTest(name):
+                change()
+                self.assertEqual(self.ran(), ["quick", "slow"])
+                self.assertEqual(self.ran(), ["quick"])
+
+    def test_a_new_day_or_python_or_other_data_runs_them_again(self):
+        self.ran()
+        with mock.patch.object(passed, "today", return_value="2099-01-01"):
+            self.assertEqual(self.ran(), ["quick", "slow"])
+        self.ran()
+        with mock.patch.object(sys, "version", "3.99"):
+            self.assertEqual(self.ran(), ["quick", "slow"])
+        self.ran()
+        self.assertEqual(self.ran(NBA_CAP_DATA=""), ["quick", "slow"])
+        self.ran()
+        self.assertEqual(self.ran(PYTEST_ADDOPTS="-x"), ["quick", "slow"])
+
+    def test_another_python_or_package_in_uvs_own_folder_runs_them_again(self):
+        self.write(".gitignore", ".venv/\n")
+        self.ran()
+        for change in (
+            lambda: self.write(".venv/pyvenv.cfg", "version_info = 3.12.1"),
+            lambda: self.write(".venv/pyvenv.cfg", "version_info = 3.13.1"),
+            lambda: self.write(".venv/lib/python3.13/site-packages/pytest-9.0.0.dist-info/METADATA", ""),
+        ):
+            change()
+            self.assertEqual(self.ran(), ["quick", "slow"])
+            self.assertEqual(self.ran(), ["quick"])
+
+    def test_a_file_only_this_computer_ignores_still_counts(self):
+        (self.root / ".git/info/exclude").write_text("scratch.py\n")
+        self.ran()
+        self.write("src/scratch.py", "")
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_a_failed_run_is_never_remembered(self):
+        self.set_checks("slow", then="false")
+        self.assertEqual(self.ran(), ["quick", "slow"])
+        self.assertEqual(self.code, 1)
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_a_failed_run_clears_an_earlier_pass(self):
+        flaky = self.log / "broken"
+        self.set_checks("slow", then=f"test ! -e {flaky}")
+        for fresh in (True, False):
+            with self.subTest(fresh=fresh):
+                self.ran()
+                flaky.write_text("")
+                self.ran(False, fresh)
+                self.assertEqual(self.code, 1)
+                flaky.unlink()
+                self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_a_stopped_run_clears_an_earlier_pass(self):
+        self.ran()
+        with mock.patch.object(run, "judge", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.ran(False, True)
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_a_file_changed_and_put_back_during_a_run_is_not_remembered(self):
+        engine = self.root / "src/engine.py"
+        self.set_checks("slow", then=f"echo 2 > {engine}; printf 1 > {engine}")
+        self.ran()
+        self.assertEqual(engine.read_text(), "1")
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_files_that_change_during_a_run_are_not_remembered(self):
+        self.set_checks("slow", then=f"date +%N >> {self.root}/src/engine.py")
+        self.ran()
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_github_and_a_fresh_run_always_run_everything(self):
+        self.ran()
+        self.assertEqual(self.ran(CI="true"), ["quick", "slow"])
+        self.ran()
+        self.assertEqual(self.ran(False, True), ["quick", "slow"])
+
+    def test_data_that_git_does_not_track_is_never_remembered(self):
+        shutil.rmtree(self.data / ".git")
+        self.ran()
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+    def test_a_broken_memory_runs_everything(self):
+        self.ran()
+        for path in self.memory.rglob("*.json"):
+            path.write_text("{")
+        self.assertEqual(self.ran(), ["quick", "slow"])
+
+
+class TestGroupsTest(TempProject):
+    def test_every_test_file_is_in_exactly_one_group(self):
+        for name in ["test_a.py", "b_test.py", "deeper/test_c.py", "oddly_named.py", "conftest.py", "__init__.py"]:
+            self.write(f"tests/{name}", "")
+        names = [p.relative_to(self.root / "tests").as_posix() for g in run_tests.groups(self.root) for p in g]
+        self.assertEqual(sorted(names), ["b_test.py", "deeper/test_c.py", "oddly_named.py", "test_a.py"])
+
+    def test_every_group_is_run_by_exactly_one_check(self):
+        checks = json.loads((ROOT / "checks" / "checks.json").read_text())["checks"]
+        commands = [command for check in checks for command in check["commands"]]
+        run_by = [command[-1] for command in commands if "checks/run_tests.py" in command]
+        self.assertEqual(sorted(run_by), [str(n + 1) for n in range(run_tests.GROUPS)])
+
+    def test_a_planted_mistake_in_any_group_fails_it(self):
+        for number in range(run_tests.GROUPS):
+            self.write(f"tests/test_{number}.py", "def test_right():\n    assert True\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            results = [run_tests.main(self.root, n + 1) for n in range(run_tests.GROUPS)]
+        self.assertEqual(results, [0] * run_tests.GROUPS)
+        for number, group in enumerate(run_tests.groups(self.root)):
+            with self.subTest(number + 1), contextlib.redirect_stdout(io.StringIO()):
+                group[0].write_text("def test_wrong():\n    assert False\n")
+                self.assertNotEqual(run_tests.main(self.root, number + 1), 0)
+
+
 class StopHookTest(TempProject):
     def setUp(self):
         super().setUp()
-        for name in ["files.py", "run.py", "status.py"]:
+        for name in ["files.py", "passed.py", "private.py", "run.py", "status.py"]:
             self.write(f"checks/{name}", (ROOT / "checks" / name).read_text())
         check = {"id": "x", "step": 1, "what": "", "starts_with": [], "commands": [["test", "!", "-e", "broken"]]}
         self.write("checks/checks.json", json.dumps({"checks": [check]}))

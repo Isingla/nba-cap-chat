@@ -4,6 +4,7 @@ The engine has to load it and make a cap sheet for all 30 teams. Then the data's
 raises, and team totals against reported payrolls. Those stay with the data, because they name real players and amounts.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -37,7 +38,8 @@ def problems(folder: Path) -> list[str]:
         found += [f"{sheet['team']['name']}: {warning}" for warning in sheet["warnings"]]
     if not (folder / "check.py").is_file():
         return [*found, f"{folder} has no check.py"]
-    own = subprocess.run([sys.executable, "check.py"], cwd=folder, capture_output=True, text=True)
+    this_code = os.environ | {"NBA_CAP_CODE": str(ROOT)}  # not the folder beside the data, which can be another version
+    own = subprocess.run([sys.executable, "check.py"], cwd=folder, env=this_code, capture_output=True, text=True)
     return found + ([own.stdout + own.stderr] if own.returncode else [])
 
 

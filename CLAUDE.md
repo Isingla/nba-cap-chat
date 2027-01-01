@@ -19,7 +19,8 @@ Where we are right now, loaded into every session:
   task needs it, and never copy from it into this repo. The old version, `../nba-trade-analyzer`, is read-only.
 
 ## Check your work
-- `python3 checks/run.py` runs every check that can run today and lists the ones still waiting.
+- `python3 checks/run.py` runs every check that can run today and lists the ones still waiting. Slow ones that already
+  passed today on exactly the same files are not run again, so the push after a full run is quick. `--fresh` runs all.
 - Use the `verify` skill before you call a change done. It runs the real thing, not only the tests.
 - A step isn't finished until its end-to-end check in `checks/checks.json` runs and passes. Never weaken or
   remove a check to get a pass.

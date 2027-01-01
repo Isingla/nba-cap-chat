@@ -188,7 +188,7 @@ wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data. The
 ## Change something
 1. Turn on the push check, once for each clone: `sh .githooks/setup.sh`. A push is then refused while a check fails.
 2. Start a branch, and give any new behaviour a test.
-3. Run `python3 checks/run.py`. It runs every check, and lists the ones that are waiting. Checks on real teams say NOT RUN HERE unless
+3. Run `python3 checks/run.py`. It runs every check, except slow ones that already passed today on the same files, and lists the ones that are waiting. Checks on real teams say NOT RUN HERE unless
    `NBA_CAP_DATA` is set.
 4. Open a pull request. GitHub runs the same checks.
 

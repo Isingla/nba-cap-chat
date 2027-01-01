@@ -507,7 +507,7 @@ def check(tmp_path, body: str, *marks: str) -> tuple[int, str]:
     (code / "format-changes").mkdir()
     for name, change in {"games": GAMES, "years": YEARS}.items():
         (code / "format-changes" / f"{name}.json").write_text(json.dumps(change))
-    for name in ("files.py", "private.py", "run.py", "status.py"):
+    for name in ("files.py", "passed.py", "private.py", "run.py", "status.py"):
         shutil.copy(ROOT / "checks" / name, code / "checks")
     (code / "STATUS.md").write_text("**Current step: 9**\n")
     (code / "checks" / "one.py").write_text(f"from private import copy_league, folder_or_stop\n{body}")
