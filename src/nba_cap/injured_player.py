@@ -41,6 +41,11 @@ def _used(league: League, team: str) -> list[CapException]:
     return [e for e in mine if e.status == "used up"]
 
 
+def _surely_used(league: League, e: CapException) -> bool:
+    """Whether one that our data calls used up is that for sure."""
+    return not exception_can_be_used(league, e)
+
+
 def _key(question: str, player: str, team: str = "") -> tuple[str, ...]:
     return question, player, team
 
@@ -166,10 +171,13 @@ def replaced(league: League, team: str, sends: Collection[str]) -> tuple[frozens
     """The players it sends whose exception it has used already, the ones who may be that player, and the doubt while
     we leave open that his pay could still bring someone back."""
     used = _used(league, team)
-    before = frozenset(e.injured_player for e in used if e.injured_player in sends)
+    before = frozenset(e.injured_player for e in used if _surely_used(league, e) and e.injured_player in sends)
     if sends and any(not e.injured_player for e in used) and _is_open(league, WHO, "", team):
         what = f"if the {league.teams[team].name} send the player they used an injured player exception for"
         return before, frozenset(sends), Doubt("L15", what, missing=True)
+    if may_be := frozenset(e.injured_player for e in used if e.injured_player in sends) - before:
+        what = f"if the {league.teams[team].name} still have their injured player exception"
+        return before, may_be, Doubt("L15", what, missing=True)
     here = {e.injured_player for _, e in _ours(league, team) if e.injured_player in sends}
     open_ = [player for player in sorted(before | here) if _is_open(league, HIS_PAY, player, team)]
     if not open_:
@@ -178,19 +186,28 @@ def replaced(league: League, team: str, sends: Collection[str]) -> tuple[frozens
     return before, frozenset(), Doubt("L15", what, missing=True)
 
 
+def leaves_none(effect: dict, player: str) -> bool:
+    """Whether this player may leave no trade exception, because the team may have used the one for his injury."""
+    return any(one["status"] == "used up" and one["player"] in (None, player) for one in effect["unknown"])
+
+
 def effects(league: League, team: str, sends: Collection[str], uses: Collection[int]) -> dict:
     """What sending these players does to its injured player exceptions. uses has the keys of the ones it uses here.
 
     loses are the ones that go with the injured player, and no_exception_for the players who leave none. unknown are
-    the ones that may be either, because the data doesn't say who they are for.
+    the ones that may be either, because the data doesn't say who they are for, or if they are used up.
     """
-    ours, before = _ours(league, team), _used(league, team)
+    ours = _ours(league, team)
+    before = [e for e in _used(league, team) if _surely_used(league, e)]
     spent = [*before, *(e for key, e in ours if key in uses)]
 
     def about(key: int | None, e: CapException) -> dict:
         who = league.players[e.injured_player].name if e.injured_player else None
         return {"key": key, "amount": e.amount, "player": e.injured_player, "name": who, "status": e.status}
 
+    used_or_not = [
+        (key, e) for key, e in ours if key not in uses and e.status == "used up" and e.injured_player in sends
+    ]
     return {
         "loses": [
             about(key, e) for key, e in ours if key not in uses and e.injured_player in sends and e.status != "used up"
@@ -202,6 +219,7 @@ def effects(league: League, team: str, sends: Collection[str], uses: Collection[
         ],
         "unknown": [
             *(about(key, e) for key, e in ours if sends and not e.injured_player),
-            *(about(None, e) for e in before if sends and not e.injured_player and e not in [o for _, o in ours]),
+            *(about(key, e) for key, e in used_or_not),
+            *(about(None, e) for e in before if sends and not e.injured_player),
         ],
     }

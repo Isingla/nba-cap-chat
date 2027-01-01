@@ -89,6 +89,9 @@ def done(result):
 SWAP = (got(WHITLOCK, "RDG", "HCG"), got(FAIRWEATHER, "HCG", "RDG"))
 
 
+FOR_A_PICK = (got(CHEAP, "RDG", "HCG"), got(PICK, "HCG", "RDG"))
+
+
 GOATS_GOT = pay("RDG", FAIRWEATHER, 12_000_000)
 LEFT = {"RDG": ([GOATS_GOT, exception("RDG", WHITLOCK, 1_000_000)], "none")}
 
@@ -204,7 +207,7 @@ def test_an_injured_player_exception_he_does_not_fit_in_leaves_no_doubt_about_an
     """Cheap is paid $2,837,738, so he only fits in the Gulls' $6,500,000. They have one for an injured player too."""
     row = "HCG,2026-27,disabled player,available,1000000,2027-03-10,,,,made up,9009\n"
     start = start | {"exceptions.csv": start["exceptions.csv"] + row}
-    result = run(*saved(got(CHEAP, "RDG", "HCG"), got(PICK, "HCG", "RDG")), start, {})
+    result = run(*saved(*FOR_A_PICK), start, {})
     without = run(
         *saved(got(CHEAP, "RDG", "HCG"), got(PICK, "HCG", "RDG")),
         start | {"exceptions.csv": start["exceptions.csv"].replace(row, "")},
@@ -215,8 +218,33 @@ def test_an_injured_player_exception_he_does_not_fit_in_leaves_no_doubt_about_an
 
 def test_whose_exception_was_used_is_not_known_so_what_he_leaves_is_not_either(start):
     row = "RDG,2026-27,disabled player,used up,0,2027-03-10,,,,made up,\n"
+    result = run(*saved(*FOR_A_PICK), start | {"exceptions.csv": start["exceptions.csv"] + row}, {})
+    (made,) = [
+        row
+        for text, row in new_exceptions(result, "RDG").items()
+        if text.startswith("Made by trading Cormac Quillfeather")
+    ]
+    assert made[2]
+
+
+def test_one_that_may_be_used_up_is_gone_with_the_injured_player(start):
+    """What he leaves isn't sure: nothing, if the team did use it."""
+    row = f"RDG,2026-27,disabled player,used up,0,2027-03-10,,,It may not be used,made up,{CHEAP}\n"
+    result = run(*saved(*FOR_A_PICK), start | {"exceptions.csv": start["exceptions.csv"] + row}, {})
+    (found,) = rows(result, "exceptions.csv", team="RDG", exception="disabled player")
+    assert (found["status"], found["unclear"]) == ("used up", "")
+    (made,) = [
+        row
+        for text, row in new_exceptions(result, "RDG").items()
+        if text.startswith("Made by trading Cormac Quillfeather")
+    ]
+    assert made[2]
+
+
+def test_a_person_looks_if_his_pay_may_bring_nobody_back(start):
+    row = "RDG,2026-27,disabled player,used up,0,2027-03-10,,,,made up,\n"
     result = run(*saved(*SWAP), start | {"exceptions.csv": start["exceptions.csv"] + row}, {})
-    assert new_exceptions(result, "RDG").get("Made by trading Abner Whitlock to HCG", ("", "", True))[2]
+    assert any("How the salaries match for the Goats" in line for line in result.report["to_check"])
 
 
 def test_a_record_from_before_the_injured_player_was_in_it_is_the_same():

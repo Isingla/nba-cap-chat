@@ -496,6 +496,12 @@ def _injured(effects: dict) -> list[str]:
             f"It gets no trade exception for {one['name']}, because it used the exception for his injury (rule L15)."
         )
     for one in effects["unknown"]:
+        if one["player"]:
+            said.append(
+                f"It may have used the exception for {one['name']}'s injury already. If so, he leaves no trade "
+                "exception, and if not, it loses that exception here (rule L15)."
+            )
+            continue
         then = "he leaves no trade exception" if one["status"] == "used up" else "it loses that exception"
         said.append(
             "It has an exception for an injured player, and our data doesn't say which player that is. If it sends him "

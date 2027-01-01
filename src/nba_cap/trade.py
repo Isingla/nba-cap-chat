@@ -505,8 +505,7 @@ def _way(
     under = under_cap(after)
     if new and under is not None and 0 < under >= sum(left.values()) + sum(e["amount"] or 0 for e in new):
         new = []
-    if any(one["status"] == "used up" for one in injured["unknown"]):  # the injured player leaves none (rule L15)
-        new = [e | {"sure": False} for e in new]
+    new = [e | {"sure": e["sure"] and not injured_player.leaves_none(injured, e["player"])} for e in new]
     return way | {
         "new_lock": _new_lock(locked, way["locks_under"]),
         "pieces": pieces,
@@ -810,6 +809,8 @@ def _settled(before: League, league: League, deal: Deal, teams: list[dict], amou
         for maybe in match["injured"]["unknown"]:
             if maybe["status"] == "available" and maybe["key"] not in used_up:
                 changed[maybe["key"]] = replace(changed[maybe["key"]], unclear=injured_player.NOT_THE_PLAYER)
+            elif maybe["status"] == "used up" and maybe["player"]:  # used or not, it's gone now that he is
+                changed[maybe["key"]] = replace(changed[maybe["key"]], unclear="")
         if cap_sheet(before, before.teams[id_])["cap_room"]["status"] == "room":  # rule M7: they don't come back
             for key, e in current_exceptions(before, id_):
                 if e.status == "available" and EXCEPTION_KINDS[e.kind].uses_room:

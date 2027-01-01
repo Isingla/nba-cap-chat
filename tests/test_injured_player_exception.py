@@ -474,3 +474,30 @@ def test_it_is_likely_if_we_do_not_know_that_the_injured_player_is_still_there(g
     team = goats([], [4_000_000], injured="")
     assert came_to(team) == ("pass", ["L15"]) and goats.move["verdict"] == "likely legal"
     assert facts(team) == ["that the Goats still have the player their injured player exception is for"]
+
+
+def test_one_that_may_be_used_up_leaves_it_open_what_the_injured_player_leaves(goats, ask, league, words):
+    """If it's used up, he leaves nothing, and $7,500,000 on a longer deal fits nowhere. Else he leaves $8,000,000."""
+    goats([8_000_000], [7_500_000], USED, "9048")
+    league("exceptions.csv", f"RDG,2026-27,{USED},,,,made up", f"RDG,2026-27,{USED},,,Two reports differ,made up")
+    add_row(league, "salaries.csv", "PNH,2027-28,9063,active,7500000,0,0,,yes,,,made up")
+    first = ["trade", "Goats", "9048", "Herons", "2027 second"]
+    moves = ask("scenario", *first, "then", "trade", "Goats", "2028 second", "Herons", "9063", "--data", league.folder)
+    (new,) = next(t for t in moves["moves"][0]["teams"] if t["team"]["id"] == "RDG")["checks"][0]["new_exceptions"]
+    assert (new["amount"], new["sure"]) == (8_000_000, False)
+    assert [move["verdict"] for move in moves["moves"]] == ["legal", "likely legal"]
+    assert "It may have used the exception for Rufus Ravenscroft's injury already" in words(
+        *first, "--data", league.folder
+    )
+
+
+def test_a_kept_exception_is_lost_when_its_player_goes_later(goats, ask, league):
+    """Matching $2,000,000 for $2,000,000 would have kept it. He is traded next, so then his pay leaves an exception."""
+    goats([2_000_000], [2_000_000], "disabled player,available,12000000,2027-03-10", HURT, others=7_500_000)
+    league("salaries.csv", f"RDG,2026-27,{HURT},active,0,", f"RDG,2026-27,{HURT},active,8000000,")
+    add_row(league, "salaries.csv", "PNH,2027-28,9064,active,7500000,0,0,,yes,,,made up")
+    one = ["trade", "Goats", "9048", "Herons", "9063"]
+    two = ["trade", "Goats", HURT, "Herons", "2027 second"]
+    three = ["trade", "Goats", "2028 second", "Herons", "9064"]
+    moves = ask("scenario", *one, "then", *two, "then", *three, "--data", league.folder)["moves"]
+    assert moves[2]["verdict"] != "not legal"
