@@ -189,12 +189,13 @@ def test_a_most_that_is_our_own_call_shows_it(sign, words, league):
 
 def test_a_bigger_offer_we_cannot_rule_out_is_named(sign, words, league):
     """After 8 years, awards can lift a player with full Bird rights to 35% of the cap on a five-season deal."""
-    move = sign("Goats", "Dovetail", edits=[hold("RDG", "full bird")])
+    edits = [hold("RDG", "full bird"), ("awards.csv", "2025-26,MVP,9033,made up\n", "")]
+    move = sign("Goats", "Dovetail", edits=edits)
     above = move["most_offer"]["above"]
     assert (above["verdict"], above["salary"], above["seasons"]) == ("can't tell", 57_736_350, 5)
     assert {doubt["rule"] for doubt in above["unclear"]} == {"S9"} and "S9" in move["rules"]
     said = words("sign", "Goats", "Dovetail", "--data", league.folder)
-    assert "It may be able to offer more, up to $57,736,350" in said and "All-NBA" in said
+    assert "It may be able to offer more, up to $57,736,350" in said and "who won every award for 2025-26" in said
 
 
 def test_when_a_fact_is_missing_for_any_offer_the_most_is_cant_tell(sign, words):
@@ -304,3 +305,14 @@ def test_a_salary_without_years_is_a_question(sign):
 
 def test_an_ordinary_signing_has_no_most(sign):
     assert sign("Gulls", "Dovetail", 5_000_000, 2)["most_offer"] is None
+
+
+def test_the_most_when_his_years_are_not_known_but_his_last_pay_was_near_the_maximum(sign):
+    """The Herons have room. 25% of the cap is fine for any number of years, so it has to be tried."""
+    edits = [
+        ("free_agents.csv", "9105,,3000000", "9105,,52000000"),
+        ("salaries.csv", "9063,active,45000000,", "9063,active,3000000,"),
+        ("salaries.csv", "9064,active,35000000,", "9064,active,3000000,"),
+    ]
+    assert sign("Herons", "Pemberley", edits=edits)["most_offer"]["salary"] == 41_240_250
+    assert sign("Herons", "Pemberley", 41_240_250, 4)["verdict"] == "legal"

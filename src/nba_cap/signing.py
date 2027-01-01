@@ -16,6 +16,7 @@ from . import dates, draft_rights, leans, limits, own, two_way
 from .after_season import MOST_THE_CAP_RISES
 from .any_years import DEPENDS, combine
 from .assets import DISABLED, EXCEPTION_KINDS, CapException, FreeAgent, Hold, TradeFacts
+from .awards import Higher, higher_maximum
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
 from .dead_money import part_of
@@ -585,6 +586,12 @@ def _notes(league: League, free: FreeAgent, amounts: dict) -> list[dict]:
     return said
 
 
+def _by_awards(awards: Higher, usual: int, years: int, amounts: dict) -> dict:
+    """That his pay is only allowed because of his awards, and which."""
+    about = {"given": awards.plain(), "most": awards.most, "usual": usual, "years": years}
+    return {"rule": "S9", "note": "awards"} | about
+
+
 def _deal_checks(
     league: League,
     offer: Offer,
@@ -594,8 +601,11 @@ def _deal_checks(
     standing: Standing,
     amounts: dict,
     years_known: bool,
+    most: int,
+    awards: Higher | None,
 ) -> tuple[list, list]:
-    """The rules about the deal itself: S3, S8, S9, S10, S11 and S14. The doubts are facts we'd need."""
+    """The rules about the deal itself: S3, S8, S9, S10, S11 and S14. The doubts are facts we'd need. most is the most
+    he can surely be paid, and awards is what his could do about that."""
     checks, doubts = [], []
 
     def broken(rule: str, why: str, limit: float, by: float | None = None) -> None:
@@ -603,19 +613,17 @@ def _deal_checks(
 
     if deal.pays < minimum:
         broken("S8", "under his minimum", minimum, minimum - deal.pays)
-    most = maximum(free.pay_last_season or 0, free.years, amounts)
     if deal.pays + deal.unlikely > most:
-        higher = own.higher_maximum(standing, free.years, offer.seasons, offer.sure_seasons, amounts) or 0
-        if deal.pays + deal.unlikely <= higher:
-            what = f"whether {league.players[offer.player].name} was All-NBA, MVP or Defensive Player of the Year"
-            what += " recently enough for a higher maximum"
-            if free.years > 4:
-                what += ", and only ever changed teams by trade in his first four seasons"
-            doubts.append(Doubt("S9", what, missing=True))
+        higher = awards if awards and deal.pays + deal.unlikely <= awards.most else None
+        if higher and not higher.because:
+            doubts += higher.doubts
         elif free.pay_last_season is None and (free.years or not years_known):  # a newcomer had no last season
             doubts.append(Doubt("S9", "what he was paid last season, which can raise his maximum", missing=True))
         else:
             broken("S9", "over his maximum", most, deal.pays + deal.unlikely - most)
+            if higher:
+                about = {"most": higher.most, "given": higher.plain(), "because": higher.because}
+                checks[-1]["awards"] = about
     if offer.seasons > standing.most_seasons:
         broken("S10", "too many seasons", standing.most_seasons)
     if abs(offer.raise_percent) > standing.most_raise:
@@ -782,6 +790,14 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
         draft_rights=draft_rights.without(league, {offer.player}),
         taken_as_guaranteed=frozenset(one for one in league.taken_as_guaranteed if one[0] != offer.player) | not_said,
     )
+
+
+def _waits_a_year(league: League, player: str) -> League:
+    """Rule T12: a deal above his usual maximum after eight or nine years is a Designated Veteran Player Contract, and
+    he can't be traded for a year (CBA VII 8(f)(ii))."""
+    waits = replace(league.trade_facts[player], tradeable_from=dates.a_year_on(league.day), wait_rule="T12")
+    waits = replace(waits, signed_on=league.day)
+    return replace(league, trade_facts=league.trade_facts | {player: waits})
 
 
 def who_traded_him_away(league: League, player: str, facts: TradeFacts) -> TradeFacts:
@@ -1074,9 +1090,11 @@ def _work_out(
     deal, minimum = _read(league, offer, free, amounts), _minimum(years, league, amounts)
     sheet, buyout = cap_sheet(league, league.teams[offer.team]), _buyout(league, free, amounts)
     before = _before(league, sheet, offer.player, deal)
-    most = maximum(free.pay_last_season or 0, years, amounts)
-    higher = own.higher_maximum(standing, years, offer.seasons, offer.sure_seasons, amounts) or 0
-    usual_most, his_most = most, higher if most < deal.pays + deal.unlikely <= higher else most
+    usual = maximum(free.pay_last_season or 0, years, amounts)
+    awards = higher_maximum(league, standing, offer.player, years, offer.seasons, offer.sure_seasons, amounts)
+    higher = awards.most if awards and not awards.because else 0
+    most = max(usual, higher) if higher and not awards.doubts else usual
+    sure_most, his_most = most, higher if most < deal.pays + deal.unlikely <= higher else most
     taxpayer, tools = limits.used_taxpayer(league, sheet), _tools(league, sheet, offer, amounts)
 
     def tried(his_most: int, start: Amount = before) -> list[_Way]:
@@ -1096,9 +1114,14 @@ def _work_out(
     perhaps = None if best else next((way for way in ways if way.result == "unclear"), None)
     counted = best or perhaps
     signed = _signed(league, offer, deal, counted or _Way(_Tool("S8", inf), "works", inf), amounts)
+    raised = usual < deal.pays + deal.unlikely <= higher
+    if raised and years > 4:
+        signed = _waits_a_year(signed, offer.player)
     after = cap_sheet(signed, league.teams[offer.team])
     roster = limits.roster_check(league, sheet, after, amounts)
-    deal_checks, unclear = _deal_checks(league, offer, free, deal, minimum, standing, amounts, years_known)
+    deal_checks, unclear = _deal_checks(
+        league, offer, free, deal, minimum, standing, amounts, years_known, most, awards
+    )
     unclear += [*_status_doubts(league, offer.team, offer.player), *roster["unclear"]]
     restricted_by = standing.restricted_by
     checks = [*_date_checks(league, offer, free, deal, amounts, offer_sheet=restricted_by is not None), *deal_checks]
@@ -1126,7 +1149,8 @@ def _work_out(
         },
         "unclear": limits.plain(unclear),
         "checks": checks,
-        "notes": _notes(league, free, amounts),
+        "notes": _notes(league, free, amounts)
+        + ([_by_awards(awards, usual, years, amounts)] if raised and not awards.doubts else []),
         "tried": [_said(league, way, deal, years_known) for way in ways if way.result != "works"],
         "way": _said(league, best, deal, years_known) if best else None,
         "way_if_off": _said(league, instead, deal, years_known) if instead else None,
@@ -1144,9 +1168,10 @@ def _work_out(
             most = min(most, own.most_on_a_sheet(years, amounts))
         known, unsure = years_known, any(w.result == "unclear" for w in ways)
         least = minimum if known else _minimum(len(amounts["full_minimum_by_years"]) - 1, league, amounts)
-        # What surely works, so without a maximum that depends on awards. A cheaper offer sheet can still be too short.
+        # What surely works, so without a maximum that depends on awards we don't know. A cheaper offer sheet can still
+        # be too short.
         too_short = restricted_by and offer.sure_seasons < own.FEWEST_ON_A_SHEET
-        move["fix"] = None if too_short else _fix(tried(usual_most), deal, least, most)
+        move["fix"] = None if too_short else _fix(tried(sure_most), deal, least, most)
         if not move["fix"] and deal.uses > minimum and known and not unsure and not restricted_by:
             move["fix"] = _minimum_fix(league, sheet, offer, free, deal, amounts)
         by_years = move["fix"] and move["fix"]["rights"] and not known  # then we can't say how much that is
@@ -1185,14 +1210,16 @@ def turning_points(league: League, team: str, player: str, seasons: int) -> set[
     years = hold.years if free.years is None and hold else free.years
     any_years = _years_he_may_have(league, player, amounts) if years is None else [years]
     league = trusting(league, facts_for(league, [team]))
-    return set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
+    points = set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
+    return points | (set(amounts["maximum_by_years"].values()) if years is None else set())
 
 
 def _turning_points(league: League, team: str, free: FreeAgent, seasons: int, amounts: dict) -> set[int]:
     player, years = free.player, free.years
     standing, sheet = own.standing(league, team, player), cap_sheet(league, league.teams[team])
     usual = maximum(own.last_pay(own.hold_on(league, player), free.pay_last_season) or 0, years, amounts)
-    higher = own.higher_maximum(standing, years, seasons, seasons, amounts) or 0
+    awards = higher_maximum(league, standing, player, years, seasons, seasons, amounts)
+    higher = awards.most if awards and not awards.because else 0
     points = {_minimum(years, league, amounts), usual, higher, standing.most_pay or 0, amounts["full_mid_level"]}
     offer = Offer(team, player, usual, seasons)
     before = _before(league, sheet, player, _read(league, offer, free, amounts))

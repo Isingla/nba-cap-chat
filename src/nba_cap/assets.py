@@ -527,6 +527,59 @@ def departures(
     return tuple(found)
 
 
+MVP = "MVP"
+# Each award, and how many players get it. A season with fewer isn't all in the list yet
+AWARDS = {
+    "All-NBA first team": 5,
+    "All-NBA second team": 5,
+    "All-NBA third team": 5,
+    "Defensive Player of the Year": 1,
+    MVP: 1,
+}
+
+
+@dataclass(frozen=True)
+class Award:
+    """One player who won it (rule S9)."""
+
+    season: str
+    award: str
+    player: str
+    source: str = ""
+
+
+def awards(rows: list[Row] | None) -> tuple[Award, ...] | None:
+    """None if the data doesn't have the list yet. The player doesn't have to be in players.csv: he may have left."""
+    if rows is None:
+        return None
+    unique(rows, "season", "award", "player_id")
+    found, team, winners = [], {}, Counter()
+    for row in rows:
+        one = Award(row.season(), row.one_of("award", AWARDS), row.text("player_id"), row.text("source"))
+        if one.award.startswith("All-NBA"):
+            other = team.setdefault((one.season, one.player), one.award)
+            if other != one.award:
+                row.bad(f"player {one.player} is also on the {other} of {one.season}")
+        winners[one.season, one.award] += 1
+        if winners[one.season, one.award] > AWARDS.get(one.award, 0) > 0:
+            row.bad(f"{one.season} has more than {AWARDS[one.award]} for {one.award}")
+        found.append(one)
+    return tuple(found)
+
+
+def team_changes(rows: list[Row] | None, players: Collection[str]) -> dict[str, bool | None] | None:
+    """Who never changed teams, or only by trade in his first four seasons. None for a player if it isn't known."""
+    if rows is None:
+        return None
+    unique(rows, "player_id")
+    found = {}
+    for row in rows:
+        row.text("source")
+        value = row.one_of("early_trades_only", (*YES_NO, ""))
+        found[row.known("player_id", players, "players.csv")] = YES_NO.get(value)
+    return found
+
+
 def two_way_ends(row: Row, now: str, deal: str | None) -> tuple[str | None, str]:
     """The last season of his two-way deal, and whose word that is while only one source has it. deal is the status of
     his contract this season, if he has one."""
@@ -804,6 +857,7 @@ class TradeFacts:
     years: int | None = None  # in the league. No trade needs them, only a team that signs him once he is waived
     years_by: str = ""
     two_way_free_agent: bool | None = None  # whether he signed his two-way deal as one (rule M3)
+    signed_on: date | None = None  # never in the data. Only for a made-up deal whose wait doesn't show it (T12)
     unknown: frozenset[str] = frozenset(CAN_BE_UNKNOWN)
 
 

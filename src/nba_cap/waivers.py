@@ -80,7 +80,9 @@ def _clears(waived: date) -> date:
 def _signed_days(league: League, facts: TradeFacts) -> tuple[date | None, ...]:
     """The first and last day his deal can have started, if that was during the season. The data has no such day, but
     a free agent waits three months to be traded (T11), and so does a two-way player who gets a regular deal (T17). So
-    it follows from that."""
+    it follows from that. A made-up deal with a year's wait (T12) says it itself."""
+    if facts.signed_on:
+        return (facts.signed_on,)
     waits = facts.tradeable_from if facts.wait_rule in ("T11", "T17") else None
     if not waits:
         return (None,)

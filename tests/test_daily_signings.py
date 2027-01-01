@@ -1016,6 +1016,35 @@ def test_bird_rights_and_a_big_raise_mean_a_wait_until_january_15(start):
     assert any("20%" in one for one in result.report["to_check"])
 
 
+@pytest.mark.parametrize(
+    ("pays", "last", "won", "wait", "asked"),
+    [
+        (57_736_350, "48000000", True, ["2027-10-02", "T12"], False),
+        (49_488_300, "48000000", True, ["2027-01-02", "T11"], False),  # what nine years give anyone
+        (52_500_000, "50000000", True, ["2027-01-02", "T11"], False),  # 105% of his last pay
+        (52_500_000, "", True, ["", ""], True),  # it could be 105% of that too
+        (57_000_000, "48000000", False, ["2027-01-02", "T11"], True),  # then something here is wrong
+        (None, "48000000", True, ["", ""], True),
+    ],
+)
+def test_a_deal_that_awards_made_bigger_means_a_wait_of_a_year(start, pays, last, won, wait, asked):
+    """Signed in October with nine years in the league, after he was MVP (CBA VII 8(f)(ii))."""
+    start = edited(held(start, "PNH"), "9074,non-bird", "9074,full bird", "holds.csv")
+    start = edited(start, '"as_of": "2026-12-26"', '"as_of": "2026-10-01"', "league.json")
+    for name in ("hard_caps.csv", "trade_facts.csv"):
+        kept = [line for line in start[name].splitlines(keepends=True) if "2026-1" not in line]
+        start = start | {name: "".join(kept)}
+    start = edited(start, "9106,12,", f"9074,9,{last},none,,,,none,made up\n9106,12,", "free_agents.csv")
+    start = edited(start, "9101,yes,", "9074,yes,made up\n9101,yes,", "team_changes.csv")
+    if won:
+        start = edited(start, "2025-26,MVP,9033", "2025-26,MVP,9074", "awards.csv")
+    said = [says(amount=pays)] if pays else []
+    line = signed("Contract", day="2026-10-02")
+    result = fine(run(*day_of(line, story=said, caps=said, years=9, today="2026-10-03"), start, {}))
+    assert rows(result, name="trade_facts.csv")[0].split(",")[5:7] == wait
+    assert any("rule T12" in one for one in result.report["to_check"]) == asked
+
+
 def test_a_new_deal_ends_the_trade_that_came_before_it(start):
     """The Foxes traded Coalbrook to the Herons in February and that deal ran out. The Herons waiving him from this new
     one doesn't stop the Foxes (rule L13)."""

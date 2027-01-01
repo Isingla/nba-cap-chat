@@ -215,31 +215,7 @@ def test_a_turned_down_rookie_option_is_the_most_his_team_can_pay(sign):
     assert broken(move) == {("S3", "over his old option")} and move["fix"]["most"] == 3_800_000
 
 
-# The maximum (S9)
-
-
-def test_awards_could_lift_his_maximum_on_a_five_year_deal(sign, words, league):
-    """With 8 or 9 years, all with this team, up to 35% of the cap, $57,736,350, on exactly five seasons (II 7)."""
-    move = sign("Goats", "Dovetail", 49_488_301, 5, edits=[hold("RDG", "full bird")])
-    assert (move["verdict"], doubts(move)) == ("can't tell", {"S9"})
-    assert "All-NBA" in words("sign", "Goats", "Dovetail", 57_736_350, 5, "--data", league.folder)
-    assert broken(sign("Goats", "Dovetail", 57_736_351, 5)) == {("S9", "over his maximum")}
-    assert broken(sign("Goats", "Dovetail", 49_488_301, 4)) == {("S9", "over his maximum")}
-
-
-def test_awards_could_lift_a_fourth_year_players_maximum(sign):
-    """25% to 30% of the cap, on at least four seasons without an option (II 7(a)(i) and 7(g))."""
-    edits = [("free_agents.csv", "9101,8,", "9101,4,"), hold("RDG", "rookie deal", years=4)]
-    move = sign("Goats", "Dovetail", 41_240_251, 4, edits=edits)
-    assert (move["verdict"], doubts(move)) == ("can't tell", {"S9"})
-    assert broken(sign("Goats", "Dovetail", 41_240_251, 4, "--option")) == {("S9", "over his maximum")}
-    assert broken(sign("Goats", "Dovetail", 49_488_301, 5)) == {("S9", "over his maximum")}
-    assert result(sign("Goats", "Dovetail", 41_240_250, 1)) == ("legal", "S3")
-
-
-def test_awards_never_help_another_team(sign):
-    edits = [("free_agents.csv", "9101,8,", "9101,4,"), hold("RDG", "rookie deal", years=4)]
-    assert ("S9", "over his maximum") in broken(sign("Herons", "Dovetail", 41_240_251, 4, edits=edits))
+# The maximum (S9). What awards do to it is in test_awards.py
 
 
 def test_105_percent_of_his_last_pay_can_be_his_maximum(sign):
@@ -436,7 +412,7 @@ def test_an_unsigned_first_round_pick_is_not_called_with_cap_room_either(sign):
 
 
 def test_the_suggested_amount_is_one_that_works(sign):
-    """140/174 of $49,488,300. A higher maximum would need awards, so it isn't suggested."""
+    """140/174 of $49,488,300. He has no awards, so his maximum is the usual one."""
     move = sign("Goats", "Dovetail", 50_000_000, 5, "--on", "2027-02-12", edits=[hold("RDG", "full bird")])
     assert (move["verdict"], move["fix"]["most"]) == ("not legal", 39_818_172)
     assert sign("Goats", "Dovetail", 39_818_172, 5, "--on", "2027-02-12")["verdict"] == "legal"

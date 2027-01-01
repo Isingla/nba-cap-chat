@@ -99,21 +99,6 @@ def last_pay(hold: Hold | None, pay_last_season: int | None) -> int | None:
     return pay_last_season
 
 
-def higher_maximum(own: Standing, years: int, seasons: int, sure_seasons: int, amounts: dict) -> int | None:
-    """Rule S9: the maximum if his awards are good enough, or None if they can't help. Our data has no awards.
-
-    After four years in the league he can get the next level on a deal of at least four seasons without an option. After
-    eight or nine, all with this team, it takes full Bird rights and exactly five seasons.
-    """
-    if not own.hold and not own.maybe:
-        return None
-    if years == 4 and sure_seasons >= 4:
-        return amounts["maximum_by_years"]["7"]
-    if years in (8, 9) and seasons == LONGER and own.most_seasons == LONGER:
-        return amounts["maximum_by_years"]["10"]
-    return None
-
-
 def bird_ways(
     league: League,
     own: Standing,

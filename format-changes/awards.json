@@ -1,0 +1,11 @@
+{
+  "adds": "Who won the awards that can raise a player's maximum salary, and how those players changed teams",
+  "files": {
+    "awards.csv": ["season", "award", "player_id", "source"],
+    "team_changes.csv": ["player_id", "early_trades_only", "source"]
+  },
+  "without_it": {
+    "ask": ["sign", "Foxes", "Thornbury", "41240251", "4"],
+    "says": "whether Lucian Thornbury was All-NBA, MVP or Defensive Player of the Year"
+  }
+}

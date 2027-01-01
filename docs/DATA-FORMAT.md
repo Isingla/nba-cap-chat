@@ -222,6 +222,32 @@ in the last year whom the team owes nothing only shows if he is here, so a missi
 | `going_by` | Whose word it is that he was bought out or stretched, while that isn't confirmed. Empty when it is |
 | `source` | Never empty |
 
+## awards.csv
+One row for each player who won an award that can raise his maximum salary on his own team (rule S9). An answer looks at the three seasons before this one, so the
+real list starts with 2023-24. **Add the new ones each year before July 1**, for the season that just ended.
+
+| Column | What it holds |
+|---|---|
+| `season` | The season he won it in |
+| `award` | `All-NBA first team`, `All-NBA second team`, `All-NBA third team`, `Defensive Player of the Year` or `MVP` |
+| `player_id` | Who won it. He doesn't have to be in `players.csv` |
+| `source` | Where that is from |
+
+Each All-NBA team has five players, and each of the others one. While a season has fewer, it isn't all in the list yet: an answer that could depend on it is "can't tell" and names
+the season.
+
+## team_changes.csv
+How a player with an award changed teams. After eight or nine years in the league, his awards only raise his maximum if he never did, or only by trade in his first four
+seasons (rule S9). After four years it doesn't matter.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | Who it's about |
+| `early_trades_only` | `yes` if he never changed teams since his first contract, or only by trade in his first four seasons. A trade of his rights before that contract doesn't count. `no` if he did it another way or later. Empty if it isn't known, which is the same as no row: "can't tell" if it matters |
+| `source` | Where that is from |
+
+Look at it again for a player who changes teams. No answer needs it the same season, because a player who is let go leaves no team with the rights it takes.
+
 ## departures.csv
 What a player's contract guaranteed each time this season that a team waived him or traded him away. Over the limit, that team can't give him a
 two-way deal until July 1 (rule L14), also if he was claimed or has had other deals since. A player waived this season who isn't here is "can't tell" for every

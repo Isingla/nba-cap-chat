@@ -11,15 +11,18 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from .assets import CLEARED, FreeAgent, in_a_cell
+from .awards import higher_maximum
 from .daily_deals import PAID_BY, Deal, end_holds, off_waivers, traded_away_by
 from .data import League
-from .dates import signing_wait, trade_facts_of
+from .dates import a_year_on, signing_wait, trade_facts_of
 from .day import AskOwner, Done, Line, Now, Said, pay_report
 from .dead_money import DAYS_ON_WAIVERS
 from .facts import season_from, season_of
 from .judge import MINIMUM, Judged, Limits, judge
 from .limits import MOST_STANDARD
+from .own import LONGER, Standing, hold_on
 from .pages import SALARY, TOTAL
+from .room import maximum
 from .signing import MINIMUM as OFFER_MINIMUM
 from .signing import MOST_SEASONS, Offer, minimum_deal, routes
 from .ten_days import TEN_DAY, Length
@@ -328,7 +331,10 @@ class _Signing(Deal):
         for season, one in zip(seasons[1:], rest, strict=True):
             self._salary(season, one, "")
         rule = "T17" if self.deal == STANDARD else "T11"
-        free = signing_wait(self.day) if minimum else self._wait(judged)
+        if not minimum and self._waits_a_year(judged):
+            rule, free = "T12", a_year_on(self.day)
+        else:
+            free = signing_wait(self.day) if minimum else self._wait(judged)
         self._trade_facts(free, rule, "yes" if minimum else "", 0 if minimum else "", judged.confirmed)
         self._paid_with(judged, len(seasons), by_scale)
         if self.free.signed_as_free_agent is None and on_scale.two_years > judged.amount and (self.free.years or 0) < 2:
@@ -348,6 +354,27 @@ class _Signing(Deal):
         """The part of this season that the deal pays for. One signed before it starts pays for all of it."""
         opens, ends = (date.fromisoformat(self.amounts[f"regular_season_{part}"]) for part in ("starts", "ends"))
         return Fraction((ends - max(self.day, opens)).days + 1, (ends - opens).days + 1)
+
+    def _waits_a_year(self, judged: Judged) -> bool:
+        """Whether awards made his deal bigger than his usual maximum after eight or nine years (rule T12)."""
+        years, last = self.free.years, self.free.pay_last_season
+        if years not in (8, 9):
+            return False
+        paid = None if judged.source == MINIMUM else judged.amount
+        if paid is not None and paid <= maximum(last or 0, years, self.amounts):
+            return False
+        own = Standing(hold=hold_on(self.league, self.line.player))
+        awards = higher_maximum(self.league, own, self.line.player, years, LONGER, LONGER, self.amounts)
+        good = awards is not None and not awards.because
+        if paid is None and not good:
+            return False
+        if paid is not None and last is not None and good and not awards.doubts and judged.confirmed:
+            return True
+        self.to_check.append(
+            f"If {self.name}'s deal pays over his usual maximum because of his awards, and not because he can "
+            f"always get 105% of his last pay. Then he can't be traded before {a_year_on(self.day)} (rule T12)"
+        )
+        return paid is not None and good and last is not None
 
     def _wait(self, judged: Judged) -> date | None:
         """The first day he can be traded (rule T11). None if a raise with Bird rights could make it later."""
