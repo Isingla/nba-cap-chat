@@ -111,7 +111,7 @@ class _Claim(Deal):
             for one in self.now.rows("departures.csv", **row)
             if abs((date.fromisoformat(one["day"]) - day).days) <= SAME_MOVE
         ]
-        if near:
+        if near and self.then is not self.now.files:  # his waiver is in our data already
             last = max(near, key=lambda one: one["day"])
             cells = {"from": {"claimed_by": last["claimed_by"]}, "to": {"claimed_by": self.line.team}}
             self._fact("departures.csv", "change", row | {"day": last["day"]}, "L14")

@@ -89,18 +89,22 @@ def in_writing(
 ) -> tuple[League, list[Salary]]:
     """His contract as it says itself, without what has become guaranteed since our starting point because a day had
     come, and the league as of that starting point. After that day the data alone can't tell the two apart."""
-    everyone, player, before = figures(league.season)["pay_guaranteed_from"], contract[0].player, {}
+    amounts, player, before = figures(league.season), contract[0].player, {}
     for day, text in sorted(records.items()):
         for move in _moves(text):
             for fact in move["facts"]:
-                if fact["file"] != "salaries.csv":
+                row = fact.get("add") or fact.get("change") or {}
+                if fact["file"] != "salaries.csv" or row.get("player_id") != player:
                     continue
-                if fact.get("add", {}).get("player_id") == player and fact.get("rule") != "S16":
-                    before.pop(fact["add"]["season"], None)  # a new contract. A claim takes over the old one
-                old, new = fact.get("from", {}).get("guaranteed"), fact.get("to", {}).get("guaranteed", "")
-                his = fact.get("change", {}).get("player_id") == player and old is not None and new.startswith("yes")
-                if his and (day >= everyone or move.get("note") == OURS):
-                    before.setdefault(fact["change"]["season"], old)
+                season, new = row["season"], fact.get("to", {})
+                if "add" in fact and fact.get("rule") != "S16" or "status" in new:
+                    before.pop(season, None)  # a new contract. A claim takes over the old one
+                    if season == league.season and day >= amounts["full_pay_counts_from"]:
+                        before[season] = "not reported"  # the job writes "yes" then, because all of it counts
+                elif "guaranteed" in fact.get("from", {}) and new.get("guaranteed", "").startswith("yes"):
+                    by_rule = fact.get("rule") == "S17" and day >= amounts["pay_guaranteed_from"]
+                    if by_rule or move.get("note") == OURS:
+                        before.setdefault(season, fact["from"]["guaranteed"])
     as_of = date.fromisoformat(json.loads(start["league.json"])["as_of"])
     return replace(league, as_of=as_of), [replace(s, guaranteed=before.get(s.season, s.guaranteed)) for s in contract]
 

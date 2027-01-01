@@ -16,6 +16,7 @@ from test_daily_trades import DAY, WHITLOCK, got, saved
 from nba_cap.daily import run
 from nba_cap.data import BadData
 from nba_cap.departures import leaving
+from nba_cap.league_days import OURS, in_writing
 from nba_cap.records import build, league_of
 
 NAME = "departures.csv"
@@ -168,6 +169,38 @@ def test_what_january_10_guarantees_is_not_in_the_contract(start, says, guarante
     _, evidence = day_of(other, moved("waive", "PNH", "2027-01-12", "9070", "Waive 11"), today="2027-01-13")
     result = run("2027-01-13", evidence, start, first.records)
     assert rows(result, WINTERBOURNE, NAME) == [f"PNH,9070,2027-01-12,waived,,no,{guaranteed},,,"]
+
+
+def test_a_deal_signed_once_all_pay_counts_does_not_say_what_it_guarantees(start):
+    """The job writes "yes" for this season on such a deal, because of the day and not because of the contract."""
+    add = {"team": "PNH", "season": "2026-27", "player_id": WINTERBOURNE, "status": "active", "guaranteed": "yes"}
+    league, records = league_of(start), {}
+    (row,) = league.contract_rows(WINTERBOURNE)
+    for day, expected in (("2027-01-07", "yes"), ("2027-01-16", "not reported")):
+        records[day] = json.dumps({"moves": [{"facts": [{"file": "salaries.csv", "add": add}]}]})
+        assert in_writing(start, records, league, [row])[1][0].guaranteed == expected
+
+
+@pytest.mark.parametrize(("note", "rule", "expected"), [(OURS, "", "no"), ("", "S17", "no"), ("", "S10", "yes")])
+def test_only_what_the_league_guaranteed_is_taken_back(start, note, rule, expected):
+    """A person can also find out in January that the contract itself said yes."""
+    row = {"team": "PNH", "season": "2026-27", "player_id": WINTERBOURNE, "status": "active"}
+    fact = {"file": "salaries.csv", "change": row, "from": {"guaranteed": "no"}, "to": {"guaranteed": "yes"}}
+    records = {"2027-01-12": json.dumps({"moves": [{"note": note, "facts": [fact | {"rule": rule}]}]})}
+    league = league_of(start)
+    (now,) = in_writing(start, records, league, league.contract_rows(WINTERBOURNE))[1]
+    assert now.guaranteed == expected
+
+
+def test_a_second_waiver_in_a_week_has_its_own_row(start):
+    """The row of the first one is close by, but the job sees the second one and the claim together."""
+    evidence = claimed(WINTERBOURNE)[1]
+    start = start | {NAME: start[NAME] + f"PNH,{WINTERBOURNE},2026-12-26,waived,,no,0,,,,made up\n"}
+    result = fine(run("2026-12-31", evidence, start, {}))
+    assert [row.partition(",2026-12-")[2] for row in rows(result, WINTERBOURNE, NAME)] == [
+        "26,waived,,no,0,,,",
+        "28,waived,HCG,no,3612737,,,",
+    ]
 
 
 def test_bonuses_he_could_earn_are_not_guaranteed(start):
