@@ -11,5 +11,5 @@ Updated: 2027-01-01
 - "Likely legal" too if a team our data doesn't show may have let him go earlier this season (claimed, or traded on), but only
   when some team still owes him over the limit or bought him out. Otherwise no earlier team can have guaranteed more.
 - Three two-way players is now the most all year, in trades too (T15). Before, the limit wasn't checked before the season.
-- Next: two tickets, a data row kept after a claim, and who signed a second-round offer. Both after #174.
+- Next: two tickets, a data row kept after a claim, and who signed a second-round offer. #183 and #184. Both after #174.
 - Out of date in STATUS.md: "`cap sign` can't sign a two-way deal yet" (Trades), and "61 to build now, 12 later" is now 62 and 11.
