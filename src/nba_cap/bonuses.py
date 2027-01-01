@@ -9,10 +9,11 @@ from math import inf
 
 from .assets import MOST_TRADE_BONUS, REACHED, Bonus, TeamResult
 from .data import League, Salary
-from .dates import IN_TRADE, trade_facts_of
+from .dates import IN_TRADE, after_season, trade_facts_of
 from .dead_money import UNTIL
 from .facts import season_after, seasons_before
 from .matching import Doubt, Range
+from .rookie_extensions import bonus_range
 from .unconfirmed import bonus_is_open, salary_is_open, salary_ranges, taken_as_right
 
 MOST_RAISE = Fraction(105, 100)  # Article II 7(f): the maximum is never below 105% of last season's pay
@@ -123,7 +124,8 @@ def _bonus_for(league: League, now: Salary, rows: Sequence[Salary], amounts: dic
     """
     name, facts = league.players[now.player].name, trade_facts_of(league, now.player)
     if facts.trade_bonus == 0:
-        return NO_BONUS
+        ranges = bonus_range(league, now, after_season(league.day, amounts))  # one in an extension has its own file
+        return TradeBonus({}, 0, ranges) if ranges else NO_BONUS
     unknown = Doubt("T9", f"whether {name} gets a bonus if he's traded", missing=True)
     if now.cap_hit is None:
         return TradeBonus({}, 0, (Range(unknown if facts.trade_bonus is None else _amount(name), up=inf),))

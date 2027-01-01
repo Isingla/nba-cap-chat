@@ -2,7 +2,7 @@
 
 # The rules we use
 
-85 NBA rules on trades, signings and free agency: 62 now, 11 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
+85 NBA rules on trades, signings and free agency: 63 now, 10 later, 12 skip. Each has its source and, where one exists, the exact words. This is our own summary, not the league's or legal advice.
 
 Quotes were compared word for word with a saved copy, ignoring only capitals, spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours worked the rule out again.
 
@@ -46,6 +46,7 @@ The CBA links go to a public web copy of the CBA, not an official site. On 2026-
 - **L18. League bans on getting a player:** Which CBA clause the league used. The release doesn't say. The clause here names new contracts, not trades or claims, so the ban on those rests on the league's announcement. Whether a ban stops a team from matching an offer sheet. No source says so. It's our reading, also that a team can match once a ban has ended. We found no real case.
 - **L19. Three two-way seasons with one team:** That a deal ended in July or later, before the games start, already used up part of that season. That is our reading of "any part" of a cap year, which starts on July 1. We found no example.
 - **L11. Yearly cash limit:** That cash tied to a pick counts again, for the two teams in the new trade, when that pick is traded on. Only cbaguide says so.
+- **L12. Players just given an extension ("poison pill"):** That a trade bonus in the extension comes to nothing when he is already at 120% of his rookie scale amount. Both sides are below. How much a saved exception shrinks when he is taken into it: by what he is paid, or by the average. The CBA doesn't say, so the answer gives the lower amount and says it isn't sure. That this season's unlikely bonuses are added to the average in a full mid-level, room or bi-annual exception. That is our reading.
 - **L13. Getting a player back:** Trading for him again when a later team waived him. Hoops Rumors and cbaguide say the team can. The by-law only names a waiver by the team it sent him to. Trading for a player whose draft rights it traded before he signed. Hoops Rumors says it can. The by-law doesn't say. We say "likely legal". Getting draft rights back that a team traded away the same season. Hoops Rumors says the rule doesn't reach draft rights. The by-law's words cover players on the draft list too, and we found no real case. We say "likely legal". That it covers two-way players. The by-law makes no exception for them, and we found no other source. The first day he can come back. We use the same day a year later, as Hoops Rumors did in past cases. We found no word on it from the league. Which season counts as the last one when his deal had an option nobody had picked up yet. We say "can't tell" there. Whether the first team can claim him, not only sign him, when a later team waived him. By-law 4.05(b) speaks only of a waiver by the team it sent him to. We say it can, as it can sign him, and the answer does not warn about it.
 - **L14. Two-way and 10-day contracts:** What a two-way deal guaranteed when a team waives him from it. It can be more than the limit, and then that team can't give him another one this season. In the league's log four teams did since 2023, so we say "likely legal". That only pay the contract itself guarantees counts toward the limit, and not what a player is owed because he was waived after January 10. This is our reading, from one real case: the Pistons waived [Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-to-sign-isaac-jones-to-two-way-contract.html) in February 2026, owed him the season, and signed him to a two-way deal six days later. The limit to the dollar. We haven't seen the league print it, so between the two numbers we say "can't tell". That the bans on getting a player back (L9, L13, L18) and the rule on players let go from a big deal (S13) reach two-way deals. This is our reading: the CBA's word "Contract" covers both kinds. No outside source says it either way. For S13 we say "likely". The rule about a waived second-round pick is only in the CBA's own text. Whether a first-round pick who hasn't signed yet can take a two-way deal from his own team. We say "can't tell". Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters. Whether the end moves when a game is moved after he signed. The CBA says "games played by such Team", and we found no real case. We move it, and the daily update says so.
 - **X4. Minimum team salary:** During the season, a team that drops below its threshold has to get back up by the end of the next day. We read that as a duty after the move, not a ban on it.
@@ -1030,6 +1031,36 @@ A team can send up to $8,495,000 in cash in trades each season, and get up to $8
 - **Not confirmed:** That cash tied to a pick counts again, for the two teams in the new trade, when that pick is traded on. Only cbaguide says so.
 - **Blind second answer:** agrees. 2026-12-31. Worked out the same limit, separate counts, July 1 restart and the case at the limit
 
+### L12. Players just given an extension ("poison pill")
+
+Until July 1, a player who was just given an extension of his rookie deal counts as two numbers. His old team sends what he is paid this season. His new team has to fit the average of this season and every season of the extension. Every total after the trade uses what he is paid this season.
+
+- **Kind:** salary matching. **Season:** 2026-27
+- **Numbers for 2026-27:** $43,096,000 for the first season of a maximum extension, which is 25% of a cap 4.5% above this season's
+- **What the average has:** option seasons count. Unlikely bonuses don't.
+- **A maximum deal**, or one that starts above that maximum, is worked out from it, as if he wins no awards. The cap is taken to the nearest $1,000, like a real one.
+- **Where it applies:** plain and bigger matching, saved trade exceptions, cap room, and the full mid-level, room and bi-annual exceptions. Those last three also need a deal with few enough seasons left (T8), and the extension's seasons count.
+- **A trade bonus in the extension** is owed on the first trade, even before the extension starts. It can't take him over 120% of his rookie scale amount, so it comes to $0 for someone already there. No real trade has tested that, so those answers are "likely", with both sides below.
+- **Not legal:** A player paid $10,000,000 this season, with $140,000,000 over five new ones, goes to a team over the first apron for someone paid $24,999,999
+- **Quote:** "shall be deemed to equal the average of the aggregate Salaries for such Salary Cap Year and each Salary Cap Year of the extended term" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (what the average is for):** "only for purposes of determining whether the acquiring Team has Room for the Contract" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (a maximum deal):** "the Salary Cap in the first Salary Cap Year covered by the extended term will equal one hundred four and one-half percent (104.5%) of the Salary Cap in effect at the time that the proposed trade would occur, and (b) the player does not meet any of the applicable Higher Max Criteria" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (a deal that starts above the maximum):** "If the Contract provides for Salary plus Unlikely Bonuses in the first Salary Cap Year of the extended term that exceeds the applicable Maximum Annual Salary" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
+- **Quote (a trade bonus):** "such player’s trade bonus shall be deemed amended to the extent necessary to reduce the player’s Salary plus Unlikely Bonuses for such Salary Cap Year to one hundred twenty percent (120%) of the applicable Rookie Scale Amount" ([source](https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html))
+- **Quote (a trade bonus):** "payable only the first time that the Contract is traded following the signing of the Extension" ([source](https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html))
+- **Source:** [CBA Article VII 8(g)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html); [CBA Article VIII 1(d)](https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html); [CBA Article XXIV 2(a)](https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html)
+- **Second source:** [Hoops Rumors, this season's seven players](https://www.hoopsrumors.com/2026/11/seven-players-affected-by-poison-pill-provision-in-2026-27.html); [cbaguide, trade salary](https://cbaguide.com/transactions/trades/tradesalary/)
+- **Not confirmed:** That a trade bonus in the extension comes to nothing when he is already at 120% of his rookie scale amount. Both sides are below.
+- **Not confirmed:** How much a saved exception shrinks when he is taken into it: by what he is paid, or by the average. The CBA doesn't say, so the answer gives the lower amount and says it isn't sure.
+- **Not confirmed:** That this season's unlikely bonuses are added to the average in a full mid-level, room or bi-annual exception. That is our reading.
+- **Not confirmed: likely legal.** Does a trade bonus in the new extension come to nothing when he is already paid 120% of his rookie scale amount?
+  - **For:** The CBA cuts the bonus until his pay this season is no more than 120% of his rookie scale amount (Article VIII 1(d)). He is there already, so nothing is left ([source](https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html)); cbaguide says a bonus that is cut by the maximum is cut by the same share in the later seasons, and counts this limit as such a maximum ([source](https://cbaguide.com/transactions/trades/tradebonus/))
+  - **Against:** That line names only the season of the trade. The part of the bonus for the new seasons could still be owed; In 2018 Hoops Rumors said it wasn't clear how the league handles a bonus in an extension that hasn't started. That was about a veteran ([source](https://www.hoopsrumors.com/2018/12/hoops-rumors-glossary-trade-kickers.html))
+  - **What would settle it:** A real trade of such a player before July 1, with what his bonus came to. None was found
+  - **The sure way:** wait until July 1, when his new season's pay counts for both teams
+  - **Blind second check:** leans the same way. 2027-01-01. It was about 96% sure for this season and 85% for the later ones
+- **Blind second answer:** agrees. 2027-01-01. A new blind check for the build agreed on all of it. It was about 85% sure that the bonus comes to nothing in the extension's seasons too. The first check, on 2026-12-26, differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as "room". Ishaan approved that the same day
+
 ### L13. Getting a player back
 
 A team can't trade for a player it traded away until the season's last Finals game is over. If the team it sent him to waives him, it can trade for him again, but it can't sign or claim him for a year from the trade, or until the July 1 after his deal ends if that is sooner.
@@ -1237,16 +1268,6 @@ For six months after trading for a player, the new team can't renegotiate his de
 - **Second source:** [cbaguide](https://cbaguide.com/transactions/trades/traderules/); [Hoops Rumors](https://www.hoopsrumors.com/2026/02/top-extension-candidates-among-recently-traded-players.html)
 - **Not confirmed:** The CBA FAQ is about the 2017 CBA. Check the whole rule again before building it.
 - **Blind second answer:** agrees. 2026-12-28
-
-### L12. Players just given an extension ("poison pill")
-
-For the new team, he counts at the average of this season and the whole extension. For the old team, his current pay.
-
-- **Kind:** salary matching. **Season:** 2026-27
-- **Why later:** Rare. Until it is built, the tool should name the player and say it can't check him
-- **Quote:** "shall be deemed to equal the average of the aggregate Salaries for such Salary Cap Year and each Salary Cap Year of the extended term" ([source](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html))
-- **Source:** [CBA Article VII 8(g)](https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html)
-- **Blind second answer:** agrees. 2026-12-26. The two answers differed on which teams must average. Settled as any team that trades for him, because the CBA counts exceptions as "room". Ishaan approved it 2026-12-26
 
 ### L15. Injured player exception
 

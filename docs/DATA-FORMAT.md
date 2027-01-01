@@ -328,7 +328,7 @@ no row is the same as a row of empty cells.
 | `minimum_deal` | `yes` if he is on a minimum deal of one or two seasons, with no bonuses other than a trade bonus, which needs no matching (rule T7). Otherwise `no` |
 | `likely_bonus` | The part of his `cap_hit` that is bonuses he is expected to earn. 0 for none |
 | `trade_bonus` | The percent he is paid if he is traded (rule T9), such as 15. 0 for none, or once it has been used |
-| `rookie_extension` | `yes` if he signed an extension of his rookie deal that hasn't started (rule L12) |
+| `rookie_extension` | `yes` if he signed an extension of his rookie deal that hasn't started (rule L12). What it pays is in `rookie_extensions.csv` |
 | `tradeable_from` | The first day he can be traded, or `none` if he has no wait. After a waiver claim, count it the way rule T16 says. For a player who came in a sign-and-trade with a raise above 20% and Bird rights, add the later day that some sources give, such as `none, maybe 2027-01-15` or `2026-12-15, maybe 2027-01-15` (rule T11). In between, the answer is "likely legal". It has to be later than the first day, and it stays after a trade, a claim or an extension. Leave it out for a new deal |
 | `wait_rule` | The rule behind that day: T11, T12, T16 or T17. Empty when there is no day |
 | `combine_from` | The first day his pay can be combined with another player's (rule T13), or `none` |
@@ -341,6 +341,27 @@ no row is the same as a row of empty cells.
 | `years` | His years in the league, written as in `free_agents.csv`. Once he is let go, they set the least and the most he can sign for (rules S8 and S9). Empty when it isn't settled, and nobody can then sign him in an answer |
 | `two_way_free_agent` | For a player on a two-way deal: `yes` if he signed that deal as a free agent, or `no` if he signed it with the team that held his draft rights. A trade or claim since then doesn't change it. If he gets a regular deal with under two years in the league, `yes` makes him count for more in the tax and apron totals (rules M3 and S18). Empty if we don't know, and then the answer says so. It doesn't matter with two years or more, so it can stay empty. Empty for everyone who isn't on a two-way deal |
 | `source` | Never empty |
+
+## rookie_extensions.csv
+One row for each player with a new extension of his rookie deal that hasn't started (rule L12). Until it starts, a team that gets him in a
+trade has to fit his average pay over this season and the whole extension, while his old team still counts this season's pay. His pay in
+`salaries.csv` stays as it is. A player with `rookie_extension` set to `yes` in `trade_facts.csv` and no row here is "can't tell" in a trade.
+The data can go without this file, and then `format-changes/rookie-extensions.json` says what answers that changes.
+
+| Column | What it holds |
+|---|---|
+| `player_id` | The player. He has an extension in `trade_facts.csv` too |
+| `starts` | The extension's first season |
+| `first_pay` | What its first season pays, without bonuses he isn't likely to earn. For a maximum deal write `25%`: nobody knows next season's cap yet, so the rule assumes one. Empty if we don't know, and then only an answer that needs it is "can't tell". Leave it empty too if the first season and its unlikely bonuses could pass the maximum together |
+| `total` | What all its seasons pay, with option years in and bonuses he isn't likely to earn left out. Written the same way as `first_pay`: dollars, or for a maximum deal the seasons added up as a percent of the cap, such as `145%` for five seasons with 8% raises. Empty if we don't know |
+| `seasons` | How many seasons it has, with any option year |
+| `trade_bonus` | The percent he is paid if he is traded, such as `15`, or `10, up to 2000000` if the deal has a limit in dollars. 0 for none, or once it has been used. While only one source says there is none, write whose word it is too, such as `0, only Hoops Rumors`: an answer that would be "legal" is then "likely legal". Empty if we don't know. It goes here and not in `trade_facts.csv`, which is for the deal he is on now |
+| `most_this_season` | For a player with a trade bonus: 120% of his rookie scale amount this season. The bonus can't lift his pay this season above it. Empty if he has no bonus, or if we don't know |
+| `going_by` | Whose word the pay is, while that isn't confirmed. The answer is then "likely". Empty when it is |
+| `source` | Where it comes from |
+
+The daily update adds a row when a player signs an extension of his rookie deal, and sets `trade_bonus` to 0 when he is traded. It can't see whether
+the deal is a maximum one or has a trade bonus, so it asks a person. A row whose extension has started, or whose player has no deal now, changes nothing.
 
 ## bonuses.csv
 What each bonus is for, so it can be judged again on a new team (rule M9). One row for each bonus and season. A player
@@ -480,7 +501,7 @@ A record is one day's file, named after the day of its moves in the NBA's log, s
 - The row in `free_agents.csv` of a player who was just waived is being checked until we know he cleared, and `cleared` says what we go by. A
   confirmed one has `yes`, or leaves it empty if he wasn't waived.
 - In `cash.csv`, an amount that is being checked needs `checking`, and a confirmed one leaves it empty.
-- In `let_go.csv`, `draft_rights.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years` and `tradeable_from` say it in the cell itself.
+- In `let_go.csv`, `draft_rights.csv`, `rookie_extensions.csv` and `two_way_seasons.csv`, a fact that is being checked needs `going_by`, and a confirmed one leaves it empty. The answer is then "likely", such as "likely not legal" for a player let go. `two_way_ends`, `years`, `tradeable_from` and an extension's `trade_bonus` say it in the cell itself.
 
 ## Saved days
 What each source said on one day, already read into this form. `run` in `src/nba_cap/daily.py` takes the day, this, the

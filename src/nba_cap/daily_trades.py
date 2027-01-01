@@ -21,6 +21,7 @@ from .assets import (
     ONCE_OWNED,
     CapException,
     Pick,
+    bonus_cell,
     in_a_cell,
     once_owned_cell,
 )
@@ -34,6 +35,7 @@ from .matching import Range
 from .names import exact
 from .pages import SALARY, TRADE_EXCEPTION
 from .parcels import Deal, Parcel
+from .rookie_extensions import extension_of
 from .trade import EXCEPTION_RULES, trade
 from .trade_back import traded_away
 from .unconfirmed import salary_ranges
@@ -285,7 +287,9 @@ def _seasons(league: League, player: str) -> list[Salary]:
 
 
 def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
+    extension = extension_of(move.league, player)
     has_bonus = dates.trade_facts_of(move.league, player).trade_bonus != 0  # or might have one
+    has_bonus = has_bonus or extension is not None and extension.may_have_bonus  # rule L12
     for before, after in zip(_seasons(move.league, player), pay.arrival.rows, strict=True):
         judged = pay.now if before.season == move.league.season else pay.later.get(before.season)
         row = {"team": parcel.giver, "season": before.season, "player_id": player, "status": before.status}
@@ -327,6 +331,7 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
     if facts.trade_bonus != 0:
         old = "" if facts.trade_bonus is None else _percent(facts.trade_bonus)
         _change(move, "trade_facts.csv", about, {"trade_bonus": old}, {"trade_bonus": 0}, True, "T9")
+    _extension_bonus(move, player)
     old = in_a_cell(facts.traded_away_by)
     if "traded_away_by" in facts.unknown:  # one team would look like all of them
         giver = move.team(parcel.giver)
@@ -348,6 +353,32 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
         _change(move, "bonuses.csv", row, old, new, b.all_known, "M9")
     if facts.can_veto:
         move.to_check.append(f"{move.name(player)} could block a trade before this one. Check if he still can")
+
+
+def _extension_bonus(move: _Move, player: str) -> None:
+    """Rule L12: a trade bonus in an extension that hasn't started is for the first trade only."""
+    his = extension_of(move.league, player)
+    if not his or not his.may_have_bonus:
+        return
+    old = bonus_cell(his)
+    _change(
+        move,
+        "rookie_extensions.csv",
+        {"player_id": player},
+        {"trade_bonus": old},
+        {"trade_bonus": 0},
+        True,
+        "T9",
+    )
+    if his.no_bonus_by:
+        move.to_check.append(
+            f"If {move.name(player)} was paid a trade bonus. Only {his.no_bonus_by} says his new extension has none"
+        )
+        return
+    move.to_check.append(
+        f"What the trade bonus in {move.name(player)}'s new extension came to. We count it as $0 if he was already "
+        "paid 120% of his rookie scale amount. It's the first real test of that reading (rule L12)"
+    )
 
 
 def _last_trade(move: _Move, player: str, parcel: Parcel) -> None:
@@ -481,6 +512,12 @@ def _left(way: dict) -> dict[int, int]:
     return {piece["exception"]["key"]: piece["exception"]["left"] for piece in way["pieces"] if piece["exception"]}
 
 
+def _not_sure(way: dict, key: int) -> bool:
+    """Does the rule leave open how much of that exception is used (rule L12)?"""
+    used = (piece["exception"] for piece in way["pieces"] if piece["exception"])
+    return any(one["not_sure_because_of"] for one in used if one["key"] == key)
+
+
 def _made_by(league: League, exception: CapException) -> str:
     """The player whose trade made it, from its text. Empty if that isn't one player we have."""
     if exception.kind != "trade" or not (text := re.match(r"Made by trading (.+?)( to [A-Z]{3})?$", exception.detail)):
@@ -509,12 +546,15 @@ def _new_exceptions(move: _Move, deal: Deal, side: _Side) -> None:
     gives settles which way it was."""
     went_to = {player: parcel.taker for parcel in deal.out_of(side.id) for player in parcel.players}
     new = {e["player"]: e["amount"] for e in side.way["new_exceptions"]} if side.way else {}
+    open_ = {e["player"] for e in side.way["new_exceptions"] if e["not_sure_because_of"]} if side.way else set()
     ends = dates.a_year_on(move.day).isoformat()
     for player in side.sent:
         claims = side.printed.get(player, [])
         if not claims and player not in new:
             continue
-        judged = _judge_exception(side, claims, new.get(player, 0 if side.way else None), side.pay_known)
+        judged = _judge_exception(
+            side, claims, new.get(player, 0 if side.way else None), side.pay_known and player not in open_
+        )
         if judged.amount == 0:
             continue
         said = f"The {move.team(side.id)} have a new trade exception for {move.name(player)}, until {ends}"
@@ -560,7 +600,8 @@ def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
         if key in left:
             # A site that shows less than before settles which exception it was, and then the rule settles the amount.
             only = len(could) == 1 and all(_left(way).get(key) == left[key] for way in side.ways)
-            judged = _judge_exception(side, claims, left[key], side.pay_known and (bool(claims) or only))
+            settled = (bool(claims) or only) and not _not_sure(side.way, key)
+            judged = _judge_exception(side, claims, left[key], side.pay_known and settled)
         elif shrank:
             judged = judge(claims, Limits())
         elif side.way or not side.got or e not in could or e.unclear or claims:

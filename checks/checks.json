@@ -143,6 +143,14 @@
       "commands": [["python3", "checks/real_two_way_seasons.py"]]
     },
     {
+      "id": "real-rookie-extensions",
+      "step": 3,
+      "remember": true,
+      "what": "Through the real command line: every real player with a new extension of his rookie deal counts for what Hoops Rumors says in a trade, on both teams",
+      "starts_with": [],
+      "commands": [["python3", "checks/real_rookie_extensions.py"]]
+    },
+    {
       "id": "real-most",
       "step": 3,
       "remember": true,
