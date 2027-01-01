@@ -10,4 +10,4 @@ Updated: 2027-01-01
   one-season deal, or one turned into a two-way deal, it asks a person.
 - Our own reading, not confirmed: if a later team waived him, another team is "likely not legal" after a claim and "likely legal" after a trade. No real player is in that spot.
 - Next: #231, which waited for this.
-- Out of date in STATUS.md: nothing. In the note on #183, the counts and "Next".
+- Out of date in STATUS.md: "12 are legal and 7 likely legal (#183)", and #184 in "Next".
