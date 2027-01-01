@@ -108,6 +108,9 @@ Decided by Ishaan. Add a date when something changes.
   from another team on terms, or when older terms may send the first pick to someone else before it, because no source says what
   happens then. A swap can't be part of one of these yet. One that always ends in a pick counts as dealing with the other
   team (T19). One that can end with nothing doesn't count, like any protected pick, by our own call (2026-12-31).
+- Built this way in #97 (2027-01-01), not decided by Ishaan: new protection on a pick with older terms is judged by where the pick lands. A pick that can
+  never arrive is "can't tell" (P5), and it likely doesn't count as dealing with another team (T19). The answer is also "can't tell" when our data
+  doesn't say where the pick lands, as with every second that's still open.
 - Built this way in #25, not decided by Ishaan: in a trade with three or more teams each one has to deal with two others
   (rule T19). A team that doesn't makes it "not legal", and every such answer says the rule is only on cap sites. If the second
   link is only a protected pick, we say not legal (2026-12-31). If it's only an unknown amount of cash, the answer is

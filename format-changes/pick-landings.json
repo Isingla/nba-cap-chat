@@ -1,0 +1,18 @@
+{
+  "adds": "Where the firsts that are settled together land each way",
+  "columns": {
+    "linked_firsts.csv": {
+      "landings": ""
+    }
+  },
+  "without_it": {
+    "ask": [
+      "trade",
+      "Miners",
+      "9021, own 2027 first top-3 protected",
+      "Goats",
+      "9053"
+    ],
+    "says": "our data doesn't say exactly where"
+  }
+}
