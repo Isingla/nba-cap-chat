@@ -12,4 +12,4 @@ Updated: 2027-01-01
 - The format change is `rookie-extensions`, a new file. The daily update adds a row for a new extension and asks a person
   if it's a maximum deal or has a trade bonus.
 - Next: #91, which changes the same trade code.
-- Out of date in STATUS.md: the rule counts "61 to build now, 12 later".
+- Out of date in STATUS.md: "61 to build now, 12 later" is now 63 and 10.

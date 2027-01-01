@@ -4,6 +4,8 @@ Amounts are worked out by hand. An extension of $15,000,000 with raises of 8% of
 after it, which is $48,600,000 for three seasons. 140% of the league's estimated average, $15,163,000, is $21,228,200.
 """
 
+import json
+
 import pytest
 from test_daily_signings import NOW, day_of, edited, fine, rows, says
 from test_daily_signings import start as start  # the fixture
@@ -153,6 +155,65 @@ def test_a_rookie_extension_that_is_only_partly_known_keeps_the_total_open(start
     printed = pays(40_000_000, 43_200_000)[1:]  # nobody says what the first season pays
     result = fine(run(*extended(kind="Rookie Scale", story=printed, caps=printed), start, {}))
     assert rows(result, EXPIRING, "rookie_extensions.csv") == [f"{EXPIRING},2027-28,,,2,,,nobody yet"]
+
+
+def by_hand(result, **cells):
+    """A person fills in what the job asked about the extension."""
+    day = json.loads(result.records["2026-12-28"])
+    for fact in day["moves"][0]["facts"]:
+        if fact["file"] == "rookie_extensions.csv":
+            fact["add"] |= cells
+    return {"2026-12-28": json.dumps(day)}
+
+
+def next_day(records, start, printed, other=()):
+    _, evidence = extended(kind="Rookie Scale", story=printed, caps=other or printed)
+    return fine(run("2026-12-30", evidence | {"again": ["Signing 21"]}, start, records))
+
+
+def test_a_later_run_fills_in_what_the_extension_pays(start):
+    some = pays(40_000_000, 43_200_000)
+    first = fine(run(*extended(kind="Rookie Scale", story=some[1:], caps=some[1:]), start, {}))
+    only = [says(player=EXPIRING, team="HCG", season="2028-29", amount=43_200_000)]
+    result = next_day(first.records, start, only, some)  # Capsheets has the first season now
+    assert rows(result, EXPIRING, "rookie_extensions.csv") == [f"{EXPIRING},2027-28,40000000,83200000,2,,,Capsheets"]
+    assert ",40000000," in rows(result, EXPIRING)[1]
+
+
+def test_what_a_person_filled_in_about_an_extension_stays(start):
+    said = [total(48_600_000, 3)]
+    first = fine(run(*extended(kind="Rookie Scale", story=said, caps=said), start, {}))
+    found = by_hand(first, trade_bonus="15", most_this_season="15000000", first_pay="25%", total="81%")
+    result = next_day(found, start, pays(15_000_000, 16_200_000, 17_400_000))
+    assert rows(result, EXPIRING, "rookie_extensions.csv") == [f"{EXPIRING},2027-28,25%,81%,3,15,15000000,"]
+
+
+def test_an_extension_can_be_confirmed_after_he_is_traded(start):
+    """The trade uses up its bonus, and says nothing about what it pays."""
+    said = [total(48_600_000, 3)]
+    first = fine(run(*extended(kind="Rookie Scale", story=said, caps=said), start, {}))
+    used = {"file": "rookie_extensions.csv", "change": {"player_id": EXPIRING}, "from": {"trade_bonus": ""}}
+    used |= {
+        "to": {"trade_bonus": "0"},
+        "state": "confirmed",
+        "checked": "2026-12-29",
+        "rule": "T9",
+        "sources": ["made up"],
+    }
+    trade = json.dumps(
+        {
+            "moves": [
+                {
+                    "what": "He is traded",
+                    "official": "https://official.example/log",
+                    "log": ["Trade 9"],
+                    "facts": [used],
+                }
+            ]
+        }
+    )
+    result = next_day(first.records | {"2026-12-29": trade}, start, pays(15_000_000, 16_200_000, 17_400_000))
+    assert rows(result, EXPIRING, "rookie_extensions.csv") == [f"{EXPIRING},2027-28,15000000,48600000,3,0,,"]
 
 
 def test_an_extension_can_replace_an_option_nobody_picked_up(start):

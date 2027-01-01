@@ -216,7 +216,11 @@ def _apply_fact(tables: Tables, fact: object, day: str, has: Layout) -> str:
     says_pay = amount in fact.get("to", asked)
     if fact["state"] == "being checked" and says_pay and row.get(amount) and row.get("checking") == "":
         raise _Wrong("is being checked, so checking has to say where the amount comes from")
-    if name in GOING_BY and (fact["state"] == "being checked") != bool(row["going_by"]):
+    # Any other change to an extension, such as a used trade bonus, says nothing about what it pays.
+    about_pay = (
+        name != "rookie_extensions.csv" or action == "add" or {"going_by", "first_pay", "total"} & fact["to"].keys()
+    )
+    if name in GOING_BY and about_pay and (fact["state"] == "being checked") != bool(row["going_by"]):
         raise _Wrong(
             "is being checked, so going_by has to say whose word it is, and has to be empty once it's confirmed"
         )

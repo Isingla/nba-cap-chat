@@ -645,3 +645,28 @@ def test_a_trade_bonus_in_a_new_extension_is_used_up_and_someone_is_asked_about_
     assert [one["trade_bonus"] for one in rows(result, "rookie_extensions.csv", player_id="9039")] == ["0"]
     assert any("new extension came to" in one for one in result.report["to_check"])
     assert teams_of(result, "9039") == {"RDG"}
+
+
+def test_what_is_left_after_a_player_with_a_new_extension_is_what_two_sites_print(start):
+    """$55,000,000 for him makes an exception of $30,000,000 by his average or $47,000,000 by his pay."""
+    log = got("9039", "LKF", "RDG"), got("9048", "RDG", "LKF")
+    printed = exception("RDG", "9048", 47_000_000)
+    came = pay("RDG", "9039", 8_000_000)
+    result = run(*saved(*log, story=[printed], caps={"RDG": ([came, printed], "none")}), start, {})
+    (made,) = [found for text, found in new_exceptions(result, "RDG").items() if "to LKF" in text]
+    assert made == ("47000000", "2027-12-28", False)
+    result = run(*saved(*log), start, {})
+    (made,) = [found for text, found in new_exceptions(result, "RDG").items() if "to LKF" in text]
+    assert made[0] == "30000000" and made[2]
+    result = run(*saved(*log, caps={"RDG": ([came, exception("RDG", "9048", 30_000_000)], "none")}), start, {})
+    (made,) = [found for text, found in new_exceptions(result, "RDG").items() if "to LKF" in text]
+    assert made[2]  # one site, and our own amount is a guess
+
+
+def test_pay_from_one_page_after_a_trade_with_a_bonus_in_the_extension_can_be_any_amount(start):
+    row = "9039,2027-28,24482759,142000000,5,0,,,made up"
+    start = edited(start, "rookie_extensions.csv", row, "9039,2027-28,24482759,142000000,5,15,9000000,,made up")
+    log = got("9039", "LKF", "RDG"), got("9051", "RDG", "LKF")
+    result = run(*saved(*log, caps={"RDG": ([pay("RDG", "9039", 8_600_000)], "none")}), start, {})
+    (now,) = rows(result, "salaries.csv", player_id="9039", season="2026-27")
+    assert (now["cap_hit"], now["checking"], now["just_changed"]) == ("8600000", "Capsheets", "trade bonus")

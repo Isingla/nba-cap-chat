@@ -6,7 +6,9 @@ extension if there is one. That list is in the private data, in
 team-status/rookie_extensions.csv, and no answer is built from it.
 """
 
+import json
 import sys
+from pathlib import Path
 
 from private import folder_or_stop
 from real_bans import read
@@ -36,11 +38,19 @@ def problems_with(move: dict, mine: dict, theirs: dict) -> list[str]:
     return found
 
 
+def this_season(data: Path) -> str:
+    day = json.loads((data / "league.json").read_text(encoding="utf-8"))["as_of"]
+    start = int(day[:4]) - (day[5:] < "07-01")
+    return f"{start}-{(start + 1) % 100:02}"
+
+
 if __name__ == "__main__":
     data = folder_or_stop("what each new rookie extension counts for in a trade", "rookie-extensions")
     on = {row["player_id"]: row["team"] for row in read(data / "salaries.csv") if row["status"] == "active"}
     extended = {row["player_id"] for row in read(data / "rookie_extensions.csv")}
     listed = read(data / "team-status" / "rookie_extensions.csv")
+    season = this_season(data)
+    listed = [row for row in listed if row["starts"] > season]  # the list is about the season before they start
     found = [f"{row['player']} isn't in rookie_extensions.csv" for row in listed if row["nba_id"] not in extended]
     here = [row | {"team": on[row["nba_id"]]} for row in listed if row["nba_id"] in on and row["nba_id"] in extended]
     tried = 0
@@ -52,5 +62,7 @@ if __name__ == "__main__":
         tried += 1
     print("\n".join(found) or f"{tried} trades of the {len(here)} players count what Hoops Rumors says, on both sides")
     if not tried:
-        print("No two of them are on different teams, so there was nothing to try")
+        print(
+            "No two players with an extension that hasn't started are on different teams, so there was nothing to try"
+        )
     sys.exit(1 if found else 0)

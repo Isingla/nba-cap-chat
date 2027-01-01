@@ -456,6 +456,12 @@ def _left_over(way: dict) -> list[str]:
         about = "about " * (not e["sure"])
         amount = "of an amount we don't know" if e["amount"] is None else f"of {about}{_money(e['amount'])}"
         said.append(f"It gets a new trade exception {amount} for {e['name']}, until {_day(e['expires'])} (rule T3).")
+        if e["not_sure_because_of"]:
+            who = _list(e["not_sure_because_of"])
+            said.append(
+                f"We aren't sure how big it is. The CBA doesn't say if it goes by what {who} is paid or what he had to "
+                "fit at, so this is the lower amount (rule L12)."
+            )
     return said
 
 

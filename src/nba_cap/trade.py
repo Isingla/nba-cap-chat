@@ -137,7 +137,7 @@ def _has(
 ) -> tuple[HeldException, ...]:
     """The exceptions that could take in a player: rules T3, T8, and L15, which isn't checked yet."""
     ours = current_exceptions(league, team)
-    with_bonuses = [_with_bonuses(salary, amount) for salary, amount in zip(comes, into, strict=True)]
+    with_bonuses = [_with_bonuses(league, salary, amount) for salary, amount in zip(comes, into, strict=True)]
     if not any(e.team == team and e.season == league.season for e in league.exceptions):
         unknown = Doubt("T3", "which exceptions it has left", missing=True)
         return (HeldException(-1, "T3", NO_LIMIT_KNOWN, None, tuple(into), doubt=unknown),)
@@ -179,9 +179,17 @@ def _seasons_left(league: League, player: str) -> int:
     )
 
 
-def _with_bonuses(salary: Salary, amount: Amount) -> Amount:
-    """What he uses up of a mid-level, room or bi-annual exception: his unlikely bonuses count too (rule T8)."""
+def _with_bonuses(league: League, salary: Salary, amount: Amount) -> Amount:
+    """What he uses up of a mid-level, room or bi-annual exception: his unlikely bonuses count too (rule T8).
+
+    So it doesn't matter if a bonus is likely, unless he counts for an average. Then a likely one is only in there for
+    one season's share of it, and an unlikely one is added whole.
+    """
     ranges = tuple(r for r in amount.ranges if r.doubt.rule != "M9")
+    if rookie_extensions.is_averaged(league, salary.player):
+        others = rookie_extensions.seasons_averaged(league, salary.player) - 1
+        judged = (r for r in amount.ranges if r.doubt.rule == "M9")
+        ranges += tuple(replace(r, down=r.up * others, up=r.down * others) for r in judged)
     if salary.unlikely_bonus is None:
         ranges += tuple(replace(r, down=0) for r in amount.ranges if r.doubt.rule == "M9")
     return replace(amount, usual=amount.usual + (salary.unlikely_bonus or 0), ranges=ranges)
@@ -456,7 +464,13 @@ def _way(
     ]
     day = league.day
     until = dates.a_year_on(day)
-    new = [e | {"name": league.players[e["player"]].name, "expires": until.isoformat()} for e in way["new_exceptions"]]
+    new = []
+    for e in way["new_exceptions"]:
+        # The same question as for what is left of an exception that took him in (see _used).
+        for_him = next((piece for piece in way["pieces"] if e["player"] in piece["sends"]), {"gets": []})
+        unsure = [league.players[player].name for player in for_him["gets"] if player in fits_at]
+        about = {"name": league.players[e["player"]].name, "expires": until.isoformat(), "not_sure_because_of": unsure}
+        new.append(e | about)
     into_room = any(piece["rule"] == "T6" for piece in pieces)
     given_up = into_room and before["cap_room"]["status"] != "room"
     ours = current_exceptions(league, before["team"]["id"])
@@ -768,6 +782,8 @@ def _settled(before: League, league: League, deal: Deal, teams: list[dict], amou
         known = any(e.team == id_ and e.season == league.season for e in league.exceptions)
         for e in match["new_exceptions"] if known else ():  # one row would look like all the exceptions it has
             unclear = "" if e["sure"] else "The amount depends on something we don't know"
+            if e["not_sure_because_of"]:
+                unclear = "The CBA doesn't say if it goes by what he is paid or by what he had to fit at"
             row = (e["amount"], date.fromisoformat(e["expires"]), None, f"Made by trading {e['name']}", unclear)
             new.append(CapException(id_, league.season, "trade", "available", *row))
     later = season_after(league.season)

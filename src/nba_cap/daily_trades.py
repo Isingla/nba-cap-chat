@@ -277,7 +277,9 @@ def _seasons(league: League, player: str) -> list[Salary]:
 
 
 def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
+    extension = extension_of(move.league, player)
     has_bonus = dates.trade_facts_of(move.league, player).trade_bonus != 0  # or might have one
+    has_bonus = has_bonus or extension is not None and extension.trade_bonus != 0  # rule L12
     for before, after in zip(_seasons(move.league, player), pay.arrival.rows, strict=True):
         judged = pay.now if before.season == move.league.season else pay.later.get(before.season)
         row = {"team": parcel.giver, "season": before.season, "player_id": player, "status": before.status}
@@ -355,7 +357,7 @@ def _extension_bonus(move: _Move, player: str) -> None:
         {"player_id": player},
         {"trade_bonus": old},
         {"trade_bonus": 0},
-        not his.going_by,
+        True,
         "T9",
     )
     move.to_check.append(
@@ -529,12 +531,15 @@ def _new_exceptions(move: _Move, deal: Deal, side: _Side) -> None:
     gives settles which way it was."""
     went_to = {player: parcel.taker for parcel in deal.out_of(side.id) for player in parcel.players}
     new = {e["player"]: e["amount"] for e in side.way["new_exceptions"]} if side.way else {}
+    open_ = {e["player"] for e in side.way["new_exceptions"] if e["not_sure_because_of"]} if side.way else set()
     ends = dates.a_year_on(move.day).isoformat()
     for player in side.sent:
         claims = side.printed.get(player, [])
         if not claims and player not in new:
             continue
-        judged = _judge_exception(side, claims, new.get(player, 0 if side.way else None), side.pay_known)
+        judged = _judge_exception(
+            side, claims, new.get(player, 0 if side.way else None), side.pay_known and player not in open_
+        )
         if judged.amount == 0:
             continue
         said = f"The {move.team(side.id)} have a new trade exception for {move.name(player)}, until {ends}"
@@ -580,8 +585,8 @@ def _used_exceptions(move: _Move, league: League, side: _Side) -> None:
         if key in left:
             # A site that shows less than before settles which exception it was, and then the rule settles the amount.
             only = len(could) == 1 and all(_left(way).get(key) == left[key] for way in side.ways)
-            only = only and not _not_sure(side.way, key)
-            judged = _judge_exception(side, claims, left[key], side.pay_known and (bool(claims) or only))
+            settled = (bool(claims) or only) and not _not_sure(side.way, key)
+            judged = _judge_exception(side, claims, left[key], side.pay_known and settled)
         elif shrank:
             judged = judge(claims, Limits())
         elif side.way or not side.got or e not in could or e.unclear or claims:

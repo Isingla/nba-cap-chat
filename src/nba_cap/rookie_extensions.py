@@ -40,6 +40,11 @@ def is_averaged(league: League, player: str) -> bool:
     return extension_of(league, player) is not None and not is_unknown(league, player)
 
 
+def seasons_averaged(league: League, player: str) -> int:
+    """This season and every one of the extension, for a player who counts for the average (is_averaged)."""
+    return extension_of(league, player).seasons + 1
+
+
 def assumed_cap(amounts: dict) -> int:
     """Next season's cap for this rule, to the nearest $1,000 like a real one."""
     return round(amounts["cap"] * CAP_RISES / 1000) * 1000
@@ -67,13 +72,16 @@ def fit(league: League, pay: Amount, amounts: dict) -> Amount:
     seasons = his.seasons + 1
     average = round((pay.usual + _all_of_it(his, amounts)) / seasons)
     ranges = [replace(r, down=r.down / seasons, up=r.up / seasons) for r in pay.ranges]  # only about this season
+    bonus, whole = _bonus_doubt(league, his), _whole_bonus(his, league.contract(pay.player))
+    # Except a trade bonus in the extension. Its part for each new season counts in the average too.
+    ranges = [replace(r, up=whole / seasons) if r.doubt == bonus else r for r in ranges]
     if his.going_by and _key(his.player) not in league.trusted:
         ranges.append(Range(not_known, average, inf))
     return replace(pay, usual=average, ranges=tuple(ranges))
 
 
 def bonus_range(league: League, now: Salary, over: bool) -> tuple[Range, ...]:
-    """What the trade bonus in his extension could add to his pay, when the limit on rookie pay leaves any room.
+    """What the trade bonus in his extension could add to his pay this season, if the limit on rookie pay leaves room.
 
     He is owed it on the first trade, even before the extension starts (Article XXIV 2(a)). over is whether the regular
     season is over. Then the part for the new seasons matters too, and that limit isn't about those.
@@ -81,16 +89,24 @@ def bonus_range(league: League, now: Salary, over: bool) -> tuple[Range, ...]:
     his = extension_of(league, now.player)
     if not his or his.trade_bonus == 0 or _no_room(his, now):
         return ()
-    name, most = league.players[now.player].name, inf
+    most = _whole_bonus(his, now)
+    if his.most_this_season is not None and now.cap_hit is not None and not over:
+        most = min(most, his.most_this_season - now.cap_hit - (now.unlikely_bonus or 0))
+    return (Range(_bonus_doubt(league, his), up=most),)
+
+
+def _bonus_doubt(league: League, his: RookieExtension) -> Doubt:
+    what = f"how much the trade bonus in {league.players[his.player].name}'s new extension adds to his pay"
+    return Doubt("T9", what, missing=True)
+
+
+def _whole_bonus(his: RookieExtension, now: Salary) -> float:
+    """The most it can come to over all his seasons, with nothing cut by the limit on rookie pay."""
+    most = inf
     if his.total is not None and not his.is_share and now.cap_hit is not None:
         percent = MOST_TRADE_BONUS if his.trade_bonus is None else his.trade_bonus
         most = round(percent * (now.cap_hit + his.total) / 100)
-    if his.bonus_limit is not None:
-        most = min(most, his.bonus_limit)
-    if his.most_this_season is not None and now.cap_hit is not None and not over:
-        most = min(most, his.most_this_season - now.cap_hit - (now.unlikely_bonus or 0))
-    what = f"how much the trade bonus in {name}'s new extension adds to his pay"
-    return (Range(Doubt("T9", what, missing=True), up=most),)
+    return most if his.bonus_limit is None else min(most, his.bonus_limit)
 
 
 def _no_room(his: RookieExtension, now: Salary) -> bool:
