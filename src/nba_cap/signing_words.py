@@ -383,9 +383,6 @@ NOTES = {
     "clears waivers": "He can only sign once he has cleared waivers that day, at 5 p.m. ET",
     "no playoffs": "He was waived after {day}, so he can't play for a new team in the playoffs",
     "ban on two-way": "That this also stops a two-way deal is our reading of the CBA. No source says it outright",
-    "let go earlier": "We can't see if the {team} waived him or traded him away earlier this season, before his last "
-    "team had him. If they did, with more than about {limit} guaranteed, they can't give him a two-way deal until "
-    "{day}",
     "written guarantee": "He is still owed more than the limit for a two-way deal, but his contract guaranteed no more "
     "than that. That only a written guarantee counts is our reading, from one real case",
     "any years": "We don't know how long {name} has been in the league, but no number of years changes this answer",
@@ -499,7 +496,6 @@ def _notes(move: dict) -> list[str]:
     said = []
     for note in move["notes"]:
         about = {"day": _day(note["day"]) if note.get("day") else "", "name": move["player"]["name"]}
-        about |= {"team": move["team"]["name"], "limit": _money(note.get("limit") or 0)}
         said.append(f"{NOTES[note['note']].format(**about)} (rule {note['rule']}).")
     return said
 

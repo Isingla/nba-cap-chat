@@ -26,6 +26,7 @@ YEARS = 4  # he needs fewer than this many in the league for the whole deal, II 
 WAIT = 30  # days before he can be traded, rule T11
 OUR_READING = "our own reading of the CBA"
 GUESS = "our own guess, because our data doesn't say who signed such an offer"
+NOT_SHOWN = "our own guess, because few players are claimed or traded twice in a season"
 OTHERS_DID = "our own guess, because four teams have given a player a second two-way deal like this since 2023"
 BANS = ("L9", "L13", "L18")
 
@@ -81,7 +82,6 @@ def sign_two_way(league: League, offer: TwoWayOffer, all_ways: bool = False) -> 
         if free.years is None:
             found.notes.append({"rule": "L14", "note": "any years"})
         found.doubts, found.facts = [], []
-        found.notes = [one for one in found.notes if one["note"] != "let go earlier"]
     rests_on = [fact.plain() for fact in found.facts]
     rests_on += [f for check in checks for f in check.get("rests_on", ())] if verdict != "not legal" else []
     move |= {"verdict": verdict, "checks": checks, "unclear": limits.plain(found.doubts), "rests_on": rests_on}
@@ -225,8 +225,8 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
     low, high = amounts["two_way_guarantee_limit"]
     until = season_start(season_after(league.season))
     let_go = [*_waived_from(league, offer, free, amounts), *_traded_from(league, offer, free, amounts)]
-    if not let_go and free.waived and free.waived >= season_start(league.season):
-        found.notes.append({"rule": "L14", "note": "let go earlier", "limit": high, "day": until.isoformat()})
+    if not let_go and _may_hide_an_earlier_team(league, offer, free, amounts):
+        found.facts.append(_no_earlier_team(league, offer, low))
     for one in sorted(let_go, key=lambda one: -one.least):
         if one.least > high:
             facts = tuple(salary_facts(league, one.rows)) if one.surely <= high else ()
@@ -243,6 +243,35 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
                 found.facts.append(_two_way_guarantee(league, offer, low))
         elif one.owed > low:
             found.notes.append({"rule": "L14", "note": "written guarantee"})
+
+
+def _may_hide_an_earlier_team(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict) -> bool:
+    """Could this team have let him go earlier this season with too much guaranteed, without our data showing it?
+
+    The data has no trace of a team whose waived player was claimed, or of a trade before his last one. But what his
+    contract guaranteed goes along to the next team, and the one that waives him in the end still owes it. So if no
+    team owes him more than the limit, no earlier one can have guaranteed more. A buyout can hide it, and a two-way
+    deal leaves no debt, but two_way_seasons.csv has the teams he was on one with.
+    """
+    since = season_start(league.season)
+    if free.waived and free.waived < since or not free.waived and "waived" not in free.unknown:
+        return False
+    his = [one for one in league.let_go if one.player == offer.player]
+    left = [one for one in his if one.ended >= since]
+    last_season = {one.team for one in his} - {one.team for one in left}
+    teams = {s.team for s in league.salaries if s.player == offer.player and s.status == "waived"} - last_season
+    held, low = league.on_waivers.get(offer.player), amounts["two_way_guarantee_limit"][0]
+    could_be = [_owed(league, _owed_rows(league, offer, team))[1] for team in teams]
+    if held and held.contract[0].status != "two-way" and not teams - {held.contract[0].team}:  # we still have it
+        could_be = [_in_writing(league, offer, free, amounts, held.contract, "waived").most]
+    return any(one.bought_out is not False for one in left) or any(most > low for most in could_be)
+
+
+def _no_earlier_team(league: League, offer: TwoWayOffer, low: int) -> Fact:
+    name, team = league.players[offer.player].name, league.teams[offer.team].name
+    what = f"that the {team} didn't let {name} go earlier this season with more than ${low:,} guaranteed. Our data "
+    what += "doesn't show a team whose player was then claimed or traded on"
+    return Fact(("earlier team", offer.team, offer.player), "L14", what, None, NOT_SHOWN, ())
 
 
 def _how_much_was_guaranteed(
@@ -268,8 +297,7 @@ def _two_way_guarantee(league: League, offer: TwoWayOffer, low: int) -> Fact:
 
 
 def _waived_from(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dict) -> list[_Guaranteed]:
-    """The contracts this team waived him from since July 1. Our data has none for a team that owes him nothing, which
-    is right if nothing was guaranteed, and misses it if another team claimed him."""
+    """The contracts this team waived him from since July 1, as far as our data shows (_may_hide_an_earlier_team)."""
     since, held = season_start(league.season), league.on_waivers.get(offer.player)
     if not free.waived and "waived" not in free.unknown:  # the end of a 10-day deal isn't a waiver
         return []

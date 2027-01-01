@@ -228,7 +228,9 @@ def test_a_team_that_waived_him_may_have_guaranteed_too_much(sign, amount, verdi
     if verdict != "legal":
         assert "how much of his pay Corwin Applegate's contract guaranteed" in told(move)[0]
     assert ("between the two" in str(told(move))) == (90_957 < amount <= 91_000)
-    assert sign("Goats", "Applegate", "two-way", 1)["verdict"] == "legal"
+    # Another team may have had him before, and our data wouldn't show it
+    other = "legal" if verdict == "legal" else "likely legal"
+    assert sign("Goats", "Applegate", "two-way", 1)["verdict"] == other
 
 
 def test_a_small_debt_that_is_not_confirmed_makes_it_likely(sign):
@@ -271,12 +273,31 @@ def test_a_two_way_deal_can_guarantee_too_much_as_well(sign, waived):
     assert sign("Goats", "Applegate", "two-way", 1)["verdict"] == "legal"
 
 
-def test_what_our_data_cannot_show_is_said(sign, words, league):
-    """A team whose waived player was claimed leaves no trace in the data."""
+@pytest.mark.parametrize(
+    ("amount", "bought_out", "verdict"),
+    [
+        (90_957, "no", "legal"),
+        (90_958, "no", "likely legal"),
+        (1_000, "yes", "likely legal"),
+        (1_000, "", "likely legal"),
+    ],
+)
+def test_a_team_our_data_does_not_show_may_have_let_him_go(sign, amount, bought_out, verdict):
+    """If the Gulls waived him and the Goats claimed him, the data has no trace of the Gulls. But the Goats, who waived
+    him in the end, then owe all that was guaranteed. So if that is under the limit, it was for the Gulls too."""
+    edits = [
+        let_go(f"RDG,9102,2026-12-03,no,{bought_out},2026-27,,made up"),
+        owed(amount, team="RDG"),
+        free_agent("1", "2026-12-01", "2026-12-03", "1357763"),
+    ]
+    move = sign("Gulls", "Applegate", "two-way", 1, edits=edits)
+    assert move["verdict"] == verdict
+    assert verdict == "legal" or "didn't let Corwin Applegate go earlier this season" in told(move, "rests_on")[0]
+
+
+def test_nobody_owes_him_anything(sign):
     edits = [free_agent("1", "2026-12-01", "2026-12-03", "1357763")]
     assert sign("Gulls", "Applegate", "two-way", 1, edits=edits)["verdict"] == "legal"
-    said = words("sign", "Gulls", "Applegate", "two-way", 1, "--data", league.folder)
-    assert "We can't see if the Harbor City Gulls waived him or traded him away earlier this season" in said
 
 
 def test_last_season_does_not_count(sign):
@@ -322,7 +343,7 @@ def test_what_his_contract_guaranteed_decides(plan, words, league, guaranteed, v
         said = words("scenario", *typed, "--data", league.folder)
         assert "can't give him a two-way deal until July 1, 2027" in said
     other = plan(moves[0], ("sign", "Goats", *moves[1][2:]))["moves"][1]
-    assert other["verdict"] == "legal"
+    assert other["verdict"] == ("legal" if verdict == "legal" else "likely legal")
 
 
 @pytest.mark.parametrize(
