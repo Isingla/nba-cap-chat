@@ -42,7 +42,7 @@ def problems(data: Path) -> list[str]:
         named = [note["given"] for note in sign("Pistons", higher, 5)["notes"] if note["note"] == "awards"]
         if over(sign("Pistons", higher, 5)) or named != [AWARD]:
             found.append(f"${higher:,} from the Pistons should be allowed because of {AWARD}, and it names {named}")
-        # Nobody saved who held whose rights that day, so for the Bulls the answer asks if he had his last deal with them.
+        # Nobody saved who held whose rights that day, so the Bulls' answer asks if they had him last.
         bulls = sign("Bulls", higher, 4)
         if bulls["verdict"] == "legal" or not any("had his last deal with" in one["what"] for one in bulls["unclear"]):
             found.append(
