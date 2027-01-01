@@ -786,13 +786,11 @@ def _signed(league: League, offer: Offer, deal: _Deal, way: _Way, amounts: dict)
 
 def who_traded_him_away(league: League, player: str, facts: TradeFacts) -> TradeFacts:
     """The facts of a new deal with the teams that traded him away since the last Finals, where we know them (L13)."""
-    held, his = league.on_waivers.get(player), league.draft_rights.get(player)
-    if his:
-        away = his.traded_away_by
-    elif held and held.facts and "traded_away_by" not in held.facts.unknown:  # waived by an earlier made-up move
-        away = held.facts.traded_away_by
-    else:
+    # While a team holds his draft rights, that list says it, and his row among the free agents doesn't.
+    his = league.draft_rights.get(player) or league.free_agents.get(player)
+    if not his or his.traded_away_by is None:
         return facts
+    away = his.traded_away_by
     return replace(facts, traded_away_by=away, unknown=facts.unknown - {"traded_away_by"})
 
 

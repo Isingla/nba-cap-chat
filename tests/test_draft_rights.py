@@ -213,7 +213,7 @@ def test_someone_whose_rights_a_team_holds_is_not_an_unknown_player(sign, words)
 
 def test_a_player_who_signs_leaves_the_list_and_who_sent_his_rights_is_kept(plan):
     """In August, Thornquist is on both lists, because his team can let him be signed. The Goats sent his rights."""
-    edits = [("free_agents.csv", "9101,", "9301,0,0,none,,,,made up\n9101,")]
+    edits = [("free_agents.csv", "9101,", "9301,0,0,none,,,,none,made up\n9101,")]
     answer = plan(("sign", "Herons", "Thornquist", "minimum", "1"), edits=edits)
     assert answer["moves"][0]["verdict"] in ("legal", "likely legal")
     (herons,) = answer["cap_sheets"]
@@ -260,7 +260,7 @@ def test_a_hold_has_to_be_with_the_team_that_has_his_rights(words, league):
     assert "hold_off is yes, but holds.csv has a hold for him" in said and "holds.csv has him with PNH" in said
 
 
-THORNQUIST_IS_FREE = ("free_agents.csv", "9101,", "9301,0,0,none,,,,made up\n9101,")
+THORNQUIST_IS_FREE = ("free_agents.csv", "9101,", "9301,0,0,none,,,,none,made up\n9101,")
 
 
 def test_no_other_team_can_sign_him(sign):

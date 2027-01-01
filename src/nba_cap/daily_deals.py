@@ -11,7 +11,7 @@ from fractions import Fraction
 
 from . import dates
 from .assets import RIGHTS, CapException, TradedAway, from_a_cell
-from .data import NEW_DEAL, HardCap, League, Player, Salary
+from .data import NEW_DEAL, HardCap, League, Player, Salary, layout
 from .day import AskOwner, Done, Line, Now, RightsTrade, rows
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
@@ -29,6 +29,7 @@ TOOLS = {  # the rule behind each way to pay a player, and what the data calls i
     "T3": "trade",
 }
 RAISE = Fraction(8, 100)  # rule S10: the most a season can go up or down, as a share of the first one
+HAS_IT = ("trade_facts.csv", "free_agents.csv")  # the files that say who traded a player away
 PAID_BY = {name: rule for rule, name in TOOLS.items()}
 
 
@@ -325,13 +326,44 @@ def waived_after_trade(player: str, team: str, day: str, contract: Sequence[Sala
 
 
 def traded_away_by(now: Now, line: Line, let_go: str = "") -> tuple[TradedAway, ...] | None:
-    """Rule L13: the teams that traded him away since the last Finals game, from the log's own words and what the log
-    leaves out. let_go is the day he was waived, if only our own list has that. If we started without knowing, the log
-    can't tell us either, so it's what a person filled in since then, or None."""
-    if any(not row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)):
-        cell = next((row["traded_away_by"] for row in now.rows("trade_facts.csv", player_id=line.player)), "")
-        return from_a_cell(cell) if cell else None
+    """Rule L13: the teams that traded him away since the last Finals game, from what we started with, the log's own
+    words and what the log leaves out. let_go is the day he was waived, if only our own list has that. If we started
+    without knowing, the log can't tell us either, so it's what a person filled in since then, or None."""
+    if "" in _at_the_start(now, line.player):
+        cells = [row["traded_away_by"] for name in HAS_IT for row in now.rows(name, player_id=line.player)]
+        filled_in = next(filter(None, cells), "")
+        return from_a_cell(filled_in) if filled_in else None
     return _trades_and_waivers(now, line, let_go)[0]
+
+
+def traded_away_once_waived(now: Now, line: Line, by: str, files: dict[str, str]) -> tuple[TradedAway, ...] | None:
+    """The same once the team called by has waived him. files are from before that. His row in them says
+    what it was until then, and last_trades.csv who sent him to that team: a trade the log missed is only there."""
+    cell = next((row["traded_away_by"] for row in rows(files, "trade_facts.csv", player_id=line.player)), "")
+    if not cell:
+        return traded_away_by(now, line)
+    sent_there = {row["team"] for row in rows(files, "last_trades.csv", player_id=line.player, traded_to=by)}
+    return after_waiver(from_a_cell(cell), sent_there | sent_to_waiver(now, line))
+
+
+def _at_the_start(now: Now, player: str) -> list[str]:
+    """What the data we started with says about it, in its one row about him. "" is not known. His row among the free
+    agents doesn't count while a team holds his draft rights, because that list says it then. Nor does it in data from
+    before that file had the column: it says nothing about him, and the log does."""
+    found = [row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=player)]
+    if (
+        found
+        or not _free_at_the_start(now, player)
+        or "traded_away_by" in layout(now.start).not_known.get("free_agents.csv", {})
+    ):
+        return found
+    return [row["traded_away_by"] for row in rows(now.start, "free_agents.csv", player_id=player)]
+
+
+def _free_at_the_start(now: Now, player: str) -> bool:
+    """Was he a free agent in the data we started with, and nobody had his draft rights?"""
+    held = player in now.league.draft_rights or rows(now.start, "draft_rights.csv", player_id=player)
+    return not held and bool(rows(now.start, "free_agents.csv", player_id=player))
 
 
 def sent_to_waiver(now: Now, line: Line) -> set[str]:
@@ -366,6 +398,8 @@ def _rights_trades(now: Now, player: str) -> list[RightsTrade]:
     That row is gone once he signs, and then the teams are in his trade_facts.csv row. Both have the teams that sent
     his rights, in order, and each sent them to the next. The last one sent them to the team he first signed with."""
     written = [one for one in now.seen.rights_trades if one.player == player]
+    if _free_at_the_start(now, player):  # whoever got his rights let him go, so it isn't the team he signed with
+        return written
     if his := now.league.draft_rights.get(player):
         away, holder = his.traded_away_by, his.team
     else:
@@ -388,7 +422,7 @@ def _not_in_log(
     and the league leaves trades of draft rights out of it. rights are the ones a person wrote down. For a player we
     started with they are in his row already, so there they only say who got him."""
     logged = {(_sent_by(one, names), day) for one in his if one.kind == "trade" for day in (one.day, "")}
-    cells = [row["traded_away_by"] for row in rows(now.start, "trade_facts.csv", player_id=line.player)]
+    cells = _at_the_start(now, line.player)
     sent = {one.team: one for one in rights}  # nobody's rights went through one team twice so far
     written = [TradedAway(one.team, date.fromisoformat(one.day), RIGHTS) for one in sent.values()]
     began = [one for cell in cells for one in from_a_cell(cell)] if cells else written
@@ -397,6 +431,7 @@ def _not_in_log(
     # Whoever got his draft rights last is the first team the log has him with.
     first = min(his, key=lambda one: one.day, default=line)
     had = _sent_by(first, names) if first.kind == "trade" else first.team
+    had = "" if _free_at_the_start(now, line.player) else had
     return away, {
         one.team: (sent[one.team].traded_to if one.team in sent else had)
         if one.but == RIGHTS

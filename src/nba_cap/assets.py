@@ -314,9 +314,12 @@ class FreeAgent:
     off_two_way: bool = False  # his own team is moving him from a two-way deal to a regular one (rule S18)
     signed_as_free_agent: bool | None = True  # rule M3: for a two-way deal, if he signed that one so
     not_cleared: str = ""  # what we go by while it isn't confirmed that nobody claimed him (rule S16)
+    traded_away_by: "tuple[TradedAway, ...] | None" = None  # since the last Finals game (rule L13). He takes it along
 
 
-def free_agents(rows: list[Row], players: Collection[str], signed: Collection[str]) -> dict[str, FreeAgent]:
+def free_agents(
+    rows: list[Row], teams: Collection[str], players: Collection[str], signed: Collection[str]
+) -> dict[str, FreeAgent]:
     """signed is every player with a contract this season. He can't be a free agent too."""
     unique(rows, "player_id")
     found = {}
@@ -346,6 +349,7 @@ def free_agents(rows: list[Row], players: Collection[str], signed: Collection[st
             unknown=frozenset() if row.cells["waived"] else frozenset(["waived"]),
             years_by=years_by,
             not_cleared=not_cleared,
+            traded_away_by=_traded_away(row, teams) if row.cells["traded_away_by"] else None,
         )
     return found
 
