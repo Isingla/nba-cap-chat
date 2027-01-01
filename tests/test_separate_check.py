@@ -96,12 +96,26 @@ def rumors(title="Nothing happened", day="2026-10-01", players=(), text=""):
     return f'<article>{script}<div class="entry-content"><p>{text}</p></div></article>'
 
 
+LIST = "https://www.hoopsrumors.com/2026/11/2026-27-in-season-nba-trades.html"
+
+
+def trade_list(*trades):
+    """Hoops Rumors' list of trades. Each one has its day and what each team got. It has the newest first."""
+    shown = ""
+    for day, gets in trades:
+        got = "".join(f"<li>{team} acquire {what}.</li>" for team, what in gets.items())
+        shown += f"<p><strong>{day}</strong></p><ul>{got}</ul>"
+    return f'<div class="entry-content"><p>Every trade.</p>{shown}</div>'
+
+
+SWAPPED = ("December 28", {"Gulls": "Abner Whitlock", "Goats": "Jasper Fairweather"})
 GOATS = {"out": (WHITLOCK,), "into": (FAIRWEATHER,)}
 GULLS = {"out": (FAIRWEATHER,), "into": (WHITLOCK,)}
 NEW = ("12/28/27", "TPE (Abner Whitlock)", 1_000_000)
 PAGES = {
     LOG: log(WAIVED, *SWAP),
-    MOVES: rumors(),
+    MOVES: rumors() + f'<a href="{LIST}">Trades</a>',
+    LIST: trade_list(SWAPPED),
     "https://www.hoopsrumors.com/players/montague-saltmarsh": rumors(),
     at("PNH"): sheet("PNH", out=(SALTMARSH,), dead=[("Montague Saltmarsh", OWED)]),
     at("RDG"): sheet("RDG", **GOATS, exceptions=[NEW]),
@@ -141,7 +155,7 @@ def world(tmp_path, start):
             found = json.loads((self.check() / run.ANSWERS).read_text())
             return found if about is None else {tuple(f["about"]): f for f in found["facts"]}[about]
 
-        def job(self):
+        def job(self, *announced):
             """The real daily job on the same pages. What only it reads says nothing."""
 
             def read(url):
@@ -157,7 +171,9 @@ def world(tmp_path, start):
 
             ids = {code: Ids(one["league"], one["balldontlie"]) for code, one in TEAMS.items()}
             years = {SALTMARSH: 9, WHITLOCK: 5, FAIRWEATHER: 5}
-            return update(self.practice, self.now, start, {}, ",".join(COLUMNS) + "\n", years, read, ids)
+            links = ",".join(COLUMNS) + "\n"
+            text = "day,kind,team,player_id,name,text,link\n" + "".join(f"{one}\n" for one in announced)
+            return update(self.practice, self.now, start, {}, links, years, read, ids, text if announced else None)
 
         def compare(self, mine=None):
             mine = mine or run.newest(self.mine)
@@ -168,6 +184,12 @@ def world(tmp_path, start):
             text = path.read_text()
             assert text.count(old) == 1, f"{old!r} is in {name} {text.count(old)} times"
             path.write_text(text.replace(old, new))
+
+        def against(self):
+            """The newest answers against the job's folder, without asking if both saw the same log."""
+            mine = run.newest(self.mine)
+            answers, sources = (json.loads((mine / one).read_text()) for one in (run.ANSWERS, run.SOURCES))
+            return compare.compare(answers, start, run.job_in(self.practice), sources)
 
     World.start = start
     return World()
@@ -198,9 +220,17 @@ def test_when_the_job_is_right_every_fact_is_the_same(both):
     assert found["serious"] == [] and found["counts"]["different"] == found["counts"]["not checked"] == 0
     assert found["counts"]["only the job has it"] == found["counts"]["only the check has it"] == 0
     same = [row["about"][0] for row in found["facts"] if row["status"] == "same"]
-    assert sorted(same) == ["cleared"] + ["contract"] * 2 + ["move"] * 2 + ["owed"] + ["team"] * 3 + [
-        "trade exception"
-    ] + ["waivers end"]
+    assert sorted(same) == sorted(
+        ["cleared"]
+        + ["contract"] * 2
+        + ["move"] * 2
+        + ["owed"]
+        + ["team"] * 3
+        + ["trade exception"]
+        + ["waivers end"]
+        + ["cannot go to", "combine date"] * 2
+        + ["trade date", "traded away by"] * 3
+    )
 
 
 def test_its_own_answers_are_the_hand_worked_ones(world):
@@ -359,7 +389,7 @@ def test_none_of_the_jobs_code_is_loaded():
     )
     loaded = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.split()
     mine = {name for name in loaded if name.startswith("nba_cap.separate_check")}
-    assert set(loaded) - mine == {"nba_cap", "nba_cap.facts"} and len(mine) == 9
+    assert set(loaded) - mine == {"nba_cap", "nba_cap.facts"} and len(mine) == 15
 
 
 # Moves that aren't in the log, and pages that can't be used
@@ -842,25 +872,30 @@ def test_a_player_waived_by_a_team_he_was_not_on_by_our_count(both):
     assert status(found, "team", WHITLOCK) in ("not checked", "only the check has it")
 
 
+HE_IS_WAIVED = (
+    f"2026-12-29,waive,PNH,{WINTERBOURNE},Emeric Winterbourne,Herons waived him.,https://www.nba.com/pnh/news/x"
+)
+
+
 @pytest.mark.parametrize("caught_up", [False, True])
-@pytest.mark.parametrize("log_day", [None, "2026-12-30", "2026-12-31"])
+@pytest.mark.parametrize("log_day", [None, "2026-12-29", "2026-12-30"])
 def test_a_right_move_that_a_person_added_is_not_called_wrong(both, log_day, caught_up):
     """The Herons waived Winterbourne, and the log didn't have it. Later it does, sometimes on another day."""
-    by_hand(both, f"Announced waive 2026-12-30 PNH {WINTERBOURNE}", *["Waive 9"] * (caught_up and bool(log_day)))
-    (row,) = rows_of(both, WINTERBOURNE)
-    both.plant("salaries.csv", row, row.replace(",active,3612737", ",waived,1535621"))
+    both.now = NOW.replace(hour=14)
+    both.job(HE_IS_WAIVED)
     if log_day:
         waived = line("Waive 9", WINTERBOURNE, "emeric-winterbourne", "PNH", day=log_day)
         both.pages[LOG] = log(WAIVED, *SWAP, waived)
-    both.now = NOW.replace(hour=14)
+        if caught_up:
+            both.now = NOW.replace(hour=15)
+            both.job(HE_IS_WAIVED)
     both.check()
-    answers = json.loads((run.newest(both.mine) / run.ANSWERS).read_text())
-    found = compare.compare(answers, both.start, run.job_in(both.practice))
-    rows = {tuple(row["about"][:2]): row["status"] for row in found["facts"]}
-    if log_day == "2026-12-30":
-        assert rows[("move", "Waive 9")] == "same" and rows[("team", WINTERBOURNE)] == "same"
-    else:
-        assert not found["serious"]
+    found = both.against()
+    assert found["serious"] == []
+    what = "same" if log_day else "for a person"
+    assert status(found, "team", WINTERBOURNE) == status(found, "trade date", WINTERBOURNE) == what
+    ends = "same" if log_day == "2026-12-29" else "for a person"
+    assert status(found, "waivers end", WINTERBOURNE) == ends
 
 
 def test_a_move_a_person_added_excuses_nothing_else(both):
@@ -878,8 +913,7 @@ def test_a_move_a_person_added_for_another_team_does_not_excuse_a_missed_one(bot
     both.pages[LOG] = log(WAIVED, *SWAP, line("Waive 9", WINTERBOURNE, "emeric-winterbourne", "PNH", day="2026-12-29"))
     both.now = NOW.replace(hour=14)
     both.check()
-    answers = json.loads((run.newest(both.mine) / run.ANSWERS).read_text())
-    found = compare.compare(answers, both.start, run.job_in(both.practice))
+    found = both.against()
     assert (["move", "Waive 9"], "only the check has it") in serious(found)
 
 
@@ -899,7 +933,7 @@ def test_a_later_waiver_does_not_excuse_a_trade_on_the_wrong_day(both):
 
 def test_a_day_that_does_not_exist_only_loses_that_page(world):
     world.pages[at("RDG")] = sheet("RDG", **GOATS, exceptions=[("2/29/27", "TPE (Abner Whitlock)", 1_000_000)])
-    world.pages[MOVES] = rumors().replace('"about": []', '"about": ["text"]')
+    world.pages[MOVES] = PAGES[MOVES].replace('"about": []', '"about": ["text"]')
     answers = world.answers()
     assert len(answers["not_read"]) == 2 and answers["facts"]
 

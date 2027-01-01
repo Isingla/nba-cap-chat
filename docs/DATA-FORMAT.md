@@ -663,7 +663,7 @@ two have in common. In the private repo the command is `python3 separate_check.p
 | File | What it holds |
 |---|---|
 | `sources.json` | What each site said, already read into rows. The stories' text isn't kept, only the sentence that says what happened |
-| `answers.json` | `saved_at`, `moves` (each one in the log, and where else it was found), `facts` and `outside_log`, stories about moves that the log doesn't have |
+| `answers.json` | `saved_at`, `today`, `moves` (each one in the log, and where else it was found), `facts`, `open_picks` (every pick a trade could have moved without the list naming it, and who could have it now) and `outside_log`, stories about moves that the log doesn't have |
 | `compared.json` | Added by the second step: every fact with both answers and a status, which answers were compared, and the `serious` ones |
 
 What it works out:
@@ -672,26 +672,40 @@ What it works out:
 - every season of every deal: one that is traded or claimed goes along as it is, and nobody else's changes
 - what a team owes someone it waived (S17). An amount that is only on Capsheets is never enough: our own math has to give it too
 - what each team has left of its trade exceptions (T1 to T8)
+- who can get each pick after a trade and the protection it moved with (#206). The log only says "draft consideration", so this comes from
+  Hoops Rumors' list of the season's trades, and only if every word about the pick is one the check knows. Nobody else's picks change
+- who has a player's draft rights (P5), and whose hold he is: one ends when he signs (M5), and a first-round pick's goes along with his rights (M6)
+- when a player can be traded (T11, T12, T16, T17) and combined with others (T13), who can't get him back (L13), and whose offer was matched (T14)
+- an extension of a rookie deal (L12). It goes along in a trade or a claim, and its trade bonus is gone after the first trade
+- that an old row in `linked_firsts.csv` is gone once one of its picks was traded
 
 What stays `not checked`, each with its reason: what a new deal, an extension or a 10-day deal pays (#187) and the exceptions it used,
 trade exceptions after a trade bonus, cap room, pay that wasn't guaranteed (L2) or a rookie extension (L12), a player one team waived twice, exceptions for
-injured players and the trade that sends such a player (L15), and later seasons that could be given up or stretched.
+injured players and the trade that sends such a player (L15), and later seasons that could be given up or stretched. And:
 
-What it doesn't look at: picks, holds, rookie extensions, bonuses, dates in `trade_facts.csv`, who traded a free agent away and the other files. `compared.json` counts the rows the job changed there in `rest`.
+- picks in a trade that the list doesn't have yet, calls not official, or describes in words that fit more than one pick. A wrong team that no trade
+  could have given the pick to is still serious
+- when a player can be traded after an extension that isn't of a rookie deal (T12), because it goes by what that pays, or after his deal became a
+  two-way deal. A day that no rule gives is still serious
+- when someone can be combined if his new team may have used cap room, what a new rookie extension pays, also after a trade, and a new row in `linked_firsts.csv`
+- how picks go together, such as "the better of two", when the list says only which picks moved
+- the rookie extension of a waived player. It stays in the file until he signs or is claimed
+
+What a pick turns into if it never arrives is left out of the list, so such a second-round pick is `for a person`. So is a pick whose words fit two answers.
+
+What it doesn't look at: bonuses, vetoes, and the other columns and files, such as a pick's `frozen`. `compared.json` counts the rows the job changed there in `rest`.
 
 | Status | What it means |
 |---|---|
 | `same`, `different` | The two have the same answer or not. An amount can be $1 off |
 | `only the job has it`, `only the check has it` | A move or a fact that the other one doesn't have. An option, a guarantee or an amount from before the moves that became confirmed is listed here too, because the log never shows those |
-| `being checked` | The job itself says that it isn't confirmed yet. The note says if the two differ so far |
+| `being checked` | The job itself says that it isn't confirmed yet. The note says if the two differ so far. Also what the job always leaves to a person, such as draft rights and the taker's own pick in a swap, while it still says what it did at the start |
 | `not checked` | The check can't work it out. It never counts as the same |
-| `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these |
+| `for a person` | Every hard cap that is new, changed or gone, and a move that may have brought one when the job has none as strict. The check doesn't decide these. Also what is right after a move that only a person or the list has, and a pick whose teams are right and whose words the check can't read |
 
 `serious` is a wrong fact that the job calls confirmed, a move it missed or put on the wrong day, or a change with no move behind it. Nothing is compared
-without the log, or when the two ran on different days or the job read more of the log than the check. What a player's own move from `announced.csv`
-changed for him is `for a person`, not serious, until the log has that move on the same day. Three right answers still show
-as serious: a trade exception that an added claim used, what the old team owes after an added claim, and its dead money when he signs elsewhere after an
-added waiver.
+without the log, or when the two ran on different days or the job read more of the log than the check. A move that a person added in `announced.csv` is worked out like one in the
+log. What is right then is `for a person` until the log has the move too, because only a person says that he made it. What is wrong is still serious.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and
