@@ -239,7 +239,7 @@ team. A 10-day deal that runs out is neither a waiver nor a trade. It sets off n
 | `going_by` | Whose word it is, while that isn't confirmed. Without a figure, the limits are then only that source's. Empty when it's confirmed |
 | `source` | Never empty |
 
-With no figure, no limits and no source, nobody knows, and the answer is "can't tell".
+With no figure, no limits and nobody in `going_by`, nobody knows, and the answer is "can't tell".
 
 ## two_way_seasons.csv
 The seasons each player spent on two-way deals with each team, because three with one team is the most (rule L19). One row for each player, team

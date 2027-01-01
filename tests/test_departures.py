@@ -5,6 +5,7 @@ On the Herons, Winterbourne (9070) makes $3,612,737 this season, all of it guara
 """
 
 import json
+from dataclasses import replace
 
 import pytest
 from conftest import LEAGUE
@@ -14,6 +15,7 @@ from test_daily_trades import DAY, WHITLOCK, got, saved
 
 from nba_cap.daily import run
 from nba_cap.data import BadData
+from nba_cap.departures import leaving
 from nba_cap.records import build, league_of
 
 NAME = "departures.csv"
@@ -138,6 +140,42 @@ def test_a_claim_still_goes_in_after_a_person_filled_it_in(start):
     records = first.records | {"2026-12-29": json.dumps({"moves": [move]})}
     result = fine(run("2026-12-31", evidence, start, records))
     assert rows(result, WINTERBOURNE, NAME) == ["PNH,9070,2026-12-28,waived,HCG,no,3000000,,,"]
+
+
+def test_a_claim_finds_the_row_of_a_waiver_the_log_dates_a_day_later(start):
+    """An announced waiver goes in under its own day, and the log's line for it can have the next one."""
+    _, evidence = claimed(WINTERBOURNE)
+    waiver, claim = evidence["log"]["lines"]
+    other = moved("waive", "LKF", "2026-12-28", "9036", "Waive 3")
+    announced = waiver | {"id": "Announced waive 2026-12-28 PNH 9070", "link": "https://www.nba.com/herons/news/w"}
+    only_announced = evidence | {"log": evidence["log"] | {"lines": [other]}, "announced": [announced]}
+    first = fine(run("2026-12-29", only_announced, start, {}))
+    lines = [other, waiver | {"day": "2026-12-29"}, claim | {"day": "2026-12-31"}]
+    later = evidence | {"log": evidence["log"] | {"lines": lines}, "announced": [announced]}
+    result = fine(run("2026-12-31", later, start, first.records))
+    assert rows(result, WINTERBOURNE, NAME) == ["PNH,9070,2026-12-28,waived,HCG,no,3612737,,,"]
+
+
+@pytest.mark.parametrize(("says", "guaranteed"), [("yes", "3612737"), ("no", "0")])
+def test_what_january_10_guarantees_is_not_in_the_contract(start, says, guaranteed):
+    """The job itself turns "no" into "yes" that day, so it knows what the contract said before."""
+    old = "PNH,2026-27,9070,active,3612737,0,0,,"
+    start = edited(start, "salaries.csv", f"{old}yes,", f"{old}{says},")
+    other = moved("waive", "LKF", "2027-01-09", "9036", "Waive 3")
+    _, before = day_of(other, today="2027-01-11")
+    first = run("2027-01-11", before, start, {})
+    assert ",active,3612737,0,0,,yes," in first.files["salaries.csv"]
+    _, evidence = day_of(other, moved("waive", "PNH", "2027-01-12", "9070", "Waive 11"), today="2027-01-13")
+    result = run("2027-01-13", evidence, start, first.records)
+    assert rows(result, WINTERBOURNE, NAME) == [f"PNH,9070,2027-01-12,waived,,no,{guaranteed},,,"]
+
+
+def test_bonuses_he_could_earn_are_not_guaranteed(start):
+    league = league_of(start)
+    row = replace(league.contract_rows(WINTERBOURNE)[0], guaranteed="yes", checking="")
+    facts = league.trade_facts | {WINTERBOURNE: replace(league.trade_facts[WINTERBOURNE], likely_bonus=12_737)}
+    league = replace(league, trade_facts=facts, bonuses=())
+    assert leaving(league, [row], "waived").guaranteed == 3_600_000
 
 
 def test_data_without_the_file_still_gets_the_move_and_a_person_is_told(start):

@@ -29,7 +29,7 @@ from . import (
 from .assets import CLEARED as CLEARED_WAIVERS
 from .assets import LOCKED_UNDER, UNUSED_OPTION, WAIVED, TradeFacts, in_a_cell
 from .daily_again import CHECKING, as_record
-from .daily_deals import off_waivers, traded_away_once_waived, waived_after_trade
+from .daily_deals import departure, off_waivers, traded_away_once_waived, waived_after_trade
 from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
 from .day import (
@@ -49,7 +49,6 @@ from .day import (
     without_later,
 )
 from .dead_money import DAYS_ON_WAIVERS, NOT_CLEARED, dead_money
-from .departures import as_cells, leaving, to_ask
 from .facts import day_in_words, figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import CLEARED, DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
@@ -300,7 +299,10 @@ def _now(
 ) -> Now:
     """The league just before a move. A move that was announced has its own link in place of the log's."""
     said = replace(seen, log_link=line.link or seen.log_link)
-    return Now(files, league_of(files), said, day, partial(_without, start, records), _known(records), start)
+    return Now(
+        *(files, league_of(files), said, day, partial(_without, start, records), _known(records), start),
+        in_writing=partial(league_days.in_writing, start, records),
+    )
 
 
 def _before_guarantee(
@@ -484,11 +486,9 @@ def _waiver(line: Line, now: Now) -> Done | None:
         facts.append({"file": "on_waivers.csv", "add": row} | about | {"state": state})
     if change := waived_after_trade(line.player, line.team, line.day, contract, now):
         facts.append({"file": "last_trades.csv", **change, "state": "confirmed", "rule": "L13"} | checked)
-    gone = leaving(replace(league, day=date.fromisoformat(line.day)), contract, WAIVED)
-    facts.append({"file": "departures.csv", "add": as_cells(gone)} | about)
-    facts[-1]["state"] = CHECKING if gone.going_by else "confirmed"
-    facts[-1]["rule"] = "L14"
-    to_check = [ask] if (ask := to_ask(league, gone)) else []
+    row, sure, to_check = departure(now, replace(league, day=date.fromisoformat(line.day)), contract, WAIVED)
+    facts.append({"file": "departures.csv", "add": row} | about)
+    facts[-1] |= {"state": "confirmed" if sure else CHECKING, "rule": "L14"}
     if contract[0].status == "active":  # a two-way deal has nothing to buy out or stretch
         last = {"team": line.team, "player_id": line.player, "ended": clears}
         last["deal_ends"] = deal_ends(contract) or contract[-1].season + UNUSED_OPTION

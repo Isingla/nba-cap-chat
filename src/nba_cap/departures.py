@@ -6,6 +6,7 @@ from dataclasses import replace
 from math import inf
 
 from .assets import WAIVED, Departure
+from .bonuses import bonuses_in
 from .data import League, Salary
 from .dead_money import guaranteed_in_writing
 from .facts import figures
@@ -43,7 +44,9 @@ def with_departure(league: League, contract: Sequence[Salary], how: str) -> Leag
 
 def claimed(league: League, player: str, team: str) -> League:
     """The same once a team has claimed him. His last waiver is the one that counts."""
-    his = [one for one in league.departures or () if one.player == player and one.how == WAIVED]
+    if league.departures is None:
+        return league
+    his = [one for one in league.departures if one.player == player and one.how == WAIVED]
     if not his:
         return league
     last = max(his, key=lambda one: one.day)
@@ -77,11 +80,13 @@ def to_ask(league: League, one: Departure) -> str | None:
 
 
 def _as_far_off_as_it_can_be(league: League, contract: Sequence[Salary]) -> Iterator[list[Salary]]:
-    """The contract with every unconfirmed season as low as it could be, as we have it, and as high."""
+    """The contract with every unconfirmed season as low as it could be, as we have it, and as high. Bonuses he could
+    earn aren't guaranteed, so they are left out."""
 
     def with_pay(row: Salary, sign: int) -> Salary:
-        off = sum(r.up if sign > 0 else -r.down for r in salary_ranges(league, row))
-        return replace(row, cap_hit=None if off == inf else row.cap_hit + off) if off else row
+        off = sum(r.up if sign > 0 else -r.down for r in salary_ranges(league, row)) if sign else 0
+        unknown = row.cap_hit is None or off == inf
+        return replace(row, cap_hit=None if unknown else max(row.cap_hit + off - bonuses_in(league, row), 0))
 
     for sign in (-1, 0, 1):
-        yield [with_pay(row, sign) if sign else row for row in contract]
+        yield [with_pay(row, sign) for row in contract]

@@ -29,10 +29,9 @@ from .assets import (
     once_owned_cell,
 )
 from .bonuses import Arrival, arrives
-from .daily_deals import two_way_season
+from .daily_deals import departure, two_way_season
 from .data import TRADE_BONUS, League, Salary, why_far_off
 from .day import AskOwner, Done, Evidence, Line, Now, PickSaid, pay_report
-from .departures import as_cells, leaving, to_ask
 from .facts import figures, season_after, season_of
 from .injured_player import NOT_THE_PLAYER, leaves_none
 from .judge import CAPSHEETS, Claim, Judged, Limits, follows_from, judge
@@ -79,6 +78,7 @@ class _Pay:
 class _Move:
     """The facts for the record and the lines for the report, as they are worked out."""
 
+    now: Now
     league: League
     seen: Evidence
     day: date
@@ -132,7 +132,7 @@ def traded(line: Line, now: Now) -> Done:
     if season_of(day) != league.season or not amounts:
         raise AskOwner("It's from another season than our data")
     league = replace(league, day=day)
-    move = _Move(league, seen, day, today, [], [], [], [])
+    move = _Move(now, league, seen, day, today, [], [], [], [])
 
     known, judged = _printed_pay(league, deal, seen, amounts)
     result, _ = trade(known, deal, all_ways=True)
@@ -327,9 +327,9 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
             _change(move, "salaries.csv", row | {"team": parcel.taker}, old, new, known, "M9")
 
     _last_trade(move, player, parcel)
-    gone = leaving(move.league, move.league.contract_rows(player), TRADED)
-    move.add("departures.csv", {"add": as_cells(gone)}, not gone.going_by, "L14")
-    move.to_check += filter(None, [to_ask(move.league, gone)])
+    row, sure, asks = departure(move.now, move.league, move.league.contract_rows(player), TRADED)
+    move.add("departures.csv", {"add": row}, sure, "L14")
+    move.to_check += asks
     if move.league.contract(player).status == "two-way" and (row := two_way_season(player, parcel.taker, move.league)):
         move.add("two_way_seasons.csv", {"add": row}, True, "L19")
     facts = move.league.trade_facts.get(player)

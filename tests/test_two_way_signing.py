@@ -284,6 +284,12 @@ def test_a_small_debt_does_not_hide_a_big_guarantee(sign):
         edits = []
 
 
+def test_a_sure_guarantee_decides_before_a_bigger_one_that_is_not_confirmed(sign):
+    edits = [gone("2026-10-01", 5_000_000, "0,", "ESPN", how="traded"), gone("2026-11-20", 1_000_000)]
+    edits.append(free_agent("1", "2026-11-20", "2026-11-22", "1357763"))
+    assert sign("Gulls", "Applegate", "two-way", 1, edits=edits)["verdict"] == "not legal"
+
+
 def test_an_earlier_deal_counts_when_the_last_one_guaranteed_nothing(sign):
     edits = [gone("2026-07-10", 900_000), gone("2026-12-01", 0)]
     edits.append(free_agent("1", "2026-12-01", "2026-12-03", "1357763"))
@@ -405,6 +411,29 @@ def test_a_team_that_traded_him_two_trades_ago(plan, league):
     move = plan(*moves)["moves"][3]
     assert move["verdict"] == "not legal" and [c["did"] for c in move["checks"] if c.get("did")] == ["traded"]
     assert plan(*moves[:3], ("sign", "Goats", *moves[3][2:]))["moves"][3]["verdict"] == "not legal"
+
+
+@pytest.mark.parametrize(
+    ("option", "how", "verdict"),
+    [
+        ('"team option",yes', "picked up", "not legal"),
+        ('"team option",no', "picked up", "can't tell"),
+        ('"team option",yes', "turned down", "legal"),
+        ('"player option",yes', "turned down", "legal"),
+    ],
+)
+def test_an_option_counts_the_way_the_trade_decided_it(plan, league, option, how, verdict):
+    """Nothing of this season is guaranteed, and next season is an option of $3,000,000."""
+    vanterpool(league, "no")
+    with (league.folder / "salaries.csv").open("a") as file:
+        file.write(f"HCG,2027-28,9012,active,3000000,0,0,{option},,,made up\n")
+    moves = (
+        ("trade", "Gulls", f"9012 with his option {how}", "Goats", "9055", "--on", "2027-01-02"),
+        ("trade", "Goats", "9012", "Herons", "2028 second", "--on", "2027-01-03"),
+        ("waive", "Herons", "9012"),
+        (*BACK[:-1], "2027-01-07"),
+    )
+    assert plan(*moves)["moves"][3]["verdict"] == verdict
 
 
 # Players let go from a big deal (S13)

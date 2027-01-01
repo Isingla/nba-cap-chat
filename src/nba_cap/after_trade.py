@@ -29,7 +29,7 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
         for player in parcel.players:
             trades = [t for t in trades if t.player != player or t.waived and (t.team, t.to) != _way(parcel)]
             trades.append(LastTrade(player, *_way(parcel), before.day))
-            noted = with_departure(noted, before.contract_rows(player), TRADED)
+            noted = with_departure(noted, _as_he_left(before, after, player), TRADED)
             if not (his := facts.get(player)):  # still someone we know nothing about
                 continue
             arrival = arrives(before, player, parcel.taker, amounts)
@@ -70,6 +70,16 @@ def likely_bonus_change(changes: Collection[Bonus]) -> int:
 def judged_again(bonuses: Collection[Bonus], changes: Collection[Bonus]) -> tuple[Bonus, ...]:
     """Every bonus, with those turned around, so the next team judges them from there."""
     return tuple(replace(b, counts=not b.counts) if b in changes else b for b in bonuses)
+
+
+def _as_he_left(before: League, after: League, player: str) -> list[Salary]:
+    """The contract he was traded with, with an option as this trade decided it."""
+    now = {row.season: row for row in after.contract_rows(player)}
+    return [
+        replace(row, option=now[row.season].option, guaranteed=now[row.season].guaranteed)
+        for row in before.contract_rows(player)
+        if row.season in now  # an option he turned down isn't part of it any more
+    ]
 
 
 def _way(parcel) -> tuple[str, str]:

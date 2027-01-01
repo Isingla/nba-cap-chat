@@ -209,8 +209,13 @@ def _guarantee(league: League, offer: TwoWayOffer, free: FreeAgent, amounts: dic
     """
     low, high = amounts["two_way_guarantee_limit"]
     since, until = season_start(league.season), season_start(season_after(league.season))
-    his = [one for one in league.departures or () if one.player == offer.player and one.day >= since]
-    ours = sorted((one for one in his if one.team == offer.team), key=lambda one: -one.guarantee.least)
+    known = () if league.departures is None else league.departures  # _not_in_our_data says so if it matters
+    his = [one for one in known if one.player == offer.player and one.day >= since]
+    ours = sorted(
+        (one for one in his if one.team == offer.team),
+        key=lambda one: (one.guarantee.surely > high, one.guarantee.least),
+        reverse=True,
+    )
     for one in ours:
         if (sure := one.guarantee).least > high:
             facts = (_guarantee_fact(league, one),) if sure.surely <= high else ()
