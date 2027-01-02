@@ -160,7 +160,8 @@ def run(
             report["failed"] += [f"{line.id}, {line.day}: {line.text} {problem}" for problem in error.problems]
     for id_, ends in waivers_end.corrected(records, seen.waivers_end, _free_now(files)).items():
         report["to_check"].append(
-            f"{id_}: {waivers_end.FILE} says his waivers end on {ends}. Change his record by hand"
+            f"{id_}: {waivers_end.FILE} says his waivers end on {ends}. If this is still here once his sources can be "
+            "read, change his record by hand"
         )
     left = {one.id for one in new.values()} - _known(records)
     unsure = {one.player for one in seen.lines if one.id in left}

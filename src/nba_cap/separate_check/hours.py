@@ -50,12 +50,12 @@ def counted(story: dict, line: dict, name: str) -> int | None:
             continue
         if any(plain(other).split()[-1] in plain(sentence).split() for other in story["players"] if other != name):
             continue
-        if re.search(r"\bof (?:two|three|2|3)\b", sentence, re.I):  # "one of three on waivers" counts players
-            continue
         if _NOT_THIS.search(sentence):
             continue
         for number in _NUMBER.finditer(sentence):
             left, right = sentence[: number.start()], sentence[number.end() :]
+            if re.search(r"\b(?:of|among)(?: the)? $", left, re.I):  # "one of three on waivers" counts players
+                continue
             if _BEFORE.search(left) or _AFTER.search(right):
                 # "Two more days" is from the day of the story, and the others from the day he was waived.
                 from_now = _FROM_NOW[0].search(left) or _FROM_NOW[1].search(right)

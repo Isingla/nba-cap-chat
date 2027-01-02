@@ -337,7 +337,7 @@ def test_it_says_so_when_it_can_not_put_the_new_day_in(start):  # noqa: F811
     _, evidence = saved("2027-01-05", WAIVED, days=3)
     evidence["log"]["lines"] = [line("Waive 99", "2026-12-20", player="9001", team="LKF")]
     result = run("2027-01-05", evidence, start, first.records)
-    assert any("Change his record by hand" in one for one in result.report["to_check"])
+    assert any("change his record by hand" in one for one in result.report["to_check"])
 
 
 def test_the_check_of_real_two_way_signings_reads_a_record_without_a_log(tmp_path, monkeypatch):
@@ -379,6 +379,8 @@ def test_looking_again_works_when_a_later_season_went_away(start, days):  # noqa
         ("Saltmarsh will spend two or three days on waivers.", "2026-12-29", None),
         ("Saltmarsh spent three days on waivers in October.", "2026-12-29", None),
         ("Saltmarsh is one of three on waivers.", "2026-12-29", None),
+        ("Saltmarsh is one of the three on waivers.", "2026-12-29", None),
+        ("Saltmarsh, one of two players cut, will be on waivers for three days.", "2026-12-28", THREE),
     ],
 )
 def test_more_days_count_from_the_story(text, published, day):
@@ -454,4 +456,16 @@ def test_a_person_can_say_later_that_he_was_in_time(start):  # noqa: F811
     assert facts(first, "let_go.csv")[0]["state"] == "being checked"
     result = run(*saved("2027-01-05", WAIVED, **told, days=2), start, first.records)
     assert facts(result, "let_go.csv")[0]["state"] == facts(result, "free_agents.csv")[0]["state"] == "confirmed"
+    assert not any("by hand" in one for one in result.report["to_check"])
+
+
+def test_it_does_not_ask_again_after_a_person_changed_the_record(start):  # noqa: F811
+    told = {"story": OWED, "caps": OWED}
+    first = run(*saved("2027-01-03", WAIVED, **told, days=2), start, {})
+    records = {day: json.loads(text) for day, text in first.records.items()}
+    for fact in (fact for one in records.values() for move in one["moves"] for fact in move["facts"]):
+        if fact["file"] == "free_agents.csv":
+            fact["note"] = f"We don't know when he was waived{waivers_end.NOT_KNOWN}{THREE}"
+    records = {day: json.dumps(one) for day, one in records.items()}
+    result = run(*saved("2027-01-05", WAIVED, **told, days=2), start, records)
     assert not any("by hand" in one for one in result.report["to_check"])

@@ -35,7 +35,7 @@ DISPUTED = "The sources don't agree on when he was waived"
 
 _DAYS = {"two": 2, "2": 2, "three": 3, "3": 3}
 _WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-_NUMBER = r"(?<![\w-])(?<!\bof )(two|three|2|3)"
+_NUMBER = r"(?<![\w-])(?<!\bof )(?<!\bof the )(?<!\bamong )(two|three|2|3)"
 _LASTS = re.compile(
     rf"{_NUMBER}(?: (?:more|full))?(?: days)?(?:,? (?:that )?(?:he|it)\b[^.;,]{{0,40}})? (?:on|to clear) waivers\b"
     rf"|\bon waivers for {_NUMBER}(?: more| full)?(?: days)?\b(?! (?:weeks|months|hours|teams))",
@@ -203,7 +203,8 @@ def corrected(moves: Mapping[str, str], rows: Collection[Mapping[str, str]], now
                 fact["add"]["team"] for fact in move["facts"] if fact["file"] == "departures.csv" and "add" in fact
             }
             for fact in (one for one in move["facts"] if one["file"] == "free_agents.csv" and "add" in one):
-                row, unknown = fact["add"], NOT_KNOWN in fact.get("note", "")
+                row = fact["add"]
+                unknown = fact["state"] == "being checked" and NOT_KNOWN in fact.get("note", "")
                 day = next((ends.get((team, row["player_id"], row["waived"])) for team in teams), None)
                 old = f"{row['free_from']},"
                 still = any(old in line and row["player_id"] in line.split(",")[:2] for line in now.splitlines())
