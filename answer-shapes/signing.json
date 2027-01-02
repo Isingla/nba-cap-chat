@@ -371,6 +371,19 @@
         },
         {
           "type": "object",
+          "required": ["about", "why", "rule", "result", "rests_on", "holder", "first_day"],
+          "properties": {
+            "about": {"const": "two-way deal"},
+            "why": {"const": "required offer"},
+            "rule": {"$ref": "shared.json#/$defs/rule"},
+            "result": {"$ref": "shared.json#/$defs/result"},
+            "rests_on": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+            "holder": {"type": "string"},
+            "first_day": {"$ref": "shared.json#/$defs/day"}
+          }
+        },
+        {
+          "type": "object",
           "required": [
             "about", "why", "rule", "result", "rests_on", "did", "guaranteed", "limit", "printed", "first_day"
           ],
