@@ -590,6 +590,10 @@ def _two_way_check(check: dict, move: dict) -> str:
             f"with {_money(check['guaranteed'])} of his pay guaranteed. Over about {_money(check['printed'])} they "
             f"can't give him a two-way deal until {_day(check['first_day'])}"
         ),
+        "required offer": lambda: (
+            f"{name} is a second-round pick who signed the one-season offer the {check['holder']} had to make him, and "
+            f"they waived him. Only they can give him a two-way deal until {_day(check['first_day'])}"
+        ),
         "big deal": lambda: (
             f"{name} was let go this season from a deal bigger than the full mid-level exception, so a team over the "
             "first apron, or one that used the taxpayer mid-level, can't sign him"

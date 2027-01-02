@@ -197,6 +197,7 @@ and the website will call that one.
 | `rules/` | Every rule with its source and link (`rules.json`, or [README.md](rules/README.md) to read), cap figures by season (`figures.json`), players a team is barred from getting (`bans.json`), and how our own calls turned out (`scorecard.json`) |
 | `made-up-league/` | A whole made-up league in the same format as the real data |
 | `format-changes/` | Each change to that format since the 21st, by name |
+| `answer-shapes/` | What the page can count on in each kind of answer, and [how to change it](answer-shapes/README.md) |
 | `made-up-days/`, `made-up-records/` | Made-up days for testing the daily job |
 | `tests/` | The tests. They never go online |
 | `checks/` | The end-to-end checks, listed in `checks.json` |

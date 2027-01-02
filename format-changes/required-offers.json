@@ -1,0 +1,28 @@
+{
+  "adds": "Which players new to the league signed the one-season offer their team had to make them as second-round picks",
+  "files": {
+    "required_offers.csv": [
+      "player_id",
+      "team",
+      "going_by",
+      "source"
+    ]
+  },
+  "without_it": {
+    "ask": [
+      "scenario",
+      "waive",
+      "Gulls",
+      "9015",
+      "then",
+      "sign",
+      "Herons",
+      "9015",
+      "two-way",
+      "1",
+      "--on",
+      "2026-12-29"
+    ],
+    "says": "isn't a second-round pick who signed the one-season offer a team had to make him"
+  }
+}
