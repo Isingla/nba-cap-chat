@@ -280,6 +280,7 @@ class RulesTest(unittest.TestCase):
             ("See T2.", "T2"),
             ("It costs $5,000.", "typed in"),
             ("It costs 8.5 million.", "typed in"),
+            ("It costs 8495000 dollars.", "typed in"),
             ("It costs {tax}.", "figure"),
             ("It costs {cap.", "figure"),
             ("The day isn't confirmed.", "nothing open"),
@@ -289,6 +290,7 @@ class RulesTest(unittest.TestCase):
         for field in ("not_confirmed", "leans", "likely"):
             with self.subTest(field):
                 self.assertIn("has to say what isn't confirmed", explained("Wait.", **{field: [{"id": "x"}]}))
+                self.assertIn("has to say what isn't confirmed", explained("It's confirmed.", **{field: [{"id": "x"}]}))
         self.assertIn("compared", explained("Wait.", compared=None))
 
     def test_page_must_be_up_to_date(self):

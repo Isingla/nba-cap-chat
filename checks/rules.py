@@ -56,7 +56,8 @@ NEVER_ON_SCREEN = re.compile(  # CONTEXT.md
     r"\b(exceptions?|hard[- ]capp?(?:ed|s)?|cap space|repeaters?|cap holds?|dead cap|mle|tpe|dpe|salary-matching)\b",
     re.I,
 )
-TYPED_AMOUNT = re.compile(r"\$\s?\d|\d,\d{3}|\bmillion\b", re.I)
+TYPED_AMOUNT = re.compile(r"\$\s?\d|\d,\d{3}|\d{5}|\b(thousand|million)\b", re.I)
+NOT_CONFIRMED = re.compile(r"(?:n't|\bnot)\b[^.]{0,20}\bconfirmed\b")
 
 
 def load(root: Path) -> list[dict]:
@@ -237,8 +238,9 @@ def explained_ids(root: Path, listed: list[dict]) -> set[str]:
     """
     code = [path for path in (root / "src" / "nba_cap").glob("*.py") if not path.name.startswith("daily")]
     named = {found for path in code for found in NAMED_IN_CODE.findall(path.read_text())}
-    open_ = {rule.get("id") for rule in listed if rule.get("leans") or rule.get("likely")}  # an answer can rest on it
-    return {str(rule.get("id")) for rule in listed if rule.get("status") == "now" or rule.get("id") in named | open_}
+    points = ("leans", "likely", "outright")  # an answer can rest on one
+    rests = {rule.get("id") for rule in listed if any(rule.get(kind) for kind in points)}
+    return {str(rule.get("id")) for rule in listed if rule.get("status") == "now" or rule.get("id") in named | rests}
 
 
 def explanation_problems(rule: dict, amounts: dict | None) -> list[str]:
@@ -261,7 +263,7 @@ def explanation_problems(rule: dict, amounts: dict | None) -> list[str]:
     if filled is None or "{" in filled:
         found.append("explanation names a figure that isn't in rules/figures.json for its season")
     is_open = any(rule.get(field) for field in ("not_confirmed", "leans", "likely"))
-    if is_open and "confirmed" not in text:
+    if is_open and not NOT_CONFIRMED.search(text):
         found.append("explanation has to say what isn't confirmed")
     if not is_open and "confirmed" in text:
         found.append("explanation says something isn't confirmed, but the rule has nothing open")

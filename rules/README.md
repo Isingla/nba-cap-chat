@@ -310,7 +310,7 @@ A team can match different players with different exceptions in one trade, and u
 
 A team under the cap can take in players up to its room plus $250,000. The room is counted after the players it sends have left. It may use the bigger matching rule instead, but not both, and players can't be matched any other way in the same trade. Counting on the room means giving up its unused exceptions first (M7).
 
-> **In plain words:** A team with cap room can take in players up to that room plus $250,000, counted after the players it sends have left. If it ends up over the first apron, it doesn't get the extra. Whether a team that starts over the cap can use room the trade itself opens isn't confirmed, but we say it can.
+> **In plain words:** A team with cap room can take in players up to that room plus $250,000, counted after the players it sends have left. If it ends up over the first apron, it doesn't get the extra. Two details aren't confirmed, such as whether a team that starts over the cap can use room the trade itself opens, but we say it can.
 
 - **Kind:** salary matching. **Season:** 2026-27
 - **Numbers for 2026-27:** Room + $250,000, or room + $0 if the team ends up over the first apron
@@ -1014,7 +1014,7 @@ Talks with other teams open June 30 at 6 pm ET. Most deals cannot be signed unti
 
 The new team takes over his whole contract, so his full salary for this season counts, even in January. It needs an open roster spot, plus either cap room for that salary or one exception big enough for it. Exceptions can’t be combined. If several teams claim him, the one with the worst record gets him.
 
-> **In plain words:** A team that claims a waived player takes over his whole contract. It needs a roster spot and a way to fit his full salary for the season, such as cap room or trade credit. If several teams claim him, the worst record gets him, but how some ties are broken isn't confirmed.
+> **In plain words:** A team that claims a waived player takes over his whole contract. It needs a roster spot and a way to fit his full salary for the season, such as cap room or trade credit. If several teams claim him, the worst record gets him, but a few details of claims aren't confirmed, such as how some ties are broken.
 
 - **Kind:** waiver. **Season:** 2026-27
 - **Numbers for 2026-27:** Works: A trade exception (T3). The room mid-level, $9,366,000, with up to 3 seasons left. The injured player exception (L15), with only this season left. The minimum exception, for 1 or 2-season deals that pay only the minimum
