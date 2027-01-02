@@ -17,6 +17,8 @@ from .departures import as_cells, leaving, to_ask
 from .facts import FIRST, figures, season_of
 from .judge import BALLDONTLIE, OURS, ROUNDING, Claim, Judged, Limits, Settled, judge, settle
 from .pages import SALARY, TOTAL
+from .required_offers import FILE as OFFERS
+from .required_offers import once_waived
 from .trade_back import after_waiver, traded_away
 
 TOOLS = {  # the rule behind each way to pay a player, and what the data calls it
@@ -315,6 +317,16 @@ def departure(now: Now, league: League, contract: Sequence[Salary], how: str) ->
     gone = leaving(*now.in_writing(league, contract), how)
     ask = to_ask(league, gone)
     return as_cells(gone), not gone.going_by, [ask] if ask else []
+
+
+def required_offer(now: Now, league: League, contract: Sequence[Salary], checked: dict) -> tuple[list[dict], list[str]]:
+    """The fact that a waived newcomer never signed a second-round pick's required offer, if his deal shows it, and else
+    what a person has to look up (rule L14)."""
+    player = contract[0].player
+    converted = any(line.kind == "conversion" and line.player == player for line in now.seen.lines)
+    row, sure, ask = once_waived(league, contract, now.years(player), converted)
+    fact = {"file": OFFERS, "add": row, "state": "confirmed" if sure else "being checked", "rule": "L14"}
+    return [fact | checked] if row else [], [ask] if ask else []
 
 
 def two_way_season(player: str, team: str, league: League) -> dict | None:

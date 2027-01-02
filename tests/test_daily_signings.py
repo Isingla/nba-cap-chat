@@ -168,7 +168,8 @@ def converted(day="2026-12-28"):
 def test_a_regular_deal_turned_into_a_two_way_one_asks_for_his_season_too(start):
     line = converted() | {"player_id": "9012", "text": converted()["text"].replace("an NBA", "a Two-Way")}
     (asked,) = run(*day_of(line), start, {}).report["needs_owner"]
-    assert asked.endswith("handle this kind of deal yet. Add his row in two_way_seasons.csv too (rule L19)")
+    assert "handle this kind of deal yet. Add his row in two_way_seasons.csv too (rule L19)" in asked
+    assert asked.endswith("if he is new to the league one in required_offers.csv (rule L14)")  # the offer can be turned
 
 
 @pytest.mark.parametrize("line", [converted(), signed("Rest-of-Season Contract", player="9017", team="HCG")])

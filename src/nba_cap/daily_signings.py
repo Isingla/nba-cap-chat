@@ -86,7 +86,8 @@ def signing(line: Line, now: Now) -> Done:
     name, deal = _read_text(line)
     if deal not in DEALS or (line.kind == "conversion") != (deal == STANDARD):
         todo = (
-            ". Add his row in two_way_seasons.csv too (rule L19)"
+            ". Add his row in two_way_seasons.csv too (rule L19), and if he is new to the league one in "
+            "required_offers.csv (rule L14)"
             if (line.kind, deal) == ("conversion", TWO_WAY)
             else ""
         )

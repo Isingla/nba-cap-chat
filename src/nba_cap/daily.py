@@ -30,7 +30,7 @@ from . import (
 from .assets import CLEARED as CLEARED_WAIVERS
 from .assets import LOCKED_UNDER, UNUSED_OPTION, WAIVED, TradeFacts, in_a_cell
 from .daily_again import CHECKING, as_record
-from .daily_deals import departure, off_waivers, traded_away_once_waived, waived_after_trade
+from .daily_deals import departure, off_waivers, required_offer, traded_away_once_waived, waived_after_trade
 from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary, why_far_off
 from .dates import deal_ends, in_season
 from .day import (
@@ -55,6 +55,7 @@ from .facts import DAYS_ON_WAIVERS, LATE_DAYS, day_in_words, figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import CLEARED, DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
+from .required_offers import FILE as OFFERS
 from .ten_days import Length, is_ten_day, length, noted
 
 PARTS = (
@@ -66,7 +67,7 @@ ENDS = "the end of {}"  # the league has no name for the end of a 10-day deal
 # claims since October 2018, and the log has them all, on the same day. A late waiver ends a day later: 3 of the log's
 # 73 claims since 2015. How late one can show up isn't known. Ishaan agreed to it on 2026-12-31 (#159).
 QUIET_DAYS = 2
-HOW_HE_LEFT = ("let_go.csv", "departures.csv")  # a person can fill in both after the job did
+HOW_HE_LEFT = ("let_go.csv", "departures.csv", OFFERS)  # a person can fill these in after the job did
 PASSED_ON = ("unmatched", "not_read")  # what went wrong while the day was read. It only has to reach the owner
 
 
@@ -404,7 +405,7 @@ def _adds_how_he_left(fact: dict) -> bool:
 
 
 def _no_answers(record: str, gone: list[dict]) -> str:
-    """A record without the changes to these rows of let_go.csv and departures.csv."""
+    """A record without the changes to these rows of the files in HOW_HE_LEFT."""
     moves = json.loads(record)["moves"]
     for move in moves:
         move["facts"] = [
@@ -502,6 +503,9 @@ def _waiver(line: Line, now: Now) -> Done | None:
     row, sure, to_check = departure(now, replace(league, day=date.fromisoformat(line.day)), contract, WAIVED)
     facts.append({"file": "departures.csv", "add": row} | about)
     facts[-1] |= {"state": "confirmed" if sure else CHECKING, "rule": "L14"}
+    offer, asks = required_offer(now, league, contract, checked)
+    facts += offer
+    to_check += asks
     if contract[0].status == "active":  # a two-way deal has nothing to buy out or stretch
         last = {"team": line.team, "player_id": line.player, "ended": clears}
         last["deal_ends"] = deal_ends(contract) or contract[-1].season + UNUSED_OPTION

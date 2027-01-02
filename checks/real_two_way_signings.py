@@ -61,7 +61,7 @@ def said(line: dict, move: dict) -> str:
 
 
 if __name__ == "__main__":
-    data = folder_or_stop("every real two-way signing since opening night", "departures")
+    data = folder_or_stop("every real two-way signing since opening night", "departures", "required-offers")
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(data / "history"))
     import timeline

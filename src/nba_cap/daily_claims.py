@@ -5,7 +5,15 @@ from dataclasses import replace
 from datetime import date
 
 from .assets import WAIVED, FreeAgent, in_a_cell, join_wait, split_wait
-from .daily_deals import PAID_BY, Deal, departure, off_waivers, traded_away_once_waived, waived_after_trade
+from .daily_deals import (
+    PAID_BY,
+    Deal,
+    departure,
+    off_waivers,
+    required_offer,
+    traded_away_once_waived,
+    waived_after_trade,
+)
 from .data import HardCap, League
 from .dates import after_season, claim_wait, combine_from, lock_of
 from .day import AskOwner, Done, Line, Now, pay_report, rows
@@ -60,6 +68,7 @@ class _Claim(Deal):
     def __init__(self, line: Line, now: Now, waived: Line) -> None:
         super().__init__(line, now)
         self.waived, self.then, self.log = waived, now.files, [waived.id, line.id]
+        self.offer_to_check: list[str] = []
         contract = now.contract(line.player)
         if not contract or contract[0].team != waived.team:  # his waiver is in our data already
             self.then, self.log = now.before(waived.id), [line.id]
@@ -98,6 +107,7 @@ class _Claim(Deal):
             self._two_way_season()
         used = self._paid_with() if self.contract[0]["status"] == "active" else None
         self._trade_facts(used)
+        self.to_check += self.offer_to_check
         old = self.league.teams[self.waived.team].name
         return self._finish(f"The {self.team} claimed {self.name} off waivers from the {old}", self.log)
 
@@ -120,6 +130,8 @@ class _Claim(Deal):
         cells, sure, asks = departure(self.now, replace(league, day=day), contract, WAIVED)
         self._fact("departures.csv", "add", cells | {"claimed_by": self.line.team}, "L14", sure)
         self.to_check += asks
+        offer, self.offer_to_check = required_offer(self.now, league, contract, self.checked)
+        self.facts += offer
 
     def _contract(self) -> None:
         """His rows go over as they were, in place of the dead money if his waiver is already in."""
