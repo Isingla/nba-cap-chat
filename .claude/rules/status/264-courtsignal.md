@@ -7,6 +7,7 @@ Updated: 2027-01-02
 - On players who weren't traded CourtSignal was level with EPM, or slightly better.
 - We found no sign that its past ratings use later games. What it can't rule out: its maker chose settings while looking at those seasons.
   Its list for a day includes that day's games, so use the list before a trade.
-- Not settled: EPM's past ratings fit the next month better than CourtSignal's. That can be skill, or that EPM is revised afterwards.
-- Its ratings stay private (Ishaan said yes to downloading them on 2027-01-02). Nothing in the forecast changes.
-- Next: nothing. Out of date in STATUS.md: nothing.
+- EPM's maker remade all its past ratings for 2026-27, so our past trade results rest on numbers nobody saw at the time. On an older version the
+  forecast was right as often, but its calls of 2 or more wins did worse (74% against 80%). #291 has the rest, and EPM is saved privately each morning.
+- CourtSignal's ratings stay private (Ishaan said yes to downloading them on 2027-01-02). Nothing in the forecast changes.
+- Next: #291. Out of date in STATUS.md: nothing.
