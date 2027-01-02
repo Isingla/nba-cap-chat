@@ -121,7 +121,7 @@ def _then(typed: str) -> dict:
 
 
 def _dollars(cash: re.Match) -> int:
-    amount = Decimal(cash[1].replace(",", "")) * (1_000_000 if cash[2] else 1)
+    amount = Decimal(cash[1].replace(",", "")) * (10**6 if cash[2] else 1)
     if amount != int(amount):
         raise _Unread
     return int(amount)
