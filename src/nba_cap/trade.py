@@ -1166,6 +1166,8 @@ def rules_in(move: dict) -> set[str]:
                 continue
             tried = check["tried"]
             rules |= {*check["way"], *(way["rule"] for way in tried), *(way["barred_by"] for way in tried)}
+            # With nothing to send there is nothing to try, and plain matching is what it breaks
+            rules |= {"T2"} if check["result"] == "broken" and not tried else set()
             rules |= {"L1"} if any(way["over_next_season_by"] for way in tried) else set()
             rules |= {"M4"} if any(way["locks_under"] for way in (check, *check["other_ways"])) else set()
             rules |= {doubt["rule"] for doubt in check["depends_on"]}

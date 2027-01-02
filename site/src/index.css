@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+
+/* The one break between a phone and a computer. motion.ts has the same one */
+@custom-variant phone (@media (max-width: 900px));
+
+/* The colors, sizes and curves are DESIGN.md's. Change them there first. */
+@theme {
+  --color-*: initial;
+  --color-court: #000000;
+  --color-chalk: #ededee;
+  --color-soft: #c9c9cf;
+  --color-note: #a1a1a1;
+  --color-quiet: #8b8b93;
+  --color-strong: #55555b;
+  --color-hairline: #262626;
+  --color-gain: #25cb64;
+  --color-loss: #ff3b3f;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --ease-arrive: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-timing-function: var(--ease-arrive);
+}
+
+@layer base {
+  :root {
+    --court: min(600px, 84vw, 76vh);
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-court text-chalk font-sans text-sm antialiased;
+    overflow-x: clip;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-chalk);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+/* Every dollar amount */
+.amount {
+  @apply font-mono;
+  letter-spacing: -0.055em;
+}
+
+/* Arriving. The ball starts first, then the verdict, then the rest */
+.arrive,
+.arrive-word {
+  animation: arrive 0.4s var(--ease-arrive) both;
+}
+.arrive-word {
+  animation-delay: 0.35s;
+}
+.arrive-rest {
+  animation: arrive 0.4s var(--ease-arrive) 0.6s both;
+}
+/* The court, after the first question */
+.leave {
+  animation: leave 0.4s var(--ease-arrive) both;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.caret {
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The logo moves once: the ball pops in from its tail, then its lines draw */
+.logo-ball {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: pop 0.45s var(--ease-arrive) both;
+}
+.logo-line {
+  stroke-dasharray: 1;
+  animation: draw 0.5s var(--ease-arrive) 0.18s both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .leave {
+    display: none;
+  }
+}
+
+/* Only the opening screen goes bigger than DESIGN.md's sizes. 16px at least, or iPhones zoom in */
+@utility text-question {
+  font-size: max(16px, min(30px, calc(var(--court) / 19)));
+}
+@utility text-question-long {
+  font-size: max(16px, min(21px, calc(var(--court) / 26)));
+}

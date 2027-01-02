@@ -139,6 +139,7 @@
     {
       "id": "M4",
       "name": "Hard caps",
+      "screen_name": "Hard spending limits",
       "kind": "apron",
       "status": "now",
       "season": "2026-27",
@@ -374,6 +375,7 @@
     {
       "id": "M7",
       "name": "Exceptions use up cap room",
+      "screen_name": "Free agent money uses up cap room",
       "kind": "salary cap",
       "status": "now",
       "season": "2026-27",
@@ -619,6 +621,7 @@
     {
       "id": "T3",
       "name": "Saved trade exceptions",
+      "screen_name": "Saved trade credit",
       "kind": "salary matching",
       "status": "now",
       "season": "2026-27",
@@ -927,6 +930,7 @@
     {
       "id": "T8",
       "name": "Trading a player into the mid-level, room or bi-annual exception",
+      "screen_name": "Trading for a player with free agent money",
       "kind": "salary matching",
       "status": "now",
       "season": "2026-27",
@@ -2597,6 +2601,7 @@
     {
       "id": "S6",
       "name": "Room exception",
+      "screen_name": "Free agent money for teams with cap room",
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
@@ -2632,6 +2637,7 @@
     {
       "id": "S7",
       "name": "Bi-annual exception",
+      "screen_name": "Free agent money for every other year",
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
@@ -2832,6 +2838,7 @@
     {
       "id": "S12",
       "name": "Exceptions shrink late in the season",
+      "screen_name": "Free agent money shrinks late in the season",
       "kind": "signing",
       "status": "now",
       "season": "2026-27",
@@ -4601,6 +4608,7 @@
     {
       "id": "L15",
       "name": "Injured player exception",
+      "screen_name": "Extra money for an injured player",
       "kind": "salary cap",
       "status": "now",
       "season": "2026-27",

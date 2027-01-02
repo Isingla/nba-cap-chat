@@ -182,6 +182,17 @@ A name is as typed, and empty text or 0 means nobody said it. Save this as `form
 It answers trades, signings, reported moves and several of those in a row. Anything else comes back as "not in this version yet" or "we don't
 do this" with its topic, as "off topic" or "trick", or as a question when it isn't clear. `-` instead of a file reads the form from what is piped in.
 
+## Try the chat page
+Type a trade between two made-up teams and see the verdict. A stand-in reads the question until the AI is there, so it
+only knows questions like the examples the page shows. It needs [Node](https://nodejs.org) 22 or later.
+
+    cd site && npm ci && npm run build && cd ..
+    uv run python -m nba_cap.chat_server                            # then open http://127.0.0.1:8000
+
+`python3 checks/site.py` tests the page in a real browser, at computer and phone size. It compares each verdict with the command line, and
+with a saved picture in `site/tests/pictures/`. If a picture changed on purpose, run `python3 checks/site.py pictures` on Linux and
+look at each new one before you commit it. The first time, get the browser with `cd site && npx playwright install chromium`.
+
 ## Use it from other code
 `--json` prints `moves`, `scenario`, `started_from`, `cap_sheets`, `players`, `reported`, `questions` and `rules`. An unanswered question,
 such as a name that fits two players, is in `questions`. If the data can't be loaded, you get `error` and `problems` instead.
@@ -200,6 +211,7 @@ and the website will call that one.
 | `made-up-league/` | A whole made-up league in the same format as the real data |
 | `format-changes/` | Each change to that format since the 21st, by name |
 | `answer-shapes/` | What the page can count on in each kind of answer, and [how to change it](answer-shapes/README.md) |
+| `site/` | The chat page. Its server is `src/nba_cap/chat_server.py` |
 | `made-up-days/`, `made-up-records/` | Made-up days for testing the daily job |
 | `tests/` | The tests. They never go online |
 | `checks/` | The end-to-end checks, listed in `checks.json` |

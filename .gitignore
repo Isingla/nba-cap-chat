@@ -13,3 +13,8 @@ node_modules/
 
 .private-words
 CLAUDE.local.md
+
+# The built chat page, and what its tests leave behind
+/site/dist/
+/site/test-results/
+/site/playwright-report/
