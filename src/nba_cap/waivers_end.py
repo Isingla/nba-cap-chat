@@ -26,13 +26,16 @@ FILE = "waivers_end.csv"
 COLUMNS = ("team", "player_id", "waived", "ends", "link")
 CUTOFF = time(17)  # requests go out to the other teams at 5 PM ET
 FRESH = 7  # days after he was waived. "On Friday" in a later story could be about another time
-KNOWN = re.compile(r"His waivers end on (\d{4}-\d\d-\d\d), by (\S+)")  # the note that keeps it for later runs
+KNOWN = re.compile(
+    r"His waivers end on (\d{4}-\d\d-\d\d), by (\S+?)\.?(?:\s|$)"
+)  # the note that keeps it for later runs
+NOT_KNOWN = ". If it was after 5 PM ET, his waivers end on "
 ONE_SOURCE = ". One source"
 DISPUTED = "The sources don't agree on when he was waived"
 
 _DAYS = {"two": 2, "2": 2, "three": 3, "3": 3}
 _WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-_NUMBER = r"(?<![\w-])(two|three|2|3)"
+_NUMBER = r"(?<![\w-])(?<!\bof )(two|three|2|3)"
 _LASTS = re.compile(
     rf"{_NUMBER}(?: (?:more|full))?(?: days)?(?:,? (?:that )?(?:he|it)\b[^.;,]{{0,40}})? (?:on|to clear) waivers\b"
     rf"|\bon waivers for {_NUMBER}(?: more| full)?(?: days)?\b(?! (?:weeks|months|hours|teams))",
@@ -78,7 +81,7 @@ class Ends:
         if self.known:
             return f"His waivers end on {self.first}, by {self.links[0]}" + (ONE_SOURCE if self.one_site else "")
         why = DISPUTED if self.disputed else "We don't know when he was waived"
-        return f"{why}. If it was after 5 PM ET, his waivers end on {self.last}"
+        return f"{why}{NOT_KNOWN}{self.last}"
 
 
 def _after(day: str, days: int) -> str:
@@ -178,7 +181,7 @@ def of(line: Line, seen: Evidence, today: str) -> Ends:
     today_says = {link for links in found.values() for link in links}
     sure = False
     for day, link, confirmed in seen.recorded_ends.get(line.id, ()):
-        if link not in today_says:  # a story can have been corrected since
+        if link not in today_says or link in found.get(day, []):  # a story can have been corrected since
             found.setdefault(day, []).append(link)
             sure |= confirmed
     if len(found) == 1:
@@ -199,11 +202,12 @@ def corrected(moves: Mapping[str, str], rows: Collection[Mapping[str, str]], now
             teams = {
                 fact["add"]["team"] for fact in move["facts"] if fact["file"] == "departures.csv" and "add" in fact
             }
-            for row in (fact["add"] for fact in move["facts"] if fact["file"] == "free_agents.csv" and "add" in fact):
+            for fact in (one for one in move["facts"] if one["file"] == "free_agents.csv" and "add" in one):
+                row, unknown = fact["add"], NOT_KNOWN in fact.get("note", "")
                 day = next((ends.get((team, row["player_id"], row["waived"])) for team in teams), None)
                 old = f"{row['free_from']},"
                 still = any(old in line and row["player_id"] in line.split(",")[:2] for line in now.splitlines())
-                if day and day != row["free_from"] and still:
+                if day and (unknown or day != row["free_from"]) and still:
                     found |= dict.fromkeys(move.get("log", []), day)
     return found
 

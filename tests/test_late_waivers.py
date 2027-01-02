@@ -378,6 +378,7 @@ def test_looking_again_works_when_a_later_season_went_away(start, days):  # noqa
         ("Saltmarsh will spend three more days on waivers.", "2026-12-29", None),
         ("Saltmarsh will spend two or three days on waivers.", "2026-12-29", None),
         ("Saltmarsh spent three days on waivers in October.", "2026-12-29", None),
+        ("Saltmarsh is one of three on waivers.", "2026-12-29", None),
     ],
 )
 def test_more_days_count_from_the_story(text, published, day):
@@ -428,3 +429,29 @@ def test_sources_that_come_to_disagree_keep_it_open(start):  # noqa: F811
     day, evidence = saved("2026-12-31", WAIVED, cleared=False, days=None)
     third = run(day, evidence | {"stories": [says(THREE)], "again": ["Waive 7"]}, start, second.records)
     assert free(third)[0] == TWO and HOUR_NOT_KNOWN in free(third)[1]
+
+
+def test_a_story_that_is_corrected_gives_the_new_day(start):  # noqa: F811
+    day, evidence = saved("2026-12-29", WAIVED, cleared=False, days=None)
+    first = run(day, evidence | {"stories": [says(THREE)]}, start, {})
+    day, evidence = saved("2026-12-30", WAIVED, cleared=False, days=None)
+    result = run(day, evidence | {"stories": [says(TWO)], "again": ["Waive 7"]}, start, first.records)
+    assert free(result)[0] == TWO and HOUR_NOT_KNOWN not in free(result)[1] and f"{NEWS}." not in free(result)[1]
+
+
+def test_a_confirmed_day_stays_so_when_only_the_story_is_left(start):  # noqa: F811
+    day, evidence = saved("2026-12-29", WAIVED, cleared=False, days=None)
+    first = run(day, evidence | announced("20:59") | {"stories": [says(TWO)]}, start, {})
+    day, evidence = saved("2026-12-30", WAIVED, cleared=False, days=None)
+    result = run(day, evidence | {"stories": [says(TWO)], "again": ["Waive 7"]}, start, first.records)
+    assert facts(first, "let_go.csv")[0]["state"] == facts(result, "let_go.csv")[0]["state"] == "confirmed"
+
+
+def test_a_person_can_say_later_that_he_was_in_time(start):  # noqa: F811
+    start = edited(start, "9073,active,2449421,0,0,,no", "9073,active,2449421,0,0,,yes")
+    told = {"story": 2_449_421, "caps": 2_449_421}
+    first = run(*saved("2027-01-03", WAIVED, **told, days=None), start, {})
+    assert facts(first, "let_go.csv")[0]["state"] == "being checked"
+    result = run(*saved("2027-01-05", WAIVED, **told, days=2), start, first.records)
+    assert facts(result, "let_go.csv")[0]["state"] == facts(result, "free_agents.csv")[0]["state"] == "confirmed"
+    assert not any("by hand" in one for one in result.report["to_check"])
