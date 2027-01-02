@@ -122,7 +122,7 @@ Agreed by Ishaan 2026-12-31. The AI never draws anything. The same data always g
 What keeps it from breaking:
 - **One fixed shape for each kind of answer:** trade, signing, waive, claim, team, player, cap rule, league, compare, not checked, and "which one did you mean". The shape lists
   every field the page uses, what kind of value it is and if it can be empty. It's written once, and both the engine and the page use it.
-  The first ones are in [answer-shapes/](../answer-shapes/README.md): trade, signing, not checked and the question (#242).
+  The first ones are in [answer-shapes/](../answer-shapes/README.md): trade, signing, not checked, the question and a filled-in form (#242).
 - **A check on every pull request.** It runs each command on the made-up league and compares the result with its shape. A field that is renamed, removed or
   changes kind fails before it can merge. A new field is fine. It covers every verdict, two teams and more, and answers with empty fields.
 - **Saved pictures.** A picture of each kind of answer, from the made-up league, at phone and computer size with animations off. If one changes, the check fails until

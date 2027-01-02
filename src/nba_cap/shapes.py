@@ -18,6 +18,7 @@ ABOUT = {"$schema", "$defs", "description"}  # they say nothing about a value
 KNOWN = ABOUT | {"$ref", "type", "required", "properties", "additionalProperties", "items", "enum", "const", "pattern"}
 KNOWN |= {"oneOf", "allOf"}
 ONLY_FOR = {"pattern": "string", "items": "array", "properties": "object", "required": "object"}  # and nothing else
+ONLY_FOR |= {"additionalProperties": "object"}
 SAYS_WHICH = ("kind", "about", "why", "what", "note", "two_way")  # fields that say which of a few things a value is
 OPTIONAL = "Only there if"  # how the description of a field that isn't always there has to start
 TYPES: dict[str, Callable[[object], bool]] = {
