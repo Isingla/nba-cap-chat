@@ -842,7 +842,7 @@
         "broken": {"description": "True if one of its checks is broken.", "type": "boolean"},
         "other_teams": {"type": "integer"},
         "most_it_can_take_in": {
-          "description": "The most pay it can take in for what it sends, by any rule or several together, and never over its hard spending limit. It's for as many players as it gets in this trade, split as in pieces. The same pay split another way may not fit. Empty if nobody it gets has to be matched, if no amount would work, or if we can't say.",
+          "description": "The most pay it can take in for what it sends, by any rule or several together, and never over its hard spending limit. It's for as many players as it gets in this trade, split the right way. pieces has one that fits. The same pay split another way may not. Empty if nobody it gets has to be matched, if no amount would work, or if we can't say.",
           "oneOf": [
             {
               "type": "object",
@@ -861,16 +861,16 @@
                 },
                 "on_minimum_deals": {"description": "The part of it that is pay of players who need no matching.", "type": "integer"},
                 "pieces": {
-                  "description": "How it splits up.",
+                  "description": "One way to split it up, without players on minimum deals.",
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "required": ["rule", "sends", "players", "most"],
+                    "required": ["rule", "sends", "players", "pay"],
                     "properties": {
                       "rule": {"$ref": "shared.json#/$defs/rule"},
                       "sends": {"type": "array", "items": {"description": "A player's id.", "type": "string"}},
                       "players": {"description": "How many of the players it gets.", "type": "integer"},
-                      "most": {"type": "integer"}
+                      "pay": {"description": "What they make together when it takes in the most.", "type": "integer"}
                     }
                   }
                 }

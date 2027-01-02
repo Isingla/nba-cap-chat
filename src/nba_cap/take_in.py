@@ -49,7 +49,7 @@ class TakeIn:
                     "rule": piece.rule,
                     "sends": [side.sent[i].player for i in piece.sent],
                     "players": len(piece.got),
-                    "most": int(piece.limit),
+                    "pay": int(sum(most.case.got[i] for i in piece.got)),
                 }
                 for piece in way.pieces
             ],

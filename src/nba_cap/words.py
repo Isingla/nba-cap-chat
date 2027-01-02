@@ -434,19 +434,19 @@ def _the_most(team: dict) -> list[str]:
     if not (most := team["most_it_can_take_in"]):
         return []
     count = sum(not player["two_way"] for player in team["gets"])
-    least = "at least " * most["at_least"]
+    more = ", and maybe more" * most["at_least"]
     held = f", because of its {LINE_NAMES[most['held_by']]}" if most["held_by"] else ""
     sure = "" if most["sure"] else " That isn't confirmed."
     players = f"{count} players who make" if count > 1 else "one player who makes"
-    said = [f"For what it sends it can take in {players} up to {least}{_money(most['amount'])}{held}.{sure}"]
+    said = [f"For what it sends it can take in {players} up to {_money(most['amount'])}{held}{more}.{sure}"]
     if len(most["pieces"]) > 1:  # each rule has its own limit, so the same pay split another way may not fit
-        said.append(f"  That much only fits split up like this: {_list([_part(piece) for piece in most['pieces']])}.")
+        said.append(f"  One way to split that: {_list([_part(piece) for piece in most['pieces']])}.")
     return said
 
 
 def _part(piece: dict) -> str:
     who = "one player" if piece["players"] == 1 else f"{piece['players']} players together"
-    return f"{who} at up to {_money(piece['most'])} by rule {piece['rule']}"
+    return f"{who} at {_money(piece['pay'])} by rule {piece['rule']}"
 
 
 def _when_combined(gets: list[dict]) -> list[str]:
@@ -1131,7 +1131,9 @@ def _after_season(counted: dict | None) -> list[str]:
 def _move(move: dict) -> list[str]:
     legal_if = f", if {_condition(move['conditions'])}" if _is_legal(move["verdict"]) and move["conditions"] else ""
     said = [f"{move['verdict'].upper()}{legal_if}, checked as of {_day(move['day'])}"]
-    said += [f"  In short: {move['reason']['text']}."] if "reason" in move else []  # not for a kind we don't check yet
+    said += (
+        [f"  In short: {move['reason']['text'].removesuffix('.')}."] if "reason" in move else []
+    )  # not for a kind we don't check yet
     said += [f"  {line}" for line in _when(move)]
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
     said += [f"  {line}" for line in _our_calls(move)]

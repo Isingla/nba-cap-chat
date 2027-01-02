@@ -28,6 +28,7 @@ VERBS = {"doesn't": "don't", "gives": "give", "gets": "get", "deals": "deal", "s
 VERBS |= {"isn't": "aren't", "holds": "hold", "used": "used", "is": "are"}
 # What starts the part of a longer sentence that a few words can do without. Why he counts for less has to stay
 EXTRA = "which |when |where |whichever |two drafts|and in a trade|(?<!counts for less, )because "
+SENTENCE_ENDS = r"(?<=[a-z0-9)]{2})\."  # not the period in "P. J." or "Jr."
 # On screen we never say "exception" (CONTEXT.md)
 ON_SCREEN = (
     (r"(an )?injured player exception", "free agent money for an injured player"),
@@ -133,16 +134,16 @@ def _money(check: dict, team: dict, name: str, move: dict) -> tuple[int, dict]:
         said = f"{name} would be {least}{_over(check['over_by'])} over the {LINES[check['line']]}{later}"
         return MONEY, _one(said, check["rule"], team, check["over_by"])
     if wait := check["combine_wait"]:
-        last = max(wait["players"], key=lambda player: player["first_day"])
+        last = next(player for player in wait["players"] if player["first_day"] == wait["first_day"])
         said = f"{last['name']} can't be combined with another player until {_day(wait['first_day'], move)}"
         return HAS_TO_WAIT, _one(said, wait["rule"], team)
     together = next((way for way in check["tried"] if way["rule"] == "T4"), None)
     if together and together["over_that_by"] and together["too_much_by"] == 0:
         said = f"{name} can't combine salaries while over the {LINES[SECOND]}"
-        return MONEY, _one(said, "T4", team, check["take_back_less"])
+        return MONEY, _one(said, "T4", team)
     averaged = any(player["fits_at"] for player in team["counts"])  # then one number can't say how much less
     rule = next((way["rule"] for way in check["tried"]), "T2")
-    if check["take_back_less"] is None or averaged:
+    if not check["take_back_less"] or averaged:
         return MONEY, _one(f"{name} take back too much salary", rule, team)
     least = "at least " * check["at_least"]
     said = f"{name} take back {least}{_over(check['take_back_less'])} too much"
@@ -231,13 +232,15 @@ def _works(move: dict) -> dict:
     kinds = {asset["kind"] for team in teams for asset in team["sends_assets"]}
     parts = ["salaries"] * paid + ["picks"] * bool(kinds & {"pick", "swap"}) + ["cash"] * ("cash" in kinds)
     who = "both teams" if len(teams) == 2 else f"all {len(teams)} teams"
-    works = "works" if parts == ["cash"] else "work"
-    return _one(f"The {and_(parts)} {works} for {who}" if parts else f"It breaks no rule for {who}")
+    fits = "fits" if parts == ["cash"] else "fit"
+    return _one(f"The {and_(parts)} {fits} the rules for {who}" if parts else f"It breaks no rule for {who}")
 
 
 def _short(what: str, name: str) -> str:
     """The first part of a longer sentence about "it", with the team's name in place of that."""
-    said = re.split(rf"\. |: |,(?: {EXTRA})| \(", what)[0].rstrip(".")
+    said = re.split(rf"{SENTENCE_ENDS} |: |, (?:{EXTRA})| \(", what)[0]
+    said = re.sub(rf"{SENTENCE_ENDS}$", "", said).replace(" to swap for it", " to swap")
+    said = re.sub(r"(up its rights to) .+(?:,| and ).+", r"\1 several players", said)
     said = re.sub(r"\bit has$", f"the {name} have", said)
     for old, new in ON_SCREEN:
         said = re.sub(rf"\b{old}\b", new, said)

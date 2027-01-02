@@ -90,8 +90,13 @@ def test_not_confirmed_is_said_with_the_reason(one_side):
 @pytest.mark.parametrize(
     ("sides", "edits", "verdict", "text"),
     [
-        (SWAP, [], "legal", "The salaries work for both teams"),
-        (("Gulls", "9006, 2029 second", "Goats", "9053"), [], "legal", "The salaries and picks work for both teams"),
+        (SWAP, [], "legal", "The salaries fit the rules for both teams"),
+        (
+            ("Gulls", "9006, 2029 second", "Goats", "9053"),
+            [],
+            "legal",
+            "The salaries and picks fit the rules for both teams",
+        ),
         (
             SWAP,
             [facts("9053", can_veto="yes")],
@@ -137,7 +142,7 @@ def test_every_verdict_has_its_reason(trade, sides, edits, verdict, text):  # no
 
 def test_the_command_line_shows_it_under_the_verdict(words):
     said = words("trade", *SWAP)
-    assert "  In short: The salaries work for both teams." in said
+    assert "  In short: The salaries fit the rules for both teams." in said
 
 
 LOCK = ("hard_caps.csv", "in a trade,2026-12-15", "in a trade,2026-11-01")
@@ -201,3 +206,41 @@ def test_no_combine_day_if_the_trade_is_not_legal_or_for_a_two_way_player(trade)
     edits = [WHITLOCK_AT_33]
     move = trade(*SWAP, edits=edits)
     assert [player["combine"] for team in move["teams"] for player in team["gets"]] == [None, None]
+
+
+# What fresh readers of the code found
+
+
+def test_the_player_who_waits_is_the_one_whose_day_it_is(trade):  # noqa: F811
+    """The later one isn't needed, so the trade fits on the first one's day."""
+    first, later = "2027-01-20", "2027-02-03"
+    sides = ("Goats", "9052, 9054, 9055", "Foxes", "9036, 9042")
+    edits = [*ROOM, facts("9052", combine_from=first), facts("9055", combine_from=later)]
+    move = trade(*sides, edits=edits)
+    goats = next(team for team in move["teams"] if team["team"]["id"] == "RDG")
+    wait = goats["checks"][0]["combine_wait"]
+    named = {player["first_day"]: player["name"] for player in wait["players"]}
+    assert f"{named[wait['first_day']]} can't be combined with another player until" in " ".join(texts(move))
+
+
+@pytest.mark.parametrize("name", ["Jasper Fairweather Jr.", "J. J. Fairweather"])
+def test_a_period_in_a_name_cuts_nothing_off(trade, name):  # noqa: F811
+    partly = ("salaries.csv", "9006,active,12000000,0,0,,yes", "9006,active,12000000,0,0,,partly")
+    move = trade(*SWAP, edits=[("players.csv", "Jasper Fairweather", name), partly])
+    assert texts(move)[0] == f"{name} counts for less, because his pay isn't fully guaranteed"
+
+
+def test_no_amount_if_we_do_not_know_how_much_too_much(ask):
+    (move,) = ask("trade", "Miners", "9020", "Foxes", "9047")["moves"]
+    assert "Foxes take back too much salary" in texts(move)
+    assert not [text for text in texts(move) if "$0" in text]
+
+
+def test_the_split_shown_adds_up_to_the_most(ask, words):
+    """Each rule's own limit would add up to more than the Foxes' hard spending limit allows."""
+    sides = ("trade", "Herons", "9063, 9069", "Foxes", "9046, 9041")
+    (move,) = ask(*sides)["moves"]
+    foxes = next(team for team in move["teams"] if team["team"]["id"] == "LKF")["most_it_can_take_in"]
+    assert foxes["held_by"] == "first_apron"
+    assert sum(piece["pay"] for piece in foxes["pieces"]) + foxes["on_minimum_deals"] == foxes["amount"]
+    assert "One way to split that: " in words(*sides)

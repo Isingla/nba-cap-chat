@@ -72,7 +72,7 @@ def test_a_trade_exception_is_used_too(one_side, league, again):
         file.write("RDG,2026-27,trade,available,5000000,2027-12-01,none,Made by trading someone,,made up,\n")
     found = again()
     assert (found["amount"], found["held_by"]) == (25 * M, None)
-    pieces = [(piece["rule"], piece["players"], piece["most"]) for piece in found["pieces"]]
+    pieces = [(piece["rule"], piece["players"], piece["pay"]) for piece in found["pieces"]]
     assert sorted(pieces) == [("T2", 1, 20 * M), ("T3", 1, 5 * M)]
 
 
