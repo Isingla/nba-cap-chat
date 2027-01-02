@@ -161,11 +161,14 @@ def _on_the_right_day(old: dict, done: Done) -> dict:
         row = fact.get("add", {})
         if fact["file"] == "free_agents.csv" and "free_from" in row:
             row["free_from"] = waiver.first
+            row["waived"] = done.about["day"]  # the log can have it later than his team announced it
             fact["sources"] = list(dict.fromkeys([*fact["sources"], *waiver.links]))
             if _not_cleared(fact):
                 row["cleared"] = waivers_end.goes_by(row["cleared"], waiver.known)
             else:
                 fact["state"] = "confirmed" if waiver.confirmed else CHECKING
+        elif fact["file"] == "departures.csv" and row:
+            row["day"] = done.about["day"]
         elif fact["file"] == "let_go.csv" and "ended" in row:
             row["ended"] = waiver.first
             if not row["going_by"]:
