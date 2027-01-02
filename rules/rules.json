@@ -789,7 +789,7 @@
       "summary": "A team under the cap can take in players up to its room plus $250,000. The room is counted after the players it sends have left. It may use the bigger matching rule instead, but not both, and players can't be matched any other way in the same trade. Counting on the room means giving up its unused exceptions first (M7).",
       "explanation": {
         "text": "A team with cap room can take in players up to that room plus {matching_extra}, counted after the players it sends have left. If it ends up over the first apron, it doesn't get the extra. Two details aren't confirmed, such as whether a team that starts over the cap can use room the trade itself opens, but we say it can.",
-        "compared": "2027-01-01"
+        "compared": "2027-01-02"
       },
       "figures": "Room + $250,000, or room + $0 if the team ends up over the first apron",
       "quotes": [
@@ -3167,7 +3167,7 @@
       "summary": "The new team takes over his whole contract, so his full salary for this season counts, even in January. It needs an open roster spot, plus either cap room for that salary or one exception big enough for it. Exceptions can’t be combined. If several teams claim him, the one with the worst record gets him.",
       "explanation": {
         "text": "A team that claims a waived player takes over his whole contract. It needs a roster spot and a way to fit his full salary for the season, such as cap room or trade credit. If several teams claim him, the worst record gets him, but a few details of claims aren't confirmed, such as how some ties are broken.",
-        "compared": "2027-01-01"
+        "compared": "2027-01-02"
       },
       "figures": "Works: A trade exception (T3). The room mid-level, $9,366,000, with up to 3 seasons left. The injured player exception (L15), with only this season left. The minimum exception, for 1 or 2-season deals that pay only the minimum",
       "details": [
