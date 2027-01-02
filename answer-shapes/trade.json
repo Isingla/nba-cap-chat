@@ -765,7 +765,7 @@
                 "gives_up": {"type": "integer"},
                 "before_maximum": {"type": "integer"},
                 "size_known": {"description": "True if we know his pay in every season that it is a percent of.", "type": "boolean"},
-                "at_maximum": {"description": "True if his maximum salary cuts it, or could when size_known is false.", "type": "boolean"},
+                "at_maximum": {"description": "True if his maximum salary cuts it, or could, because something about his pay is not settled.", "type": "boolean"},
                 "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}}
               }
             },
