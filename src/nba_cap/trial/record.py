@@ -35,7 +35,8 @@ SIGNED = {"signing", "conversion", "extension"}
 OUTSIDE = "https://www.hoopsrumors.com/"
 ENDINGS = {"jr", "sr", "ii", "iii", "iv"}
 NEWS_PAGE = re.compile(rf"^{re.escape(NEWS).replace(re.escape('{}'), '(.+)')}: ")
-ADDED = ("departures.csv", "let_go.csv", "required_offers.csv")  # the check knows nothing of these, so every new row in these goes to a person
+# The check knows nothing of these, so every new row in them goes to a person.
+ADDED = ("departures.csv", "let_go.csv", "required_offers.csv")
 
 
 @dataclass(frozen=True)
