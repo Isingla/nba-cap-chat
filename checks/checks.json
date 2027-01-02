@@ -98,9 +98,9 @@
       "id": "real-moves",
       "step": 3,
       "remember": true,
-      "what": "Through the real command line: trades and signings the NBA approved this season come back legal, made-up illegal ones come back illegal for the right reason",
+      "what": "Through the real command line: every real trade and signing this season comes back legal, likely legal or can't tell for a reason we know of, with a limit on how many can't tell, and made-up illegal ones come back illegal for the right reason",
       "starts_with": ["src/**/*.py"],
-      "commands": [["python3", "checks/real_moves.py"]]
+      "commands": [["python3", "checks/real_moves.py"], ["uv", "run", "python", "checks/real_season.py"]]
     },
     {
       "id": "real-teams",
