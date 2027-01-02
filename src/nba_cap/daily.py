@@ -120,7 +120,13 @@ def run(
         for x in seen.lines
     ]
     records = announced.caught_up(records, [one for one in logged if not announced.ID.fullmatch(one["id"])])
-    seen = replace(seen, lengths=_lengths(seen, records), recorded_ends=waivers_end.recorded(records))
+    told_before = {one["id"]: one["announced"] for one in evidence["log"]["lines"] if one.get("announced")}
+    begins, counted = json.loads(start["league.json"])["as_of"], waivers_end.days(records)
+    seen = replace(seen, lines=tuple(_from_his_day(line, evidence, counted, begins) for line in seen.lines))
+    # A day his waivers end that was counted from another day isn't right any more.
+    on = {line.id: line.day for line in seen.lines}
+    ends = {id_: days for id_, days in waivers_end.recorded(records).items() if counted.get(id_) == on.get(id_)}
+    seen = replace(seen, lengths=_lengths(seen, records), recorded_ends=ends)
     for line in [one for one in seen.lines if one.id in seen.lengths and seen.lengths[one.id].read]:
         files, records = _new_end(line, start, files, records, seen, day, report)
     again, corrected = evidence.get("again", []), waivers_end.corrected(records, seen.waivers_end, _free_now(files))
@@ -130,7 +136,6 @@ def run(
 
     is_new = new_since(start, records, day)
     new = {line.id: line for line in reversed(seen.lines) if is_new(line.id, line.day)}
-    begins = json.loads(start["league.json"])["as_of"]
     report["needs_owner"] += [
         f"{line.id}, {line.day}: {line.text} It's from before our data starts, on {begins}, so fix it there"
         for line in seen.lines
@@ -153,6 +158,11 @@ def run(
             files, records = build(start, added), added
             report["changed"].append(done.about)
             report["to_check"] += [f"{line.id}, {line.day}: {one}" for one in done.to_check]
+            if announced_on := told_before.get(line.id):
+                report["to_check"].append(
+                    f"{line.id}, {line.day}: it was announced on {announced_on}, and we can't count from then. So the "
+                    "day his waivers end can be a day too late (rule S16)"
+                )
         except AskOwner as why:
             files, records = now_files, base  # he may be gone, so his pay isn't sure any more either
             report["needs_owner"].append(f"{line.id}, {line.day}: {line.text} {why}")
@@ -188,6 +198,15 @@ def run(
         about = {"log": one.log, "day": one.day, "what": one.move["what"], "facts": facts, "picks": picks}
         report["open"].append(about)
     return Outcome(records, files, report)
+
+
+def _from_his_day(line: Line, evidence: dict, counted: Mapping[str, str], begins: str) -> Line:
+    """A waiver from the day he was waived, if the log has it later. Once it's recorded, its day stays."""
+    if line.kind != "waive" or line.link:
+        return line
+    told = next((one.get("waived", "") for one in evidence["log"]["lines"] if one["id"] == line.id), "")
+    day = next((one for one in (counted.get(line.id, ""), told) if begins <= one < line.day), "")
+    return replace(line, day=day, logged=line.day) if day else line
 
 
 def _new_end(
@@ -523,6 +542,12 @@ def _waiver(line: Line, now: Now) -> Done | None:
         )
         ask += "owe him? Until let_go.csv says so, we can't tell if they can get him back (rule L9)"
         to_check.append(ask)
+    if line.logged:
+        say = f"The log has this waiver on {line.logged}, and it was announced on {line.day}. We go by {line.day}"
+        by_log = [row for row in seen.waivers_end if (row["player_id"], row["waived"]) == (line.player, line.logged)]
+        if by_log:
+            say += f". His row in {waivers_end.FILE} has the log's day, so it isn't used. Change it to {line.day}"
+        to_check.append(say)
     if "traded_away_by" in league.trade_facts.get(line.player, TradeFacts()).unknown:
         to_check.append("whether the team that traded him away has to wait to get him back (rule L13)")
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
@@ -997,6 +1022,9 @@ def _line(one: dict, number: int) -> Line:
         raise _Unusable(f"log line {number}: day is {one['day']!r}")
     if one["kind"] not in KINDS.values():
         raise _Unusable(f"log line {number}: kind is {one['kind']!r}")
+    for about in ("waived", "announced"):
+        if one.get(about) and not _is_day(one[about]):
+            raise _Unusable(f"log line {number}: {about} is {one[about]!r}")
     giver = one.get("from", "")
     if not isinstance(giver, str):
         raise _Unusable(f"log line {number}: from is {giver!r}")

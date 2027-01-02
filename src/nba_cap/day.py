@@ -23,6 +23,7 @@ class Line:
     text: str
     giver: str = ""  # the team that sent him, or the pick. Only a trade has one
     link: str = ""  # the announcement, for a move the log missed
+    logged: str = ""  # the log's day, if he was waived before it
 
 
 @dataclass(frozen=True)
