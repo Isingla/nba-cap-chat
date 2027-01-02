@@ -129,6 +129,9 @@ def test_what_counts_as_dealing_with_a_team(trade, thing, result, verdict):
     assert [check(move, id_, "touch")["result"] for id_ in (GULLS, HERONS)] == [result, result]
     assert (check(move, GOATS, "touch")["result"], move["verdict"]) == ("pass", verdict)
     assert "T19" in move["rules"]
+    if "we say" in verdict:
+        text = "Gulls only deal with the Goats, by our own call on one rule"
+        assert (move["reason"]["text"], move["reason"]["rule"]) == (text, "T19")
 
 
 @pytest.mark.parametrize("pick", ["2033 second", "own 2027 first"])  # not in the data, and already the Goats'

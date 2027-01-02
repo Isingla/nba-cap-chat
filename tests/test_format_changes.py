@@ -283,6 +283,13 @@ def test_answers_that_do_not_need_the_change_stay_the_same(ask, define, league):
     after = [ask(*one, "--data", league.folder) for one in asked]
     (move,) = after[1]["moves"]  # all but how sure it is, because the code can't tell that it doesn't need them
     move["verdict"] = move.pop("data_behind")["verdict"]
+    was = before[1]["moves"][0]
+    assert move["reason"]["others"][0] | {"others": []} == was["reason"]
+    move["reason"] = was["reason"]
+    for team in move["teams"]:
+        for part in (team["most_it_can_take_in"], *(player["combine"] for player in team["gets"])):
+            assert part["sure"] is False
+            part["sure"] = True
     for answer in after:
         assert set(answer["data"].pop("not_yet")) >= {"games", "years"}
     assert after == before

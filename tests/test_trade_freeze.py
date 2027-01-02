@@ -30,6 +30,9 @@ def summer(ask, league):
     return run
 
 
+NO_TEAM = {"team": None, "amount": None, "others": []}
+
+
 @pytest.mark.parametrize("day", ["2026-07-01", "2026-07-05"])
 @pytest.mark.parametrize("sides", [SWAP, CIRCLE], ids=["two teams", "three teams"])
 def test_no_trade_can_be_completed_in_the_july_freeze(summer, sides, day):
@@ -38,6 +41,7 @@ def test_no_trade_can_be_completed_in_the_july_freeze(summer, sides, day):
     assert [(c["rule"], c["result"], c["first_day"]) for c in move["checks"]] == [("L17", "broken", "2026-07-06")]
     assert (move["first_day"]["day"], move["first_day"]["verdict"]) == ("2026-07-06", "legal")
     assert move["unclear"] == [] and "L17" in move["rules"]
+    assert move["reason"] == {"text": "Nobody can make a trade until July 6", "rule": "L17", **NO_TEAM}
 
 
 def test_july_6_is_checked_like_any_other_day_but_only_after_noon(summer, ask, words, league):

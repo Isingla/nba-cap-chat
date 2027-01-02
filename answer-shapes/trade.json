@@ -2,9 +2,22 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "A trade between two or more teams.",
   "type": "object",
-  "required": ["kind", "teams", "checks", "conditions", "first_day", "notes", "not_counted_yet"],
+  "required": ["kind", "reason", "teams", "checks", "conditions", "first_day", "notes", "not_counted_yet"],
   "properties": {
     "kind": {"const": "trade"},
+    "reason": {
+      "description": "Why the verdict is what it is, in a few words. The one that matters most.",
+      "allOf": [{"$ref": "#/$defs/reason"}],
+      "type": "object",
+      "required": ["others"],
+      "properties": {
+        "others": {
+          "description": "Every other one, in order.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/reason"}
+        }
+      }
+    },
     "teams": {
       "description": "In the order they were typed. Empty if we have no cap figures for the season.",
       "type": "array",
@@ -35,6 +48,23 @@
     }
   },
   "$defs": {
+    "reason": {
+      "description": "A reason in a few words, such as Gulls take back $2.10M too much.",
+      "type": "object",
+      "required": ["text", "rule", "team", "amount"],
+      "properties": {
+        "text": {"description": "It has no period at the end.", "type": "string"},
+        "rule": {
+          "description": "Empty if nothing is in the way.",
+          "oneOf": [{"$ref": "shared.json#/$defs/rule"}, {"type": "null"}]
+        },
+        "team": {"description": "The id of the team it's about.", "type": ["string", "null"]},
+        "amount": {
+          "description": "The exact dollars, if the text says how much a team is over by.",
+          "type": ["integer", "null"]
+        }
+      }
+    },
     "check": {
       "description": "What every check on a team has.",
       "type": "object",
@@ -803,7 +833,7 @@
       "description": "One team's side of the trade.",
       "type": "object",
       "required": [
-        "team", "broken", "other_teams", "sends", "gets", "sends_assets", "gets_assets", "checks", "counts",
+        "team", "broken", "other_teams", "most_it_can_take_in", "sends", "gets", "sends_assets", "gets_assets", "checks", "counts",
         "rests_on", "by_the_cba", "also_unconfirmed", "unclear", "fix", "locks", "lock_if_off", "way_if_off", "gives_up_if_off",
         "cash_lock", "without_trade_bonuses", "after", "next_season", "after_season"
       ],
@@ -811,6 +841,44 @@
         "team": {"$ref": "shared.json#/$defs/team"},
         "broken": {"description": "True if one of its checks is broken.", "type": "boolean"},
         "other_teams": {"type": "integer"},
+        "most_it_can_take_in": {
+          "description": "The most pay it can take in for what it sends, by any rule or several together, and never over its hard spending limit. It's for as many players as it gets in this trade, split as in pieces. The same pay split another way may not fit. Empty if nobody it gets has to be matched, if no amount would work, or if we can't say.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["amount", "at_least", "sure", "held_by", "locks_under", "on_minimum_deals", "pieces"],
+              "properties": {
+                "amount": {"description": "Compare it with what the salary matching check says it takes back.", "type": "integer"},
+                "at_least": {"description": "True if it could be more.", "type": "boolean"},
+                "sure": {"type": "boolean"},
+                "held_by": {
+                  "description": "The line that keeps it under what the salary rules alone allow.",
+                  "oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]
+                },
+                "locks_under": {
+                  "description": "The limit that taking in that much would bring.",
+                  "oneOf": [{"$ref": "shared.json#/$defs/apron"}, {"type": "null"}]
+                },
+                "on_minimum_deals": {"description": "The part of it that is pay of players who need no matching.", "type": "integer"},
+                "pieces": {
+                  "description": "How it splits up.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["rule", "sends", "players", "most"],
+                    "properties": {
+                      "rule": {"$ref": "shared.json#/$defs/rule"},
+                      "sends": {"type": "array", "items": {"description": "A player's id.", "type": "string"}},
+                      "players": {"description": "How many of the players it gets.", "type": "integer"},
+                      "most": {"type": "integer"}
+                    }
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        },
         "sends": {
           "type": "array",
           "items": {
@@ -829,11 +897,29 @@
           "items": {
             "allOf": [{"$ref": "shared.json#/$defs/player"}],
             "type": "object",
-            "required": ["salary", "two_way", "from_team"],
+            "required": ["salary", "two_way", "from_team", "combine"],
             "properties": {
               "salary": {"type": ["integer", "null"]},
               "two_way": {"type": "boolean"},
-              "from_team": {"$ref": "shared.json#/$defs/team"}
+              "from_team": {"$ref": "shared.json#/$defs/team"},
+              "combine": {
+                "description": "When his pay can be combined with another player's in a trade. Empty if he's a two-way player, or if the trade isn't legal.",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["rule", "first_day", "sure"],
+                    "properties": {
+                      "rule": {"$ref": "shared.json#/$defs/rule"},
+                      "first_day": {
+                        "description": "Empty if it's at once, because he came with cap room.",
+                        "oneOf": [{"$ref": "shared.json#/$defs/day"}, {"type": "null"}]
+                      },
+                      "sure": {"type": "boolean"}
+                    }
+                  },
+                  {"type": "null"}
+                ]
+              }
             }
           }
         },

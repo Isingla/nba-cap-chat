@@ -429,6 +429,39 @@ def _matching(check: dict, sends_one: bool) -> list[str]:
     return [f"OK: the salaries match by {_rules(check['way'])}. {sums}", *_pieces(check, sends_one), *_left_over(check)]
 
 
+def _the_most(team: dict) -> list[str]:
+    """The most it can take in for what it sends, by any rule."""
+    if not (most := team["most_it_can_take_in"]):
+        return []
+    count = sum(not player["two_way"] for player in team["gets"])
+    least = "at least " * most["at_least"]
+    held = f", because of its {LINE_NAMES[most['held_by']]}" if most["held_by"] else ""
+    sure = "" if most["sure"] else " That isn't confirmed."
+    players = f"{count} players who make" if count > 1 else "one player who makes"
+    said = [f"For what it sends it can take in {players} up to {least}{_money(most['amount'])}{held}.{sure}"]
+    if len(most["pieces"]) > 1:  # each rule has its own limit, so the same pay split another way may not fit
+        said.append(f"  That much only fits split up like this: {_list([_part(piece) for piece in most['pieces']])}.")
+    return said
+
+
+def _part(piece: dict) -> str:
+    who = "one player" if piece["players"] == 1 else f"{piece['players']} players together"
+    return f"{who} at up to {_money(piece['most'])} by rule {piece['rule']}"
+
+
+def _when_combined(gets: list[dict]) -> list[str]:
+    """Rule T13 for each player it gets."""
+    said = []
+    for player, when in ((player, player["combine"]) for player in gets if player["combine"]):
+        sure = "" if when["sure"] else " That isn't confirmed, because it depends on whether he comes with cap room."
+        if when["first_day"]:
+            how = f"can't be combined with other players in a trade until {_day(when['first_day'])}"
+        else:
+            how = "can be combined with other players in a trade at once, because he comes with cap room"
+        said.append(f"{player['name']} {how} (rule {when['rule']}).{sure}")
+    return said
+
+
 def _rules(way: list[str]) -> str:
     said = [f"{WAYS[rule]} (rule {rule})" for rule in way]
     return " and ".join(filter(None, [", ".join(said[:-1]), said[-1]]))
@@ -1098,6 +1131,7 @@ def _after_season(counted: dict | None) -> list[str]:
 def _move(move: dict) -> list[str]:
     legal_if = f", if {_condition(move['conditions'])}" if _is_legal(move["verdict"]) and move["conditions"] else ""
     said = [f"{move['verdict'].upper()}{legal_if}, checked as of {_day(move['day'])}"]
+    said += [f"  In short: {move['reason']['text']}."] if "reason" in move else []  # not for a kind we don't check yet
     said += [f"  {line}" for line in _when(move)]
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
     said += [f"  {line}" for line in _our_calls(move)]
@@ -1108,6 +1142,7 @@ def _move(move: dict) -> list[str]:
         lines += _picks_and_cash(team)
         lines += _counts(team) + _after_season(team["after_season"])
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
+        lines += _the_most(team) + _when_combined(team["gets"])
         lines += [_basis(fact) for fact in team["rests_on"] if fact["figure"]] + _by_the_cba(team["by_the_cba"])
         lines += _also_unconfirmed(team["also_unconfirmed"]) + _gives_up_if_off(team["gives_up_if_off"])
         lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]

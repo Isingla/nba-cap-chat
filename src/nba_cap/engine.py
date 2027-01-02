@@ -4,8 +4,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from functools import partial
+from itertools import chain
 
-from . import draft_rights, reported
+from . import draft_rights, reasons, reported
 from .data import League
 from .dates import next_open_day
 from .facts import cite, day_in_words, explain, figures, last_day
@@ -209,7 +210,13 @@ def _as_sure_as_the_data(league: League, move: dict) -> dict:
             return part
         return {name: SURE.get(one, one) if name == "verdict" else less_sure(one) for name, one in part.items()}
 
-    return less_sure(move) | {"data_behind": {"lacks": lacks, "verdict": move["verdict"]}}
+    lowered = less_sure(move) | {"data_behind": {"lacks": lacks, "verdict": move["verdict"]}}
+    if move["kind"] == "trade":
+        lowered["reason"] = reasons.if_data_is_behind(move["reason"], move["verdict"])
+        said = [(team["most_it_can_take_in"], *(one["combine"] for one in team["gets"])) for team in lowered["teams"]]
+        for one in filter(None, chain.from_iterable(said)):
+            one["sure"] = False
+    return lowered
 
 
 def _check(league: League, move: dict, typed: _Typed, all_ways: bool) -> tuple[dict, League, list[str]] | None:

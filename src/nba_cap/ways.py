@@ -10,6 +10,7 @@ This part knows only numbers. What isn't certain is settled before it gets here,
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from itertools import product
 from math import inf
 
 from .facts import FIRST, SECOND
@@ -576,3 +577,116 @@ def send_more(case: Case) -> int | None:
         middle = (low + high) // 2
         low, high = (low, middle) if works(middle) else (middle + 1, high)
     return low
+
+
+MOST_TRIED = 60  # how many of the biggest totals take_most tries before it gives up
+OVER_EVERY_LINE = 10**13
+
+
+@dataclass(frozen=True)
+class Most:
+    """The most pay that can come back, and the case with exactly that much. held_by is the line that leaves room for
+    less than the salary rules alone would allow. tried_all is False if there were too many ways to try, so it could be
+    more."""
+
+    total: float
+    case: Case
+    held_by: str | None = None
+    tried_all: bool = True
+
+
+@lru_cache(maxsize=512)
+def take_most(case: Case, line: str | None) -> Most | None:
+    """The most pay this many incoming players could have together, if the team can't end up over line however it
+    matches. None if no amount works.
+
+    What holds a team back only gets tighter as the pay goes up: the limits stay, and the room under each line shrinks.
+    So whatever is legal at some amount is legal below it, and a dollar over the most never is.
+    """
+    found, tried_all = [], True
+    for choice in _choices(case):
+        for name, by, room in _lines(choice, line):
+            pays, all_splits = _full(replace(choice, apron=choice.limits.line(name) if name else OVER_EVERY_LINE))
+            tried_all &= all_splits
+            found += [(-min(sum(pay), room), sum(pay) > room, _cut(pay, room), by, choice) for pay in pays]
+    found.sort(key=lambda one: one[:3])
+    for total, cut, pays, by, choice in found[:MOST_TRIED]:
+        if can(exact := _paid(choice, pays)):
+            return Most(-total, exact, by if cut else None, tried_all)
+    return None
+
+
+def _lines(case: Case, line: str | None) -> Iterator[tuple[str | None, str | None, float]]:
+    """Each line the team could stay under, or none, the one that then holds it back and the room for pay under that."""
+    held = case.limits.line(line) if line else inf
+    for name in (FIRST, SECOND, None):
+        top = case.limits.line(name) if name else inf
+        if (room := min(top, held) - case.apron + sum(case.got)) >= 0:
+            yield name, name if top <= held else line, room
+        if top >= held:
+            return
+
+
+def _paid(case: Case, pays: tuple[float, ...]) -> Case:
+    """The same trade with this pay for the players it gets."""
+    takes = [tuple(pay + _on_top(case, tool, i) for i, pay in enumerate(pays)) for tool in case.tools]
+    tools = tuple(replace(tool, takes=uses) for tool, uses in zip(case.tools, takes, strict=True))
+    return replace(case, got=pays, tools=tools, apron=case.apron - sum(case.got) + sum(pays))
+
+
+def _full(case: Case) -> tuple[set[tuple[float, ...]], bool]:
+    """What each incoming player could be paid, with the biggest limits filled up. And if every split was tried."""
+    players, tried_all = range(len(case.got)), True
+    tools = _tools(case, len(LINES))
+    caps_of, splits = {}, set()
+    for done, groups in enumerate(_splits(case)):
+        if done > MOST_SPLITS:
+            tried_all = False
+            break
+        for group in groups:
+            if group not in caps_of:
+                caps_of[group] = _most(case, group, len(LINES))
+        # Nobody needs more groups than there are players to take in
+        splits.add(tuple(sorted((cap for g in groups if (cap := caps_of[g]) >= 0), reverse=True)[: len(players)]))
+    with_room = [b for b in _tools(case, 0) if b.tool.with_room and case.room_and_tools]
+    found = set()
+    for caps, usable in (
+        *(((room.amount + case.extra,), with_room) for room in case.rooms if room.amount > 0),
+        *((caps, tools) for caps in splits),
+    ):
+        # One that counts him at more than his pay, or won't take everyone, is tried with each player. Others are alike
+        apart = [b for b in usable if b.one or any(_on_top(case, b.tool, i) for i in players)]
+        alike = sorted([*caps, *(b.limit for b in usable if b not in apart)], reverse=True)
+        for who in product((None, *players), repeat=len(apart)):
+            held = [(b, i) for b, i in zip(apart, who, strict=True) if i is not None]
+            found.add(_fill(case, alike, held))
+    return found - {None}, tried_all
+
+
+def _fill(case: Case, caps: list[float], held: list[tuple[_Bin, int]]) -> tuple[float, ...] | None:
+    """caps are for anyone, the biggest first. held are exceptions with the player who goes in each."""
+    pays = {i: b.limit - _on_top(case, b.tool, i) for b, i in held}
+    if len(pays) < len(held) or any(pay < 0 for pay in pays.values()):
+        return None
+    for at, i in enumerate(i for i in range(len(case.got)) if i not in pays):
+        pays[i] = caps[at] if at < len(caps) else 0
+        if not caps:  # he has to share an exception with someone
+            shared = next((one for b, one in held if not b.one and _on_top(case, b.tool, i) <= pays[one]), None)
+            if shared is None:
+                return None
+            pays[shared] -= next(_on_top(case, b.tool, i) for b, one in held if one == shared)
+    return tuple(pays[i] for i in range(len(case.got)))
+
+
+def _on_top(case: Case, tool: Tool, player: int) -> float:
+    """What he uses of an exception besides his pay, such as unlikely bonuses. inf if his deal runs too long."""
+    return tool.takes[player] - case.got[player]
+
+
+def _cut(pays: tuple[float, ...], room: float) -> tuple[float, ...]:
+    """The same with as much less pay as it takes to fit in this room."""
+    over, kept = max(0, sum(pays) - room), []
+    for pay in pays:
+        kept.append(pay - min(pay, over))
+        over -= min(pay, over)
+    return tuple(kept)

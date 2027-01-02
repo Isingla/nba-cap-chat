@@ -137,10 +137,7 @@ Compared on 2026-12-31: what `--json` gives for the made-up league, against what
 
 | Answer | What's missing |
 |---|---|
-| Trade | The most a team can take in by any rule, held to its own hard limit. Today each rule has its own number, and one of them can be over that limit |
-| Trade | When a player it just got can be combined with another salary again (T13). The date only comes when that rule blocks this trade |
 | Trade | A fix that names players or picks. Today it's only how much less to take or more to send |
-| Trade | The reason in a few words. The data says which check failed and by how much, and the page would have to word it |
 | Player | If he can be traded, from which day, if he can say no, if he can be combined and what he counts for. Today it's only his contract |
 | Team | Which firsts it can send, how many at once, and which it has to keep. Today each pick has an owner and terms, and the Stepien rule is only checked in a trade |
 | Cap rule | The plain summary, the figures, and what a team can and can't do. Today it's the name, kind, link, a plain explanation and what isn't confirmed. The figures are in `rules/rules.json` |
@@ -148,7 +145,7 @@ Compared on 2026-12-31: what `--json` gives for the made-up league, against what
 | Step 4 | Wins with their range, who gets more, what a player is playing like, his rank, and the odds for a pick |
 
 Already there: the ways to pay for a signing and why the others fail (ones already used are on the cap sheet), the longest deal, the tax bill before and after, dead money, top-ups and holds on their own, how far each
-team is from every line, new trade credits, new locks, roster spots, the cash left this season, and reported trades.
+team is from every line, the reason in a few words, the most a team can take in, when a player it gets can be combined again (#243), new trade credits, new locks, roster spots, the cash left this season, and reported trades.
 
 The page also rounds limits down, never up.
 

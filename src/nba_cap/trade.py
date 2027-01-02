@@ -18,7 +18,9 @@ from . import (
     next_season,
     options,
     pick_trades,
+    reasons,
     rookie_extensions,
+    take_in,
     touch,
     trade_back,
 )
@@ -61,7 +63,7 @@ from .unconfirmed import (
     salary_ranges,
     trusting,
 )
-from .ways import Room
+from .ways import OVER_EVERY_LINE, Room
 
 EXCEPTION_RULES = {
     "trade": "T3",
@@ -385,6 +387,19 @@ def _side(
     )
 
 
+def _take_in(league: League, before: dict, part: "_Part", amounts: dict, averaged: bool) -> take_in.TakeIn:
+    """What the most it can take in depends on. Its line is the one that no apron salary, however high, gets past."""
+    found = lock_check(league, before, Amount("", OVER_EVERY_LINE), amounts)
+    then = part.then and next_season_check(league, before, part.then, part.side.locked, amounts)
+    return take_in.TakeIn(
+        part.side,
+        line=found and (found["line"] or FIRST),
+        line_open=bool(found) and found["result"] == UNCLEAR,
+        works_next_season=not then or then["result"] != BROKEN,
+        averaged=averaged,
+    )
+
+
 def _with_cash_lock(before: dict, gives: Sequence[Parcel]) -> dict:
     """The sheet of a team that sends cash. That needs it under the second apron, as if it were locked there already.
     So does cash that only goes if a pick stays, but that is our own reading."""
@@ -421,6 +436,7 @@ def _listed(league: League, salaries: Sequence[Salary], way: str, others: dict[s
             "salary": s.cap_hit,
             "two_way": s.status == "two-way",
             way: _short(league, others[s.player]),
+            **({"combine": None} if way == "from_team" else {}),
         }
         for s in by_pay(list(salaries), league)
     ]
@@ -723,6 +739,7 @@ def _team(
     return {
         "team": {"id": team.id, "name": team.full_name},
         "other_teams": len(deal.teams) - 1,
+        "most_it_can_take_in": _take_in(league, before, part, amounts, bool(fits_at)),
         "sends": _listed(league, sent, "to_team", goes_to),
         "gets": _listed(league, got, "from_team", comes_from),
         "sends_assets": [
@@ -1011,6 +1028,28 @@ def _say_how_sure(weighed: Weighed[_Worked], teams: list[dict], league: League) 
     return came_to
 
 
+def _say_the_most(weighed: Weighed[_Worked], teams: list[dict]) -> None:
+    """Put the most each team can take in on it. It's sure if nothing unconfirmed and no call of ours is behind it."""
+    for i, team in enumerate(teams):
+        key = team["team"]["id"], "matches"
+        most, if_off = (one["most_it_can_take_in"].most() for one in (team, weighed.if_off(key).team(i)))
+        rests = weighed.rests_on[key] or team["checks"][0]["leans"]
+        team["most_it_can_take_in"] = most and most | {"sure": most == if_off and not rests}
+
+
+def _say_when_he_can_be_combined(league: League, teams: list[dict], amounts: dict) -> None:
+    """Put on each player a team gets the first day his pay can be combined with another's (rule T13). No day means at
+    once, because he came with cap room. It isn't sure while we can't tell if he would."""
+    for team in teams:
+        match, other = team["checks"][0], team["way_if_off"]
+        by_room = {p["player"] for piece in match["pieces"] if piece["rule"] == "T6" for p in piece["gets"]}
+        open_ = match["result"] == UNCLEAR and (not match["tried"] or any(w["rule"] == "T6" for w in match["tried"]))
+        sure = not (open_ or match["depends_on"] or other and ("T6" in other["way"]) != bool(by_room))
+        for player in (one for one in team["gets"] if not one["two_way"]):
+            day = None if player["player"] in by_room else dates.combine_from(league.day, amounts).isoformat()
+            player["combine"] = {"rule": "T13", "first_day": day, "sure": sure}
+
+
 def _say_what_was_tried(teams: list[dict], league: League, facts: Sequence[Fact]) -> None:
     """Put on every team the unconfirmed pay, of its own players and the ones it gets, that can't change the verdict."""
     named = [fact for team in teams for fact in team["rests_on"]]
@@ -1040,6 +1079,12 @@ def _with_safe_locks(weighed: Weighed[_Worked], teams: list[dict]) -> None:
 
 
 def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, League]:
+    """The answer, with its reason in a few words, and the league after the trade."""
+    move, after = _trade(league, deal, all_ways)
+    return move | {"reason": reasons.reason(move, lambda team: league.teams[team].name)}, after
+
+
+def _trade(league: League, deal: Deal, all_ways: bool) -> tuple[dict, League]:
     """The answer, and the league after the trade. If the trade isn't legal, or likely isn't, the league stays
     as it was.
 
@@ -1073,6 +1118,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
     teams, unclear = _shown(weighed), weighed.best.unclear
     came_to = _say_how_sure(weighed, teams, league)
     _with_safe_locks(weighed, teams)
+    _say_the_most(weighed, teams)
     for team in filter(lambda team: team["next_season"], teams):
         id_ = team["team"]["id"]
         line = after_season.tightest(after_season.next_lock(league, id_), *_new_lines(team))
@@ -1104,7 +1150,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
         known = trusting(options.apply(league, deal, amounts), rests_on)
         first = dates.first_day(known, _date_checks(move), sent, amounts)
         if first and first["day"]:
-            then, _ = trade(replace(league, day=date.fromisoformat(first["day"])), deal)
+            then, _ = _trade(replace(league, day=date.fromisoformat(first["day"])), deal, False)
             first |= {
                 "verdict": then["verdict"],
                 "conditions": then["conditions"],
@@ -1112,6 +1158,7 @@ def trade(league: League, deal: Deal, all_ways: bool = False) -> tuple[dict, Lea
             if then["first_day"]:  # another wait only shows up by then, such as when an exception has run out
                 first = then["first_day"]
         return move | {"first_day": first}, league
+    _say_when_he_can_be_combined(league, teams, amounts)
     after = replace(options.settle(league, weighed.best.after), trusted=league.trusted, leaning=league.leaning)
     return move, _settled(league, after, deal, teams, amounts)
 
@@ -1155,6 +1202,7 @@ def rules_in(move: dict) -> set[str]:
         rules |= {first["rule"], *(part["rule"] for part in first["conditions"])}
     for team in move["teams"]:
         rules |= {doubt["rule"] for doubt in (*team["unclear"], *team["rests_on"], *team["by_the_cba"])}
+        rules |= {"T13"} if any(player["combine"] for player in team["gets"]) else set()
         rules |= {"T20"} if any((team["after_season"] or {}).values()) else set()
         rules |= {"L1"} if (team["next_season"] or {}).get("line") else set()
         rules |= {"T9"} if any(c["trade_bonus"] for c in team["counts"]) else set()

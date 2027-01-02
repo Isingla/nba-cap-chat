@@ -182,7 +182,7 @@ def main() -> int:
             league = load(make_league(Path(folder)))
 
     def seconds(move: dict) -> float:
-        for remembered in (ways.search, ways.can, ways.take_less, ways.send_more):
+        for remembered in (ways.search, ways.can, ways.take_less, ways.send_more, ways.take_most):
             remembered.cache_clear()  # they last from one question to the next, and a visitor's is a new one
         start = time.process_time()
         answer(league, moves=[move])
