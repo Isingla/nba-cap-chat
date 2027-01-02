@@ -130,7 +130,8 @@ function ruleFor(move: any): string | undefined {
   const named = (list: any[]) => list.find((one) => one.rule)?.rule
   const passed = () => {
     const matched = checks.find((check) => check.about === 'salary matching' && check.way.length)
-    return matched?.way[0] ?? ruleOf(checks.find((check) => !['salary matching', 'hard cap', 'roster'].includes(check.about)))
+    const other = checks.find((check) => !['salary matching', 'hard cap', 'roster'].includes(check.about))
+    return matched?.way[0] ?? ruleOf(other ?? checks.find((check) => check.about === 'roster'))
   }
   switch (move.verdict as Verdict) {
     case 'not legal':

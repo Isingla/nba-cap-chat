@@ -103,6 +103,11 @@
       "asks": "Can the Goats trade Lionel Vanterpool to the Miners for Dov Jellicoe on January 15, 2027?",
       "rule": "T2",
       "why": "there is nothing to match with"
+    },
+    {
+      "asks": "Can the Goats trade Lionel Vanterpool to the Foxes for Kelvin Greenhorn?",
+      "rule": "T15",
+      "why": "there is no salary to match"
     }
   ]
 }
