@@ -54,8 +54,14 @@ Decided by Ishaan. Add a date when something changes.
   - A second check that can't see our answer has to lean the same way. If it doesn't, the answer stays "can't tell".
   - We keep a scorecard. When a real trade or an official text settles one, we record if we were right. If we miss too often,
     we go back to "can't tell". How many misses is too many isn't set.
-  - The line between the two, our pick: "likely" when a source states the rule outright and nothing clearly says otherwise, or
-    for a fact with a best figure. "We say" when no source settles this exact case, or good sources disagree.
+  - What the official CBA says outright is enough by itself for a firm "legal" or "not legal", and the answer names the article
+    (Ishaan, 2027-01-01, #265). A second reader who can't see our answer has to call the passage outright too. If the NBA or a
+    real move points the other way, it's "likely" with both sides. This is for rules only: salaries, picks, and who was traded or let
+    go still need two sources. Guides, the by-laws and the NBA's own summaries aren't the CBA. `rules/rules.json` lists each
+    point under `outright`, and `checks/rules.py` fails without the second reader.
+  - The line between the two, our pick: "likely" when we had to interpret the CBA and one reading is clearly the better one, when
+    another source states the rule outright and nothing clearly says otherwise, or for a fact with a best figure. "We say" when no
+    source settles this exact case, or good sources disagree.
   - Two separate "we say legal" leans in one move make it "can't tell", because two leans together can be worse than even
     odds (Ishaan, 2026-12-30).
   - How the rest combine, our pick: "not legal" wins, then "likely not legal", then "we say not legal". If nothing leans
@@ -66,8 +72,10 @@ Decided by Ishaan. Add a date when something changes.
     agreed, and the code reads them from there.
   - Two more on waiver claims, both we say legal (#27, agreed by Ishaan 2026-12-31): the buyout rule doesn't stop a claim (S13), and
     unlikely bonuses don't have to fit when cap room or a trade exception pays for him (S16). A claim that needs both is "can't tell".
-  - Two on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
-    ones (S3). We say not legal: a new offer sheet after the deadline that only fits what an exception had before it shrank (S12).
+  - One on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
+    ones (S3).
+  - No longer one: a new offer sheet after the deadline that only fits what an exception had before it shrank. It's "not legal",
+    because the CBA says so outright (S12, 2027-01-01).
   - Two more, both we say legal (agreed by Ishaan 2026-12-31): a pick that might not go counts as dealing with a second team when $1.1 million
     or more goes if it stays (T19), and a first can go for another first, or a first-round swap, plus cash with no player (P6). A first for only
     seconds and cash stays "can't tell". Our own limits on that one, not decided by Ishaan: a first or swap has to come back for each first given

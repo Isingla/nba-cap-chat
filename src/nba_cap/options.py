@@ -7,10 +7,10 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from .data import League, Salary
-from .dates import IN_TRADE, LAST_DAY, after_season, deadline, kind, open_option, option_day, ran_out
+from .dates import IN_TRADE, LAST_DAY, after_season, deadline, kind, open_option, option_day, ran_out, trade_facts_of
 from .facts import day_in_words, season_after
 from .parcels import PICKED_UP, TURNED_DOWN, Deal
-from .unconfirmed import Fact, links_in
+from .unconfirmed import Fact, links_in, settled_by_the_cba
 
 QUESTION = "T10-option-in-trade"
 RESTRICTED_BY = 6, 25  # Article XII 4: before this day if turning it down would make him a restricted free agent
@@ -53,6 +53,13 @@ def _can_guess(league: League, row: Salary, amounts: dict) -> bool:
     if last.cap_hit is None or last.cap_hit <= amounts["highest_minimum"]:
         return False
     return last.guaranteed.startswith("yes")
+
+
+def _may_be_third_rookie_season(league: League, row: Salary) -> bool:
+    """Could this option be for the third season of a first-round pick's first deal? We can rule that out for a player's
+    own option, and for someone with two full seasons behind him or more. Years that only one source has don't do."""
+    facts = trade_facts_of(league, row.player)
+    return kind(row) == "team option" and (facts.years is None or bool(facts.years_by) or facts.years < 2)
 
 
 def apply(league: League, deal: Deal, amounts: dict) -> League:
@@ -98,7 +105,9 @@ def _in_trade(league: League, player: str) -> Salary | None:
 
 
 def facts(league: League, deal: Deal, amounts: dict) -> list[Fact]:
-    """What a trade with an option picked up in it rests on."""
+    """What a trade with an option picked up in it rests on. The CBA says outright how much of an option year is
+    guaranteed (rule T20), but not for the third season of a rookie scale deal: there it only asks for 80% of the scale
+    (Article VIII 1)."""
     found = []
     for player, how in deal.options:
         row, name = open_option(league, player), league.players[player].name
@@ -108,10 +117,16 @@ def facts(league: League, deal: Deal, amounts: dict) -> list[Fact]:
             what = f"that {name}'s option can be picked up as part of the trade at this time of year"
             found.append(Fact(("option in trade", player), "T10", what, None, "", (), question=QUESTION))
         if not _reported(row) and _can_guess(league, row, amounts):
+            if not _may_be_third_rookie_season(league, row):
+                found.append(settled_by_the_cba(_guess_key(player), "T20-option-year"))
+                continue
             what = (
                 f"that all of {name}'s {row.season} pay is guaranteed once the option is picked up, as this season's is"
             )
-            source = "our reading of the CBA's rule for option years (Article XII)"
+            source = (
+                "our reading of the CBA's rule for option years (Article XII). In the third season of a first-round "
+            )
+            source += "pick's first deal it only asks for 80% of the rookie scale (Article VIII 1)"
             links = links_in("https://atlhawksfanatic.github.io/NBA-CBA/option-clauses.html")
             found.append(Fact(_guess_key(player), "T20", what, None, source, links))
     return found

@@ -2,7 +2,7 @@
 
 import pytest
 from test_scenario import sheet, verdicts
-from test_signing_own import FULL_AMOUNT, OVER_THE_FIRST_APRON, hold
+from test_signing_own import hold
 
 
 def facts(row, player="9006"):
@@ -87,16 +87,6 @@ def test_a_player_signed_as_a_free_agent_cannot_block_a_trade_but_a_re_signed_on
     lower = ("salaries.csv", "RDG,2026-27,9055,active,4000000", "RDG,2026-27,9055,active,1000000")
     lower_too = ("salaries.csv", "RDG,2026-27,9054,active,9000000", "RDG,2026-27,9054,active,5000000")
     assert about([undone, lower, lower_too]) == ("legal", False)
-
-
-def test_an_unsettled_deal_for_more_than_is_left_uses_the_exception_up(plan, change_leans):
-    # Without our own call on rule S12, we can't tell if an offer sheet gets the whole $6,064,000 after it shrank
-    change_leans(lambda lean: lean.update(agreed=None) if lean["id"] == FULL_AMOUNT else None)
-    sign = ("sign", "Goats", "Dovetail", "6,064,000", "2", "--on", "2027-02-12")
-    answer = plan(sign, ("waive", "Goats", "9059"), edits=OVER_THE_FIRST_APRON)
-    assert (answer["moves"][0]["verdict"], answer["moves"][0]["counted_as"]["rule"]) == ("can't tell", "S5")
-    left = {e["exception"]: (e["status"], e["amount"]) for e in sheet(answer, "RDG")["exceptions"]["list"]}
-    assert left["taxpayer mid-level"] == ("used up", 0)
 
 
 def test_the_option_on_a_signed_deal_is_kept(plan):

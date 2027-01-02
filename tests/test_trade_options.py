@@ -142,14 +142,29 @@ def test_only_the_guaranteed_part_of_the_option_year_counts(option):
     assert check(option(now=20 * M, later=20 * M, sure="partly, $5,000,000"), "RDG")["sends"] == 5 * M
 
 
+def in_the_league(years):
+    row = "9053,no,0,0,no,none,,none,no,none,none,,,,{},,"
+    return [("trade_facts.csv", row.format("11"), row.format(years))]
+
+
 @pytest.mark.parametrize(
     ("kind", "sure"), [("team option", "no"), ("player option", ""), ("team option", "not reported")]
 )
 def test_an_option_year_is_guaranteed_like_the_season_before_when_nobody_has_reported_it(option, words, kind, sure):
-    move = option(kind=kind, sure=sure)
+    """The CBA says so outright (XII 1(v) and 2(a)(v))."""
+    move = option(kind=kind, sure=sure, edits=in_the_league("2"))
+    assert (check(move, "RDG")["sends"], set(rests_on(move))) == (12 * M, {"T10"})
+    assert [point["id"] for point in team(move, "RDG")["by_the_cba"]] == ["T20-option-year"]
+    assert "(rule T20, CBA Article XII 1(v) and 2(a)(v))" in words(*option.args)
+
+
+@pytest.mark.parametrize("years", ["1", "", '"2, only BALLDONTLIE"'])
+def test_the_third_season_of_a_rookie_scale_deal_is_only_likely_guaranteed(option, words, years):
+    """There the CBA only asks for 80% of the scale (VIII 1). With two seasons behind him it can't be that one."""
+    move = option(kind="team option", sure="no", edits=in_the_league(years))
     assert (move["verdict"], check(move, "RDG")["sends"]) == ("likely legal", 12 * M)
     assert "guaranteed once the option is picked up" in rests_on(move)["T20"]["what"]
-    assert "the CBA's rule for option years" in words(*option.args)
+    assert "80% of the rookie scale" in words(*option.args) and not team(move, "RDG")["by_the_cba"]
 
 
 def test_a_minimum_deal_can_have_another_share_so_we_cant_tell(option, pay):  # noqa: F811

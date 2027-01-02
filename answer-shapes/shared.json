@@ -120,6 +120,18 @@
         "url": {"description": "Only there if it has a page of its own.", "type": "string"}
       }
     },
+    "by_the_cba": {
+      "description": "A point that is settled by what the CBA says outright, with no other source needed.",
+      "type": "object",
+      "required": ["id", "rule", "says", "article", "url"],
+      "properties": {
+        "id": {"type": "string"},
+        "rule": {"$ref": "#/$defs/rule"},
+        "says": {"description": "What the CBA says, in words.", "type": "string"},
+        "article": {"type": "string"},
+        "url": {"type": "string"}
+      }
+    },
     "unconfirmed": {
       "description": "An amount or a fact that isn't confirmed and can't change the verdict.",
       "type": "object",
@@ -381,7 +393,7 @@
               "items": {
                 "allOf": [{"$ref": "#/$defs/player"}],
                 "type": "object",
-                "required": ["kind", "rule", "amount", "offer"],
+                "required": ["kind", "rule", "amount", "if_not_smaller", "offer"],
                 "properties": {
                   "kind": {
                     "type": "string",
@@ -391,6 +403,10 @@
                   },
                   "rule": {"$ref": "#/$defs/rule"},
                   "amount": {"type": ["integer", "null"]},
+                  "if_not_smaller": {
+                    "description": "What it would count for if it doesn't get smaller after January 10. Empty if that changes nothing.",
+                    "type": ["integer", "null"]
+                  },
                   "offer": {"description": "An open offer, which the aprons count.", "type": ["integer", "null"]}
                 }
               }

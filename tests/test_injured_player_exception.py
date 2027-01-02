@@ -43,6 +43,10 @@ def facts(team):
     return [fact["what"] for fact in team["rests_on"]]
 
 
+def by_the_cba(team):
+    return [point["id"] for point in team["by_the_cba"]]
+
+
 def made(team):
     return [(e["name"], e["amount"]) for e in match(team)["new_exceptions"]]
 
@@ -74,12 +78,28 @@ def add_row(league, file, row):
 @pytest.mark.parametrize("before", [170_000_000, 200_000_000, 215_000_000, OVER_BOTH])
 @pytest.mark.parametrize(("pay", "result"), [(4_100_000, ("pass", ["L15"])), (4_100_001, ("broken", []))])
 def test_it_takes_in_a_player_paid_up_to_100000_more_over_any_apron(goats, before, pay, result):
+    """Over the first apron only the CBA itself says that the $100,000 is still there, and it says so outright."""
     team = goats([], [pay], before=before)
     assert came_to(team) == result
-    over = before > 205_000_000  # then only the CBA itself says that the $100,000 is still there
-    assert goats.move["verdict"] == ("not legal" if not result[1] else "likely legal" if over else "legal")
-    extra = ["that a team over the first apron gets the extra $100,000 in an injured player exception"]
-    assert facts(team) == (extra if result[1] and over else [])
+    assert goats.move["verdict"] == ("legal" if result[1] else "not legal") and facts(team) == []
+    over = before > 205_000_000
+    assert by_the_cba(team) == (["L15-extra-over-the-apron"] if result[1] and over else [])
+
+
+def test_an_answer_that_rests_on_the_cba_alone_names_the_article(goats, words, league, one_side):
+    goats([], [4_100_000])
+    said = words("trade", *one_side.sides, "--data", league.folder)
+    assert "LEGAL, checked" in said and "LIKELY" not in said
+    assert "The CBA itself settles this: a team over the first apron still gets the extra $100,000" in said
+    assert "(rule L15, CBA Article VII 6(c)(1)(iii) and 6(j)(3))" in said
+
+
+def test_an_exception_from_one_report_is_still_only_likely(goats, league, again):
+    """What the CBA settles is the rule. That the team has the exception is a fact, and needs more than one source."""
+    goats([], [4_100_000])
+    team = again(one_report())
+    assert again.move["verdict"] == "likely legal"
+    assert facts(team) == ["that the Goats can use their injured player exception"]
 
 
 def test_what_it_is_worth_without_the_100000_is_sure_over_the_apron_too(goats):
@@ -162,14 +182,12 @@ def unlikely(pay, bonus):
     return "salaries.csv", f"PNH,2026-27,9063,active,{pay},0,", f"PNH,2026-27,9063,active,{pay},{bonus},"
 
 
-def test_unlikely_bonuses_do_not_count_but_the_answer_is_likely(goats, again, bonus):
+def test_unlikely_bonuses_do_not_have_to_fit(goats, again, bonus):
     goats([], [4_000_000])
     bonus(100_001, "no")
     team = again(unlikely(4_000_000, 100_001))
-    assert came_to(team) == ("pass", ["L15"]) and again.move["verdict"] == "likely legal"
-    assert facts(team) == [
-        "that Leopold Marchbanks's unlikely bonuses don't have to fit in an injured player exception"
-    ]
+    assert came_to(team) == ("pass", ["L15"]) and again.move["verdict"] == "legal"
+    assert by_the_cba(team) == ["L15-unlikely-bonuses"] and facts(team) == []
 
 
 def test_unlikely_bonuses_that_fit_too_settle_it(goats, again, bonus):
@@ -281,8 +299,8 @@ def test_sending_him_in_the_trade_that_uses_it_is_likely_legal(goats, words, lea
 def test_his_pay_and_his_exception_cannot_both_take_someone_in(goats):
     """$8,000,000 for him and $4,000,000 in the exception. By the CBA, using it leaves his pay with no use."""
     team = goats([8_000_000], [8_000_000, 4_000_000], injured="9048")
-    assert match(team)["result"] == "likely broken"
-    assert any("pay can't bring anyone back" in fact for fact in facts(team))
+    assert match(team)["result"] == "broken" and goats.move["verdict"] == "not legal"
+    assert by_the_cba(team) == ["L15-pay-of-the-injured"]
 
 
 def test_matching_with_his_pay_instead_loses_it(goats, words, league, one_side):
@@ -326,9 +344,10 @@ def test_one_that_rests_on_one_report_is_gone_too_once_it_is_used(goats, league,
 USED = "disabled player,used up,0,2027-03-10"
 
 
-def test_once_it_is_used_his_pay_likely_brings_nobody_back(goats):
+def test_once_it_is_used_his_pay_brings_nobody_back(goats):
     team = goats([8_000_000], [8_000_000], USED, "9048")
-    assert match(team)["result"] == "likely broken" and goats.move["verdict"] == "likely not legal"
+    assert match(team)["result"] == "broken" and goats.move["verdict"] == "not legal"
+    assert by_the_cba(team) == ["L15-pay-of-the-injured"]
     assert goats([8_000_000], [8_000_000], USED, "9050") and goats.move["verdict"] == "legal"
 
 

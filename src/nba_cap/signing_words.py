@@ -7,6 +7,7 @@ from .words import (
     _also_unconfirmed,
     _barred,
     _basis,
+    _by_the_cba,
     _day,
     _doubt,
     _is_legal,
@@ -474,7 +475,7 @@ def _match(match: dict) -> list[str]:
         by = f"until 11:59 p.m. ET on {until['before noon']} if they get it before noon ET"
         by += f", or {until['from noon']} if later"
     said = f"{sheet}. The {them} can keep him by matching it, {by}"
-    likely = "likely " * bool(match["rests_on"] or match["one_source"])
+    likely = "likely " * bool(match["rests_on"])
     can = {
         "yes": lambda: f"They could {likely}match it {_way(match['way'])}.",
         "no": lambda: f"As things stand they {likely}can't, because they have no legal way to pay it.",
@@ -486,8 +487,7 @@ def _match(match: dict) -> list[str]:
         lines += [f"  {starts}, because {_barred(ban, 'them', 'him')}", *_more_on_ban(ban)]
     lines += [f"  {can}", *(f"  {_basis(fact)}" for fact in match["rests_on"])]
     lines += [f"  {line}" for line in _also_unconfirmed(match["also_unconfirmed"], "that")]
-    if match["one_source"]:
-        lines.append("  Only the CBA's own text says a bi-annual exception can be used to match (rule S14).")
+    lines += [f"  {line}" for line in _by_the_cba(match["by_the_cba"])]
     if match["way"] and match["way"]["new_lock"]:
         lines.append(f"  {_lock(match['way'])}")
     more = _way_if_off(match["way_if_off"]) + _lock_if_off(match["lock_if_off"])
@@ -519,6 +519,7 @@ def _verdict(move: dict) -> list[str]:
         said.append("  This assumes today's rosters and contracts stay as they are until then.")
     said += [f"  {_doubt(doubt)}" for doubt in move["unclear"]]
     said += [f"  {_basis(fact)}" for fact in move["rests_on"]]
+    said += [f"  {line}" for line in _by_the_cba(move["by_the_cba"])]
     said += [f"  {line}" for line in [*_also_unconfirmed(move["also_unconfirmed"]), *_our_calls(move)]] + [""]
     return said
 
@@ -548,7 +549,8 @@ def _two_way_deal(move: dict) -> list[str]:
             "doesn't count for the cap, the tax or the aprons (rule L14)."
         )
         if lock:
-            lines.append(_lock({}, depends_on=lock["depends_on"]))
+            by_s13 = {"locks_under": lock["line"], "lock_rule": lock["rule"]}
+            lines.append(_lock(by_s13, depends_on=lock["depends_on"]))
         if not move["conditions"]:
             lines.append(f"The team has an open two-way spot. After this it has {after['two_way']} of 3 (rule T15).")
         when = "this season" if deal["whole_season"] else "the rest of this season"

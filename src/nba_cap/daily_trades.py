@@ -453,8 +453,9 @@ def _side(move: _Move, league: League, team: dict, pays: dict[str, _Pay]) -> _Si
     page = {one.player for one in theirs}
     up_to_date = bool(page) and set(got) <= page and not set(sent) & page
     printed = _printed(move, id_, sent, got, up_to_date)
-    # A way that needs our own call, or an amount for an exception that sources disagree on, is for a person to look at
-    ours = match["leans"] or any(fact["rule"] in ("T3", "T8", "L15") for fact in match["rests_on"])
+    # A way that needs our own call, a pick's hold to have got smaller, or an amount for an exception that sources
+    # disagree on, is for a person to look at
+    ours = match["leans"] or any(fact["rule"] in ("T3", "T8", "L15", "M6") for fact in match["rests_on"])
     ways = [match, *match["other_ways"]] if match["result"] == "pass" and not ours else []
     pages, contradicted = (), False
     if up_to_date:  # a way that locks the team tighter than the page shows isn't the one it used

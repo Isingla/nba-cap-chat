@@ -245,22 +245,35 @@ def test_a_doubt_says_what_is_open(move, row, typed, what):
     assert answer["verdict"] == "can't tell" and what in said
 
 
-def test_a_stretch_that_rests_on_an_unused_option_is_only_likely(move, words, league):
-    """The CBA counts "any Option Year" (VII 7(d)(6)(iii)(B)), and no second source applies it to one nobody used."""
+def test_a_stretch_counts_an_option_nobody_used_because_the_cba_says_so(move, words, league):
+    """ "including, for clarity, any Option Year" (VII 7(d)(6)(iii)(B)), and I 1(tt) makes that any option."""
     row = f'HCG,9104,2025-08-31,yes,no,"{UNUSED}",,made up'
+    answer = move(*CLAIM, edits=[let_go(row)])
+    assert (answer["verdict"], checks(answer)) == (
+        "not legal",
+        [("stretched him", "broken", "2027-07-01")],
+    )
+    assert [point["id"] for point in answer["by_the_cba"]] == ["L9-unused-option"]
+    said = words(*CLAIM, "--data", league.folder)
+    assert "The CBA itself settles this: an option year counts as the last season of a stretched deal" in said
+    assert "(rule L9, CBA Article VII 7(d)(6)(iii)(B)" in said
+
+
+def test_a_stretch_one_reporter_says_stays_likely_though_the_cba_settles_the_rule(move):
+    row = f'HCG,9104,2025-08-31,yes,no,"{UNUSED}",Someone,made up'
     answer = move(*CLAIM, edits=[let_go(row)])
     assert (answer["verdict"], checks(answer)) == (
         "likely not legal",
         [("stretched him", "likely broken", "2027-07-01")],
     )
-    said = words(*CLAIM, "--data", league.folder)
-    assert "that an option year nobody used counts as the last season of the deal Fergus Quimby had" in said
+    assert [fact["rule"] for fact in answer["rests_on"]] == ["L9"]
 
 
-def test_an_unused_option_changes_nothing_while_the_deal_would_run_anyway(move):
+def test_an_unused_option_counts_while_the_deal_would_run_anyway(move):
     row = 'HCG,9104,2026-10-01,yes,no,"2027-28, an unused option",,made up'
     answer = move(*CLAIM, edits=[let_go(row)])
-    assert (answer["verdict"], checks(answer)) == ("not legal", [("stretched him", "broken", "2027-07-01")])
+    assert (answer["verdict"], checks(answer)) == ("not legal", [("stretched him", "broken", "2028-07-01")])
+    assert [point["id"] for point in answer["by_the_cba"]] == ["L9-unused-option"]
 
 
 @pytest.mark.parametrize(
@@ -274,10 +287,15 @@ def test_a_buyout_with_an_unused_option_lasts_a_year_and_then_nobody_knows(move,
     assert len(doubts(answer)) == (first is None)
 
 
-def test_a_trade_after_a_buyout_says_that_letting_it_through_is_our_reading(move):
-    answer = move(*TRADE, edits=[let_go(WHITLOCK.format("no,yes", ""))])
-    assert [part["rule"] for part in answer["not_counted_yet"]].count("L9") == 1
-    assert "L9" in answer["rules"]
+@pytest.mark.parametrize("how", ["no,yes", "no,"])
+def test_a_trade_for_a_player_it_bought_out_is_likely_legal(move, words, league, how):
+    """The CBA only names signing and claiming him (VII 7(d)(5)). It also matters while nobody has said if they did."""
+    answer = move(*TRADE, edits=[let_go(WHITLOCK.format(how, ""))])
+    assert answer["verdict"] == "likely legal" and "L9" in answer["rules"]
+    (fact,) = [fact for team in answer["teams"] for fact in team["rests_on"]]
+    assert fact["both_sides"]["for"] and fact["both_sides"]["against"]
+    said = words(*TRADE, "--data", league.folder)
+    assert "bought him out" in said and "  Against: The CBA never says that a trade is fine" in said
 
 
 @pytest.mark.parametrize(

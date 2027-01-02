@@ -1,13 +1,15 @@
 """Work out a team's exceptions, its holds and its real cap room. Rules M5, M6 and M7."""
 
 import math
+from collections.abc import Collection
 from datetime import date
 
 from .assets import EXCEPTION_KINDS, EXCEPTION_STATUSES, CapException, Hold
 from .data import League
 from .dates import deadline, lock_of
 from .facts import FIRST, SECOND
-from .unconfirmed import exception_is_open
+from .matching import Doubt, Range
+from .unconfirmed import Fact, exception_is_open
 
 FULL_ROSTER = 12  # rule M6: with fewer players than this before the season, each empty spot counts
 
@@ -34,10 +36,22 @@ def shrunk(amount: int, was: int, day: date, figures: dict) -> int:
     """Rule S12: what is left of an amount. was is what it was on January 10. Nothing comes off before the deadline."""
     if day <= deadline(figures):
         return amount
+    return max(0, amount - _gone_by(day, was, figures))
+
+
+def _gone_by(day: date, was: int, figures: dict) -> int:
+    """How much has come off an amount since January 10, one share for each day, out of the regular season's days."""
     starts, ends = (date.fromisoformat(figures[f"regular_season_{part}"]) for part in ("starts", "ends"))
     season = (ends - starts).days + 1
-    gone = (day - date.fromisoformat(figures["exceptions_shrink_from"])).days + 1
-    return max(0, amount - (2 * was * gone + season) // (2 * season))
+    gone = max(0, (day - date.fromisoformat(figures["exceptions_shrink_from"])).days + 1)
+    return (2 * was * gone + season) // (2 * season)
+
+
+def _pick_hold(hold: Hold, day: date, figures: dict) -> int | None:
+    """Rule M6: what an unsigned first-round pick is held at. From January 10 his rookie scale amount gets smaller every
+    day of the regular season, with no break before the deadline, and by our reading the hold does too."""
+    whole, ends = _own_hold(hold, figures), date.fromisoformat(figures["regular_season_ends"])
+    return whole if whole is None else whole - _gone_by(min(day, ends), whole, figures)
 
 
 def left_after_shrinking(exception: CapException, day: date, figures: dict | None) -> int | None:
@@ -71,15 +85,20 @@ def _own_hold(hold: Hold, figures: dict) -> int | None:
     return amount if hold.declined_rookie_option is None else min(amount, hold.declined_rookie_option)
 
 
-def held_at(hold: Hold, figures: dict | None) -> int | None:
+def held_at(hold: Hold, day: date, figures: dict | None) -> int | None:
     amount = _own_hold(hold, figures) if figures else None
-    if hold.kind == "first-round pick" or amount is None:
-        return amount
+    if amount is None:
+        return None
+    if hold.kind == "first-round pick":
+        return _pick_hold(hold, day, figures)
     return None if hold.offer is None else max(amount, hold.offer)
 
 
 def holds(league: League, team: str, figures: dict | None) -> dict:
+    """if_not_smaller is the whole amount of a hold that we say is smaller by now, which isn't settled (rule M6)."""
     rows = _this_season(league.holds, league, team)
+    at = {h.player: held_at(h, league.holds_on or league.day, figures) for h in rows if h.kind}
+    whole = {h.player: _own_hold(h, figures) for h in rows if h.kind == "first-round pick" and figures}
     return {
         "status": "known" if rows else "unknown",
         "list": [
@@ -87,7 +106,8 @@ def holds(league: League, team: str, figures: dict | None) -> dict:
                 "player": h.player,
                 "name": league.players[h.player].name,
                 "kind": h.kind,
-                "amount": held_at(h, figures),
+                "amount": at[h.player],
+                "if_not_smaller": whole[h.player] if whole.get(h.player, at[h.player]) != at[h.player] else None,
                 "offer": h.offer,
                 "rule": "M6" if h.kind == "first-round pick" else "M5",
             }
@@ -95,6 +115,31 @@ def holds(league: League, team: str, figures: dict | None) -> dict:
             if h.kind
         ],
     }
+
+
+def _hold_key(player: str) -> tuple[str, ...]:
+    return "smaller hold", player
+
+
+def hold_ranges(league: League, sheet: dict, but: Collection[str] = ()) -> tuple[Range, ...]:
+    """How much less cap room a team can have, if the holds of its first-round picks don't get smaller (rule M6)."""
+    return tuple(
+        Range(Doubt("M6", f"whether {h['name']}'s hold has got smaller since January 10", missing=True), up=more)
+        for h in sheet["holds"]["list"]
+        if h["player"] not in but and (more := (h["if_not_smaller"] or 0) - (h["amount"] or 0)) > 0
+        if _hold_key(h["player"]) not in league.trusted
+    )
+
+
+def hold_facts(league: League, teams: Collection[str], figures: dict | None) -> list[Fact]:
+    """That those holds do get smaller, which is our own reading."""
+    what = "that {}'s hold gets smaller every day from January 10, like the pay he can sign for"
+    return [
+        Fact(_hold_key(h["player"]), "M6", what.format(h["name"]), None, "", (), question="M6-hold-after-january-10")
+        for team in teams
+        for h in holds(league, team, figures)["list"]
+        if h["if_not_smaller"] is not None
+    ]
 
 
 def empty_spots(as_of: date, players: int, figures: dict | None) -> dict:

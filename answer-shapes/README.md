@@ -21,7 +21,7 @@ is ours, and it reads only the words we use.
   name or is another kind, that test fails. A new field that no shape has is fine.
 - **`checks/answer_shapes.py`**, in `checks/run.py` and on GitHub, makes sure nothing in these files goes untested. Some
   answer has to show each field filled in, each one that can be empty empty, and each word on each list, such as every verdict and every way to sign
-  a player. So a field that's only there sometimes can't go away without anyone noticing. The one exception is named in that file.
+  a player. So a field that's only there sometimes can't go away without anyone noticing. The exceptions are named in that file, each with its reason.
 
 Waivers and claims have no shape yet, so those moves aren't checked. The rest of an answer with one in it is.
 

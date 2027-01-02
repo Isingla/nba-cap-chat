@@ -6,6 +6,7 @@ from .words import (
     _after,
     _also_unconfirmed,
     _basis,
+    _by_the_cba,
     _day,
     _doubt,
     _is_legal,
@@ -30,6 +31,7 @@ def _head(move: dict, legal_if: str = "") -> list[str]:
     for part in move["rests_on"]:
         reading = f"This rests on: {part['what']} (rule {part['rule']})."
         said.append(f"  {_basis(part) if part['figure'] else reading}")
+    said += [f"  {line}" for line in _by_the_cba(move["by_the_cba"])]
     said += [f"  {line}" for line in [*_also_unconfirmed(move["also_unconfirmed"]), *_our_calls(move)]]
     return [*said, ""]
 

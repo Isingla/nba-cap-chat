@@ -446,12 +446,14 @@ def big_deal(old="20000000"):
 LET_GO = gone("2026-12-10", 0, team="LKF")
 
 
-def test_a_team_over_the_first_apron_likely_cannot_sign_someone_let_go_from_a_big_deal(sign, words, league):
+def test_a_team_over_the_first_apron_cannot_sign_someone_let_go_from_a_big_deal(sign, words, league):
     move = sign("Goats", "Applegate", "two-way", 1, edits=[big_deal(), LET_GO])
-    assert (move["verdict"], broken(move)) == ("likely not legal", [("S13", "big deal", "likely broken")])
-    assert "our own reading of the CBA" in words("sign", "Goats", "Applegate", "two-way", 1, "--data", league.folder)
+    assert (move["verdict"], broken(move)) == ("not legal", [("S13", "big deal", "broken")])
+    said = words("sign", "Goats", "Applegate", "two-way", 1, "--data", league.folder)
+    assert "(rule S13, CBA Article VII 2(e)(4) row D and Article I 1(yyy))" in said and "own reading" not in said
     move = sign("Herons", "Applegate", "two-way", 1)
     assert (move["verdict"], move["lock"]["rule"], move["lock"]["line"]) == ("legal", "S13", "first_apron")
+    assert move["lock"]["depends_on"] is None and [p["id"] for p in move["by_the_cba"]] == ["S13-two-way-deals"]
 
 
 def unconfirmed(league, team):
@@ -478,7 +480,7 @@ def test_pay_that_is_not_confirmed_makes_a_big_deal_as_sure_as_a_regular_signing
 
 def test_the_next_move_says_that_the_lock_may_not_be_there(plan, words, league):
     moves = ("sign", "Herons", "Applegate", "two-way", "1"), ("sign", "Herons", "Dovetail", "minimum", "1")
-    (on,) = plan(*moves, edits=[big_deal(), LET_GO])["moves"][1]["builds_on"]
+    (on,) = plan(*moves, edits=[big_deal(""), LET_GO])["moves"][1]["builds_on"]
     assert (on["move"], on["verdict"], on["may_lock"]) == (1, "legal", "first_apron")
     said = words("scenario", *moves[0], "then", *moves[1], "--data", league.folder)
     assert "builds on move 1, which may have locked the team under the first apron" in said
