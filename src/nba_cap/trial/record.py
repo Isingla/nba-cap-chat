@@ -16,7 +16,7 @@ from pathlib import Path
 
 from ..separate_check.gather import NEWS, RUMORS_MOVES, SENTENCE, said_of
 from ..separate_check.plain import after, apart, plain, rows
-from ..separate_check.table import ASKED, ONLY_CHECK
+from ..separate_check.table import ASKED, ONLY_CHECK, PERSON
 from ..team_news import day_of
 
 FOLDER, SETTINGS, LOOKED = "trial", "trial.json", "looked.csv"
@@ -193,7 +193,7 @@ class Standing:
 
     @property
     def left(self) -> list[Official]:
-        """What the job asked a person about. That isn't a mistake, and it doesn't count as a move it did."""
+        """What the job asked a person about, or a person added. That isn't a mistake, and it doesn't count as a move it did."""
         return [one for one in self.official if one.compared == LEFT]
 
     @property
@@ -265,7 +265,8 @@ def standing(data: Path, runs: Sequence[Run], first_day: str, before: Mapping) -
         if row := rows.get(one.key):
             # A difference or a move the job lacks is something to look at already. The rest is what it hadn't read yet.
             lacks = row["status"] == ONLY_CHECK
-            one.compared = DONE if not lacks else LEFT if row["job"] == ASKED or row["serious"] else ""
+            left = row["status"] == PERSON or row["job"] == ASKED or lacks and row["serious"]
+            one.compared = LEFT if left else "" if lacks else DONE
     read = [run for run in runs if run.has_log]
     claims = [_claim(one, read) for one in official if one.logged and "claim" in one.kinds]
     cleared = _cleared(runs, before, read[-1] if read else None)

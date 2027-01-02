@@ -662,7 +662,9 @@ def from_the_miners(team, pay=REST):
     gone = {"id": "Waive 7", "day": "2026-12-27", "kind": "waive", "text": "Harbor City Miners waived him."}
     back = signed("Rest-of-Season Contract", player="9021", team=team)
     said = [says(player="9021", team=team, amount=pay)] if pay else []
-    return day_of(gone | {"team": "HCM", "player_id": "9021"}, back, caps=said, years=9)
+    today, evidence = day_of(gone | {"team": "HCM", "player_id": "9021"}, back, caps=said, years=9)
+    ends = {"team": "HCM", "player_id": "9021", "waived": "2026-12-27", "ends": "2026-12-29", "link": NEWS}
+    return today, evidence | {"waivers_end": [ends]}
 
 
 @pytest.mark.parametrize(("pay", "locked"), [(15_200_000, True), (15_044_000, False)])

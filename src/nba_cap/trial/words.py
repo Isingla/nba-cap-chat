@@ -127,7 +127,7 @@ def report(found: Standing, settings: dict) -> str:
     lines += _list("Looked like one:", [f"{one.words}. {_verdict(found, one)}" for one in suspects])
     lines += ["", "## Official moves", ""]
     lines += [f"- {one.day}: {one.words}" for one in found.counted] or ["None."]
-    lines += _list("Left to a person by the job, so not counted:", [f"{one.day}: {one.words}" for one in found.left])
+    lines += _list("Left to a person, or added by one, so not counted:", [f"{one.day}: {one.words}" for one in found.left])
     outside = [one for one in found.official if not one.logged]
     lines += _list("Only in a story, so not counted:", [f"{one.day}: {one.words}, {one.link}" for one in outside])
     lines += ["", "## What the announcement finder missed", ""]
