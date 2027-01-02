@@ -123,6 +123,10 @@ SIGNING_REPORT = {
         "the team could be locked under an apron",
         "AwardOnWaivers 19, 2027-01-06: How long Montague Saltmarsh has been in the league. Without that, nobody "
         "can sign him in our answers once he is let go (rule S8)",
+        # So he could be new, and his deal is for one season, as that offer is (rule L14)
+        "AwardOnWaivers 19, 2027-01-06: If Montague Saltmarsh is a second-round pick who signed the one-season offer a "
+        "team had to make him this season. Until required_offers.csv says so, or says none, a two-way deal with him is "
+        "only likely legal (rule L14)",
     ],
     "needs_owner": [],
     "failed": [],
