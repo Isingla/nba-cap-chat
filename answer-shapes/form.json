@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The answers to a filled-in form (cap form), one for each question on it. This is what the page gets when someone asks something.",
+  "type": "object",
+  "required": ["data", "answers", "left_out"],
+  "properties": {
+    "data": {"$ref": "shared.json#/$defs/data"},
+    "answers": {
+      "description": "In the order they were asked. Never empty.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "result", "topic", "questions", "answer", "assumed"],
+        "properties": {
+          "kind": {
+            "description": "What kind of question it was. Empty if we can't read that.",
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "moves", "team", "player", "rule", "league", "why", "not_done", "off_topic", "trick", "unclear"
+                ]
+              },
+              {"type": "null"}
+            ]
+          },
+          "result": {
+            "description": "question means that something has to be cleared up first, and not in this version yet that we can't check it yet.",
+            "type": "string",
+            "enum": [
+              "answered", "question", "not in this version yet", "we don't do this", "off topic", "trick"
+            ]
+          },
+          "topic": {
+            "description": "What it is that we don't answer yet or don't do. Empty for every other result.",
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "team", "player", "rule", "league", "why", "who_gets_more", "waive", "claim", "exception",
+                  "after_the_season", "extension", "sign_and_trade", "trade_ideas", "signing_ideas", "draft",
+                  "stats", "past_moves", "ten_day", "front_office", "other"
+                ]
+              },
+              {"type": "null"}
+            ]
+          },
+          "questions": {"type": "array", "items": {"$ref": "question.json"}},
+          "answer": {
+            "description": "It fits answer.json, like the one to a typed command. Empty if no move was looked at. It can be there with a question back too, so go by result.",
+            "type": ["object", "null"]
+          },
+          "assumed": {
+            "description": "What we filled in because nobody said it.",
+            "type": "array",
+            "items": {
+              "description": "what says which one it is. move is the number of the move.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["move", "what", "used"],
+                  "properties": {
+                    "move": {"type": "integer"},
+                    "what": {"const": "team"},
+                    "used": {"$ref": "shared.json#/$defs/team"}
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["move", "what", "used"],
+                  "properties": {"move": {"type": "integer"}, "what": {"const": "seasons"}, "used": {"type": "integer"}}
+                },
+                {
+                  "description": "This season's pay, when only the total for the whole deal was said.",
+                  "type": "object",
+                  "required": ["move", "what", "used"],
+                  "properties": {"move": {"type": "integer"}, "what": {"const": "salary"}, "used": {"type": "integer"}}
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "left_out": {"description": "True if more was asked than we answer at once.", "type": "boolean"}
+  }
+}

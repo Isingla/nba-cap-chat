@@ -1,6 +1,7 @@
 """Every test goes through the command line, the way a person or the chatbot would use it."""
 
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -8,7 +9,10 @@ import pytest
 
 from nba_cap import facts
 from nba_cap.cli import main
+from nba_cap.shapes import Shapes
 
+SHAPES = Shapes()
+SEEN = "ANSWER_SHAPES_SEEN"  # a folder. checks/answer_shapes.py sets it, to know what the answers in each test show
 LEAGUE = Path(__file__).resolve().parent.parent / "made-up-league"
 M = 1_000_000
 DAY_AFTER = "2027-04-12"  # the regular season ends on April 11
@@ -25,10 +29,34 @@ def no_data_setting(monkeypatch):
 
 
 @pytest.fixture
-def words(capsys):
+def fits_shape(request):
+    """Every answer in the tests has to be one the page can read (answer-shapes/README.md)."""
+    shown = set()
+
+    def run(answer):
+        if "moves" in answer or "answers" in answer:
+            # A kind with no shape yet, such as a waiver, isn't part of the first version of the page.
+            known = [move for move in answer.get("moves", ()) if move["kind"] in SHAPES.kinds]
+            part = answer | ({"moves": known} if "moves" in answer else {})
+            wrong = SHAPES.problems(part, lambda where, value: shown.update(SHAPES.marks(where, value)))
+            assert not wrong, "answer-shapes/ doesn't fit this answer. Its README says what to do"
+        return answer
+
+    yield run
+    if shown and os.environ.get(SEEN):
+        with (Path(os.environ[SEEN]) / f"{os.getpid()}.jsonl").open("a") as file:
+            name = request.node.nodeid.partition("[")[0]
+            file.write(json.dumps([name, sorted(shown)]) + "\n")
+
+
+@pytest.fixture
+def words(capsys, fits_shape):
     def run(*args, code=0):
         assert main([str(a) for a in args]) == code
-        return capsys.readouterr().out
+        said = capsys.readouterr().out
+        if "--json" in args:
+            fits_shape(json.loads(said))
+        return said
 
     return run
 

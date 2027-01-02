@@ -1,0 +1,633 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The parts that several answers have. Nothing is an answer on its own.",
+  "$defs": {
+    "data": {
+      "description": "The data it was worked out from.",
+      "type": "object",
+      "required": ["name", "made_up", "as_of"],
+      "properties": {
+        "name": {"type": "string"},
+        "made_up": {"type": "boolean"},
+        "as_of": {"$ref": "#/$defs/day"},
+        "not_yet": {
+          "description": "Only there if the data is behind the code. What each missing part adds, by its name.",
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        }
+      }
+    },
+    "day": {"description": "A day, such as 2027-01-31.", "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "season": {"description": "A season, such as 2026-27.", "type": "string", "pattern": "^\\d{4}-\\d{2}$"},
+    "rule": {
+      "description": "The id of a rule. The answer's rules has its name and link.",
+      "type": "string",
+      "pattern": "^[A-Z]\\d+$"
+    },
+    "verdict": {
+      "description": "The answer to whether a move is allowed. CONTEXT.md says what each one means.",
+      "type": "string",
+      "enum": [
+        "legal", "likely legal", "we say legal", "can't tell", "we say not legal", "likely not legal", "not legal"
+      ]
+    },
+    "result": {
+      "description": "How one check came out. waive first is a pass on a condition.",
+      "type": "string",
+      "enum": ["pass", "broken", "likely broken", "we say broken", "unclear", "waive first"]
+    },
+    "apron": {
+      "description": "A line that a team can be locked under.",
+      "type": "string",
+      "enum": ["first_apron", "second_apron"]
+    },
+    "team": {
+      "description": "A team.",
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {"id": {"type": "string"}, "name": {"description": "Its full name.", "type": "string"}}
+    },
+    "player": {
+      "description": "A player.",
+      "type": "object",
+      "required": ["player", "name"],
+      "properties": {"player": {"description": "His id.", "type": "string"}, "name": {"type": "string"}}
+    },
+    "fact": {
+      "description": "Something that isn't settled, or that isn't confirmed.",
+      "type": "object",
+      "required": ["rule", "what", "missing_fact", "question", "figure"],
+      "properties": {
+        "rule": {"oneOf": [{"$ref": "#/$defs/rule"}, {"type": "null"}]},
+        "what": {"description": "What it is, in words.", "type": "string"},
+        "missing_fact": {
+          "description": "True if it's a fact nobody has reported, and false if it's an unclear rule or an unconfirmed fact.",
+          "type": "boolean"
+        },
+        "question": {
+          "description": "The id of the unclear rule, as in leans. Empty if it isn't one.",
+          "type": ["string", "null"]
+        },
+        "figure": {"oneOf": [{"$ref": "#/$defs/figure"}, {"type": "null"}]},
+        "why": {"description": "Only there if it's our own reading. Why that isn't confirmed.", "type": "string"},
+        "both_sides": {
+          "description": "Only there if it's our own reading. What is for and against it.",
+          "$ref": "#/$defs/both_sides"
+        }
+      }
+    },
+    "figure": {
+      "description": "Where an unconfirmed fact comes from.",
+      "type": "object",
+      "required": ["amount", "off_by", "source", "links"],
+      "properties": {
+        "amount": {"description": "In dollars. Empty if the fact isn't an amount.", "type": ["integer", "null"]},
+        "off_by": {
+          "description": "How far off we tried it, in dollars. Empty if it can be any amount, or isn't one.",
+          "type": ["integer", "null"]
+        },
+        "source": {"type": "string"},
+        "links": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "both_sides": {
+      "description": "What is for and against our own reading of a rule, and how to be sure.",
+      "type": "object",
+      "required": ["question", "for", "against", "second_check", "sure_way", "would_settle"],
+      "properties": {
+        "question": {"type": "string"},
+        "for": {"type": "array", "items": {"$ref": "#/$defs/argument"}},
+        "against": {"type": "array", "items": {"$ref": "#/$defs/argument"}},
+        "second_check": {
+          "description": "What a second check that hadn't seen ours said.",
+          "type": "object",
+          "required": ["date", "likely", "note"],
+          "properties": {
+            "date": {"$ref": "#/$defs/day"},
+            "likely": {"type": "string", "enum": ["legal", "not legal"]},
+            "note": {"type": "string"}
+          }
+        },
+        "sure_way": {"description": "How to do it without needing this.", "type": "string"},
+        "would_settle": {"type": "string"}
+      }
+    },
+    "argument": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": {"type": "string"},
+        "url": {"description": "Only there if it has a page of its own.", "type": "string"}
+      }
+    },
+    "unconfirmed": {
+      "description": "An amount or a fact that isn't confirmed and can't change the verdict.",
+      "type": "object",
+      "required": ["rule", "what", "figure"],
+      "properties": {
+        "rule": {"$ref": "#/$defs/rule"},
+        "what": {"type": "string"},
+        "figure": {"$ref": "#/$defs/figure"}
+      }
+    },
+    "lean": {
+      "description": "One of our own calls on an unclear rule, for a verdict that says we say.",
+      "type": "object",
+      "required": ["id", "rule", "question", "leans", "for", "against", "second_check", "would_settle"],
+      "properties": {
+        "id": {"type": "string"},
+        "rule": {"$ref": "#/$defs/rule"},
+        "question": {"type": "string"},
+        "leans": {"type": "string", "enum": ["legal", "not legal"]},
+        "for": {"type": "array", "items": {"$ref": "#/$defs/argument"}},
+        "against": {"type": "array", "items": {"$ref": "#/$defs/argument"}},
+        "second_check": {
+          "description": "What a second check that hadn't seen ours said.",
+          "type": "object",
+          "required": ["date", "leans", "note"],
+          "properties": {
+            "date": {"$ref": "#/$defs/day"},
+            "leans": {"type": "string", "enum": ["legal", "not legal"]},
+            "note": {"type": "string"}
+          }
+        },
+        "would_settle": {"type": "string"}
+      }
+    },
+    "not_counted": {
+      "description": "Something the numbers leave out.",
+      "type": "object",
+      "required": ["rule", "what", "changes"],
+      "properties": {
+        "rule": {"$ref": "#/$defs/rule"},
+        "what": {"type": "string"},
+        "changes": {
+          "description": "The totals it would change.",
+          "type": "array",
+          "items": {"type": "string", "enum": ["team_salary", "tax_salary", "apron_salary", "next_season"]}
+        }
+      }
+    },
+    "lock": {
+      "description": "A hard spending limit for the rest of the season.",
+      "type": "object",
+      "required": ["line", "rule"],
+      "properties": {"line": {"$ref": "#/$defs/apron"}, "rule": {"$ref": "#/$defs/rule"}}
+    },
+    "total": {
+      "description": "A total in dollars. amount is empty if something in it is missing. Then at_least is the part we know.",
+      "type": "object",
+      "required": ["amount", "at_least", "missing"],
+      "properties": {
+        "amount": {"type": ["integer", "null"]},
+        "at_least": {"type": "integer"},
+        "missing": {
+          "type": "array",
+          "items": {
+            "allOf": [{"$ref": "#/$defs/player"}],
+            "type": "object",
+            "required": ["fact"],
+            "properties": {
+              "fact": {"type": "string", "enum": ["cap_hit", "unlikely_bonus", "min_top_up", "hold", "offer"]}
+            }
+          }
+        }
+      }
+    },
+    "line": {
+      "description": "How far a team is from one line.",
+      "type": "object",
+      "required": ["line", "name", "amount", "compared_with", "room", "room_at_most", "side", "rules"],
+      "properties": {
+        "line": {"type": "string", "enum": ["cap", "tax", "first_apron", "second_apron"]},
+        "name": {"type": "string"},
+        "amount": {"description": "Where the line is, in dollars.", "type": "integer"},
+        "compared_with": {"type": "string", "enum": ["team_salary", "tax_salary", "apron_salary"]},
+        "room": {
+          "description": "What is left under the line. Below zero if the team is over it. Empty if its total isn't known.",
+          "type": ["integer", "null"]
+        },
+        "room_at_most": {
+          "description": "The same, with only the part of the total that we know.",
+          "type": "integer"
+        },
+        "side": {"type": "string", "enum": ["under", "at", "over", "unknown"]},
+        "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}}
+      }
+    },
+    "after": {
+      "description": "The team after the move.",
+      "type": "object",
+      "required": ["players", "two_way", "apron_salary", "lines"],
+      "properties": {
+        "players": {"type": "integer"},
+        "two_way": {"type": "integer"},
+        "apron_salary": {"$ref": "#/$defs/total"},
+        "lines": {
+          "description": "Empty if we don't have that season's lines.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/line"}
+        }
+      }
+    },
+    "being_checked": {
+      "description": "Where an amount that isn't confirmed comes from.",
+      "type": "object",
+      "required": ["source", "at_least"],
+      "properties": {
+        "source": {"type": "string"},
+        "at_least": {"description": "True if he is paid at least this much.", "type": "boolean"}
+      }
+    },
+    "roster_check": {
+      "description": "Whether the team has too many or too few players.",
+      "type": "object",
+      "required": [
+        "about", "rule", "result", "players", "two_way", "too_many", "too_many_two_way", "note", "unclear"
+      ],
+      "properties": {
+        "about": {"const": "roster"},
+        "rule": {"$ref": "#/$defs/rule"},
+        "result": {"$ref": "#/$defs/result"},
+        "players": {"type": "integer"},
+        "two_way": {"type": "integer"},
+        "too_many": {"description": "How many players it has to waive first.", "type": "integer"},
+        "too_many_two_way": {"type": "integer"},
+        "note": {"type": ["string", "null"]},
+        "unclear": {"type": "array", "items": {"$ref": "#/$defs/fact"}}
+      }
+    },
+    "move": {
+      "description": "What every kind of move has. Its own shape has the rest.",
+      "type": "object",
+      "required": ["number", "builds_on", "assumes_todays_rosters", "left_out", "rules"],
+      "properties": {
+        "number": {"description": "Its place in the row of moves, from 1.", "type": "integer"},
+        "builds_on": {
+          "type": "array",
+          "items": {
+            "description": "An earlier move that isn't plainly legal, or that could count differently.",
+            "type": "object",
+            "required": ["move", "verdict", "left_out", "if_pay_is_off", "pay_not_reported", "may_lock"],
+            "properties": {
+              "move": {"description": "Its number.", "type": "integer"},
+              "verdict": {"$ref": "#/$defs/verdict"},
+              "left_out": {"type": "boolean"},
+              "if_pay_is_off": {"type": "boolean"},
+              "pay_not_reported": {"type": "boolean"},
+              "may_lock": {"oneOf": [{"$ref": "#/$defs/apron"}, {"type": "null"}]}
+            }
+          }
+        },
+        "assumes_todays_rosters": {"description": "True if it's on a later day than today.", "type": "boolean"},
+        "left_out": {"description": "True if the teams are as if it hadn't happened.", "type": "boolean"},
+        "rules": {
+          "description": "Every rule the answer rests on.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/rule"}
+        },
+        "data_behind": {
+          "description": "Only there if the data lacks something a verdict could depend on. No verdict is sure then.",
+          "type": "object",
+          "required": ["lacks", "verdict"],
+          "properties": {
+            "lacks": {"type": "array", "items": {"type": "string"}},
+            "verdict": {"description": "The verdict from the data there is.", "$ref": "#/$defs/verdict"}
+          }
+        }
+      }
+    },
+    "verdict_part": {
+      "description": "What every checked move has, and so does an offer inside another answer.",
+      "type": "object",
+      "required": ["day", "verdict", "unclear", "leans", "closes_at"],
+      "properties": {
+        "day": {"description": "The day it was checked on.", "$ref": "#/$defs/day"},
+        "verdict": {"$ref": "#/$defs/verdict"},
+        "unclear": {
+          "description": "Why it's can't tell, or what else isn't settled.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/fact"}
+        },
+        "leans": {"type": "array", "items": {"$ref": "#/$defs/lean"}},
+        "closes_at": {
+          "description": "The time in New York that day when it stops, such as 15:00.",
+          "oneOf": [{"type": "string", "pattern": "^\\d{2}:\\d{2}$"}, {"type": "null"}]
+        }
+      }
+    },
+    "sheet": {
+      "description": "One team's cap sheet. Picks and draft rights are in the data too, but no shape needs them yet.",
+      "type": "object",
+      "required": [
+        "team", "season", "players", "two_way", "dead_money", "dead_money_total", "team_salary", "tax_salary",
+        "apron_salary", "holds", "empty_spots", "lines", "hard_cap", "cap_room", "exceptions", "tax_bill",
+        "later_seasons", "not_counted_yet", "warnings"
+      ],
+      "properties": {
+        "team": {"$ref": "#/$defs/team"},
+        "season": {"$ref": "#/$defs/season"},
+        "players": {
+          "type": "array",
+          "items": {
+            "description": "A player this season.",
+            "allOf": [{"$ref": "#/$defs/player"}],
+            "type": "object",
+            "required": ["cap_hit", "being_checked", "option", "guaranteed", "unlikely_bonus", "min_top_up"],
+            "properties": {
+              "cap_hit": {"description": "What he counts for, in dollars.", "type": ["integer", "null"]},
+              "being_checked": {"oneOf": [{"$ref": "#/$defs/being_checked"}, {"type": "null"}]},
+              "option": {"type": ["string", "null"]},
+              "guaranteed": {
+                "description": "How much of it is guaranteed, in words, such as yes, no or partly.",
+                "type": ["string", "null"]
+              },
+              "unlikely_bonus": {"type": ["integer", "null"]},
+              "min_top_up": {
+                "description": "What a minimum deal adds for the tax and the aprons.",
+                "type": ["integer", "null"]
+              }
+            }
+          }
+        },
+        "two_way": {"type": "array", "items": {"$ref": "#/$defs/player"}},
+        "dead_money": {
+          "type": "array",
+          "items": {
+            "description": "What the team still pays someone who is gone.",
+            "allOf": [{"$ref": "#/$defs/player"}],
+            "type": "object",
+            "required": ["cap_hit", "being_checked", "unlikely_bonus", "min_top_up"],
+            "properties": {
+              "cap_hit": {"type": ["integer", "null"]},
+              "being_checked": {"oneOf": [{"$ref": "#/$defs/being_checked"}, {"type": "null"}]},
+              "unlikely_bonus": {"type": ["integer", "null"]},
+              "min_top_up": {"type": ["integer", "null"]}
+            }
+          }
+        },
+        "dead_money_total": {"$ref": "#/$defs/total"},
+        "team_salary": {"$ref": "#/$defs/total"},
+        "tax_salary": {"$ref": "#/$defs/total"},
+        "apron_salary": {"$ref": "#/$defs/total"},
+        "holds": {
+          "description": "What unsigned players count for.",
+          "type": "object",
+          "required": ["status", "list"],
+          "properties": {
+            "status": {"type": "string", "enum": ["known", "unknown"]},
+            "list": {
+              "type": "array",
+              "items": {
+                "allOf": [{"$ref": "#/$defs/player"}],
+                "type": "object",
+                "required": ["kind", "rule", "amount", "offer"],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "full bird", "early bird", "non-bird", "rookie deal", "minimum", "two-way", "first-round pick"
+                    ]
+                  },
+                  "rule": {"$ref": "#/$defs/rule"},
+                  "amount": {"type": ["integer", "null"]},
+                  "offer": {"description": "An open offer, which the aprons count.", "type": ["integer", "null"]}
+                }
+              }
+            }
+          }
+        },
+        "empty_spots": {
+          "description": "What a team with too few players counts for the spots it has to fill.",
+          "type": "object",
+          "required": ["count", "amount", "rule"],
+          "properties": {
+            "count": {"type": "integer"},
+            "amount": {"type": "integer"},
+            "rule": {"$ref": "#/$defs/rule"}
+          }
+        },
+        "lines": {"type": "array", "items": {"$ref": "#/$defs/line"}},
+        "hard_cap": {
+          "description": "The line the team can't go over this season. line is empty if there is none, or if we don't know.",
+          "type": "object",
+          "required": ["status", "line", "until", "rule", "by_promise", "causes"],
+          "properties": {
+            "status": {"type": "string", "enum": ["locked", "not locked", "unknown"]},
+            "line": {"oneOf": [{"$ref": "#/$defs/apron"}, {"type": "null"}]},
+            "until": {"oneOf": [{"$ref": "#/$defs/day"}, {"type": "null"}]},
+            "rule": {"$ref": "#/$defs/rule"},
+            "by_promise": {
+              "description": "True if it's only our own call, because the team promised cash.",
+              "type": "boolean"
+            },
+            "causes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["line", "cause", "date", "rule"],
+                "properties": {
+                  "line": {"$ref": "#/$defs/apron"},
+                  "cause": {"type": "string"},
+                  "date": {"$ref": "#/$defs/day"},
+                  "rule": {"$ref": "#/$defs/rule"}
+                }
+              }
+            }
+          }
+        },
+        "cap_room": {
+          "description": "amount is the room it has now.",
+          "type": "object",
+          "required": ["status", "rule", "amount", "under_cap_by", "exceptions_count", "if_given_up", "missing"],
+          "properties": {
+            "status": {"type": "string", "enum": ["room", "no room", "unknown"]},
+            "rule": {"$ref": "#/$defs/rule"},
+            "amount": {"type": ["integer", "null"]},
+            "under_cap_by": {"type": ["integer", "null"]},
+            "exceptions_count": {"type": ["integer", "null"]},
+            "if_given_up": {
+              "description": "The room it would have without its exceptions.",
+              "type": ["integer", "null"]
+            },
+            "missing": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "exceptions": {
+          "description": "The ways to pay that don't need cap room.",
+          "type": "object",
+          "required": ["status", "shrunk", "list"],
+          "properties": {
+            "status": {"type": "string", "enum": ["known", "unknown"]},
+            "shrunk": {"description": "True from January 10, when they get smaller each day.", "type": "boolean"},
+            "list": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "exception", "rule", "status", "amount", "expires", "detail", "lost", "blocked_by", "locks_under",
+                  "unclear"
+                ],
+                "properties": {
+                  "exception": {"description": "Which one, such as trade or full mid-level.", "type": "string"},
+                  "rule": {"$ref": "#/$defs/rule"},
+                  "status": {"type": "string", "enum": ["available", "used up", "not available", "asked for"]},
+                  "amount": {"type": ["integer", "null"]},
+                  "expires": {"oneOf": [{"$ref": "#/$defs/day"}, {"type": "null"}]},
+                  "detail": {"type": ["string", "null"]},
+                  "lost": {"type": "boolean"},
+                  "blocked_by": {
+                    "description": "The line that keeps the team from using it.",
+                    "oneOf": [{"$ref": "#/$defs/apron"}, {"type": "null"}]
+                  },
+                  "locks_under": {"oneOf": [{"$ref": "#/$defs/apron"}, {"type": "null"}]},
+                  "unclear": {"type": ["string", "null"]}
+                }
+              }
+            }
+          }
+        },
+        "tax_bill": {
+          "description": "The luxury tax as things stand.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "amount", "at_least", "over_by", "rate", "if_normal", "if_repeat", "estimate", "why_estimate", "rule",
+                "bands"
+              ],
+              "properties": {
+                "amount": {
+                  "description": "Empty if we can't tell. Then at_least is the lowest it can be.",
+                  "type": ["integer", "null"]
+                },
+                "at_least": {"type": "integer"},
+                "over_by": {"type": ["integer", "null"]},
+                "rate": {"type": "string", "enum": ["normal", "repeat", "unknown"]},
+                "if_normal": {"type": "integer"},
+                "if_repeat": {"type": "integer"},
+                "estimate": {"type": "boolean"},
+                "why_estimate": {"type": "string"},
+                "rule": {"$ref": "#/$defs/rule"},
+                "bands": {
+                  "type": "array",
+                  "items": {
+                    "description": "One step of the tax.",
+                    "type": "object",
+                    "required": ["dollars", "rate"],
+                    "properties": {
+                      "dollars": {"description": "How much of the payroll is in it.", "type": "integer"},
+                      "rate": {"type": "number"}
+                    }
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "later_seasons": {
+          "type": "array",
+          "items": {
+            "description": "The seasons after this one that someone is signed for. They say when a contract ends.",
+            "type": "object",
+            "required": ["season", "players", "dead_money"],
+            "properties": {
+              "season": {"$ref": "#/$defs/season"},
+              "players": {
+                "type": "array",
+                "items": {
+                  "allOf": [{"$ref": "#/$defs/player"}],
+                  "type": "object",
+                  "required": ["cap_hit", "being_checked", "option", "guaranteed", "share_of_cap"],
+                  "properties": {
+                    "cap_hit": {"description": "What he counts for, in dollars.", "type": ["integer", "null"]},
+                    "being_checked": {"oneOf": [{"$ref": "#/$defs/being_checked"}, {"type": "null"}]},
+                    "option": {"type": ["string", "null"]},
+                    "guaranteed": {
+                      "description": "How much of it is guaranteed, in words, such as yes, no or partly.",
+                      "type": ["string", "null"]
+                    },
+                    "share_of_cap": {
+                      "description": "His pay as a share of a cap that isn't set yet. It has two ends if it's a range.",
+                      "oneOf": [{"type": "array", "items": {"type": "number"}}, {"type": "null"}]
+                    }
+                  }
+                }
+              },
+              "dead_money": {
+                "type": "array",
+                "items": {
+                  "allOf": [{"$ref": "#/$defs/player"}],
+                  "type": "object",
+                  "required": ["cap_hit", "being_checked"],
+                  "properties": {
+                    "cap_hit": {"type": ["integer", "null"]},
+                    "being_checked": {"oneOf": [{"$ref": "#/$defs/being_checked"}, {"type": "null"}]}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "not_counted_yet": {"type": "array", "items": {"$ref": "#/$defs/not_counted"}},
+        "warnings": {
+          "type": "array",
+          "items": {"description": "The data can't be right. Show it before anything else.", "type": "string"}
+        }
+      }
+    },
+    "reported_trade": {
+      "description": "A trade in the news that isn't official.",
+      "type": "object",
+      "required": ["kind", "id", "reported_on", "reporter", "link", "note", "teams", "players"],
+      "properties": {
+        "kind": {"const": "trade"},
+        "id": {"description": "What to ask for to count it as a move.", "type": "string"},
+        "reported_on": {"$ref": "#/$defs/day"},
+        "reporter": {"type": "string"},
+        "link": {"type": "string"},
+        "note": {"type": "string"},
+        "teams": {"type": "array", "items": {"$ref": "#/$defs/team"}},
+        "players": {
+          "type": "array",
+          "items": {
+            "allOf": [{"$ref": "#/$defs/player"}],
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": {"from": {"$ref": "#/$defs/team"}, "to": {"$ref": "#/$defs/team"}}
+          }
+        }
+      }
+    },
+    "reported_signing": {
+      "description": "A signing in the news that isn't official.",
+      "type": "object",
+      "required": [
+        "kind", "id", "reported_on", "reporter", "link", "note", "player", "team", "seasons", "salary", "two_way"
+      ],
+      "properties": {
+        "kind": {"const": "sign"},
+        "id": {"description": "What to ask for to count it as a move.", "type": "string"},
+        "reported_on": {"$ref": "#/$defs/day"},
+        "reporter": {"type": "string"},
+        "link": {"type": "string"},
+        "note": {"type": "string"},
+        "player": {"$ref": "#/$defs/person"},
+        "team": {"$ref": "#/$defs/team"},
+        "seasons": {"type": "integer"},
+        "salary": {
+          "description": "Empty if the report doesn't say.",
+          "oneOf": [{"type": "integer"}, {"const": "minimum"}, {"type": "null"}]
+        },
+        "two_way": {"description": "True if he is on a two-way deal with that team now.", "type": "boolean"}
+      }
+    },
+    "person": {
+      "description": "A player, with the same names for the fields as a team.",
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {"id": {"type": "string"}, "name": {"type": "string"}}
+    }
+  }
+}
