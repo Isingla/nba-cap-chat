@@ -24,6 +24,7 @@ from .data import League, load
 PAGE = Path(__file__).resolve().parents[2] / "site" / "dist"
 MOST_BYTES = 8 * MOST_LETTERS  # a letter can take several, and there is a little around the message
 TYPES = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
+YEAR = 365 * 24 * 60 * 60  # seconds a file is kept whose name changes when it does
 SAFE = [
     (
         "Content-Security-Policy",
@@ -69,7 +70,7 @@ def site(league: League, page: Path = PAGE, now: Callable[[], datetime] = clock)
             elif path in files:
                 name = "index.html" if path == "/" else path
                 kind, body = TYPES.get(Path(name).suffix) or mimetypes.guess_type(name)[0], files[path]
-                keep = "public, max-age=31536000, immutable" if path.startswith("/assets/") else "no-cache"
+                keep = f"public, max-age={YEAR}, immutable" if path.startswith("/assets/") else "no-cache"
             else:
                 raise _Refused("404 Not Found", "There is nothing here")
         except _Refused as refused:
