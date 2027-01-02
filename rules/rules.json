@@ -4508,6 +4508,11 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
         },
         {
+          "text": "the aggregate Salaries of all active players (and former players to the extent provided by the terms of this Agreement) attributable to a particular Salary Cap Year, including, without limitation",
+          "about": "what a team's total is made of",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
           "text": "“Apron Team Salary” means, for a Team for a Salary Cap Year, the Team’s Team Salary",
           "about": "and why it counts for the aprons too",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
@@ -4535,7 +4540,7 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         },
         {
-          "name": "CBA Article VII 2(e)(1), the apron total",
+          "name": "CBA Article VII 2(e)(1) and 4(a)(1), the apron total and the team's total",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -4575,7 +4580,7 @@
         "**How long it lasts:** the day he signs is the first of the ten days, and it ends the day of the third game if that is later. A deal signed February 14 with games on February 14, 22 and 24 lasts 11 days. The NBA Cup final counts as a game here, although it doesn't count in the standings (CBA XX 4(c)).",
         "**At the end of the season:** a normal one has to be over before the team's last regular-season game. A hardship one stops with the season and pays for those days only.",
         "**What a 10-day deal pays:** his minimum times the days it covers, out of the days in the season. The team counts no more than two years' minimum, and for the tax and aprons a free agent with under two years counts as if he had two (M8).",
-        "**After it ends:** it still counts for the cap, the tax and the aprons until June 30. The CBA counts \"former players\" in a team's total (Article I 1(uuu)), and the apron total starts from that and takes off a list of things without naming 10-day deals (Article VII 2(e)(1)). That's put together from two passages, and a second reader read them the same way. [Larry Coon's FAQ](http://www.cbafaq.com/salarycap17.htm) (question 13) says it outright, but covers the 2017 CBA."
+        "**After it ends:** its pay still counts in that season's totals for the cap, the tax and the aprons. No CBA line names a finished 10-day deal, so this is put together from several. A team's total counts \"active and former players\" (Article I 1(uuu)). Article VII 4(a)(1) counts former players \"to the extent provided by the terms of this Agreement\", and its list, which isn't meant to be complete, doesn't name these deals. The apron total starts from the team's total, and nothing it takes off is a 10-day deal (Article VII 2(e)(1)). A second reader came to the same answer. [Larry Coon's FAQ](http://www.cbafaq.com/salarycap17.htm) (question 13) says outright that they stay in the team's total until June 30, and starts the apron total from there too. It covers the 2017 CBA."
       ],
       "not_confirmed": [
         "What a two-way deal guaranteed when a team waives him from it. It can be more than the limit, and then that team can't give him another one this season. In the league's log four teams did since 2023, so we say \"likely legal\".",
