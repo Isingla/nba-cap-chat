@@ -193,7 +193,7 @@ class Standing:
 
     @property
     def left(self) -> list[Official]:
-        """What the job asked a person about, or a person added. That isn't a mistake, and it doesn't count as a move it did."""
+        """What the job asked a person about, or a person added. It's no mistake, and no move that the job did."""
         return [one for one in self.official if one.compared == LEFT]
 
     @property
