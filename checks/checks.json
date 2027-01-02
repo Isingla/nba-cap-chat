@@ -87,6 +87,14 @@
       "commands": [["uv", "run", "python", "checks/run_tests.py", "4"]]
     },
     {
+      "id": "answer-shapes",
+      "step": 3,
+      "remember": true,
+      "what": "Every field the page can count on in a trade, a signing or a question is in a real answer about the made-up league, filled in and empty, with every verdict and every way to sign a player",
+      "starts_with": ["answer-shapes/*.json"],
+      "commands": [["uv", "run", "python", "checks/answer_shapes.py"]]
+    },
+    {
       "id": "real-moves",
       "step": 3,
       "remember": true,

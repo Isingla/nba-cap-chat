@@ -23,7 +23,7 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
     before is the league without the trade. by_room is the players who came with cap room, who can be combined with
     others at once (rule T13).
     """
-    facts, paid_a_bonus, not_sure, judged = dict(after.trade_facts), set(), set(), set()
+    facts, paid_a_bonus, not_sure, not_later, judged = dict(after.trade_facts), set(), set(), set(), set()
     trades, noted = list(after.last_trades), before
     for parcel in deal.parcels:
         for player in parcel.players:
@@ -38,12 +38,15 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
             extension = extension_of(before, player)
             if his.trade_bonus is None or arrival.ranges or (extension and extension.may_have_bonus):
                 not_sure.add(player)
+            elif arrival.trade_bonus.later:
+                not_later.add(player)
             after = after_a_trade(after, player)
             if his.trade_bonus != 0:
                 paid_a_bonus.add(player)
             facts[player] = replace(
                 his,
                 trade_bonus=0,  # rule T9: he gets it once
+                bonus_limit=None,
                 traded_away_by=traded_away(his.traded_away_by, parcel.giver, before.day),
             )
             if his.likely_bonus is not None:
@@ -58,7 +61,12 @@ def with_new_facts(before: League, after: League, deal: Deal, by_room: Collectio
         trade_facts=facts,
         last_trades=tuple(trades),
         bonuses=judged_again(after.bonuses, judged),
-        salaries=tuple(_paid(s, s.player in paid_a_bonus, s.player in not_sure) for s in after.salaries),
+        salaries=tuple(
+            _paid(
+                s, s.player in paid_a_bonus, s.player in not_sure or s.season > before.season and s.player in not_later
+            )
+            for s in after.salaries
+        ),
     )
 
 

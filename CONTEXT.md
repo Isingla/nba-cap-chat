@@ -77,6 +77,14 @@ Dealing with another team in a trade with three or more: sending it something th
 touch two others. Sending something and getting something is a separate check, and less is enough for it.
 _Avoid_: Link, connection
 
+**Main data**:
+The real teams that every answer comes from. Nothing gets in without a yes, until the daily update's trial is over.
+_Avoid_: Real copy, live data
+
+**Practice copy**:
+A whole league of its own that the daily update saves to while it's on trial. No answer comes from it.
+_Avoid_: Test data, sandbox
+
 **Record**:
 One day's official moves as we saved them: each fact they changed, with its sources, its state and the day it was checked.
 _Avoid_: Update, patch, change log

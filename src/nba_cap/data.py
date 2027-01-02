@@ -127,6 +127,7 @@ class League:
     draft_rights: dict[str, assets.DraftRights]
     rookie_extensions: dict[str, assets.RookieExtension] | None = None  # None if the data doesn't have them yet
     departures: tuple[assets.Departure, ...] | None = None  # None if the data doesn't have them yet
+    required_offers: dict[str, assets.RequiredOffer] | None = None  # the same
     awards: tuple[assets.Award, ...] | None = None  # the same, and so is how those players changed teams
     team_changes: dict[str, bool | None] | None = None
     not_yet: dict[str, changes.Change] = field(default_factory=dict)  # what the data lacks, so it isn't known
@@ -175,7 +176,7 @@ NEW_DEAL, TRADE_BONUS = "new deal", "trade bonus"  # why pay that isn't confirme
 STATUSES = {"active", "waived", "two-way"}
 SHARE = re.compile(r"(\d+(?:\.\d+)?)%(?: to (\d+(?:\.\d+)?)%)?")
 OPTION = re.compile(r"((player|team|mutual) option.*)?")
-GUARANTEED = re.compile(r"((yes|no|partly|not reported)\b.*)?")
+GUARANTEED = re.compile(r"((yes|no|partly|not reported|at least \$\d[\d,]*)\b.*)?")
 COLUMNS = {  # in format 21. A new file or column goes in format-changes/, not here
     "teams.csv": ["team", "city", "name"],
     "players.csv": ["player_id", "name"],
@@ -452,6 +453,7 @@ def load(folder: Path) -> League:
     rights = assets.draft_rights(tables["draft_rights.csv"], teams, players, playing, now_held, as_of)
     departures = assets.departures(tables.get("departures.csv"), teams, players)
     extensions = assets.rookie_extensions(tables.get("rookie_extensions.csv"), players, trade_facts, now)
+    offers = assets.required_offers(tables.get("required_offers.csv"), teams, players)
     given = assets.awards(tables.get("awards.csv"))
     team_changes = assets.team_changes(tables.get("team_changes.csv"), players)
     bans = league_bans.read(teams, {id_: player.name for id_, player in players.items()}, problems)
@@ -479,6 +481,7 @@ def load(folder: Path) -> League:
         results=results,
         rookie_extensions=extensions,
         departures=departures,
+        required_offers=offers,
         awards=given,
         team_changes=team_changes,
         not_yet={change.name: change for change in has.not_yet},

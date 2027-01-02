@@ -864,13 +864,30 @@
       "figures": "Up to 15% of the base pay left on the deal, without option years nobody has picked up. This season's part is by days left, counting the day of the trade",
       "details": [
         "**How it counts:** the bonus is spread over the seasons left, by how much of each one's pay is guaranteed. It counts only for the team that gets him.",
+        "**A bonus that came with an extension** is owed on the first trade after he signs it, even before the extension starts. If he signed it as part of a trade (an extend-and-trade), it's owed on the next trade instead. What is left of this season and the extension's seasons count together, and it's spread over all of them. The CBA says so outright, and the Third Apron counted it that way for Mikal Bridges before the February 2026 deadline: $6.7 million over four seasons, without his option year. We found no real trade of such a player. A new extension of a rookie deal has more to it (L12).",
         "**Seasons that aren't guaranteed:** their pay counts in the size of the bonus, but they take no share of it. A July 2026 trade, Houston to Charlotte, shows it: the published bonus is the size that counts such a season, twice what guaranteed pay alone gives. cbaguide words it as guaranteed pay only, and that doesn't fit this trade.",
+        "**A limit in dollars**, such as 15% or $1 million, whichever is less, is for the whole bonus and not for each season.",
         "**Maximum:** his salary, unlikely bonuses and this season's part can't go over his maximum (25%, 30% or 35% of the cap by years in the league) or 105% of last season's salary, whichever is more. The later parts shrink with it.",
         "**Trap:** he can give up all or part of it to make a trade work. We say the least he has to give up, never whether he would."
       ],
       "quotes": [
         {
           "text": "A trade bonus shall not exceed fifteen percent (15%) of the Base Compensation remaining to be earned by the player pursuant to the Contract at the time of the trade",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
+        },
+        {
+          "text": "payable only the first time that the Contract is traded following the signing of the Extension",
+          "about": "a bonus that came with an extension",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
+        },
+        {
+          "text": "For purposes of calculating the signing bonus and allocating the signing bonus to the applicable Salary Cap Year(s), the Base Compensation in the extended term of the Contract shall be the Base Compensation as set forth in the Contract",
+          "about": "when that extension hasn't started",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "a specified dollar amount not to exceed a specified percentage of Base Compensation remaining to be earned",
+          "about": "a limit in dollars",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
         },
         {
@@ -896,7 +913,7 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
         },
         {
-          "name": "CBA Article VII 3(b)(2) and 7",
+          "name": "CBA Article VII 3(b)(2), 3(b)(3)(iv) and 7",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -920,16 +937,50 @@
         {
           "name": "Sports Business Classroom, Irving trade",
           "url": "https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/"
+        },
+        {
+          "name": "The Third Apron, Bridges before his extension started",
+          "url": "https://www.thirdapron.com/p/the-mikal-bridges-extension-and-the"
+        }
+      ],
+      "likely": [
+        {
+          "id": "T9-cut-by-maximum",
+          "question": "When his maximum salary cuts a trade bonus this season, is that part gone for the later seasons too?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "cbaguide says a bonus that is cut by the maximum is cut by the same share in the later seasons",
+              "url": "https://cbaguide.com/transactions/trades/tradebonus/"
+            },
+            {
+              "text": "The bonus is one amount, spread over the seasons by how much of each is guaranteed (Article VII 3(b)(2)). So less of it now is less of it later",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA's line on the maximum names only the season of the trade. It doesn't say what happens to the rest"
+            }
+          ],
+          "would_settle": "A real trade of a player at his maximum with a trade bonus, with his pay in the later seasons printed",
+          "sure_way": "trade him after July 1, or have him give up the bonus",
+          "second_check": {
+            "likely": "legal",
+            "date": "2027-01-01",
+            "note": "It was about 86% sure"
+          }
         }
       ],
       "not_confirmed": [
         "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season.",
-        "Whether an option year counts toward the bonus when the option is picked up in the trade itself. The CBA leaves out an option year \"if not yet exercised\" and doesn't cover this case. A blind second answer leaned only slightly towards counting it, so when it matters we say \"can't tell\"."
+        "Whether an option year counts toward the bonus when the option is picked up in the trade itself. The CBA leaves out an option year \"if not yet exercised\" and doesn't cover this case. A blind second answer leaned only slightly towards counting it, so when it matters we say \"can't tell\".",
+        "Whether the part of a bonus that his maximum cuts this season is gone for the later seasons too. It only changes an answer from the day after the regular season to June 30, when next season's total counts (rule L1), and then it's \"likely\". Both sides are below."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30",
-        "note": "Asked again for the size, the spread, the maximum and giving part of it up. It also agrees on seasons that aren't guaranteed"
+        "date": "2027-01-01",
+        "note": "Asked again for a bonus in an extension that hasn't started: it's owed, on both deals' pay, spread over both (95% sure or more), with a limit in dollars for the whole bonus. On 2026-12-30 it agreed on the size, the spread, the maximum, giving part of it up, and seasons that aren't guaranteed"
       }
     },
     {
@@ -3874,6 +3925,11 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
         },
         {
+          "text": "(B) has a stated term of one (1) Season, and (C) calls for at least the Minimum Player Salary then applicable to the player",
+          "about": "the offer a team has to make a second-round pick, the Required Tender",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+        },
+        {
           "text": "The Offer Sheet cannot be for a Two-Way Contract.",
           "about": "restricted free agents",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
@@ -3928,6 +3984,10 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
         },
         {
+          "name": "CBA Article I 1, Required Tender",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+        },
+        {
           "name": "CBA Article XI 5(b)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         }
@@ -3961,7 +4021,7 @@
       "details": [
         "**His years:** someone with three years in the league can only get one season. Someone with exactly four can too, but only if he spent one of them on a roster for the whole regular season without playing a game. We don't have that, so the answer is \"can't tell\".",
         "**Too much guaranteed pay:** a team that waived a player or traded him away, with more than the limit guaranteed for that season and later ones together, can't give him a two-way deal until the next July 1. Other teams can.",
-        "**A second-round pick** who signed the one-season offer his team had to make him, and was then waived, can only get a two-way deal from that team that season. We don't know who signed such an offer, so for a newcomer who was waived the answer is \"likely\".",
+        "**A second-round pick** who signed the one-season offer his team had to make him, and was then waived, can only get a two-way deal from that team that season. The data says who did (`required_offers.csv`). For a newcomer who was waived and isn't in it, the answer is \"likely\".",
         "**A restricted free agent** can't get a two-way deal from another team, because an offer sheet can't be one (S14).",
         "**Goes with:** T11 (no trade for 30 days), T15 (three two-way players), L19 (three seasons with one team), S18 (moving him to a regular deal).",
         "**What `cap sign` can't do yet:** 10-day deals, and turning a training camp deal into a two-way one. The daily update knows how a 10-day deal ends and what it counts for.",
@@ -3975,7 +4035,8 @@
         "That only pay the contract itself guarantees counts toward the limit, and not what a player is owed because he was waived after January 10. This is our reading, from one real case: the Pistons waived [Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-to-sign-isaac-jones-to-two-way-contract.html) in February 2026, owed him the season, and signed him to a two-way deal six days later.",
         "The limit to the dollar. We haven't seen the league print it, so between the two numbers we say \"can't tell\".",
         "That the bans on getting a player back (L9, L13, L18) and the rule on players let go from a big deal (S13) reach two-way deals. This is our reading: the CBA's word \"Contract\" covers both kinds. No outside source says it either way. For S13 we say \"likely\".",
-        "The rule about a waived second-round pick is only in the CBA's own text.",
+        "The rule about a waived second-round pick is only in the CBA's own text. On January 1, 2027 we had found nobody who signed such an offer in 2026-27, so no real case has tested it.",
+        "What a waiver claim or a trade changes, when a later team waives him. The CBA doesn't say. After a claim the team that made the offer did waive him, so we say another team is \"likely not legal\". After a trade it didn't, so we say \"likely legal\". A second reader agreed with both, but was only 65% and 60% sure.",
         "Whether a first-round pick who hasn't signed yet can take a two-way deal from his own team. We say \"can't tell\".",
         "Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters.",
         "Whether the end moves when a game is moved after he signed. The CBA says \"games played by such Team\", and we found no real case. We move it, and the daily update says so."

@@ -428,6 +428,7 @@ def test_what_no_program_checks_goes_to_a_person(days):
         "players.csv": "player_id,name\n" + "".join(f"{one},{name}\n" for one, name in NAMES.items()),
         "let_go.csv": "team,player_id,ended\nHCG,3,2027-01-07\n",
         "departures.csv": "team,player_id,day\nHCG,2,2026-12-01\n",
+        "required_offers.csv": "player_id,team\n2,none\n",
         "rookie_extensions.csv": "player_id,starts\n1,2027-28\n",
         "player_links.csv": "source,theirs,player_id,how\nHoops Rumors,monty-saltmarsh,3,by hand\n",
     }

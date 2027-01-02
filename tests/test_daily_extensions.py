@@ -134,6 +134,13 @@ def test_when_nobody_knows_the_wait_yet_someone_is_asked_to_keep_that_day(start)
     assert any('", maybe 2027-01-15"' in line and "Cormac Thistlewood" in line for line in result.report["to_check"])
 
 
+def test_someone_is_asked_if_the_extension_has_a_trade_bonus(start):
+    printed = pays(15_000_000)
+    result = fine(run(*extended(story=printed, caps=printed), start, {}))
+    (asked,) = [one for one in result.report["to_check"] if "trade bonus" in one]
+    assert "Cormac Thistlewood" in asked and "trade_facts.csv" in asked
+
+
 def test_a_rookie_extension_has_no_wait(start):
     printed = pays(40_000_000, 43_200_000)
     result = fine(run(*extended(kind="Rookie Scale", story=printed, caps=printed), start, {}))

@@ -7,6 +7,6 @@ Updated: 2027-01-01
 - It records what the announcement finder missed, with the ticket's conditions, and how late each waiver claim got into the log.
 - **While it's being counted, nothing may change the private repo's scripts that the job, the check or `check.py` use, or the data's format.** The trial
   stops with a message if something does. Work here can merge as usual, because the trial has a fixed version of its own.
-- Next: practice runs each morning. Counting begins after #184, #226, #263 and #261's data half are merged.
+- Next: practice runs each morning. Counting begins after #263 is merged.
 - The separate check now reads what a team's story about one move says it did besides. Two real waivers on December 31 were only in a story about a trade.
 - Out of date in STATUS.md: "The trial (#59) has to start by about 2027-01-27" (Daily updates) is still the latest day, but the plan is early January.
