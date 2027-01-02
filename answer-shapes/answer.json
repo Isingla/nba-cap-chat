@@ -70,12 +70,16 @@
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["id", "kind", "name", "link", "not_confirmed"],
+        "required": ["id", "kind", "name", "link", "explanation", "not_confirmed"],
         "properties": {
           "id": {"$ref": "shared.json#/$defs/rule"},
           "kind": {"type": "string"},
           "name": {"type": "string"},
           "link": {"type": "string"},
+          "explanation": {
+            "description": "The rule in one to three plain sentences. Empty if an amount in it isn't out yet for the season.",
+            "type": ["string", "null"]
+          },
           "not_confirmed": {"type": "array", "items": {"type": "string"}}
         }
       }

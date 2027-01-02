@@ -28,6 +28,7 @@ def rule(number: int, status: str) -> dict:
         "quotes": [{"text": f"a player’s wait is {number} days", "url": URL}],
         "sources": [{"name": "CBA", "url": URL}],
         "second_check": {"result": "agrees", "date": "2026-12-29"},
+        "explanation": {"text": "He has to wait thirty days.", "compared": "2027-01-01"},
     }
 
 
@@ -245,6 +246,53 @@ class RulesTest(unittest.TestCase):
         card.unlink()
         self.assertIn("scorecard.json is missing", "\n".join(rules.problems(self.root)))
 
+    def test_every_rule_an_answer_can_name_needs_an_explanation(self):
+        self.assertIn("T1: explanation is missing", self.problems_after(lambda r: r[0].pop("explanation")))
+        self.assertNotIn("explanation", self.problems_after(lambda r: r[64].pop("explanation")))
+        found = self.problems_after(lambda r: [r[66].update(likely=[{"id": "x"}]), r[66].pop("explanation")])
+        self.assertIn("T67: explanation is missing", found)
+        code = self.root / "src" / "nba_cap"
+        (code / "separate_check").mkdir(parents=True)
+        (code / "trade.py").write_text('{"rule": "T65"}')
+        (code / "daily_trades.py").write_text('{"rule": "T66"}')
+        found = self.problems_after(lambda r: [one.pop("explanation") for one in r[64:66]])
+        self.assertIn("T65: explanation is missing", found)
+        self.assertNotIn("T66: explanation", found)
+
+    def test_an_explanation_is_short_plain_and_honest(self):
+        (self.root / "rules").mkdir(exist_ok=True)
+        (self.root / "rules" / "figures.json").write_text(json.dumps({"2026-27": {"cap": 1_000_000}}))
+
+        def explained(text, compared="2027-01-01", **change):
+            about = {"text": text, "compared": compared}
+            return self.problems_after(lambda r: r[0].update({"explanation": about} | change))
+
+        self.assertNotIn("explanation", explained("A team under {cap} at 3 p.m. ET can. Others can't. That's all."))
+        self.assertNotIn("explanation", explained("This isn't confirmed.", not_confirmed=["The day"]))
+        for text, message in [
+            (" ", "explanation is missing"),
+            ("One. Two. Three. Four.", "one to three sentences"),
+            ("A very long one " * 40, "too long"),
+            ("It uses an exception.", "exception"),
+            ("It gets a Hard Cap.", "Hard Cap"),
+            ("It is hard-capped.", "hard-capped"),
+            ("It needs cap space.", "cap space"),
+            ("See T2.", "T2"),
+            ("It costs $5,000.", "typed in"),
+            ("It costs 8.5 million.", "typed in"),
+            ("It costs 8495000 dollars.", "typed in"),
+            ("It costs {tax}.", "figure"),
+            ("It costs {cap.", "figure"),
+            ("The day isn't confirmed.", "nothing open"),
+        ]:
+            with self.subTest(text):
+                self.assertIn(message, explained(text))
+        for field in ("not_confirmed", "leans", "likely"):
+            with self.subTest(field):
+                self.assertIn("has to say what isn't confirmed", explained("Wait.", **{field: [{"id": "x"}]}))
+                self.assertIn("has to say what isn't confirmed", explained("It's confirmed.", **{field: [{"id": "x"}]}))
+        self.assertIn("compared", explained("Wait.", compared=None))
+
     def test_page_must_be_up_to_date(self):
         (self.root / "rules" / "README.md").write_text("old")
         self.assertIn("README.md", "\n".join(rules.problems(self.root)))
@@ -254,7 +302,14 @@ class RulesTest(unittest.TestCase):
         listed[0].update(not_confirmed=["The exact day"], must_block="Traded on day 1")
         self.save(listed)
         page = (self.root / "rules" / "README.md").read_text()
-        for text in ["T1. A made-up rule", "a player’s wait is 1 days", URL, "The exact day", "Traded on day 1"]:
+        for text in [
+            "T1. A made-up rule",
+            "He has to wait thirty days.",
+            "a player’s wait is 1 days",
+            URL,
+            "The exact day",
+            "Traded on day 1",
+        ]:
             self.assertIn(text, page)
 
 

@@ -63,7 +63,16 @@ def words(capsys, fits_shape):
 
 @pytest.fixture
 def ask(words):
-    return lambda *args, code=0: json.loads(words(*args, "--json", code=code))
+    """The answer as data. Every rule any test's answer names has to have its plain explanation."""
+
+    def run(*args, code=0):
+        answer = json.loads(words(*args, "--json", code=code))
+        rules = answer.get("rules", {})
+        assert not [rule for rule in rules if not facts._rules()[rule].get("explanation")]
+        assert {rule for move in answer.get("moves", []) for rule in move["rules"]} <= set(rules)
+        return answer
+
+    return run
 
 
 @pytest.fixture

@@ -185,6 +185,8 @@ do this" with its topic, as "off topic" or "trick", or as a question when it isn
 ## Use it from other code
 `--json` prints `moves`, `scenario`, `started_from`, `cap_sheets`, `players`, `reported`, `questions` and `rules`. An unanswered question,
 such as a name that fits two players, is in `questions`. If the data can't be loaded, you get `error` and `problems` instead.
+Each rule in `rules` has its name, link, what isn't confirmed, and `explanation`: the rule in a few plain sentences with this season's amounts. It's null
+if one of those amounts isn't out yet.
 
 The command ends with 0 for any answer, "not legal" included, 1 if a name or the data has to be cleared up first, and 2 if it was typed
 wrong. In Python, `answer()` in `src/nba_cap/engine.py` gives the same data, and `answer_form()` in `src/nba_cap/form_answers.py` is for a form. The chatbot
@@ -214,7 +216,7 @@ and the website will call that one.
    `NBA_CAP_DATA` is set.
 4. Open a pull request. GitHub runs the same checks.
 
-- **A rule changed:** edit `rules/rules.json`, with its source and link, then run `python3 checks/rules.py --page` to make the readable list again.
+- **A rule changed:** edit `rules/rules.json`, with its source and link. If that changes what its `explanation` says, rewrite it, have someone else compare it with the quotes, and put the day in `compared`. Then run `python3 checks/rules.py --page` to make the readable list again.
 - **A real move happened:** that goes in the private repo. Its README has the steps.
 - **A command changed:** fix it here too, and run its examples.
 
