@@ -82,7 +82,7 @@ function question(one: any): string {
   return /^(is|has|can) /.test(one.problem) ? `${asked} ${one.problem}.` : `${asked}: ${one.problem}.`
 }
 
-/** What has to happen first, in the same words as the command line (words.py). */
+/** What has to happen first, as the command line says it (words.py). */
 function conditions(all: any[]): string[] {
   const agree: string[] = all.filter((one) => one.what === 'agrees to it').map((one) => one.name)
   const others = all.filter((one) => one.what !== 'agrees to it').map(condition)
@@ -92,13 +92,14 @@ function conditions(all: any[]): string[] {
 }
 
 function condition(one: any): string {
-  const option = (does: string) => `${one.name} agrees to ${does} his ${one.season} ${one.option}`
+  const option = (does: string) => `${one.name} agrees to ${does} his ${one.season} ${one.option}, and the trade follows within ${one.within_hours} hours`
   if (one.what === 'picks up') return option('pick up')
   if (one.what === 'turns down') return option('turn down')
   if (one.what === 'gives up some of his trade bonus') {
     const some = one.whole ? 'his whole trade bonus' : `at least $${one.amount.toLocaleString('en-US')} of his trade bonus`
     const shared = one.or_shared_with.length ? `, or shares that with ${either(one.or_shared_with)}` : ''
-    return `${one.name} gives up ${some}${shared}`
+    const ours = one.by_promise ? ', needed only by our reading that promised cash locks a team' : ''
+    return `${one.name} gives up ${some}${shared}${ours}`
   }
   const counts = [
     [one.players, 'player'],
@@ -155,6 +156,8 @@ function ruleOf(check: any): string | undefined {
   const unknown = check.unclear.find((one: any) => one.rule)?.rule
   if (check.result === 'unclear' && unknown) return unknown
   // It was tried by several rules. The one its own fix is about came closest. With nothing to try, it's plain matching
+  const waits = (one: any) => one.not_combined && !one.too_much_by && !one.over_that_by && !one.over_next_season_by && !one.too_long
+  if (check.combine_wait && check.tried.some(waits)) return check.combine_wait.rule // only the wait is in the way
   const closest = check.tried.find((one: any) => one.too_much_by !== null && one.too_much_by === check.take_back_less)
   return (closest ?? check.tried[0])?.rule ?? unknown ?? 'T2'
 }

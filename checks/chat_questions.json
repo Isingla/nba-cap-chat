@@ -108,6 +108,11 @@
       "asks": "Can the Goats trade Lionel Vanterpool to the Foxes for Kelvin Greenhorn?",
       "rule": "T15",
       "why": "there is no salary to match"
+    },
+    {
+      "asks": "Can the Goats trade Magnus Applewhite and Abner Whitlock to the Gulls for Horace Larkspur?",
+      "rule": "T13",
+      "why": "only the wait to combine a player is in the way"
     }
   ]
 }

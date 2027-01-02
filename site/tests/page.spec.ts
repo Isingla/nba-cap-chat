@@ -191,17 +191,17 @@ test('a trade that only works on a condition says so', async ({ page }) => {
     { ...option, what: 'picks up' },
     { ...option, what: 'turns down' },
     { ...bonus, amount: 1234567, whole: false, or_shared_with: ['Ed Short'] },
-    { ...bonus, amount: 2, whole: true, or_shared_with: [] },
+    { ...bonus, amount: 2, whole: true, or_shared_with: [], by_promise: true },
     { what: 'first waives players it isn\'t trading', rule: 'T15', team: 'HCG', name: 'Gulls', players: 2, two_way: 1 },
   ]
   await serverSays(page, { type: 'start' }, { type: 'data-answer', data: answer }, { type: 'finish' })
   await ask(page, LEGAL.asks)
   await expect(turns(page).last().getByTestId('only-if')).toHaveText([
     'Only if Abe Long and Ed Short agree to it',
-    'Only if Abe Long agrees to pick up his 2027-28 player option',
-    'Only if Abe Long agrees to turn down his 2027-28 player option',
+    'Only if Abe Long agrees to pick up his 2027-28 player option, and the trade follows within 48 hours',
+    'Only if Abe Long agrees to turn down his 2027-28 player option, and the trade follows within 48 hours',
     'Only if Abe Long gives up at least $1,234,567 of his trade bonus, or shares that with Ed Short',
-    'Only if Abe Long gives up his whole trade bonus',
+    'Only if Abe Long gives up his whole trade bonus, needed only by our reading that promised cash locks a team',
     "Only if the Gulls first waive 2 players and a two-way player they aren't trading",
   ])
 })
