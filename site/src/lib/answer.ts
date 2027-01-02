@@ -20,6 +20,8 @@ export type Trade = {
   sides: [Side, Side]
   day: string
   dataDay: string
+  onlyIf: string[] // what has to happen for it to be legal
+  madeUp: boolean
   rule: { name: string; link: string } | null
 }
 /** Everything that isn't a trade we can draw is one plain line. */
@@ -64,6 +66,8 @@ function read(answers: any): Shown {
     sides: [side(left), side(right)],
     day: move.day,
     dataDay: data.as_of,
+    onlyIf: ['legal', 'likely legal', 'we say legal'].includes(move.verdict) ? conditions(move.conditions) : [],
+    madeUp: data.made_up,
     rule: rule?.link.startsWith('https://') ? { name: rule.screen_name, link: rule.link } : null,
   }
 }
@@ -73,7 +77,35 @@ function question(one: any): string {
   const asked = `“${one.asked}”`
   if (one.problem === 'not found') return `We couldn't find ${asked}.`
   if (one.problem === 'fits several') return `${asked} could be ${either(one.options.map((option: any) => option.name))}.`
-  return `${asked} ${one.problem}.`
+  if (one.about === 'day') return `${one.problem[0].toUpperCase()}${one.problem.slice(1)}.`
+  if (one.problem.startsWith('not on ')) return `${asked} is ${one.problem}.`
+  return /^(is|has|can) /.test(one.problem) ? `${asked} ${one.problem}.` : `${asked}: ${one.problem}.`
+}
+
+/** What has to happen first, in the same words as the command line (words.py). */
+function conditions(all: any[]): string[] {
+  const agree: string[] = all.filter((one) => one.what === 'agrees to it').map((one) => one.name)
+  const others = all.filter((one) => one.what !== 'agrees to it').map(condition)
+  if (!agree.length) return others
+  const names = agree.length > 1 ? `${agree.slice(0, -1).join(', ')} and ${agree.at(-1)} agree` : `${agree[0]} agrees`
+  return [`${names} to it`, ...others]
+}
+
+function condition(one: any): string {
+  const option = (does: string) => `${one.name} agrees to ${does} his ${one.season} ${one.option}`
+  if (one.what === 'picks up') return option('pick up')
+  if (one.what === 'turns down') return option('turn down')
+  if (one.what === 'gives up some of his trade bonus') {
+    const some = one.whole ? 'his whole trade bonus' : `at least $${one.amount.toLocaleString('en-US')} of his trade bonus`
+    const shared = one.or_shared_with.length ? `, or shares that with ${either(one.or_shared_with)}` : ''
+    return `${one.name} gives up ${some}${shared}`
+  }
+  const counts = [
+    [one.players, 'player'],
+    [one.two_way, 'two-way player'],
+  ] as const
+  const who = counts.flatMap(([n, kind]) => (n ? [n > 1 ? `${n} ${kind}s` : `a ${kind}`] : []))
+  return `the ${one.name} first waive ${who.join(' and ')} they aren't trading`
 }
 
 function either(names: string[]): string {
@@ -119,9 +151,11 @@ function ruleFor(move: any): string | undefined {
 
 function ruleOf(check: any): string | undefined {
   if (check?.about !== 'salary matching') return check?.rule
-  // It was tried by several rules. The one its own fix is about came closest
+  const unknown = check.unclear.find((one: any) => one.rule)?.rule
+  if (check.result === 'unclear' && unknown) return unknown
+  // It was tried by several rules. The one its own fix is about came closest. With nothing to try, it's plain matching
   const closest = check.tried.find((one: any) => one.too_much_by !== null && one.too_much_by === check.take_back_less)
-  return (closest ?? check.tried[0])?.rule ?? check.unclear.find((one: any) => one.rule)?.rule
+  return (closest ?? check.tried[0])?.rule ?? unknown ?? 'T2'
 }
 
 const MONTHS = 'January February March April May June July August September October November December'.split(' ')

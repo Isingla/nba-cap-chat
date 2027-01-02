@@ -18,7 +18,7 @@ export function AskButton({ size, outlined = false }: { size: number; outlined?:
       onPointerLeave={(event) => event.pointerType !== 'touch' && setRings(false)}
       onClick={tapped}
     >
-      <DotsBall size={size} rings={rings} />
+      <DotsBall size={size} rings={rings} rests={!outlined} />
       Ask
     </Button>
   )

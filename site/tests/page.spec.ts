@@ -25,7 +25,7 @@ test.describe('the opening screen', () => {
     expect(Math.abs(height / 2 - field.y - field.height - 14)).toBeLessThan(2)
     expect(Math.abs(width / 2 - field.x - field.width / 2)).toBeLessThan(1)
     await expect(page.getByRole('img', { name: 'AskGM' })).toBeVisible()
-    await expect(page.getByText('Data from December 26')).toBeVisible()
+    await expect(page.getByText('Data from December 26 · Made-up teams')).toBeVisible()
     await expect(page.getByRole('button')).toHaveCount(1)
   })
 
@@ -95,6 +95,9 @@ test.describe('with animations on', () => {
     const ball = turns(page).locator('canvas')
     const [one, other] = [await ball.screenshot(), (await page.waitForTimeout(300), await ball.screenshot())]
     expect(one.equals(other)).toBe(true)
+    const askBall = page.locator('form canvas')
+    const [before, after] = [await askBall.screenshot(), (await page.waitForTimeout(300), await askBall.screenshot())]
+    expect(before.equals(after)).toBe(true)
   })
 })
 
@@ -172,8 +175,48 @@ test('works with only a keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Ask' })).toBeFocused()
 })
 
+test('a trade that only works on a condition says so', async ({ page }) => {
+  await open(page)
+  await ask(page, 'Can the Herons trade Hollis Quarterman to the Foxes for Nestor Eventide?')
+  await expect(turns(page).getByTestId('trade')).toHaveAttribute('data-verdict', 'legal')
+  await expect(turns(page).getByTestId('only-if')).toHaveText('Only if Nestor Eventide agrees to it')
+
+  const answer = await realAnswer(page, LEGAL.asks)
+  const him = { name: 'Abe Long', player: '9001' }
+  const option = { ...him, rule: 'T10', option: 'player option', season: '2027-28', within_hours: 48 }
+  const bonus = { ...him, what: 'gives up some of his trade bonus', rule: 'T9', by_promise: false }
+  answer.answers[0].answer.moves[0].conditions = [
+    { ...him, what: 'agrees to it', rule: 'T14' },
+    { ...him, name: 'Ed Short', what: 'agrees to it', rule: 'T14' },
+    { ...option, what: 'picks up' },
+    { ...option, what: 'turns down' },
+    { ...bonus, amount: 1234567, whole: false, or_shared_with: ['Ed Short'] },
+    { ...bonus, amount: 2, whole: true, or_shared_with: [] },
+    { what: 'first waives players it isn\'t trading', rule: 'T15', team: 'HCG', name: 'Gulls', players: 2, two_way: 1 },
+  ]
+  await serverSays(page, { type: 'start' }, { type: 'data-answer', data: answer }, { type: 'finish' })
+  await ask(page, LEGAL.asks)
+  await expect(turns(page).last().getByTestId('only-if')).toHaveText([
+    'Only if Abe Long and Ed Short agree to it',
+    'Only if Abe Long agrees to pick up his 2027-28 player option',
+    'Only if Abe Long agrees to turn down his 2027-28 player option',
+    'Only if Abe Long gives up at least $1,234,567 of his trade bonus, or shares that with Ed Short',
+    'Only if Abe Long gives up his whole trade bonus',
+    "Only if the Gulls first waive 2 players and a two-way player they aren't trading",
+  ])
+})
+
+for (const width of [899, 900, 901]) {
+  test(`there is one logo at ${width}px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 })
+    await open(page)
+    await ask(page, LEGAL.asks)
+    await expect(page.getByRole('img', { name: 'AskGM' })).toHaveCount(1)
+  })
+}
+
 test.describe('what the page cannot draw is one plain line', () => {
-  const plainLine = async (page: Page, text: string) => {
+  const plainLine = async (page: Page, text: string | RegExp) => {
     await expect(turns(page).getByTestId('line')).toHaveText(text)
     await expect(turns(page).getByTestId('trade')).toHaveCount(0)
     await expect(turns(page).locator('canvas')).toHaveCount(0)
@@ -220,6 +263,15 @@ test.describe('what the page cannot draw is one plain line', () => {
     await open(page)
     await ask(page, 'Can the Gulls trade Jasper Nobody to the Goats for Abner Whitlock?')
     await plainLine(page, 'We couldn\'t find “Jasper Nobody”.')
+  })
+
+  test('a player on another team, or a day too far ahead', async ({ page }) => {
+    await open(page)
+    await ask(page, 'Can the Gulls trade Abner Whitlock to the Goats for Jasper Fairweather?')
+    await plainLine(page, '“Abner Whitlock” is not on the Gulls.')
+    await page.reload()
+    await ask(page, 'Can the Gulls trade Jasper Fairweather to the Goats for Abner Whitlock on January 15, 2035?')
+    await plainLine(page, /^We can only check days up to June 30, 2027\. /)
   })
 
   test('a server that fails, stops halfway or is gone', async ({ page }) => {

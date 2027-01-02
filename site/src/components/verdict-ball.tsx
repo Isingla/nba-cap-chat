@@ -30,9 +30,9 @@ export const LOOKS: Record<Verdict, Look> = {
   'not legal': { words: ['Not legal'], apart: true, gray: false, sure: 'plain', line: 'text-loss' },
 }
 
-const WHITE: Rgb = [237, 237, 238]
-const GRAY: Rgb = [138, 138, 144]
-const GRAY_SEAM: Rgb = [161, 161, 161]
+const WHITE = toRgb('#ededee')
+const GRAY = toRgb('#8b8b93')
+const GRAY_SEAM = toRgb('#a1a1a1')
 const RED = toRgb('#ff3b3f')
 const DONE = 9 // seconds in, when everything has arrived
 const TURNS = 5 // seconds until it rests
@@ -166,7 +166,7 @@ class Ball {
 function Underline({ sure, color }: { sure: Sure; color: string }) {
   const dash = sure === 'dotted' ? '4 4' : undefined
   return (
-    <svg className={`mx-auto mt-2.5 block max-[900px]:mt-1.5 ${color}`} width="28" height="5" aria-hidden="true">
+    <svg className={`mx-auto mt-2.5 block phone:mt-1.5 ${color}`} width="28" height="5" aria-hidden="true">
       <g stroke="currentColor" strokeWidth="1.5" strokeDasharray={dash}>
         <path d="M0 .75H28" />
         {sure === 'double' && <path d="M0 4.25H28" />}
@@ -206,7 +206,7 @@ export function VerdictBall({ verdict, colors }: { verdict: Verdict; colors: [st
     <div className="relative mx-auto" style={{ width: size.width, height: size.height }}>
       <canvas ref={canvas} className="absolute inset-0 size-full" aria-hidden="true" />
       <div className="absolute inset-0 grid place-content-center text-center">
-        <h2 className={`arrive-word font-normal tracking-[-0.035em] max-[900px]:text-base max-[900px]:leading-[17px] ${text}`}>
+        <h2 className={`arrive-word font-normal tracking-[-0.035em] phone:text-base phone:leading-[17px] ${text}`}>
           {look.words.map((word) => (
             <span key={word} className="block">
               {word}{' '}

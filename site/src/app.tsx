@@ -5,7 +5,7 @@ import { Answer } from '@/components/answer'
 import { AskButton } from '@/components/ask-button'
 import { DotsBall } from '@/components/dots-ball'
 import { Logo } from '@/components/logo'
-import { Opening } from '@/components/opening'
+import { Court, Opening } from '@/components/opening'
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
 import {
   MessageScroller,
@@ -20,7 +20,7 @@ import { Examples } from '@/lib/examples'
 import { useScreen } from '@/lib/motion'
 
 type Message = UIMessage<never, { step: string; answer: unknown }>
-type Start = { examples: Examples | null; dataDay: string | null; longest: number }
+type Start = { examples: Examples | null; dataDay: string | null; madeUp: boolean; longest: number }
 
 const textOf = (message?: Message) => message?.parts.find((part) => part.type === 'text')?.text ?? ''
 // Only the newest message goes to the server. It keeps nothing between two questions yet (#253)
@@ -30,12 +30,12 @@ const transport = new DefaultChatTransport<Message>({
 })
 
 function useStart(): Start {
-  const [start, setStart] = useState<Start>({ examples: null, dataDay: null, longest: 500 })
+  const [start, setStart] = useState<Start>({ examples: null, dataDay: null, madeUp: false, longest: 500 })
   useEffect(() => {
     fetch('/api/start')
       .then((answer) => answer.json())
       .then(({ examples, data, most_letters }) => {
-        setStart({ examples: new Examples(examples), dataDay: data.as_of, longest: most_letters })
+        setStart({ examples: new Examples(examples), dataDay: data.as_of, madeUp: data.made_up, longest: most_letters })
       })
       .catch(() => {}) // the page works without examples
   }, [])
@@ -43,7 +43,7 @@ function useStart(): Start {
 }
 
 export function App() {
-  const { examples, dataDay, longest } = useStart()
+  const { examples, dataDay, madeUp, longest } = useStart()
   const [step, setStep] = useState('')
   const { messages, sendMessage, status } = useChat<Message>({
     transport,
@@ -67,8 +67,8 @@ export function App() {
   if (!latest) {
     return (
       <>
-        <Opening examples={examples} dataDay={dataDay} longest={longest} onAsk={ask} />
-        <header className="pointer-events-none fixed inset-x-0 top-0 z-10 flex h-16 items-center justify-center max-[900px]:h-[60px]">
+        <Opening examples={examples} dataDay={dataDay} madeUp={madeUp} longest={longest} onAsk={ask} />
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-10 flex h-16 items-center justify-center phone:h-[60px]">
           <Logo />
         </header>
       </>
@@ -76,9 +76,12 @@ export function App() {
   }
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-16 shrink-0 items-center justify-center max-[900px]:h-[60px]">
-        <Logo className="max-[900px]:hidden" />
-        <Logo iconOnly className="min-[901px]:hidden" />
+      <div className="leave pointer-events-none fixed inset-0">
+        <Court />
+      </div>
+      <header className="flex h-16 shrink-0 items-center justify-center phone:h-[60px]">
+        <Logo className="phone:hidden" />
+        <Logo iconOnly className="hidden phone:block" />
       </header>
       <MessageScrollerProvider scrollPreviousItemPeek={0} scrollMargin={0}>
         <MessageScroller>
@@ -123,7 +126,7 @@ function Turn({ question, answer, step }: { question: string; answer: Shown; ste
 
 function Working({ step }: { step: string }) {
   return (
-    <div className="flex h-[212px] flex-col items-center justify-center gap-5 text-note max-[900px]:h-[132px]" data-testid="working">
+    <div className="flex h-[212px] flex-col items-center justify-center gap-5 text-note phone:h-[132px]" data-testid="working">
       <DotsBall size={34} rings />
       <p className="h-5">{step}</p>
     </div>
@@ -144,7 +147,7 @@ function AskBox({ longest, onAsk }: { longest: number; onAsk: (question: string)
     if (!hover) field.current?.blur()
   }
   return (
-    <form className="arrive relative shrink-0 bg-court px-5 pt-2 pb-[22px] max-[900px]:pb-3.5" onSubmit={submit}>
+    <form className="arrive relative shrink-0 bg-court px-5 pt-2 pb-[22px] phone:pb-3.5" onSubmit={submit}>
       <InputGroup className="mx-auto max-w-[720px]">
         <InputGroupInput
           ref={field}

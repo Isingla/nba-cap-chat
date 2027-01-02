@@ -1,5 +1,5 @@
 {
-  "about": "Questions for the chat page with what the command line is asked for the same thing. tests/test_chat.py, checks/chat.py and the page's own tests in site/tests use them.",
+  "about": "Questions for the chat page with what the command line is asked for the same thing. tests/test_chat.py, checks/chat.py and the page's own tests in site/tests use them. rule is the one the page has to link.",
   "trades": [
     {
       "verdict": "legal",
@@ -9,7 +9,8 @@
         "Jasper Fairweather",
         "Goats",
         "Abner Whitlock"
-      ]
+      ],
+      "rule": "T1"
     },
     {
       "verdict": "likely legal",
@@ -19,7 +20,8 @@
         "draft rights to Bertrand Ashcombe",
         "Gulls",
         "$1,000,000"
-      ]
+      ],
+      "rule": "P5"
     },
     {
       "verdict": "we say legal",
@@ -29,7 +31,8 @@
         "2027 first",
         "Herons",
         "2027 first, $1,000,000"
-      ]
+      ],
+      "rule": "P6"
     },
     {
       "verdict": "can't tell",
@@ -39,7 +42,8 @@
         "Ignatius Birdsong",
         "Herons",
         "Emeric Winterbourne"
-      ]
+      ],
+      "rule": "T15"
     },
     {
       "verdict": "we say not legal",
@@ -49,7 +53,8 @@
         "2029 second top-40 protected then $1,000,000",
         "Gulls",
         "$200,000"
-      ]
+      ],
+      "rule": "M4"
     },
     {
       "verdict": "likely not legal",
@@ -61,7 +66,8 @@
         "Barnaby Stonebridge",
         "--on",
         "2027-01-15"
-      ]
+      ],
+      "rule": "T1"
     },
     {
       "verdict": "not legal",
@@ -71,7 +77,8 @@
         "Edmund Zephyrine",
         "Goats",
         "Magnus Applewhite"
-      ]
+      ],
+      "rule": "T2"
     }
   ],
   "no_verdict": [
@@ -85,5 +92,17 @@
     "Can the Gulls trade Jasper Nobody to the Goats for Abner Whitlock?",
     "Can the Gulls trade Abner Whitlock to the Goats for Jasper Fairweather?",
     "Can the Gulls trade Jasper Fairweather to the Gulls for Abner Whitlock?"
+  ],
+  "rules": [
+    {
+      "asks": "Can the Miners trade Vernon Thistlewood to the Gulls for Quentin Quillfeather?",
+      "rule": "M2",
+      "why": "a salary isn't known"
+    },
+    {
+      "asks": "Can the Goats trade Lionel Vanterpool to the Miners for Dov Jellicoe on January 15, 2027?",
+      "rule": "T2",
+      "why": "there is nothing to match with"
+    }
   ]
 }

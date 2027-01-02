@@ -1,7 +1,7 @@
 # Answer shapes
 
 What the page can count on in every answer: each field it uses, what kind of value it is, and if it can be empty. They are
-written once, here. The engine's tests read them, and so will the page. A shape says what an answer holds, and nothing about how
+written once, here. The engine's tests read them, and so does the page (`site/src/lib/shapes.ts`). A shape says what an answer holds, and nothing about how
 it looks.
 
 | File | What it's for |

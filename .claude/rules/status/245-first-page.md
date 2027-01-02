@@ -10,7 +10,8 @@ Updated: 2027-01-02
 - Eight rules have a `screen_name` in `rules/rules.json`, words for the page without "exception" or "hard cap". A new rule name with those words needs one.
 - Our own picks: the box says "Ask another" until follow-ups work (#253), made-up teams borrow real teams' colors, and the line about keeping
   questions comes once we keep them (#256).
-- Left for later tickets: conditions beside the verdict and Details (#248), the whole drawing (#247), the white date for old data (#246), sounds.
-- Packages on the page only, all open source: React, Vite, Tailwind, the AI SDK, shadcn/ui's parts with Base UI, Geist, Playwright for the tests.
+- A legal trade that needs something first says so under the ball: "Only if Nestor Eventide agrees to it". A matching that fails with nothing to send
+  back names rule T2 now, in the command line too. No verdict moved.
+- Left for later tickets: Details (#248), the whole drawing (#247), the white date for old data (#246), two examples after an off-topic question (#251), sounds.
 - Next: #246 and #247.
 - Out of date in STATUS.md: nothing.

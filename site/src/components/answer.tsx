@@ -10,20 +10,30 @@ export function Answer({ shown }: { shown: Shown }) {
 
 export function Line({ children }: { children: ReactNode }) {
   return (
-    <p className="arrive mx-auto mt-4 max-w-[560px] text-center text-sm text-balance text-chalk" data-testid="line">
+    <p className="arrive mx-auto mt-4 max-w-[560px] text-center text-xl leading-7 font-medium tracking-[-0.02em] text-balance text-chalk phone:text-lg phone:leading-[25px]" data-testid="line">
       {children}
     </p>
   )
 }
 
 function TradeAnswer({ trade }: { trade: Trade }) {
-  const { verdict, sides, day, dataDay, rule } = trade
+  const { verdict, sides, day, dataDay, onlyIf, madeUp, rule } = trade
   const colors = teamColors(sides[0].id, sides[1].id)
   return (
     <div data-testid="trade" data-verdict={verdict}>
       <VerdictBall verdict={verdict} colors={colors} />
       <div className="arrive-rest mx-auto mt-1 max-w-[560px] text-center">
-        <ul className="space-y-1">
+        {onlyIf.map((one) => (
+          <p key={one} className="mb-1 text-balance" data-testid="only-if">
+            Only if {amounts(one)}
+          </p>
+        ))}
+        <p className="mb-3 text-xs text-balance text-note">
+          If made {dayInWords(day, { short: true, year: true })} <span aria-hidden="true">·</span> Data from{' '}
+          {dayInWords(dataDay, { short: true })}
+          {madeUp && ' · Made-up\u00a0teams'}
+        </p>
+        <ul className="mb-1.5 space-y-1">
           {sides.map((side, i) => (
             <li key={side.id} className="text-balance">
               <span className="whitespace-nowrap text-note">
@@ -38,10 +48,6 @@ function TradeAnswer({ trade }: { trade: Trade }) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-note">
-          If made {dayInWords(day, { short: true, year: true })} <span aria-hidden="true">·</span> Data from{' '}
-          {dayInWords(dataDay, { short: true })}
-        </p>
         {rule && (
           <a
             href={rule.link}

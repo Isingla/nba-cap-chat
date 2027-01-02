@@ -5,8 +5,10 @@ import { expect, type Page } from '@playwright/test'
 const ROOT = new URL('../../', import.meta.url).pathname
 export const fromRepo = (path: string) => readFileSync(ROOT + path, 'utf8')
 
-type Question = { verdict: string; asks: string; typed: string[] }
-export const TRADES: Question[] = JSON.parse(fromRepo('checks/chat_questions.json')).trades
+type Question = { verdict: string; asks: string; typed: string[]; rule: string }
+const QUESTIONS = JSON.parse(fromRepo('checks/chat_questions.json'))
+export const TRADES: Question[] = QUESTIONS.trades
+export const RULES: { asks: string; rule: string; why: string }[] = QUESTIONS.rules
 
 /** What the command line says about the same trade. */
 export function commandLine(typed: string[]): any {

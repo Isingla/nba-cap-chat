@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { ask, commandLine, open, TRADES, turns } from './helpers'
+import { ask, commandLine, open, realAnswer, RULES, TRADES, turns } from './helpers'
 
 const LINES: Record<string, [lines: number, dashed: boolean, color: string]> = {
   legal: [1, false, 'rgb(37, 203, 100)'],
@@ -17,7 +17,7 @@ test('there is a trade for each of the seven verdicts', () => {
   expect(TRADES.map((one) => one.verdict).sort()).toEqual(Object.keys(LINES).sort())
 })
 
-for (const { verdict, asks, typed } of TRADES) {
+for (const { verdict, asks, typed, rule } of TRADES) {
   test(`${verdict}: the same as the command line, and the same picture as before`, async ({ page }, { project }) => {
     const answer = commandLine(typed)
     const [move] = answer.moves
@@ -45,13 +45,9 @@ for (const { verdict, asks, typed } of TRADES) {
     await expect(turn).toContainText(`If made ${move.day === '2027-01-15' ? 'Jan 15, 2027' : 'Dec 26, 2026'}`)
     await expect(turn).toContainText('Data from Dec 26')
 
-    // The rule is one this answer is about, and goes to its official page
     const link = turn.getByRole('link')
-    const rule: any = Object.values(answer.rules).find((one: any) => one.link && one.screen_name)
-    expect(rule).toBeTruthy()
-    const shown = await link.innerText()
-    const same: any = Object.values(answer.rules).find((one: any) => one.screen_name === shown)
-    await expect(link).toHaveAttribute('href', same.link)
+    await expect(link).toHaveText(answer.rules[rule].screen_name)
+    await expect(link).toHaveAttribute('href', answer.rules[rule].link)
 
     // The line under the word, which is too small for a picture to guard
     const line = turn.locator('h2 + span svg')
@@ -65,6 +61,15 @@ for (const { verdict, asks, typed } of TRADES) {
     await page.evaluate(() => document.fonts.ready)
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     await expect(page).toHaveScreenshot(`${verdict.replace(/\W+/g, '-')}.png`, { maxDiffPixels: project.name === 'phone' ? 400 : 250 })
+  })
+}
+
+for (const { asks, rule, why } of RULES) {
+  test(`links ${rule} when ${why}`, async ({ page }) => {
+    const { rules } = (await realAnswer(page, asks)).answers[0].answer
+    await open(page)
+    await ask(page, asks)
+    await expect(turns(page).getByRole('link')).toHaveText(rules[rule].screen_name)
   })
 }
 

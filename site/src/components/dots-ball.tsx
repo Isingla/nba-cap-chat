@@ -41,8 +41,9 @@ function onRing({ ring, order, a, b }: Dot, t: number): Point {
   return rotateZ(rotateX(flat, 0.42), (ring * TAU) / 6 + 0.2)
 }
 
-/** The see-through basketball of dots. Its dots fly into three turning rings while rings is true. */
-export function DotsBall({ size, rings = false }: { size: number; rings?: boolean }) {
+/** The see-through basketball of dots. Its dots fly into three turning rings while rings is true. With
+ * rests it stands still otherwise, because nothing loops once an answer is on screen. */
+export function DotsBall({ size, rings = false, rests = false }: { size: number; rings?: boolean; rests?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useScreen('still')
   const ball = useRef<{ dots: Dot[]; time: number; since: number }>(null)
@@ -79,7 +80,7 @@ export function DotsBall({ size, rings = false }: { size: number; rings?: boolea
   useFrames(
     (seconds) => {
       const now = ball.current!
-      now.time += seconds
+      if (rings || !rests) now.time += seconds // at rest the dots only fly back to their places
       now.since += seconds
       for (const dot of now.dots) {
         if (rings && now.since < dot.a * 0.09) continue
@@ -92,10 +93,10 @@ export function DotsBall({ size, rings = false }: { size: number; rings?: boolea
         }
       }
       draw()
-      return true
+      return rings || !rests || now.since < 1.5
     },
     !still,
-    rings,
+    `${rings} ${rests}`,
   )
 
   return (

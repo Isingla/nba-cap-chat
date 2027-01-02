@@ -6,9 +6,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { AskButton } from './ask-button'
 
 const TYPED = 35 // milliseconds a letter
-const STAYS = 5200
 const DELETED = 15
 const BETWEEN = 250
+// About seven seconds from one to the next. A long one still stands long enough to read
+const stays = (length: number) => Math.max(2500, 7000 - BETWEEN - length * (TYPED + DELETED))
 
 /** An example question that types and deletes itself. Once stopped, or with animations off, it just stands there. */
 function useTyped(examples: Examples | null, stopped: boolean): [shown: string, whole: string] {
@@ -22,7 +23,7 @@ function useTyped(examples: Examples | null, stopped: boolean): [shown: string, 
   useEffect(() => {
     if (!examples || !whole || still || stopped) return
     const full = length === whole.length
-    const wait = deleting ? (length ? DELETED : BETWEEN) : full ? STAYS : TYPED
+    const wait = deleting ? (length ? DELETED : BETWEEN) : full ? stays(length) : TYPED
     const timer = setTimeout(() => {
       if (!deleting) return full ? setDeleting(true) : setLength(length + 1)
       if (length) return setLength(length - 1)
@@ -34,9 +35,19 @@ function useTyped(examples: Examples | null, stopped: boolean): [shown: string, 
   return [still || stopped ? whole : whole.slice(0, length), whole]
 }
 
-type Props = { examples: Examples | null; dataDay: string | null; longest: number; onAsk: (question: string) => void }
+/** The faint court lines: the center circle and the half-court line. */
+export function Court({ lit = false }: { lit?: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div className="absolute top-1/2 left-1/2 size-(--court) -translate-1/2 rounded-full border border-hairline" />
+      <div className={`absolute inset-x-0 top-1/2 h-px transition-colors duration-200 ${lit ? 'bg-chalk' : 'bg-strong'}`} />
+    </div>
+  )
+}
 
-export function Opening({ examples, dataDay, longest, onAsk }: Props) {
+type Props = { examples: Examples | null; dataDay: string | null; madeUp: boolean; longest: number; onAsk: (question: string) => void }
+
+export function Opening({ examples, dataDay, madeUp, longest, onAsk }: Props) {
   const [typed, setTyped] = useState('')
   const [stopped, setStopped] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -52,7 +63,7 @@ export function Opening({ examples, dataDay, longest, onAsk }: Props) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    onAsk(typed.trim() || whole) // with nothing typed it asks the example that is there
+    onAsk(typed ? typed.trim() : whole) // with nothing typed it asks the example that is there
   }
   const enter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
@@ -62,11 +73,7 @@ export function Opening({ examples, dataDay, longest, onAsk }: Props) {
   const size = typed.length > 60 || (!typed && whole.length > 60) ? 'text-question-long' : 'text-question'
   return (
     <form className="fixed inset-0" onSubmit={submit} onPointerDown={() => setStopped(true)} data-testid="opening">
-      <div className="absolute top-1/2 left-1/2 size-(--court) -translate-1/2 rounded-full border border-hairline" aria-hidden="true" />
-      <div
-        className={`absolute inset-x-0 top-1/2 h-px transition-colors duration-200 ${focused ? 'bg-chalk' : 'bg-strong'}`}
-        aria-hidden="true"
-      />
+      <Court lit={focused} />
       <div
         className={`absolute bottom-[calc(50%+14px)] left-1/2 w-[min(520px,calc(var(--court)*0.88))] -translate-x-1/2 text-center leading-tight tracking-[-0.01em] ${size}`}
       >
@@ -98,6 +105,7 @@ export function Opening({ examples, dataDay, longest, onAsk }: Props) {
       {dataDay && (
         <p className="absolute inset-x-0 bottom-[22px] text-center text-[13px] text-note [@media(max-height:480px)]:hidden">
           Data from {dayInWords(dataDay)}
+          {madeUp && ' · Made-up teams'}
         </p>
       )}
     </form>

@@ -2,6 +2,9 @@
 @import '@fontsource-variable/geist/wght.css';
 @import '@fontsource-variable/geist-mono/wght.css';
 
+/* The one break between a phone and a computer. motion.ts has the same one */
+@custom-variant phone (@media (max-width: 900px));
+
 /* The colors, sizes and curves are DESIGN.md's. Change them there first. */
 @theme {
   --color-*: initial;
@@ -17,7 +20,7 @@
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --ease-arrive: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --default-transition-timing-function: var(--ease-arrive);
 }
 
 @layer base {
@@ -55,6 +58,16 @@
 }
 .arrive-rest {
   animation: arrive 0.4s var(--ease-arrive) 0.6s both;
+}
+/* The court, after the first question */
+.leave {
+  animation: leave 0.4s var(--ease-arrive) both;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 @keyframes arrive {
   from {
@@ -103,6 +116,9 @@
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .leave {
+    display: none;
   }
 }
 
