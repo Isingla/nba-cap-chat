@@ -2,6 +2,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef,
 import { dayInWords } from '@/lib/answer'
 import type { Examples } from '@/lib/examples'
 import { useScreen } from '@/lib/motion'
+import { Textarea } from '@/components/ui/textarea'
 import { AskButton } from './ask-button'
 
 const TYPED = 35 // milliseconds a letter
@@ -75,13 +76,13 @@ export function Opening({ examples, dataDay, longest, onAsk }: Props) {
             {!focused && <span className="caret ml-0.5 inline-block h-[1.15em] w-[1.5px] bg-chalk align-[-0.2em]" />}
           </p>
         )}
-        <textarea
+        <Textarea
           ref={field}
           rows={1}
           value={typed}
           maxLength={longest}
           aria-label="Ask about a trade"
-          className="block max-h-[calc(var(--court)*0.36)] w-full resize-none bg-transparent text-center caret-chalk outline-none [scrollbar-width:none]"
+          className="max-h-[calc(var(--court)*0.36)] text-center caret-chalk [scrollbar-width:none]"
           onChange={(event) => setTyped(event.target.value)}
           onFocus={() => {
             setFocused(true)

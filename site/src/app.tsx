@@ -6,6 +6,15 @@ import { AskButton } from '@/components/ask-button'
 import { DotsBall } from '@/components/dots-ball'
 import { Logo } from '@/components/logo'
 import { Opening } from '@/components/opening'
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from '@/components/ui/message-scroller'
 import { FAILED, type Shown, show } from '@/lib/answer'
 import { Examples } from '@/lib/examples'
 import { useScreen } from '@/lib/motion'
@@ -53,28 +62,43 @@ export function App() {
   const turns = messages.flatMap((message, i) =>
     message.role === 'user' ? [{ id: message.id, question: textOf(message), answer: answerIn(messages[i + 1]) }] : [],
   )
-  const asked = turns.length > 0
   const latest = turns.at(-1)
+  const still = useScreen('still')
+  if (!latest) {
+    return (
+      <>
+        <Opening examples={examples} dataDay={dataDay} longest={longest} onAsk={ask} />
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-10 flex h-16 items-center justify-center max-[900px]:h-[60px]">
+          <Logo />
+        </header>
+      </>
+    )
+  }
   return (
-    <>
-      {!asked && <Opening examples={examples} dataDay={dataDay} longest={longest} onAsk={ask} />}
-      <header
-        className={`pointer-events-none fixed inset-x-0 top-0 z-10 flex h-16 items-center justify-center max-[900px]:h-[60px] ${asked ? 'bg-court' : ''}`}
-      >
-        <Logo className={asked ? 'max-[900px]:hidden' : ''} />
-        {asked && <Logo iconOnly className="min-[901px]:hidden" />}
+    <div className="flex h-dvh flex-col">
+      <header className="flex h-16 shrink-0 items-center justify-center max-[900px]:h-[60px]">
+        <Logo className="max-[900px]:hidden" />
+        <Logo iconOnly className="min-[901px]:hidden" />
       </header>
-      <main className="pt-16 max-[900px]:pt-[60px]">
-        <h1 className="sr-only">AskGM</h1>
-        {turns.map((turn) => (
-          <Turn key={turn.id} {...turn} last={turn === latest} step={turn === latest && working ? step : null} />
-        ))}
-      </main>
+      <MessageScrollerProvider scrollPreviousItemPeek={0} scrollMargin={0}>
+        <MessageScroller>
+          <MessageScrollerViewport aria-label="Questions and answers">
+            <MessageScrollerContent role="presentation">
+              {turns.map((turn) => (
+                <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor className="px-5 pt-2 pb-12" data-testid="turn">
+                  <Turn {...turn} step={turn === latest && working ? step : null} />
+                </MessageScrollerItem>
+              ))}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton behavior={still ? 'auto' : 'smooth'} />
+        </MessageScroller>
+      </MessageScrollerProvider>
       <p role="status" className="sr-only">
-        {latest && (working ? step : said(latest.answer))}
+        {working ? step : said(latest.answer)}
       </p>
-      {asked && <AskBox longest={longest} onAsk={ask} />}
-    </>
+      <AskBox longest={longest} onAsk={ask} />
+    </div>
   )
 }
 
@@ -88,20 +112,9 @@ function said(answer: Shown): string {
   return answer.kind === 'line' ? answer.text : answer.verdict
 }
 
-type TurnProps = { question: string; answer: Shown; last: boolean; step: string | null }
-
-function Turn({ question, answer, last, step }: TurnProps) {
-  const section = useRef<HTMLElement>(null)
-  const still = useScreen('still')
-  useEffect(() => {
-    section.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' })
-  }, [])
+function Turn({ question, answer, step }: { question: string; answer: Shown; step: string | null }) {
   return (
-    <section
-      ref={section}
-      className={`scroll-mt-16 px-5 pt-2 pb-28 max-[900px]:scroll-mt-[60px] ${last ? 'min-h-[calc(100dvh-64px)]' : ''}`}
-      data-testid="turn"
-    >
+    <section>
       <h2 className="mx-auto mb-3 max-w-[560px] text-center text-[13px] leading-[19px] text-balance wrap-anywhere text-quiet">{question}</h2>
       {step === null ? <Answer shown={answer} /> : <Working step={step} />}
     </section>
@@ -131,19 +144,18 @@ function AskBox({ longest, onAsk }: { longest: number; onAsk: (question: string)
     if (!hover) field.current?.blur()
   }
   return (
-    <form className="arrive fixed inset-x-0 bottom-0 z-10 bg-court px-5 pt-2 pb-[22px] max-[900px]:pb-3.5" onSubmit={submit}>
-      <div className="mx-auto flex max-w-[720px] items-center rounded-[30px] border border-strong py-1.5 pr-2 pl-[22px] transition-colors duration-200 focus-within:border-quiet">
-        <input
+    <form className="arrive relative shrink-0 bg-court px-5 pt-2 pb-[22px] max-[900px]:pb-3.5" onSubmit={submit}>
+      <InputGroup className="mx-auto max-w-[720px]">
+        <InputGroupInput
           ref={field}
           value={typed}
           maxLength={longest}
           placeholder="Ask another"
           aria-label="Ask another question"
-          className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-note"
           onChange={(event) => setTyped(event.target.value)}
         />
         <AskButton size={32} />
-      </div>
+      </InputGroup>
     </form>
   )
 }

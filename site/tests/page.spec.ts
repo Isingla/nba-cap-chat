@@ -147,6 +147,17 @@ test('answers stack above the ask box, with the newest in view', async ({ page }
   await expect(turns(page).first().getByTestId('trade')).not.toBeInViewport()
 })
 
+test('a chevron shows when an answer goes on below', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 420 })
+  await open(page)
+  await ask(page, LEGAL.asks)
+  const more = page.getByRole('button', { name: 'More below' })
+  await expect(more).toHaveAttribute('data-active', 'true')
+  await more.click()
+  await expect(turns(page).getByRole('link')).toBeInViewport({ ratio: 1 })
+  await expect(more).toHaveAttribute('data-active', 'false')
+})
+
 test('works with only a keyboard', async ({ page }) => {
   await open(page)
   await page.keyboard.press('Tab')
@@ -154,7 +165,7 @@ test('works with only a keyboard', async ({ page }) => {
   await page.keyboard.type(LEGAL.asks)
   await page.keyboard.press('Enter')
   await expect(turns(page).getByTestId('trade')).toBeVisible()
-  await turns(page).getByRole('link').focus()
+  await turns(page).getByRole('link').focus() // then the ask box, with nothing hidden in between
   await page.keyboard.press('Tab')
   await expect(box(page)).toBeFocused()
   await page.keyboard.press('Tab')
