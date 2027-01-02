@@ -5,7 +5,7 @@ import re
 from collections.abc import Callable, Mapping
 from datetime import date
 
-from . import sites, trades
+from . import hours, sites, trades
 from .fetch import Unread
 from .plain import Files, after, apart, plain, rows
 
@@ -72,7 +72,7 @@ def read_all(
         return None
 
     found = {"day": day, "season": season, "log": None, "log_size": log_size, "sheets": {}, "schedules": {}}
-    found |= {"stories": [], "cleared": {}, "not_read": not_read}
+    found |= {"stories": [], "cleared": {}, "hours": {}, "not_read": not_read}
     numbers = {ids["league"]: code for code, ids in teams.items()}
     log = page("The NBA's log", LOG, lambda text: sites.log(text, numbers, f"{season[:4]}-07-01"))
     if log and log[1] < SMALLEST * log_size:
@@ -113,6 +113,9 @@ def read_all(
     found["trades"] = _list_of_trades(page, season)
     if not found["trades"] and not any(line["kind"] == "trade" for line in lines):  # before the first there is no list
         not_read[:] = [one for one in not_read if not one.startswith(TRADES)]
+    for line in (line for line in lines if line["kind"] == "waive"):
+        if links := hours.in_time(found["stories"], line, known[line["player"]], said_of):
+            found["hours"][line["id"]] = [[hours.TWO, link] for link in links]
     for line in lines:
         if line["kind"] == "waive" and after(line["day"], FRESH) >= day:
             url = f"https://www.hoopsrumors.com/players/{line['slug']}"
@@ -121,6 +124,8 @@ def read_all(
             for story in page(what, [url, short] if short != url else [url], sites.rumors) or []:
                 if story["day"] >= after(line["day"], 2) and CLEARED.search(f"{story['title']} {story['text']}"):
                     found["cleared"][line["id"]] = story["link"]
+                if days := hours.counted(story, line, known[line["player"]]):
+                    found["hours"].setdefault(line["id"], []).append([days, story["link"]])
     return found
 
 

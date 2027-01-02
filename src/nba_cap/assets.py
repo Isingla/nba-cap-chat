@@ -10,7 +10,7 @@ from functools import reduce
 from math import inf
 from operator import or_
 
-from .facts import DAYS_ON_WAIVERS, FIRST, SECOND, figures, season_after, season_of
+from .facts import FIRST, LATE_DAYS, SECOND, figures, season_after, season_of
 from .judge import BALLDONTLIE, CAPSHEETS, ESPN, STORY
 from .landings import Box, places, read_places, stretches
 from .rows import Row, unique
@@ -443,7 +443,7 @@ def let_go(rows: list[Row], teams: Collection[str], players: Collection[str]) ->
         unused = row.cells["deal_ends"].endswith(UNUSED_OPTION)
         row.cells["deal_ends"] = row.cells["deal_ends"].removesuffix(UNUSED_OPTION)
         ended, ends = row.day("ended"), row.season("deal_ends") if row.cells["deal_ends"] else None
-        if ended and ends and ends < season_of(ended - timedelta(days=DAYS_ON_WAIVERS)):
+        if ended and ends and ends < season_of(ended - timedelta(days=LATE_DAYS)):
             row.bad("deal_ends is a season that was over before he was waived")
         found.append(LetGo(team, player, ended, *ways, ends, unused, row.cells["going_by"], row.text("source")))
     return tuple(found)

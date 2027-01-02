@@ -118,6 +118,7 @@ SITES = {
 
 
 RESULTS = "https://api.balldontlie.io/v1/games?seasons[]=2026&start_date=2026-10-20&end_date=2026-12-{}&per_page=100"
+IN_TIME = "team,player_id,waived,ends,link\nPNH,9073,2026-12-28,2026-12-30,https://www.nba.com/pnh/news/x\n"
 STANDINGS = "https://api.balldontlie.io/v1/standings?season=2026"
 CODES = ("HCG", "HCM", "LKF", "PNH", "RDG")
 
@@ -149,7 +150,7 @@ def job(tmp_path):
     row = "PNH,2026-27,9073,active,2449421,0,0,,"
     start["salaries.csv"] = start["salaries.csv"].replace(row + "yes", row + "no")
 
-    def run(now=NOW, links=NO_LINKS, real=None, more=(), announced=None, rights_trades=(), **sites):
+    def run(now=NOW, links=NO_LINKS, real=None, more=(), announced=None, rights_trades=(), ends=IN_TIME, **sites):
         links_to = {"log": LOG, "sheet": SHEET, "list": LIST, "news": NEWS, "everyone": EVERYONE}
         pages = SITES | dict(more) | {links_to[name]: text for name, text in sites.items()}
 
@@ -163,7 +164,7 @@ def job(tmp_path):
             return pages[url]
 
         years = {"9073": 9, "9001": 2}
-        return update(run.practice, now, start, real or {}, links, years, read, IDS, announced, rights_trades)
+        return update(run.practice, now, start, real or {}, links, years, read, IDS, announced, rights_trades, ends)
 
     run.asked, run.practice, run.start, run.results_asked = [], tmp_path / "practice", start, []
     run.start["games.csv"] = "day,home,away,winner,source\n"
@@ -584,14 +585,11 @@ def test_a_player_whose_page_leaves_out_his_ending_is_cleared_from_a_story_there
     text = "The Miners waived Abner Applewhite Jr. on Monday. Applewhite cleared waivers on Wednesday."
     report = waived_junior(job, second=player_page(text))
     assert players_asked(job) == [WITH, WITHOUT] and about_him(report) == []
-    (claim,) = claims(job)
-    assert claim == {
-        "player_id": "9026",
-        "team": "HCM",
-        "season": "2026-27",
-        "what": "cleared waivers",
-        "says": "2026-12-28",
-    }
+    his = {"player_id": "9026", "team": "HCM", "season": "2026-27"}
+    assert claims(job) == [
+        his | {"what": "cleared waivers", "says": "2026-12-28"},
+        his | {"what": "waivers end", "says": "2026-12-30"},  # the Wednesday two days later
+    ]
     (one,) = report["changed"]
     assert one["what"] == "The Miners waived Abner Applewhite Jr." and "waiting for him to clear" not in str(report)
     assert saved(job, "hoopsrumors-9026.html") == player_page(text)
@@ -704,7 +702,9 @@ def test_without_his_ending_the_story_has_to_say_that_his_team_waived_him(job, m
     row = move(8, "2026-12-28", 9073, "montague-saltmarsh-iii")
     page = player_page(text.replace("NAME", "Montague Saltmarsh"), "Montague Saltmarsh")
     job(NOW.replace(day=31), log=log(row), news=page, more={NEWS + "-iii": NOT_THERE})
-    assert len(saved(job)["stories"]) == 1 and len(claims(job)) == cleared
+    assert len(saved(job)["stories"]) == 1
+    said = [one["what"] for one in claims(job)]
+    assert said == (["cleared waivers", "waivers end"] if " on Wednesday" in text else ["cleared waivers"]) * cleared
 
 
 def test_old_stories_about_him_do_not_make_new_ones_about_someone_else_his(job):
@@ -1193,3 +1193,29 @@ def test_a_page_corrected_by_hand_takes_the_place_of_the_wrong_one(job):
 def test_a_page_about_someone_else_says_how_to_add_his(job):
     report = waived_junior(job, player_page("He signed.", "Somebody Else"))
     assert "it's about Somebody Else. If he has another page there, add the end of its address" in about_him(report)[0]
+
+
+THREE_MORE = (
+    f"Montague Saltmarsh spent 70 days on the roster and will be on waivers for three more. He is owed ${OWED:,}."
+)
+
+
+def ends_on(job):
+    (row,) = [row for row in (job.practice / "free_agents.csv").read_text().splitlines() if row.startswith("9073,")]
+    return row.split(",")[4]
+
+
+def test_a_story_that_says_he_has_three_days_on_waivers_is_read(job):
+    page = '<h1 class="entry-title">Montague Saltmarsh</h1>' + news("2026-12-28", text=THREE_MORE)
+    job(news=page, ends=None)
+    assert [(one["what"], one["says"]) for one in claims(job)] == [("waivers end", "2026-12-31")]
+    assert ends_on(job) == "2026-12-31"
+
+
+def test_what_a_person_looked_up_is_used(job):
+    row = "PNH,9073,2026-12-28,{},https://www.nba.com/pnh/news/x\n"
+    header = "team,player_id,waived,ends,link\n"
+    job(ends=header + row.format("2026-12-31"))
+    assert saved(job)["waivers_end"][0]["ends"] == ends_on(job) == "2026-12-31"
+    (why,) = job(ends=header + row.format("2027-01-01"))["failed"]
+    assert "ends has to be 2026-12-30 or 2026-12-31" in why

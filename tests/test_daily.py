@@ -5,6 +5,7 @@ $3,524,115 ($3,876,529 from 10 years), his team is charged $2,449,421, and the s
 """
 
 import json
+from datetime import date, timedelta
 
 import pytest
 from conftest import LEAGUE
@@ -33,10 +34,21 @@ def line(id_, day, kind="waive", player=SALTMARSH, team="PNH", text="Pinewood He
 
 
 def saved(
-    day, *log, story=None, caps=None, years=9, player=SALTMARSH, team="PNH", season="2026-27", cleared=True, **more
+    day,
+    *log,
+    story=None,
+    caps=None,
+    years=9,
+    player=SALTMARSH,
+    team="PNH",
+    season="2026-27",
+    cleared=True,
+    days=2,
+    **more,
 ):
     """One saved day. story and caps are the dead money that a news story and Capsheets print. With cleared, another
-    story says that everyone waived by then has cleared waivers, so nobody can claim him any more."""
+    story says that everyone waived by then has cleared waivers, so nobody can claim him any more. days is how long
+    everyone was on waivers, and None if nobody knows if that was by 5 PM ET."""
     about = {"player_id": player, "team": team, "season": season, "what": "dead money"}
     claims = [about | {"amount": story} | more] if story is not None else []
     rows = [about | {"amount": caps}] if caps is not None else []
@@ -53,6 +65,13 @@ def saved(
             if one["kind"] == "waive"
         ]
         evidence["stories"] += [{"link": FREE, "claims": ended}]
+    if days is not None:
+        evidence["waivers_end"] = [
+            {"team": one["team"], "player_id": one["player_id"], "waived": one["day"], "link": LOG}
+            | {"ends": (date.fromisoformat(one["day"]) + timedelta(days=days)).isoformat()}
+            for one in log
+            if one["kind"] == "waive"
+        ]
     if years is not None:
         evidence["experience"] = {player: years}
     return day, evidence
