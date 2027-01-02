@@ -636,6 +636,8 @@ def _deal_checks(
         found = own.sheet_checks(league, hold, years, deal.pays + deal.unlikely, offer.sure_seasons, amounts)
         checks += found[0]
         doubts += found[1]
+    elif own.could_be_restricted(league, offer.team, offer.player, years := free.years if years_known else None):
+        doubts += own.if_restricted(league, offer.player, years, deal.pays + deal.unlikely, offer.sure_seasons, amounts)
     if deal.unlikely * 100 > deal.pays * MOST_UNLIKELY:
         broken("S11", "bonuses too big", deal.pays * MOST_UNLIKELY // 100)
     return checks, doubts

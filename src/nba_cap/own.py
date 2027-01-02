@@ -20,6 +20,7 @@ LONG, RAISE = 4, 5  # rule S10: what everyone else can get
 EARLY_PERCENT, NON_BIRD_PERCENT = 175, 120
 FEWEST_EARLY = FEWEST_ON_A_SHEET = 2  # seasons, not counting an option
 STEP_DOWN = "S3-step-down-while-restricted"  # our own call on an unclear rule, in rules/rules.json
+MOST_YEARS_RESTRICTED = 4  # rule S14: nobody with more can be restricted
 FEW_YEARS = 2  # rule S14: with this many years in the league or fewer, an offer sheet has a limit of its own
 
 
@@ -202,6 +203,31 @@ def sheet_checks(
         elif pays > most_on_a_sheet(years, amounts):
             broken("offer sheet too big", most, pays - most)
     return checks, doubts
+
+
+def could_be_restricted(league: League, team: str, player: str, years: int | None) -> bool:
+    """Whether a team we have no list of unsigned players for might have the right to match an offer to him.
+
+    Rule S14: only a player with three years or fewer, or who just finished a rookie deal, which is four, can be
+    restricted. Nobody can match for a player who was let go this season.
+    """
+    free = league.free_agents.get(player)
+    if hold_on(league, player) or (free and (free.waived or free.off_two_way)) or (years or 0) > MOST_YEARS_RESTRICTED:
+        return False
+    return bool(set(league.teams) - {team} - {h.team for h in league.holds if h.season == league.season})
+
+
+def if_restricted(
+    league: League, player: str, years: int | None, pays: int, sure_seasons: int, amounts: dict
+) -> list[Doubt]:
+    """A doubt if this couldn't be an offer sheet, or might not. One that could is fine, restricted or not."""
+    is_he = f"whether {league.players[player].name} is a restricted free agent"
+    if sure_seasons < FEWEST_ON_A_SHEET or pays > most_on_a_sheet(years or 0, amounts):
+        return [Doubt("S14", f"{is_he}. Then this couldn't be an offer sheet", missing=True)]
+    if sure_seasons == FEWEST_ON_A_SHEET and years in (None, MOST_YEARS_RESTRICTED):  # he may have had a rookie deal
+        what = f"{is_he}, and if his old team also offered him the maximum. Then an offer sheet needs three seasons"
+        return [Doubt("S14", what, missing=True)]
+    return []
 
 
 def match_by(day: date, amounts: dict) -> dict[str, str]:

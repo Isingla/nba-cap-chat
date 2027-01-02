@@ -1,0 +1,628 @@
+[
+ {
+  "id": "T01",
+  "typed": [
+   "trade",
+   "Herons",
+   "9063",
+   "Goats",
+   "9048"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "legal",
+  "why": "Herons send 45,000,000, get 55,000,000. Most they can take: 200%+250,000 = 90,250,000 or 45,000,000+9,096,000 = 54,096,000, the lesser is 54,096,000; 125% = 56,250,000+250,000 = 56,500,000; the greater is 56,500,000, so 55,000,000 fits, and only by the 125% line. Herons' apron salary 160,961,000-45,000,000+55,000,000 = 170,961,000, under the first apron 209,015,000 (they become locked there). Goats send 55,000,000 and get 45,000,000, under 100%. Goats' apron salary 221,686,001-55,000,000+45,000,000 = 211,686,001; no lock, one player sent, so no aggregation. Rosters stay 11 and 13.",
+  "article": "VII 6(j)(1)(iv)(z)",
+  "quote": "twenty-five percent (125%) of the aggregated pre-trade Salaries of the Traded Player(s), plus $250,000",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T02",
+  "typed": [
+   "trade",
+   "Herons",
+   "9064",
+   "Goats",
+   "9049"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Herons send 35,000,000, get 45,000,000. Limits: lesser of 70,250,000 and 35,000,000+9,096,000 = 44,096,000; 125%+250,000 = 44,000,000. Greatest is 44,096,000, so 904,000 too much. Cap room instead: 160,961,000-35,000,000 = 125,961,000, room 39,000,000+250,000 = 39,250,000, also too little, and it can't be added to an exception. Goats alone would be fine (send 45,000,000, get 35,000,000; 211,686,001 after).",
+  "article": "VII 6(j)(1)(iv)(y)-(z)",
+  "quote": "(B) one hundred percent (100%) of the aggregated pre-trade Salaries of the Traded Player(s), plus an amount equal to $7.5 million",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T03",
+  "typed": [
+   "trade",
+   "Gulls",
+   "9009",
+   "Herons",
+   "9068"
+  ],
+  "on": "2027-01-15",
+  "worked_out": "legal",
+  "why": "First day 9009 can be traded (January 15). Gulls send 5,000,000, get 9,000,000. 200%+250,000 = 10,250,000, less than 5,000,000+9,096,000 = 14,096,000; 125% = 6,500,000. Limit 10,250,000, fits. Gulls' apron salary: 198,000,000 + 2,000,000 unlikely bonuses + 1,091,658 minimum top-up = 201,091,658; after -5,000,000+9,000,000 = 205,091,658, under their first-apron lock 209,015,000 by 3,923,342. Herons get 5,000,000 for 9,000,000: 156,961,000 after. Rosters stay 15 and 11.",
+  "article": "VII 8(d)(iii); 6(j)(1)(iv)(y)(A)",
+  "quote": "may not be traded before the later of (x) three (3) months following the date on which such Contract was signed or (y) the January 15 of the Salary Cap Year in which such Contract was signed",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T04",
+  "typed": [
+   "trade",
+   "Foxes",
+   "9038, 2027 first, $1,000,000",
+   "Miners",
+   "9023"
+  ],
+  "on": "2026-12-29",
+  "worked_out": "legal",
+  "why": "Foxes send 11,000,000 and get 11,000,000, which fits at 100%, so no 250,000 is needed. Apron salary stays 209,015,000, exactly the first apron, and the lock only bars exceeding it. Cash this year: Foxes already sent 7,495,000, +1,000,000 = 8,495,000, the limit; Miners already got 7,495,000, +1,000,000 = 8,495,000, the limit (the June 20 payment was last cap year). Cash locks the Foxes at the second apron 221,686,000, fine. First-round picks: the Foxes always keep a 2028 first (the worse of the Gulls' and their own), so losing 2027 never leaves two drafts in a row without one; the 2026 draft is past. Miners: 11,000,000 for 11,000,000, totals unchanged. Rosters stay 14 and 14.",
+  "article": "VII 2(e)(2)(i)(B), 8(a); By-Laws 7.03",
+  "quote": "have an Apron Team Salary that exceeds the Applicable Apron Level that corresponds with such transaction in the table",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+  "ours": "can't tell",
+  "settled": "No rule is read in two ways here. Only a fact is missing: nobody knows what the Miners' Dov Jellicoe is paid, so we can't add up their total. The reader took the most he could be paid. With his minimum or his maximum put in we say legal too (#295)."
+ },
+ {
+  "id": "T05",
+  "typed": [
+   "trade",
+   "Goats",
+   "9055, 9056, Gulls 2027 first",
+   "Herons",
+   "9069"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "legal",
+  "why": "Goats put 4,000,000+4,000,000 = 8,000,000 together for 6,000,000. Apron salary 221,686,001-8,000,000+6,000,000 = 219,686,001, which is at or under the second apron 221,686,000, and the test is taken right after the trade, so aggregation is allowed (they become locked at the second apron). 6,000,000 is within 100% of 8,000,000. Herons send 6,000,000, get 8,000,000: limit lesser of 12,250,000 and 15,096,000 = 12,250,000; after 162,961,000, under the first apron. The Goats keep their own 2027 first and hold their 2028 first, so Stepien is fine. Rosters: Goats 13-2+1 = 12 (allowed for up to two weeks), Herons 11-1+2 = 12.",
+  "article": "VII 2(e)(2)(i)(A), row H",
+  "quote": "immediately following such transaction, the Team’s Apron Team Salary for such Salary Cap Year would exceed the “Applicable Apron Level”",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T06",
+  "typed": [
+   "trade",
+   "Goats",
+   "9051, 9052",
+   "Miners",
+   "9018, 9029"
+  ],
+  "on": "2027-02-03",
+  "worked_out": "legal",
+  "why": "First day 9051 can be combined (got on December 3, two months are over). Goats send 26,000,000+19,000,000 = 45,000,000 and get 42,000,000+2,449,421 = 44,449,421, within 100% (no 250,000, they stay over the first apron). Apron salary 221,686,001-45,000,000+44,449,421 = 221,135,422, under the second apron by 550,578, so aggregation is allowed. Miners send 44,449,421 and get 45,000,000: limit at least 44,449,421+9,096,000 = 53,545,421. Miners' known total 148,348,263-44,449,421+45,000,000 = 148,898,842 plus 9020's unknown pay, which can't be over 30% of the cap (49,488,300): at most 198,387,142, under the first apron. Rosters stay 13 and 14.",
+  "article": "VII 6(j)(4)(i)",
+  "quote": "No player whose Player Contract was acquired pursuant to an Exception in the two (2) month period preceding the trade may be among the Traded Players whose Contracts are being aggregated",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+  "ours": "can't tell",
+  "settled": "No rule is read in two ways here. Only a fact is missing: nobody knows what the Miners' Dov Jellicoe is paid, so we can't add up their total. The reader took the most he could be paid. With his minimum or his maximum put in we say legal too (#295)."
+ },
+ {
+  "id": "T07",
+  "typed": [
+   "trade",
+   "Gulls",
+   "9012",
+   "Herons",
+   "9069"
+  ],
+  "on": "2027-02-05",
+  "worked_out": "legal",
+  "why": "Gulls take 6,000,000 into their 6,500,000 trade exception on its last day (February 5). Matching 9012 wouldn't do: 200% of 2,449,421 + 250,000 = 5,148,842. Gulls' apron salary 201,091,658-2,449,421+6,000,000 = 204,642,237, under their first-apron lock 209,015,000. (The exception is from last season, so using it locks at the first apron, where they are already locked.) Herons get 2,449,421 for 6,000,000. Rosters stay 15 and 11.",
+  "article": "VII 6(j)(1)(i)",
+  "quote": "provided that any Player Contract acquired non-simultaneously pursuant to this Exception must be acquired within one (1) year following the date on which the Traded Player was traded",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T08",
+  "typed": [
+   "trade",
+   "Herons",
+   "9064",
+   "Foxes",
+   "9034"
+  ],
+  "on": "2027-02-11",
+  "worked_out": "legal",
+  "why": "On deadline day, if done by 3 p.m. ET. Herons send 35,000,000, get 40,000,000: limit 35,000,000+9,096,000 = 44,096,000 (125%+250,000 = 44,000,000). Herons after: 165,961,000, under the first apron. Foxes send 40,000,000, get 35,000,000: 204,015,000, under the first apron 209,015,000. The Foxes traded 9064 away on February 3, 2026, last season; that season is over, so they may have him back. Rosters stay 11 and 14.",
+  "article": "By-Laws 4.05(b), 4.01(a)",
+  "quote": "reacquire such rights prior to the end of the Season in which the assignment occurred",
+  "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+ },
+ {
+  "id": "T09",
+  "typed": [
+   "trade",
+   "Gulls",
+   "9012 to Miners, 9017 to Goats",
+   "Miners",
+   "9029 to Goats, 9032 to Goats",
+   "Goats",
+   "9060 to Gulls"
+  ],
+  "on": "2026-12-30",
+  "worked_out": "legal",
+  "why": "Each team sends one 2,449,421 minimum player and gets one, so each fits at 100% and no total changes: Gulls 201,091,658, Miners unchanged, Goats 221,686,001 (one player sent, so nothing is aggregated). Two-way players count nothing. Goats' two-way players: 1+2 = 3, exactly the most allowed. Regular rosters stay 15, 14, 13. Each team deals with both others. Nobody reaches a fourth two-way season.",
+  "article": "II 11(b)(i)",
+  "quote": "No Team may have on its roster at any time more than three (3) Two-Way Players",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html",
+  "ours": "can't tell",
+  "settled": "No rule is read in two ways here. Only a fact is missing: nobody knows what the Miners' Dov Jellicoe is paid, so we can't add up their total. The reader took the most he could be paid. With his minimum or his maximum put in we say legal too (#295)."
+ },
+ {
+  "id": "T10",
+  "typed": [
+   "trade",
+   "Gulls",
+   "9005",
+   "Foxes",
+   "9036"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Gulls send 15,000,000, get 24,000,000. Matching works: 15,000,000+9,096,000 = 24,096,000. But they are locked at the first apron 209,015,000, and their apron salary is 198,000,000 + 2,000,000 unlikely bonuses (9002) + 1,091,658 top-up (9015) = 201,091,658; after +9,000,000 = 210,091,658, over by 1,076,658. Without the unlikely bonuses it would be 208,091,658 and fit. Foxes alone are fine: 200,015,000 after.",
+  "article": "VII 2(e)(1), 2(e)(2)(i)(B)",
+  "quote": "plus all Performance Bonuses excluded from a player’s Salary under Section 3(d) below",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T11",
+  "typed": [
+   "trade",
+   "Goats",
+   "9058",
+   "Foxes",
+   "9043"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Goats send 2,449,421, get 2,666,737, which is 217,316 more. With the 250,000 allowance it would fit (2,699,421), but the Goats are at 221,686,001-2,449,421+2,666,737 = 221,903,317 after, over the first apron, so the allowance is 0 and the limit is 2,449,421. The bigger matching rule is closed over the first apron. Their 2,000,000 trade exception is too small and also closed, and the taxpayer mid-level is only for signings. 9043 isn't on a minimum deal. Foxes alone are fine: 208,797,684 after.",
+  "article": "VII 6(j)(3)",
+  "quote": "then the $250,000 allowance referenced in each of Sections 6(j)(1)(i)-(v) above shall be reduced to $0",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T12",
+  "typed": [
+   "trade",
+   "Goats",
+   "9055, 9056",
+   "Miners",
+   "9024"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Goats need to put 4,000,000+4,000,000 together for 8,000,000, because neither alone fits it. Apron salary after: 221,686,001-8,000,000+8,000,000 = 221,686,001, over the second apron 221,686,000 by $1, so aggregation is barred. Miners alone are fine: 8,000,000 for 8,000,000, roster 14-1+2 = 15.",
+  "article": "VII 2(e)(2)(i)(A), row H",
+  "quote": "Team acquires a player using an Aggregated Standard Traded Player Exception (as described in Section 6(j)(1)(ii) below) Second Apron Level",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T13",
+  "typed": [
+   "trade",
+   "Goats",
+   "9060, $110,000",
+   "Miners",
+   "9030"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "The players are 2,449,421 each, so matching is fine and totals don't change. But the Goats pay cash while at 221,686,001, over the second apron 221,686,000 by $1. The amount is otherwise within the limits: Goats have sent nothing, Miners have got 7,495,000+110,000 = 7,605,000 of 8,495,000.",
+  "article": "VII 2(e)(2)(i)(A), row I; 8(a)",
+  "quote": "Team pays cash to another Team in connection with a trade in accordance with Section 8(a) below Second Apron Level",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T14",
+  "typed": [
+   "trade",
+   "Herons",
+   "9069, 2027 first",
+   "Gulls",
+   "9007"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Money is fine: Herons send 6,000,000, get 9,000,000 (limit 12,250,000; 163,961,000 after); Gulls send 9,000,000, get 6,000,000 (198,091,658 after). But the Herons' 2028 first goes to the Miners or the Goats whichever report is right, and they own no other 2028 first. Without their 2027 first they'd have none in 2027 and 2028, two drafts in a row.",
+  "article": "By-Laws 7.03",
+  "quote": "be to leave the Member without first-round picks in any two (2) consecutive future NBA Drafts",
+  "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+ },
+ {
+  "id": "T15",
+  "typed": [
+   "trade",
+   "Miners",
+   "9025",
+   "Gulls",
+   "9008"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Money is fine: Miners send 6,000,000, get 7,000,000 (limit 12,250,000); Gulls 201,091,658-7,000,000+6,000,000 = 200,091,658. But the Miners matched the Gulls' offer sheet for 9025 within the last year (cannot_go_to = HCG), so he can't go to the Gulls even if he agrees.",
+  "article": "XI 5(j)",
+  "quote": "Even with the player’s consent, for one (1) year, neither the ROFR Team exercising its Right of First Refusal nor any other Team may trade the player to the Team whose Offer Sheet was matched",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+ },
+ {
+  "id": "T16",
+  "typed": [
+   "trade",
+   "Gulls",
+   "9008",
+   "Goats",
+   "9055, 9056"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Money is fine: Gulls send 7,000,000, get 8,000,000 (limit 14,250,000; 202,091,658 after); Goats put 8,000,000 together for 7,000,000 and end at 220,686,001, under the second apron. But the Gulls' roster is 15-1+2 = 16 regular players.",
+  "article": "XXIX 2(a); By-Laws 4.05(e)",
+  "quote": "each Team agrees to have either fourteen (14) or fifteen (15) players, in aggregate, on its Active List and Inactive List",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html",
+  "ours": "legal",
+  "settled": "The rule is the same and the answer isn't. The reader says no because of 16 players, and we say yes if they first waive one. By-law 6.11 takes him off the roster at once, and by-law 4.05(e) wants the room at the trade call.",
+  "settled_by": [
+   {
+    "text": "A Player with respect to whom a request for waiver has been made will be removed, immediately upon receipt of such request",
+    "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+   },
+   {
+    "text": "The Association Office will not conduct a Trade Call unless and until each party thereto has room on its Active List, Inactive List, or Two-Way List",
+    "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+   }
+  ]
+ },
+ {
+  "id": "T17",
+  "typed": [
+   "trade",
+   "Miners",
+   "9029, 2034 second",
+   "Herons",
+   "9071"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Players are 2,449,421 each, so money and rosters are fine. The next draft is 2027, so seven drafts ahead ends with 2033. A 2034 pick is the eighth.",
+  "article": "League rule (guides): seven-year rule",
+  "quote": "Both First and Second Round Picks can only be traded no later than the 7th Draft following the date of the Trade",
+  "url": "https://cbaguide.com/transactions/trades/traderules/"
+ },
+ {
+  "id": "T18",
+  "typed": [
+   "trade",
+   "Goats",
+   "9054, 2028 first",
+   "Herons",
+   "9069"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Money is fine: Goats send 9,000,000, get 6,000,000 (218,686,001 after); Herons send 6,000,000, get 9,000,000 (limit 12,250,000; 163,961,000 after). The Goats would keep two 2027 firsts. But the data marks their own 2028 first as frozen, so it can't be traded, even with conditions. This rests on the data's mark: by the CBA's formula the first pick frozen this way is 2032, and a 2026-27 one would be 2034.",
+  "article": "VII 2(f)(2)(i)",
+  "quote": "the Team shall be prohibited from trading (either conditionally or unconditionally) its first round draft pick",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T19",
+  "typed": [
+   "trade",
+   "Miners",
+   "9021",
+   "Herons",
+   "9066"
+  ],
+  "on": "2027-06-20",
+  "worked_out": "not legal",
+  "why": "Money is fine: 18,000,000 each way; 9021 is also signed for 2027-28 at 18,900,000, so he counts 18,000,000, the lesser, and can be traded. But 9066 has no 2027-28 season: after the February 11 deadline a player in the last season of his deal can't be traded.",
+  "article": "VII 8(c)",
+  "quote": "A Team cannot trade any player after the NBA trade deadline occurring in the last Season of the player’s Contract",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "T20",
+  "typed": [
+   "trade",
+   "Gulls",
+   "9012 to Miners",
+   "Miners",
+   "9029 to Gulls, 9030 to Herons",
+   "Herons",
+   "9071 to Miners"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Every player is 2,449,421, so money, totals and rosters (15, 14, 11) are fine. But the Gulls only deal with the Miners, and the Herons only deal with the Miners. Each team in a three-team trade has to deal with two others. This isn't in the CBA or the By-Laws; three guides give it. As two separate trades it would be legal.",
+  "article": "League rule (guides): touch rule",
+  "quote": "each team involved in the Trade must touch at least two other teams",
+  "url": "https://cbaguide.com/transactions/trades/traderules/"
+ },
+ {
+  "id": "S01",
+  "typed": [
+   "sign",
+   "Goats",
+   "Dovetail",
+   "minimum",
+   "2"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "legal",
+  "why": "Goats: team total 221,686,001 (13 active 220,186,001 + 1,500,000 dead), $1 over the second apron of 221,686,000, and over the cap. No holds, no lock. 13 standard players, so there is a spot. The minimum exception isn't in the apron table, so no apron stops it. Dovetail: 8 years, minimum 3,506,659, never waived. Two seasons is the longest it allows. Becomes the 14th player.",
+  "article": "VII 6(i)",
+  "quote": "A Team may sign a player to, or acquire by assignment, a Player Contract, not to exceed two (2) Seasons in length, that provides for a Salary for the first Season equal to the Minimum Player Salary applicable to that player",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "S02",
+  "typed": [
+   "sign",
+   "Goats",
+   "Dovetail",
+   "minimum",
+   "3"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Goats: team total 221,686,001 (13 active 220,186,001 + 1,500,000 dead), $1 over the second apron of 221,686,000, and over the cap. No holds, no lock. 13 standard players, so there is a spot. Three seasons is too long for the minimum exception. Other routes: taxpayer mid-level also stops at two seasons and would leave the team at 225,192,660, over the second apron; no cap room; trade exception can't sign players; no Bird rights.",
+  "article": "VII 6(i)",
+  "quote": "A Team may sign a player to, or acquire by assignment, a Player Contract, not to exceed two (2) Seasons in length, that provides for a Salary for the first Season equal to the Minimum Player Salary applicable to that player",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "S03",
+  "typed": [
+   "sign",
+   "Goats",
+   "Hartsock",
+   "minimum",
+   "1"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Goats: team total 221,686,001 (13 active 220,186,001 + 1,500,000 dead), $1 over the second apron of 221,686,000, and over the cap. No holds, no lock. 13 standard players, so there is a spot. Hartsock was waived 2026-12-22, during this regular season, from a deal paying 20,000,000, above the full mid-level of 15,044,000. Signing him by any route needs the team at or under the first apron (209,015,000) afterwards. It would be at least 221,686,001 + 2,449,421 = 224,135,422. He had cleared waivers on 2026-12-24.",
+  "article": "VII 2(e)(2)(i) and 2(e)(4) row D",
+  "quote": "Team signs a Contract during the Regular Season with a player who was previously under a Contract that: (i) was terminated during such Regular Season; and (ii) prior to such termination, provided for a Salary for the Salary Cap Year encompassing such Regular Season of greater than the amount of the Non-Taxpayer Mid-Level Salary Exception",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "S04",
+  "typed": [
+   "sign",
+   "Herons",
+   "Hartsock",
+   "4,000,000",
+   "1"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "legal",
+  "why": "Herons: salaries 160,961,000 (11 active, no dead money, no holds, no unlikely bonuses). Unused exceptions 3,000,000 + 1,000,001 fill the room (164,961,001, $1 over the 164,961,000 cap) unless renounced, which a team may do at any time; then room is 4,000,000. No incomplete-roster charge: that only runs until the day before the regular season. The room mid-level isn't open: the full mid-level (3,000,000 left of 15,044,000) and bi-annual have been partly used. 160,961,000 + 4,000,000 = 164,961,000 = the cap exactly. Above his 11-year minimum (3,876,529). Row D (let go from 20,000,000 this season) applies, but the apron total is 164,961,000, far under 209,015,000; the team is locked there afterwards. 12th player.",
+  "article": "VII 2(e)(4) row D; VII 6(n)(2)",
+  "quote": "A Team may at any time renounce its rights to use an Exception, in which case the Exception (or any unused portion of the Exception) will no longer be included in Team Salary.",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "S05",
+  "typed": [
+   "sign",
+   "Herons",
+   "Thornbury",
+   "4,000,000",
+   "4",
+   "--raise",
+   "5"
+  ],
+  "on": "2027-02-15",
+  "worked_out": "legal",
+  "why": "Herons: salaries 160,961,000 (11 active, no dead money, no holds, no unlikely bonuses). Unused exceptions 3,000,000 + 1,000,001 fill the room (164,961,001, $1 over the 164,961,000 cap) unless renounced, which a team may do at any time; then room is 4,000,000. No incomplete-roster charge: that only runs until the day before the regular season. The room mid-level isn't open: the full mid-level (3,000,000 left of 15,044,000) and bi-annual have been partly used. 160,961,000 + 4,000,000 = cap exactly. Cap room doesn't shrink after January 10; only exceptions do. Four seasons and 5% raises are the limits for a player from another team (IX 1, VII 5(a)(1)). Thornbury: 4 years, minimum 2,625,627, never waived.",
+  "article": "VII 6(n)(2); IX 1; VII 5(a)(1)",
+  "quote": "A Team may at any time renounce its rights to use an Exception, in which case the Exception (or any unused portion of the Exception) will no longer be included in Team Salary.",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "S06",
+  "typed": [
+   "sign",
+   "Herons",
+   "Thornbury",
+   "3,900,000",
+   "1",
+   "--unlikely-bonuses",
+   "100,001"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Herons: salaries 160,961,000 (11 active, no dead money, no holds, no unlikely bonuses). Unused exceptions 3,000,000 + 1,000,001 fill the room (164,961,001, $1 over the 164,961,000 cap) unless renounced, which a team may do at any time; then room is 4,000,000. No incomplete-roster charge: that only runs until the day before the regular season. The room mid-level isn't open: the full mid-level (3,000,000 left of 15,044,000) and bi-annual have been partly used. Salary 3,900,000 + unlikely 100,001 = 4,000,001, $1 over the 4,000,000 room. Mid-level left is 3,000,000, bi-annual 1,000,001, and they can't be added together (VII 6(m)). Not a minimum deal. The bonus is 2.6% of salary, under the 15% limit, so room is the only problem. With 100,000 it would be legal.",
+  "article": "VII 5(b)",
+  "quote": "No Player Contract may provide for any Unlikely Bonus for the first Salary Cap Year covered by the Contract that, if included in the player’s Salary for such Salary Cap Year, would result in the Team’s Team Salary exceeding the Room under which it is signing the Contract.",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "S07",
+  "typed": [
+   "sign",
+   "Foxes",
+   "Applegate",
+   "minimum",
+   "1"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Foxes: 14 active, 209,015,000, exactly the first apron, and locked under it since 2026-12-15 (T1). Applegate (1 year) minimum 2,185,116 counts for the aprons: 209,015,000 + 2,185,116 = 211,200,116, over by 2,185,116. Any standard deal breaks the lock. Roster would be 15, which is fine. Counting Quimby's 4,200,000 as dead money only makes it worse.",
+  "article": "VII 2(e)(2)(i)(B)",
+  "quote": "A Team that engages in a transaction set forth in the Transaction Restrictions Table may not, for the remainder of such Salary Cap Year, have an Apron Team Salary that exceeds the Applicable Apron Level that corresponds with such transaction in the table.",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+ },
+ {
+  "id": "S08",
+  "typed": [
+   "sign",
+   "Foxes",
+   "Applegate",
+   "two-way",
+   "1"
+  ],
+  "on": "2027-03-04",
+  "worked_out": "legal",
+  "why": "Foxes: 14 active, 209,015,000, exactly the first apron, and locked under it since 2026-12-15 (T1). Two-way pay is left out of team salary (VII 4, Two-Way Contracts), so the lock doesn't matter. March 4 is the last day. He has 1 year in the league, under 4. Foxes have 1 two-way player, so this is the 2nd of 3.",
+  "article": "II 11(e)(i)",
+  "quote": "No Team may sign a player to a Two-Way Contract after March 4 of any Season.",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+ },
+ {
+  "id": "S09",
+  "typed": [
+   "sign",
+   "Foxes",
+   "Applegate",
+   "two-way",
+   "1"
+  ],
+  "on": "2027-03-05",
+  "worked_out": "not legal",
+  "why": "Same as S08, one day later. March 5 is after March 4. Everything else fits: 1 year in the league, 1 two-way player now.",
+  "article": "II 11(e)(i)",
+  "quote": "No Team may sign a player to a Two-Way Contract after March 4 of any Season.",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+ },
+ {
+  "id": "S10",
+  "typed": [
+   "sign",
+   "Goats",
+   "Thornbury",
+   "two-way",
+   "2"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Thornbury already has 4 years in the league and would have 5 in the second season. The one exception, for a player with 4 years who was credited with a year he didn't play in, covers only a one-season deal, so it can't help. Goats have 1 two-way player, and aprons don't matter.",
+  "article": "II 11(e)(ii)",
+  "quote": "No Team may sign or convert a player to a Two-Way Contract if the player has or may have four (4) or more Years of Service at any point during the Contract.",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
+ },
+ {
+  "id": "S11",
+  "typed": [
+   "sign",
+   "Miners",
+   "Dovetail",
+   "6,064,000",
+   "2",
+   "--raise",
+   "5"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "legal",
+  "why": "Miners: known salaries 148,348,263 + X for player 9020, whose pay isn't in the file; 14 active; locked under the second apron, 221,686,000. After signing: 154,412,263 + X. It fits under the second apron for any X up to 67,273,737, more than an 8-year player can be paid (maximum 49,488,300). If the total is over the first apron, the taxpayer mid-level covers it (6,064,000, two seasons, 5%). If it's at or under the first apron, 6(f)(1) makes it the full mid-level in name, and this size and length fit that too. If X is so small that the exceptions are gone, room is over 6,064,000. 15th player.",
+  "article": "VII 6(f)(1)",
+  "quote": "A Team may use the Taxpayer Mid-Level Salary Exception to sign one (1) or more Player Contracts during each Salary Cap Year not to exceed two (2) Seasons in length",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+  "ours": "can't tell",
+  "settled": "No rule is read in two ways here. Only a fact is missing: nobody knows what the Miners' Dov Jellicoe is paid, so we can't add up their total. The reader took the most he could be paid. With his minimum or his maximum put in we say legal too (#295)."
+ },
+ {
+  "id": "S12",
+  "typed": [
+   "sign",
+   "Miners",
+   "Dovetail",
+   "4,600,275",
+   "2",
+   "--raise",
+   "5"
+  ],
+  "on": "2027-02-20",
+  "worked_out": "legal",
+  "why": "Miners as in S11. Season is 174 days (Oct 20 to Apr 11). Through Feb 20 the exception shrinks 42 times, counting Jan 10 and Feb 20 (41 if the first cut comes a day later): 6,064,000 x 132/174 = 4,600,275.86. 4,600,275 fits on the stricter count (41 gives 4,635,126). Total 152,948,538 + X, under the second apron. Above his minimum, 3,506,659. After the February 11 deadline, so the pause in 6(n)(4)(i) doesn't matter. 15th player.",
+  "article": "VII 6(n)(4)",
+  "quote": "shall be reduced daily throughout the remainder of the Regular Season by the amount of the unused Exception as of January 10 multiplied by a fraction, the numerator of which is one (1) and the denominator of which is the total number of days in such Regular Season",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+  "ours": "can't tell",
+  "settled": "No rule is read in two ways here. Only a fact is missing: nobody knows what the Miners' Dov Jellicoe is paid, so we can't add up their total. The reader took the most he could be paid. With his minimum or his maximum put in we say legal too (#295)."
+ },
+ {
+  "id": "S13",
+  "typed": [
+   "sign",
+   "Herons",
+   "Quimby",
+   "minimum",
+   "1"
+  ],
+  "on": "2026-12-27",
+  "worked_out": "not legal",
+  "why": "Waived by the Foxes 2026-12-26; other teams have 48 hours to claim him and he is free from 2026-12-28. On December 27 he is still on waivers, so nobody can sign him, only claim him. The minimum (5 years: 2,845,883) and roster (12th) would be fine otherwise.",
+  "article": "By-Laws 5.04",
+  "quote": "within forty-eight (48) hours after the time of such notice",
+  "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+ },
+ {
+  "id": "S14",
+  "typed": [
+   "sign",
+   "Goats",
+   "Quimby",
+   "minimum",
+   "1"
+  ],
+  "on": "2026-12-29",
+  "worked_out": "legal",
+  "why": "Goats: team total 221,686,001 (13 active 220,186,001 + 1,500,000 dead), $1 over the second apron of 221,686,000, and over the cap. No holds, no lock. 13 standard players, so there is a spot. Cleared waivers 2026-12-28 if nobody claimed him (the league file leaves him unclaimed). His old deal, 4,200,000, is under the full mid-level of 15,044,000, so row D doesn't apply, unlike Hartsock in S03. Minimum exception works over any apron. 14th player.",
+  "article": "VII 6(i)",
+  "quote": "A Team may sign a player to, or acquire by assignment, a Player Contract, not to exceed two (2) Seasons in length, that provides for a Salary for the first Season equal to the Minimum Player Salary applicable to that player",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+  "ours": "likely legal",
+  "settled": "No rule is read in two ways here. The reader wrote \"if nobody claimed him\". The data has that only from the league's log, and we say so."
+ },
+ {
+  "id": "S15",
+  "typed": [
+   "claim",
+   "Herons",
+   "Quimby"
+  ],
+  "on": "2026-12-27",
+  "worked_out": "not legal",
+  "why": "Herons: salaries 160,961,000 (11 active, no dead money, no holds, no unlikely bonuses). Unused exceptions 3,000,000 + 1,000,001 fill the room (164,961,001, $1 over the 164,961,000 cap) unless renounced, which a team may do at any time; then room is 4,000,000. No incomplete-roster charge: that only runs until the day before the regular season. The room mid-level isn't open: the full mid-level (3,000,000 left of 15,044,000) and bi-annual have been partly used. A claim takes over the whole 4,200,000 contract: 160,961,000 + 4,200,000 = 165,161,000, 200,000 over the cap. Mid-level left 3,000,000 and bi-annual 1,000,001 are each too small and can't be combined. Not a minimum contract (5 years: 2,845,883). No trade or injury exception.",
+  "article": "VII 6(m)",
+  "quote": "a Team may not aggregate or combine any of the Exceptions set forth above in order to sign or acquire one (1) or more players at Salaries greater than that permitted by any one of the Exceptions",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+  "ours": "likely legal",
+  "settled": "$4,000,000 of room and $200,000 too little. The CBA gives a team with room $250,000 more for players it gets \"by assignment\" (VII 6(j)(1)(v)), and the NBA's own summary says that holds for \"trade or waiver claim\". The reader looked only at exceptions. It stays \"likely\" because the CBA's line is in the part on trades.",
+  "settled_by": [
+   {
+    "text": "a Team with a Team Salary below the Salary Cap may acquire one (1) or more players by assignment whose post-assignment Salaries, in the aggregate, are no more than an amount equal to the Team’s room under the Salary Cap plus $250,000",
+    "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+   }
+  ]
+ },
+ {
+  "id": "S16",
+  "typed": [
+   "sign",
+   "Gulls",
+   "Dovetail",
+   "5,477,000",
+   "2"
+  ],
+  "on": "2026-12-28",
+  "worked_out": "not legal",
+  "why": "Gulls already have 15 players on standard deals, so there is no spot unless they let someone go first. Money alone would fit: apron total 198,000,000 (194,000,000 active + 4,000,000 dead) + 2,000,000 unlikely + 1,091,658 minimum top-up = 201,091,658; + 5,477,000 = 206,568,658, which is 2,446,342 under the 209,015,000 lock. The bi-annual allows exactly 5,477,000 for two seasons.",
+  "article": "XXIX 2(a)",
+  "quote": "each Team agrees to have either fourteen (14) or fifteen (15) players, in aggregate, on its Active List and Inactive List",
+  "url": "https://atlhawksfanatic.github.io/NBA-CBA/miscellaneous.html",
+  "ours": "legal",
+  "settled": "The rule is the same and the answer isn't. The reader says no because of 16 players, and we say yes if they first waive one. By-law 6.11 takes him off the roster at once. The reader wrote it too: \"unless they let someone go first\".",
+  "settled_by": [
+   {
+    "text": "A Player with respect to whom a request for waiver has been made will be removed, immediately upon receipt of such request",
+    "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+   }
+  ]
+ }
+]

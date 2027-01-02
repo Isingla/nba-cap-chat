@@ -1,9 +1,7 @@
 """Run the real command line and compare it with answers worked out by hand.
 
-So far that is cap sheets, trades, signings, waivers and several moves in a row for the made-up league. What it can't
-check yet is printed, so a pass
-never looks like more than it is. Take a line out of NOT_YET only when the check for it is in here. Real teams are in
-real_teams.py.
+That is cap sheets, trades, signings, waivers and several moves in a row for the made-up league. Real trades and
+signings are in real_season.py, which the same check runs next. Real teams are in real_teams.py.
 """
 
 import json
@@ -60,9 +58,6 @@ CAP_SHEETS = {
         "tax_bill": 0,
     },
 }
-NOT_YET = [
-    "real trades and signings the NBA approved this season (#33)",
-]
 
 
 # Made-up trades worked out by hand from the same files and the CBA: the verdict, then for each team with a problem what
@@ -665,5 +660,5 @@ if __name__ == "__main__":
     wrong = compare(CAP_SHEETS, MADE_UP_LEAGUE) + wrong_trades(MADE_UP_LEAGUE) + wrong_bonuses(MADE_UP_LEAGUE)
     wrong += wrong_after_season(MADE_UP_LEAGUE) + wrong_signings(MADE_UP_LEAGUE)
     wrong += wrong_waivers(MADE_UP_LEAGUE) + wrong_in_a_row(MADE_UP_LEAGUE)
-    print("\n".join(wrong + [f"NOT CHECKED YET: {part}" for part in NOT_YET]))
+    print("\n".join(wrong))
     sys.exit(1 if wrong else 0)
