@@ -6,6 +6,8 @@ from .plain import Files, rows
 from .work import GOES
 
 SAME, DIFFERENT, ONLY_JOB, ONLY_CHECK = "same", "different", "only the job has it", "only the check has it"
+BY_A_PERSON = "a person added it"  # how the note of a move starts that the job didn't do by itself
+ASKED = "asked a person"  # what the job did with a move that it left to one
 CHECKING, NOT_CHECKED, PERSON = "being checked", "not checked", "for a person"
 STATUSES = (SAME, DIFFERENT, ONLY_JOB, ONLY_CHECK, CHECKING, NOT_CHECKED, PERSON)
 
