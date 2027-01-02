@@ -14,6 +14,7 @@ from .plain import Files, after, apart, plain, rows
 LOG = "https://stats.nba.com/js/data/playermovement/NBA_Player_Movement.json"
 MOVES = "https://www.hoopsrumors.com/transactions"
 TRADES = "Hoops Rumors' list of trades"
+RUMORS_MOVES, NEWS = "Hoops Rumors' page of moves", "The {}' news"  # what they're called if they can't be read
 LOOK_BACK = 10  # days of stories to compare with the log
 MOST_PAGES = 15  # of Hoops Rumors' moves
 FRESH = 6  # days after a waiver that a story can still say he cleared
@@ -26,7 +27,7 @@ SAYS = {
     r"re-?sign(?:s|ed)?|sign(?:s|ed)?|ink(?:s|ed)?|brings? back|brought back|exten(?:d|ds|ded|sion)": SIGNED,
     r"convert(?:s|ed)?|promote[sd]?|elevate[sd]?|finaliz(?:e|es|ed)|secure[sd]?": SIGNED,
     r"waive[sd]?|release[sd]?|cuts?|part(?:s|ed)? ways|buy(?:s|ing)? out|bought out|buyout|terminate[sd]?": {"waive"},
-    r"let go|lets go|moved? on from|request(?:s|ed)? waivers": {"waive"},
+    r"place[sd]?(?=\b.{0,80}\bon waivers)|let go|lets go|moved? on from|request(?:s|ed)? waivers": {"waive"},
     r"claim(?:s|ed)?": {"claim"},
     r"trade[sd]?|deal(?:s|t)?|send(?:s)?|sent|swap(?:s|ped)?|dumps?|dumped": TRADED,
     r"acquire[sd]?|lands?|landed|gets?|add(?:s|ed)?": {*SIGNED, *TRADED, "claim"},
@@ -35,12 +36,28 @@ VERBS = re.compile("|".join(rf"\b(?P<k{n}>{words})\b" for n, words in enumerate(
 PLAN = re.compile(
     r"\b(?:to|could|may|might|expected|nearing|agree\w*|plan\w*|will|would|considering|interest\w*|rumors?)"
     r"(?: to)?(?: be)? (?:re-?sign|sign|waive|claim|acquire|trade|convert|extend|release|part|ink|add|buy|cut"
-    r"|promote|land|bring|get|send|deal)(?:e?d)?\b"
+    r"|promote|land|bring|get|send|deal|place)(?:e?d)?\b"
     r"|\b(?:agree\w*|expected|nearing)\b",
     re.I,
 )
 EARLIER = re.compile(r"\b(?:recently|newly)[- ](?:acquired|signed|claimed|waived|added)\b", re.I)
-SAYS_SO = re.compile(r"\b(?:signed|waived|acquired|claimed|converted|released|traded|re-signed)\b", re.I)
+SAYS_SO = re.compile(
+    r"\b(?:signed|waived|acquired|claimed|converted|released|traded|re-signed|requested waivers on|bought out"
+    r"|parted ways|placed\b.{0,80}\bon waivers)\b",
+    re.I,
+)
+# What a team says it did besides, such as waiving someone to make room in a trade. The title only has the trade.
+BESIDES = (
+    r"\b(?:{team})(?: (?:has|have|also|then|officially))* (?:waived|requested waivers on|signed|claimed|converted"
+    r"|parted ways with|placed(?=\b.{{0,80}}\bon waivers))\b"
+)
+LONG_AGO = re.compile(
+    r"\b(?:in|since|during) (?:\w+ )?\d{4}\b|\b(?:last|previous|earlier this) (?:season|year|summer)\b", re.I
+)
+MONTHS = "January February March April May June July August September October November December".split()
+DATED = re.compile(rf"\b({'|'.join(MONTHS)}) (\d{{1,2}})\b")
+ABOUT_HIM = re.compile(r",? who(?:m|se)?\b", re.I)
+SENTENCE = re.compile(r"(?<=[a-zć\d)][.!?])\s+(?=[A-Z\"“])")
 CLEARED = re.compile(r"cleared (?:waivers|the waiver wire)|went unclaimed|clears waivers", re.I)
 
 
@@ -213,25 +230,60 @@ def said_of(words: str, name: str) -> set[str]:
 def _from_teams(
     page: Callable, teams: Mapping, names: Mapping, known: Mapping[str, str], log: list[dict], first: str
 ) -> list[dict]:
-    """The teams' own stories about moves. One is only opened if its title doesn't already fit the log."""
+    """The teams' own stories about moves, and what each one says besides its title."""
     found = []
     for team, ids in teams.items():
         if not ids.get("news"):
             continue
-        for story in page(f"The {names[team]}' news", f"https://www.nba.com/{ids['news']}", sites.team_stories) or []:
+        for story in page(NEWS.format(names[team]), f"https://www.nba.com/{ids['news']}", sites.team_stories) or []:
             if story["day"] < first or not moved(story["title"]):
                 continue
             about = {"where": "team", "team": team, "sentence": ""} | story | {"players": named(story["title"], known)}
-            if not about["players"] or not all(
+            fits = about["players"] and all(
                 in_log(log, player, story["day"], said_of(story["title"], known[player])) for player in about["players"]
-            ):
-                text = page(f'"{story["title"]}"', story["link"], sites.team_story) or []
+            )
+            text = page(f'"{story["title"]}"', story["link"], sites.team_story) or []
+            besides = _besides(text, names[team], known, log, story["day"], about["players"])
+            if not fits:
                 said = next((part for part in text if SAYS_SO.search(part)), "")
                 if not said:  # "Sign up for the newsletter", or a story about a trade from long ago
                     continue
                 about |= {"sentence": said[:300], "players": about["players"] or named(said, known)}
             found.append(about)
+            found += [about | one for one in besides if not set(one["players"]) <= set(about["players"])]
     return found
+
+
+def _besides(
+    text: list[str], team: str, known: Mapping[str, str], log: list[dict], day: str, told: list[str]
+) -> list[dict]:
+    """What else the team says in this story that it did, if the log doesn't have it. told is who the title is about."""
+    names = "|".join(map(re.escape, ("the team", "the club", "they", team, team.split()[-1])))
+    did, found = re.compile(BESIDES.format(team=names), re.I), []
+    for sentence in dict.fromkeys(one for part in text for one in SENTENCE.split(part)):
+        mainly = ABOUT_HIM.split(sentence)[
+            0
+        ]  # "waived Horace Inkwell, who signed on October 3": that date isn't of this
+        if not did.search(mainly) or LONG_AGO.search(mainly) or _dated_else(mainly, day):
+            continue
+        new = [
+            player
+            for player in named(sentence, known)
+            if player not in told
+            and (kinds := said_of(sentence, known[player]))
+            and not in_log(log, player, day, kinds)
+        ]
+        if new:
+            found.append({"sentence": sentence[:300], "players": new})
+    return found
+
+
+def _dated_else(sentence: str, day: str) -> bool:
+    """Does it only give days that aren't near the story's, such as "signed on October 3" in a story from December?"""
+    near = [date.fromisoformat(after(day, n)) for n in range(-NEAR, NEAR + 1)]
+    days = {(MONTHS[one.month - 1], str(one.day)) for one in near}
+    given = {(month, str(int(number))) for month, number in DATED.findall(sentence)}
+    return bool(given) and not given & days
 
 
 def _from_rumors(page: Callable, known: Mapping[str, str], first: str) -> list[dict]:
@@ -239,7 +291,7 @@ def _from_rumors(page: Callable, known: Mapping[str, str], first: str) -> list[d
     found = []
     for number in range(1, MOST_PAGES + 1):
         url = MOVES + (f"/page/{number}" if number > 1 else "")
-        stories = page("Hoops Rumors' page of moves", url, sites.rumors)
+        stories = page(RUMORS_MOVES, url, sites.rumors)
         for story in stories or []:
             if story["day"] < first or not moved(story["title"]):
                 continue

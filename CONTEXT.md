@@ -93,6 +93,14 @@ _Avoid_: Update, patch, change log
 What each source said on one day, kept so the daily job can be run on it again.
 _Avoid_: Snapshot, scrape
 
+**Trial**:
+Two weeks in which the daily update saves only to the practice copy, and each move is also worked out separately and compared.
+_Avoid_: Test period, beta
+
+**Practice run**:
+A morning like one of the trial's that counts for nothing, because the trial hasn't begun.
+_Avoid_: Dry run
+
 **Starting point**:
 The league we worked out by hand on one day. The league today is the starting point plus every record since.
 _Avoid_: Baseline, snapshot, base data

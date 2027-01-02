@@ -15,6 +15,7 @@ GROUPS = 4
 SLOW = {
     "test_main_data.py": 50,
     "test_save.py": 17,
+    "test_trial.py": 15,
     "test_collect.py": 13,
     "test_team_news.py": 13,
     "test_most_offer.py": 12,

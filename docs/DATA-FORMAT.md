@@ -729,7 +729,7 @@ two have in common. In the private repo the command is `python3 separate_check.p
 | File | What it holds |
 |---|---|
 | `sources.json` | What each site said, already read into rows. The stories' text isn't kept, only the sentence that says what happened |
-| `answers.json` | `saved_at`, `today`, `moves` (each one in the log, and where else it was found), `facts`, `open_picks` (every pick a trade could have moved without the list naming it, and who could have it now) and `outside_log`, stories about moves that the log doesn't have |
+| `answers.json` | `saved_at`, `code` (the version of the public code), `today`, `moves` (each one in the log, and where else it was found), `facts`, `open_picks` (every pick a trade could have moved without the list naming it, and who could have it now) and `outside_log`, stories about moves that the log doesn't have |
 | `compared.json` | Added by the second step: every fact with both answers and a status, which answers were compared, and the `serious` ones |
 
 What it works out:
@@ -744,6 +744,7 @@ What it works out:
 - who has a player's draft rights (P5), and whose hold he is: one ends when he signs (M5), and a first-round pick's goes along with his rights (M6)
 - when a player can be traded (T11, T12, T16, T17) and combined with others (T13), who can't get him back (L13), and whose offer was matched (T14)
 - an extension of a rookie deal (L12). It goes along in a trade or a claim, and its trade bonus is gone after the first trade
+- what a team says in a story about one move that it also did, such as waiving someone to make room in a trade (#59)
 - that an old row in `linked_firsts.csv` is gone once one of its picks was traded
 
 What stays `not checked`, each with its reason: what a new deal, an extension or a 10-day deal pays (#187) and the exceptions it used,
@@ -773,6 +774,40 @@ What it doesn't look at: bonuses, vetoes, and the other columns and files, such 
 `serious` is a wrong fact that the job calls confirmed, a move it missed or put on the wrong day, or a change with no move behind it. Nothing is compared
 without the log, or when the two ran on different days or the job read more of the log than the check. A move that a person added in `announced.csv` is worked out like one in the
 log. What is right then is `for a person` until the log has the move too, because only a person says that he made it. What is wrong is still serious.
+
+## The trial
+`src/nba_cap/trial/` runs the first trial of the daily update (#59). In the private repo the command is `python3 trial.py`, in place of `daily_update.py`, and
+its top lists what else it does. A morning goes like this:
+
+1. It stops, and runs nothing, if `daily.json` isn't on `practice`, or if this isn't what the trial began with: the version of the public code, every script of the
+   private repo that the job or the check uses, and the names of the format changes. Once it's put right, the same day can still be run.
+2. The daily update runs and saves as always. If its commit changed more than `practice/`, that could be a serious mistake.
+3. The separate check runs in a copy without `practice/`, `moves/`, `saved-days/`, `trial/` and every older `compared.json`. Its answers are saved in a commit of their own.
+4. Only then are the two compared. What came out is saved in `trial/`, and one message says what the job did and how it came out.
+
+| In `trial/` | What it holds |
+|---|---|
+| `DAY/TIME.json` | One morning: its `day` and the time (`at`), `attempt` (which try it belongs to, 0 for a practice run), the `code` version, if the job's run was `saved`, where the `job` and the `check` saved theirs, `why` something didn't work, who the job calls `cleared`, what to `look` at by hand, `rows` (a short code for each row of four files, to see the new ones the next time), what the job changed `outside` the practice copy, and `missed`: why the announcement finder missed a move |
+| `trial.json` | The trial being counted: `first_day`, `code`, `scripts`, `before` (what was there already, so it isn't counted), `earlier` tries, and `over`, why it ended |
+| `looked.csv` | What a person found for each thing to look at: `attempt`, `code`, `verdict` (`right` or `mistake`), `why`, `link`, `day` and `about` |
+| `report.md` | The report, written again after every day of the trial and everything a person looks at. Its first line says if it's finished |
+
+How it stands is worked out again each time from every saved day (`record.py`), so nothing is lost if it's gone the next day.
+
+- **Passed:** 14 days that count, the newest one among them, 10 official moves that the log got after counting began and the job did, nothing left to look at, no move in
+  the log that the job hadn't read yet, and no story about a move that the log can still get. A trade is one move. What the job left to a person, or a person added, isn't one of the ten. Nothing switches on by itself then, and the version stays fixed until #60.
+- **A day counts** if the job saved its run, the two were compared, and the check could read Hoops Rumors' page of moves and the news of all but three teams or fewer.
+- **Could be a serious mistake:** everything the comparison calls `serious`, an official move that neither the log nor the finder had by the second day, a player called
+  cleared who was claimed after all, and a day without a run. If the same one is gone for a day and comes back, it has to be looked at again. Each holds up the trial until a person settles it. `right` needs a link. `mistake` ends the trial: the day is
+  saved as a test, the cause is fixed, and it starts again from zero.
+- **To look at by hand:** new rows in `departures.csv`, `let_go.csv`, `required_offers.csv` and `waivers_end.csv` (both programs use that one, so a wrong row would be in both), a trade of a player with a new rookie extension (#204), a waiver of a player with a Hoops Rumors page
+  by hand (#236), a story about someone we can't name, and a team whose news the check couldn't read five times in a row.
+- **The second day** is two days after the move. A run that late is the second one that could have it. What the finder reads after that run is too late, so that's when a
+  miss is counted. If no run was made that day, it can stay unknown if the log had the move in time.
+- **Why the finder missed a move:** `wording` if a story on the team's page says it (the title and the sentence are saved), `only Hoops Rumors` for a trade or an extension
+  that only that site has, `not known` if a page or a story that could have it wasn't read, and `not on the pages` for the rest. The ticket has when each one leads to a new ticket, and the message says when one is due.
+- **Before it begins,** every run is a practice run that counts for nothing. `start` needs the newest one to count, with this version of the code and nothing wrong in it, and every possible mistake from practice to be settled, and the first day is the one after it. What was there already isn't counted, except a story whose move the log could still get.
+- **If a day is missed,** `python3 trial.py missed` says so. That's also when the job ran and the day doesn't count.
 
 ## announced.csv
 A move the NBA's log missed, added by a person once the team or the league has announced it. It's in the private repo, and
