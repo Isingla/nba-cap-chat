@@ -580,6 +580,39 @@ def team_changes(rows: list[Row] | None, players: Collection[str]) -> dict[str, 
     return found
 
 
+NO_OFFER = "none"
+
+
+@dataclass(frozen=True)
+class RequiredOffer:
+    """Whether a player signed the one-season offer a team had to make him as a second-round pick, for rule L14. team
+    is the team that made it, NO_OFFER if he didn't sign one, or "" if nobody knows. going_by is
+    whose word it is while that isn't confirmed."""
+
+    player: str
+    team: str
+    going_by: str = ""
+    source: str = ""
+
+
+def required_offers(
+    rows: list[Row] | None, teams: Collection[str], players: Collection[str]
+) -> dict[str, RequiredOffer] | None:
+    """None if the data doesn't have the file yet. Nobody knows it about a player who isn't in it."""
+    if rows is None:
+        return None
+    unique(rows, "player_id")
+    found = {}
+    for row in rows:
+        player, team, by = row.known("player_id", players, "players.csv"), row.cells["team"], row.cells["going_by"]
+        found[player] = RequiredOffer(player, team, by, row.text("source"))
+        if team not in ("", NO_OFFER):
+            row.known("team", teams, "teams.csv")
+        if by and not team:
+            row.bad("going_by says whose word it is, and team is empty")
+    return found
+
+
 def two_way_ends(row: Row, now: str, deal: str | None) -> tuple[str | None, str]:
     """The last season of his two-way deal, and whose word that is while only one source has it. deal is the status of
     his contract this season, if he has one."""

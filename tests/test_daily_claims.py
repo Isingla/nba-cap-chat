@@ -38,8 +38,9 @@ def test_the_new_team_takes_over_the_contract(start):
     # a minimum deal of one or two seasons fits the minimum exception
     for name in ("exceptions.csv", "hard_caps.csv", "free_agents.csv"):
         assert result.files[name] == start[name]
-    (check,) = result.report["to_check"]  # nobody in the made-up league knows it
-    assert "How long Montague Saltmarsh has been in the league" in check
+    years, offer = result.report["to_check"]  # nobody in the made-up league knows either
+    assert "How long Montague Saltmarsh has been in the league" in years
+    assert "If Montague Saltmarsh is a second-round pick who signed" in offer  # rule L14
 
 
 @pytest.mark.parametrize(
@@ -119,7 +120,7 @@ def test_what_paid_for_a_claim_is_being_checked_until_somebody_says(start):
     assert ",6500000," in big and "still being checked" in big
     assert small in start["exceptions.csv"]  # too small for him
     # Whatever it was, the Gulls are locked under the first apron already
-    assert ["How long" in one for one in result.report["to_check"]] == [True]
+    assert ["How long" in one for one in result.report["to_check"]] == [True, False]
 
 
 def test_two_sources_say_a_trade_exception_took_him(start):
