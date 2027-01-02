@@ -135,7 +135,7 @@ def test_it_does_not_pass_on_a_day_that_does_not_count(days):
 NOT_YET = {"status": "only the check has it", "job": "nothing"}
 
 
-@pytest.mark.parametrize("how", [NOT_YET, NOT_YET | {"job": "asked a person"}, {"status": "for a person"}])
+@pytest.mark.parametrize("how", [NOT_YET, NOT_YET | {"job": "asked a person"}, {"note": "a person added it"}])
 def test_a_move_the_job_has_not_done_is_not_one_of_the_ten(days, how):
     two_weeks(days, 9)
     days.add(13, moves=[move("Waive 99", on(13))], finder=[read_by_finder(on(13))], facts={"Waive 99": how})

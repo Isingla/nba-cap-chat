@@ -15,6 +15,7 @@ from .gather import NEAR
 from .plain import Files, after, apart, dollars, plain, rows
 from .table import (
     ASKED,
+    BY_A_PERSON,
     CHECKING,
     DIFFERENT,
     NOT_CHECKED,
@@ -170,7 +171,7 @@ def _moves(table: Table, answers: dict) -> dict[str, str]:
                 one["day"] for one in answers["moves"] if one["kind"] == "claim" and one["players"] == move["players"]
             }
             if _by_hand(job, move) == day != move["day"]:
-                table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", "a person added it with another day")
+                table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", f"{BY_A_PERSON} with another day")
                 continue
             claims |= {one.day for one in _added(job) if one.kind == "claim" and one.player in move["players"]}
             right = day == move["day"] or move["kind"] == "waive" and day > move["day"] and day in claims
@@ -178,11 +179,12 @@ def _moves(table: Table, answers: dict) -> dict[str, str]:
                 note = "the job has it under the log's day, and his team announced it earlier"
                 table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", note)
                 continue
-            table.add(about, words, SAME if right else DIFFERENT, f"on {day}", f"on {move['day']}", serious=not right)
+            note, state = BY_A_PERSON if _by_hand(job, move) == day else "", SAME if right else DIFFERENT
+            table.add(about, words, state, f"on {day}", f"on {move['day']}", note, serious=not right)
             continue
         if day := _by_hand(job, move):
             right = day == move["day"]
-            note = "a person added it" + ("" if right else ", and the log has another day")
+            note = BY_A_PERSON + ("" if right else ", and the log has another day")
             table.add(about, words, SAME if right else PERSON, f"on {day}", f"on {move['day']}", note)
             continue
         asked = any(re.match(rf"{re.escape(move['id'])}\b", one) for one in job.asked)

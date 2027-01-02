@@ -980,6 +980,18 @@ def test_a_move_a_person_added_excuses_nothing_else(both):
     assert {("team", SALTMARSH), ("owed", "LKF")} <= {tuple(about[:2]) for about, _ in found}
 
 
+@pytest.mark.parametrize("log_id", [(), ("Waive 9",)])
+@pytest.mark.parametrize("log_day", ["2026-12-29", "2026-12-30"])
+def test_a_move_a_person_added_is_called_that_whatever_day_the_log_has(both, log_id, log_day):
+    """Also once the job has the log's own name for it. The trial counts only what the job did by itself."""
+    by_hand(both, f"Announced waive 2026-12-30 PNH {WINTERBOURNE}", *log_id)
+    both.pages[LOG] = log(WAIVED, *SWAP, line("Waive 9", WINTERBOURNE, "emeric-winterbourne", "PNH", day=log_day))
+    both.now = NOW.replace(hour=14)
+    both.check()
+    (row,) = [row for row in both.against()["facts"] if row["about"] == ["move", "Waive 9"]]
+    assert row["note"].startswith("a person added it")
+
+
 def test_a_move_a_person_added_for_another_team_does_not_excuse_a_missed_one(both):
     by_hand(both, f"Announced waive 2026-12-30 LKF {WINTERBOURNE}")
     both.pages[LOG] = log(WAIVED, *SWAP, line("Waive 9", WINTERBOURNE, "emeric-winterbourne", "PNH", day="2026-12-29"))
