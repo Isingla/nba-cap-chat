@@ -784,7 +784,7 @@ its top lists what else it does. A morning goes like this:
 
 | In `trial/` | What it holds |
 |---|---|
-| `DAY/TIME.json` | One morning: its `day` and the time (`at`), `attempt` (which try it belongs to, 0 for a practice run), the `code` version, if the job's run was `saved`, where the `job` and the `check` saved theirs, `why` something didn't work, who the job calls `cleared`, what to `look` at by hand, `rows` (a short code for each row of three files, to see the new ones the next time), what the job changed `outside` the practice copy, and `missed`: why the announcement finder missed a move |
+| `DAY/TIME.json` | One morning: its `day` and the time (`at`), `attempt` (which try it belongs to, 0 for a practice run), the `code` version, if the job's run was `saved`, where the `job` and the `check` saved theirs, `why` something didn't work, who the job calls `cleared`, what to `look` at by hand, `rows` (a short code for each row of four files, to see the new ones the next time), what the job changed `outside` the practice copy, and `missed`: why the announcement finder missed a move |
 | `trial.json` | The trial being counted: `first_day`, `code`, `scripts`, `before` (what was there already, so it isn't counted), `earlier` tries, and `over`, why it ended |
 | `looked.csv` | What a person found for each thing to look at: `attempt`, `code`, `verdict` (`right` or `mistake`), `why`, `link`, `day` and `about` |
 | `report.md` | The report, written again after every day of the trial and everything a person looks at. Its first line says if it's finished |
@@ -797,7 +797,7 @@ How it stands is worked out again each time from every saved day (`record.py`), 
 - **Could be a serious mistake:** everything the comparison calls `serious`, an official move that neither the log nor the finder had by the second day, a player called
   cleared who was claimed after all, and a day without a run. If the same one is gone for a day and comes back, it has to be looked at again. Each holds up the trial until a person settles it. `right` needs a link. `mistake` ends the trial: the day is
   saved as a test, the cause is fixed, and it starts again from zero.
-- **To look at by hand:** new rows in `departures.csv`, `let_go.csv` and `required_offers.csv`, a trade of a player with a new rookie extension (#204), a waiver of a player with a Hoops Rumors page
+- **To look at by hand:** new rows in `departures.csv`, `let_go.csv`, `required_offers.csv` and `waivers_end.csv` (both programs use that one, so a wrong row would be in both), a trade of a player with a new rookie extension (#204), a waiver of a player with a Hoops Rumors page
   by hand (#236), a story about someone we can't name, and a team whose news the check couldn't read five times in a row.
 - **The second day** is two days after the move. A run that late is the second one that could have it. What the finder reads after that run is too late, so that's when a
   miss is counted. If no run was made that day, it can stay unknown if the log had the move in time.

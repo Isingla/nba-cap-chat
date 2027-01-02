@@ -35,8 +35,9 @@ SIGNED = {"signing", "conversion", "extension"}
 OUTSIDE = "https://www.hoopsrumors.com/"
 ENDINGS = {"jr", "sr", "ii", "iii", "iv"}
 NEWS_PAGE = re.compile(rf"^{re.escape(NEWS).replace(re.escape('{}'), '(.+)')}: ")
-# The check knows nothing of these, so every new row in them goes to a person.
-ADDED = ("departures.csv", "let_go.csv", "required_offers.csv")
+# The check knows nothing of the first three, and uses the last one as the job does. So a person looks at each new row.
+BY_HAND = "waivers_end.csv"  # the one that a person fills in. It isn't in the practice copy
+ADDED = ("departures.csv", "let_go.csv", "required_offers.csv", BY_HAND)
 
 
 @dataclass(frozen=True)

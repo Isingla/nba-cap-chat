@@ -26,6 +26,7 @@ from ..separate_check.fetch import Unread
 from ..separate_check.plain import after, rows
 from . import words
 from .record import (
+    BY_HAND,
     FOLDER,
     LOOKED,
     LOOKED_COLUMNS,
@@ -99,7 +100,9 @@ def morning(repo: Path, now: datetime, ask: Callable, read: Read) -> tuple[str, 
 
 
 def _practice(copy: Path) -> dict[str, str]:
-    return {path.name: path.read_text(encoding="utf-8") for path in (copy / save.PRACTICE).glob("*.csv")}
+    """The practice copy's files, and the one beside it that a person fills in."""
+    paths = [*(copy / save.PRACTICE).glob("*.csv"), *copy.glob(BY_HAND)]
+    return {path.name: path.read_text(encoding="utf-8") for path in paths}
 
 
 def _job_runs(copy: Path) -> set[str]:
@@ -159,7 +162,7 @@ def _write(
         *start["stories"],
         *(story["link"] for one in older for story in one.answers.get("outside_log", []) if nameless(story)),
     }
-    info["look"] = to_look_at(last["rows"] if last else before, files, run, old, seen)
+    info["look"] = to_look_at(before | (last["rows"] if last else {}), files, run, old, seen)
     names = {row["player_id"]: row["name"] for row in rows(files, "players.csv")}
     for one in standing(copy, [*older, run], first, start).official:
         if not one.found and one.why != WORDING and run.day <= (one.until or run.day):

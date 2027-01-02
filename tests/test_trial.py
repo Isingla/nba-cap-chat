@@ -526,7 +526,7 @@ def world(tmp_path, monkeypatch):
         def edit(self, **files):
             git(other, "pull", "-q", "origin", "main")
             for name, text in files.items():
-                (other / name.replace("_py", ".py").replace("_json", ".json")).write_text(text)
+                (other / name.replace("_py", ".py").replace("_json", ".json").replace("_csv", ".csv")).write_text(text)
             git(other, "add", "-A")
             git(other, "commit", "-qm", "By hand")
             git(other, "push", "-q", "origin", "HEAD:main")
@@ -667,6 +667,22 @@ def test_a_new_row_is_found_also_after_a_morning_that_was_not_saved(world, monke
     assert not fine and "What changed:" in text and "today isn't saved, so it doesn't count" in text
     assert "New in let_go.csv: Abner Whitlock" in world.morning(2)[0]
     assert "New in let_go.csv" not in world.morning(3)[0]
+
+
+def test_a_row_that_a_person_added_for_both_programs_is_looked_at_too(world):
+    world.morning(0)
+    world.edit(waivers_end_csv="team,player_id,waived,ends,link\nHCG,1,2027-01-05,2027-01-08,https://x\n")
+    text = world.morning(1)[0]
+    assert "New in waivers_end.csv: Abner Whitlock. team HCG" in text
+    assert "New in waivers_end.csv" not in world.morning(2)[0]
+
+
+def test_a_file_that_the_last_run_did_not_look_at_yet_is_compared_with_the_day_before(world, monkeypatch):
+    monkeypatch.setattr(record, "ADDED", ("let_go.csv",))
+    world.morning(0)
+    monkeypatch.setattr(record, "ADDED", ("let_go.csv", "waivers_end.csv"))
+    world.edit(waivers_end_csv="team,player_id,waived,ends,link\nHCG,1,2027-01-05,2027-01-08,https://x\n")
+    assert "New in" not in world.morning(1)[0]
 
 
 def test_what_it_found_is_told_also_when_it_could_not_be_saved(world, monkeypatch):
