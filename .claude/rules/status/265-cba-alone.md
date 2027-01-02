@@ -10,6 +10,6 @@ Updated: 2027-01-02
 - Facts about players still need two sources. One stretched player's old deal rests on one reporter, so that team stays "likely not legal".
 - If day 30 after a claim falls on a weekend or a holiday, up to three days say "likely", because the data doesn't hold the day he was claimed.
 - The daily update and the separate check give the same answers as before on this season's moves. The job no longer asks a person about L15's settled
-  points, and it does ask when a trade only fits because a pick's hold has got smaller (M6).
+  points, and it does ask when a trade or a claim only fits because a pick's hold has got smaller (M6).
 - Next: #33, which waited for this.
 - Out of date in STATUS.md: "Eleven 'we say' calls" (S12 is no longer one), the three L15 points called "likely", S13 "likely" on two-way deals, and T16 through day 30 as settled.

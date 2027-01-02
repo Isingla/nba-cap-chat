@@ -21,6 +21,7 @@ from .facts import FIRST, cite, figures, season_after, season_of
 from .judge import Judged
 from .limits import apron
 from .records import league_of
+from .room import hold_facts
 from .sheet import cap_sheet
 from .signing import MOST_SEASONS, Offer, routes
 
@@ -189,10 +190,16 @@ class _Claim(Deal):
         facts = self._his("trade_facts.csv")
         if facts and facts[0]["minimum_deal"] == "yes" and seasons <= MOST_SEASONS["S8"]:
             return {"S8": True}
-        league, ways = self._free(), {}
-        for rule, _, after in routes(league, Offer(self.line.team, self.line.player, pays, seasons)):
-            if rule not in ("S5", "S8"):  # the taxpayer mid-level can only sign players
-                ways.setdefault(rule, []).append(after)
+        league, ways, fits = self._free(), {}, set()
+        for rule, result, after in routes(league, Offer(self.line.team, self.line.player, pays, seasons)):
+            if rule in ("S5", "S8"):  # the taxpayer mid-level can only sign players
+                continue
+            if after not in ways.setdefault(rule, []):  # cap room comes twice while a pick's hold isn't settled
+                ways[rule].append(after)
+            if result == "works":
+                fits.add(rule)
+        # Cap room that is only there if a pick's hold has got smaller, which is our own reading (rule M6)
+        by_our_reading = {"S1", "S6"} - fits if hold_facts(league, [self.line.team], self.amounts) else set()
         if trades := self._trade_exceptions(league, pays):
             ways["T3"] = trades
         named = self._term("exception", self.season)
@@ -203,7 +210,7 @@ class _Claim(Deal):
             if after_season(self.day, self.amounts):  # rule L1
                 added = [h for h in new if h.line and h.rule == "S16" and h not in league.hard_caps]
                 new += [replace(h, season=season_after(h.season)) for h in added if h.season == self.season]
-            sure = self._sure(named, len(ways) == 1)
+            sure = self._sure(named, len(ways) == 1 and rule not in by_our_reading)
             self._use(rule, replace(after, hard_caps=tuple(new)), sure, list(named.links) if named else [])
             return {rule: sure}
         if ways:
