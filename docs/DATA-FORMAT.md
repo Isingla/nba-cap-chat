@@ -788,6 +788,29 @@ lock, is asked about once, three days after we first saw it. A failure is said e
   changes and it says so. It is saved at once, also when changes wait for approval, because a person started it.
 - `python3 daily_update.py missed` fails if today has no run that was saved or waits for approval. It doesn't run any of the job.
 
+## Real moves for the main data
+While the daily update saves to its practice copy, `src/nba_cap/main_data.py` offers what is new there for the main data, and a person
+says yes (#261). In the private repo the command is `python3 main_data.py`, after the daily update. It prints what to tell the owner, or
+`NOTHING TO SAY`.
+
+- Everything the main data doesn't have yet is one pull request, on the branch `main-data`. It's made again from the newest main data each time, so
+  there is never a second one. It names each move with its links, what is still being checked and what a person has to look at.
+- It's only offered if the private repo's `check.py` passes. After a yes, `python3 main_data.py yes COMMIT` checks again and saves it. A yes counts for the
+  commit that was shown, and that commit stays in the history. If the request has changed or was closed since, nothing happens and it says so.
+- Use that command, never the merge button: GitHub can't stop a merge in the private repo while a check fails.
+- Closing the request is a no for that day only. The moves are offered again the next day. To keep one out for good, say yes and then take it out by hand.
+- The data's date (`as_of`) goes to the day before the newest run that read the whole log, also if nothing moved. That day then gets an empty record, and it needs a yes too.
+  While an official move is known to be missing, a quiet day doesn't move the date, and the message says so.
+- New results in `games.csv` come along game by game. A game that the main data has differently stays as it is, and the message counts those.
+  From then on the same goes for a result that the practice copy corrects later. A game that someone deletes comes back.
+- `from_practice.json` in the private repo says which version of each move was approved, and has the same for `games.csv`. If the main data has another version,
+  a person changed it, so it stays. The difference is shown once, and again if the practice copy's version changes. The same goes for a move someone took out.
+  If only links or notes differ, nothing is said.
+- If more has happened since to a move that a person changed or took out, such as a claim after a waiver, a person has to add it by hand. It's named every day until then.
+- A move that was undone in the practice copy is offered as taken out.
+- A move that doesn't fit, because it rests on something a person changed, stays out. It's named every day until someone settles it. The rest goes on.
+- If the daily update didn't run today, or its run had a problem, the message says so.
+- It never writes in `practice/`, and only does something while `saves_to` in `daily.json` is `practice`. So turning on another setting turns this off.
 
 ## League bans
 Players the league barred a team from getting (rule L18) aren't in these folders either. The league announces them, so they are

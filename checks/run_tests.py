@@ -13,6 +13,7 @@ GROUPS = 4
 # Seconds of the slowest files, measured 2026-12-31, so the groups take about as long as each other. The rest take about
 # 1. These only decide which group a file is in. A wrong or missing one makes a run slower, never smaller.
 SLOW = {
+    "test_main_data.py": 50,
     "test_save.py": 17,
     "test_collect.py": 13,
     "test_team_news.py": 13,

@@ -39,7 +39,7 @@ def before(data: Path, past, line: dict) -> dict[str, str]:
     earlier = {}
     for path in sorted((data / "moves").glob("*.json")):
         moves = json.loads(path.read_text())["moves"]
-        at = next((n for n, move in enumerate(moves) if line["id"] in move["log"] and move["facts"]), None)
+        at = next((n for n, move in enumerate(moves) if line["id"] in move.get("log", []) and move["facts"]), None)
         earlier[path.stem] = json.dumps({"moves": moves[:at]})
         if at is not None:
             return build(past.start, earlier)
