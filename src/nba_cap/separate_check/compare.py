@@ -9,6 +9,7 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import partial
 
+from ..facts import HOUR_NOT_KNOWN
 from .compare_rest import OURS, compare_rest, not_looked_at
 from .gather import NEAR
 from .plain import Files, after, apart, dollars, plain, rows
@@ -57,8 +58,10 @@ def _values(table: Table, about: list) -> tuple[object, bool]:
     if what == "team":
         return team_of(files, about[1], table.season), False
     if what == "waivers end":
-        free = [row["free_from"] for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
-        return (free[0] if free else "nothing"), False
+        free = [row for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
+        if not free:
+            return "nothing", False
+        return free[0]["free_from"], free[0].get("cleared", "").endswith(HOUR_NOT_KNOWN)
     if what == "cleared":
         free = [row.get("cleared", "") for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
         return ("nothing" if not free or not free[0] else "yes" if free[0] == "yes" else "not yet"), False
@@ -97,7 +100,9 @@ def _judge(table: Table, fact: dict, missed: dict[str, str]) -> None:
         outside = (
             isinstance(job, int) and least is not None and (job < least - 1 or most is not None and job > most + 1)
         )
-        if outside and not checking:
+        if "one_of" in fact and job not in fact["one_of"]:
+            add(DIFFERENT, f"it can only be {' or '.join(fact['one_of'])}", serious=True)
+        elif outside and not checking:
             add(DIFFERENT, f"it can only be from {least:,} to {most:,}", serious=True)
         else:
             add(NOT_CHECKED, why)

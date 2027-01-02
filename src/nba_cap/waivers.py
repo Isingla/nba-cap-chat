@@ -16,7 +16,7 @@ from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
 from .departures import claimed, with_departure
-from .facts import FIRST, SECOND, figures, season_after
+from .facts import FIRST, HOUR_NOT_KNOWN, LATE_DAYS, SECOND, figures, season_after
 from .judge import Limits
 from .matching import Amount, Doubt, Range
 from .sheet import DISPUTED_PAY, cap_sheet
@@ -410,6 +410,10 @@ def _not_on_waivers(league: League, team: str, player: str) -> dict | Doubt | No
     free = league.free_agents.get(player)
     if not free or "waived" in free.unknown:
         return Doubt("S16", f"whether {name} is on waivers", missing=True)
+    third_day = free.waived and league.day == free.waived + timedelta(days=LATE_DAYS)
+    if third_day and free.not_cleared.endswith(HOUR_NOT_KNOWN):
+        what = f"whether {name} is still on waivers today, because nobody says if he was waived by 5 PM ET"
+        return Doubt("S16", what, missing=True)
     if not free.waived or free.free_from and league.day > free.free_from:
         ended = free.free_from.isoformat() if free.free_from else None
         return check | {"why": "not on waivers", "ended": ended, "cleared": not free.not_cleared}

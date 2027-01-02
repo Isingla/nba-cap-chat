@@ -16,7 +16,7 @@ from typing import NamedTuple
 from urllib.parse import quote
 
 from . import announced as announcements
-from . import daily, daily_again, message, pages, records, results, rosters, team_news
+from . import daily, daily_again, message, pages, records, results, rosters, team_news, waivers_end
 from .cleared import may_be_someone_else, says_he_cleared
 from .data import BadData, League
 from .facts import last_day, season_start
@@ -24,7 +24,7 @@ from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
 from .names import exact, is_named, other_endings, slug, without_ending
-from .pages import CLEARED, NEW_YORK
+from .pages import CLEARED, NEW_YORK, WAIVERS_END
 from .standings import FILE as GAMES
 from .ten_days import is_ten_day, length
 from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, TEAMS_HOST, Moved, NotFound, NotRead
@@ -180,6 +180,13 @@ def collect(
                     | {"what": CLEARED, "says": one["day"]}
                     for one in waived
                     if says_he_cleared(story, called, one["day"], others)
+                    and not may_be_someone_else(story, in_a_link, _called(league, one["team"]))
+                ]
+                story["claims"] += [
+                    {"player_id": one["player_id"], "team": one["team"], "season": league.season}
+                    | {"what": WAIVERS_END, "says": ends}
+                    for one in waived
+                    if (ends := waivers_end.in_story(story, called, one["day"], others))
                     and not may_be_someone_else(story, in_a_link, _called(league, one["team"]))
                 ]
             evidence["stories"] += stories
@@ -538,12 +545,14 @@ def update(
     teams: dict[str, tuple[str, str]] = TEAMS,
     announced: str | None = None,
     rights_trades: Sequence[dict[str, str]] = (),
+    ends: str | None = None,
 ) -> dict:
     """Save today's evidence, run the job on it and give back the report, with what to tell the owner in news.
 
     start is the starting point's files, and real is every record in the real data. Those only fill a practice copy that
     is new. links is the real player_links.csv, and the links made by hand there count in every run. announced is the
-    real announced.csv. rights_trades are the trades of draft rights that a person wrote down.
+    real announced.csv, and ends the real waivers_end.csv.
+    rights_trades are the trades of draft rights that a person wrote down.
     """
     day, start = today(now), _with_games(start, practice)
     known = records.read(practice / "moves") if (practice / "moves").is_dir() else dict(real)
@@ -555,11 +564,13 @@ def update(
         linked.settle(links)
         told = _kept(practice / TOLD)
         missed = announcements.lines(announced, league.teams, day) if announced else []
+        looked_up = waivers_end.by_hand(ends, league.teams) if ends else []
     except BadData as error:  # the data was broken before today, so there is nothing to read for
         report = {"day": day} | {part: [] for part in daily.PARTS} | {"failed": error.problems}
         return report | {"news": [[message.WRONG, error.problems]]}
 
     is_new, last = daily.new_since(start, known, day, undone), _last_comparison(practice)
+    corrected = waivers_end.corrected(known, looked_up, files["free_agents.csv"] + files.get("let_go.csv", ""))
     found = collect(
         day,
         league,
@@ -569,7 +580,7 @@ def update(
         sizes=_last_sizes(practice),
         experience=experience,
         teams=teams,
-        again={id_ for one in daily_again.still_open(files, known) for id_ in one.log},
+        again={id_ for one in daily_again.still_open(files, known, corrected) for id_ in one.log},
         announced=missed,
         different=(last.different if last else set()) if rosters.is_due(day, last) else None,
         read_before=_last_stories(practice, day),
@@ -578,6 +589,8 @@ def update(
     )
     if found.games:
         start = start | {GAMES: found.games}
+    if looked_up:
+        found.evidence["waivers_end"] = looked_up
     if rights_trades:
         found.evidence["rights_trades"] = list(rights_trades)
     folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")

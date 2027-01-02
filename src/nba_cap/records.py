@@ -232,7 +232,16 @@ def _apply_fact(tables: Tables, fact: object, day: str, has: Layout) -> str:
     # Any other change to an extension, such as a used trade bonus, says nothing about what it pays.
     # And that another team claimed him says nothing about what his contract guaranteed.
     about_pay = action == "add" or name not in ABOUT_THE_AMOUNT or ABOUT_THE_AMOUNT[name] & fact["to"].keys()
-    if name in GOING_BY and about_pay and (fact["state"] == "being checked") != bool(row["going_by"]):
+    # How a deal ended can be open only because nobody knows the day. Then there is no word to go by.
+    only_the_day = (
+        name == "let_go.csv" and fact["state"] == "being checked" and "yes" not in (row["stretched"], row["bought_out"])
+    )
+    if (
+        name in GOING_BY
+        and about_pay
+        and not (only_the_day and not row["going_by"])
+        and (fact["state"] == "being checked") != bool(row["going_by"])
+    ):
         raise _Wrong(
             "is being checked, so going_by has to say whose word it is, and has to be empty once it's confirmed"
         )

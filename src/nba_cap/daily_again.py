@@ -4,18 +4,20 @@ The whole move is worked out again from the day before it, with what the sources
 old one only if it's at least as good: everything that was confirmed is still there, and no number has a weaker source.
 """
 
+import copy
 import json
 import re
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 
-from . import league_days
+from . import league_days, waivers_end
 from .assets import CLEARED, INJURED_PLAYER, ONCE_OWNED
-from .data import UNLESS_CLAIMED, BadData, League, Salary
+from .data import UNLESS_CLAIMED, UNSURE_UNLESS_CLAIMED, BadData, League, Salary
 from .day import Done, rows
 from .dead_money import NOT_CLEARED
-from .judge import SOURCES
+from .facts import DAYS_ON_WAIVERS
+from .judge import ROUNDING, SOURCES
 from .records import build
 from .required_offers import FILE as OFFERS
 from .unconfirmed import printed_off_by
@@ -47,14 +49,16 @@ class Open:
         return self.move.get("log", [])
 
 
-def still_open(files: dict[str, str], records: dict[str, str]) -> list[Open]:
-    """The moves with a fact that is still being checked, and that no later move has replaced."""
+def still_open(files: dict[str, str], records: dict[str, str], also: Collection[str] = ()) -> list[Open]:
+    """The moves with a fact that is still being checked, and that no later move has replaced. And the ones in also, by
+    their name in the log."""
     found = []
     for day, text in sorted(records.items()):
         for number, move in enumerate(json.loads(text)["moves"]):
             if move.get("note") == league_days.OURS:  # the job looks at guarantees by itself, and they have no amount
                 continue
-            if facts := [fact for fact in move["facts"] if fact["state"] == CHECKING and _row(fact, files)]:
+            facts = [fact for fact in move["facts"] if fact["state"] == CHECKING and _row(fact, files)]
+            if facts or set(move.get("log", [])) & set(also):
                 found.append(Open(day, number, move, facts))
     return found
 
@@ -113,16 +117,17 @@ def look_again(
     before = {day: text for day, text in records.items() if day < one.day}
     if one.number:
         before[one.day] = as_record(moves[: one.number])
-    done = redo(before)
+    done, had = redo(before), one.move
     if done is not None:
-        _keep_cash(one.move, done.move)
-        _keep_let_go(one.move, done.move)
-        _keep_departures(one.move, done.move)
-        _keep_required_offer(one.move, done.move, records)
-        _keep_waiting(one.move, done, build(start, before))
-        _keep_clearing(one.move, done)
-        _keep_extension(one.move, done.move)
-    if done is None or not _better(one.move, done.move):
+        had = _on_the_right_day(one.move, done)
+        _keep_cash(had, done.move)
+        _keep_let_go(had, done.move)
+        _keep_departures(had, done.move)
+        _keep_required_offer(had, done.move, records)
+        _keep_waiting(had, done, build(start, before))
+        _keep_clearing(had, done)
+        _keep_extension(had, done.move)
+    if done is None or _same(one.move, done.move) or not _better(had, done.move):
         return None
     done.move["log"] = one.log
     keep_misses(one.move, done.move)
@@ -140,6 +145,46 @@ def look_again(
         after = league_days.undone(after, who, one.day)
         build(start, after)
     return after, done
+
+
+def _on_the_right_day(old: dict, done: Done) -> dict:
+    """The old record of a waiver as it would be with the day his waivers end that is known now, to compare the new one
+    with. An amount that only fits another day goes, so it can't win from the right one."""
+    if not (waiver := done.waiver):
+        return old
+    facts = []
+    before = {
+        fact["add"].get("free_from") for fact in old["facts"] if fact["file"] == "free_agents.csv" and "add" in fact
+    }
+    moved = bool(before - {waiver.first})
+    for fact in copy.deepcopy(old["facts"]):
+        row = fact.get("add", {})
+        if fact["file"] == "free_agents.csv" and "free_from" in row:
+            row["free_from"] = waiver.first
+            fact["sources"] = list(dict.fromkeys([*fact["sources"], *waiver.links]))
+            if _not_cleared(fact):
+                row["cleared"] = waivers_end.goes_by(row["cleared"], waiver.known)
+            else:
+                fact["state"] = "confirmed" if waiver.confirmed else CHECKING
+        elif fact["file"] == "let_go.csv" and "ended" in row:
+            row["ended"] = waiver.first
+            if not row["going_by"]:
+                fact["state"] = "confirmed" if waiver.confirmed else CHECKING
+        elif fact["file"] == "salaries.csv" and waiver.day_matters:
+            if not (amount := _written(fact).get("cap_hit")):  # it takes a later season away
+                facts.append(fact)
+                continue
+            new = any(_same_season(fact, one) for one in done.move["facts"])
+            fits = [one is not None and abs(int(amount) - one) <= ROUNDING for one in waiver.this_season]
+            if waiver.known:
+                right = waiver.days(done.about["day"]) - DAYS_ON_WAIVERS
+                wrong = fits[1 - right] and not fits[right] or moved and None in waiver.this_season
+                if wrong and new:
+                    continue
+            elif any(fits) and _waits(fact):  # it counted on one of the two
+                (fact.get("to") or row)["guaranteed"] = UNSURE_UNLESS_CLAIMED
+        facts.append(fact)
+    return old | {"facts": facts}
 
 
 def _keep_cash(old: dict, new: dict) -> None:
@@ -290,9 +335,9 @@ def _keep_waiting(old: dict, new: Done, files: dict[str, str]) -> None:
             facts.append(kept)
         said = {
             "season": cells["season"],
-            "now": int(cells["cap_hit"]),
+            "now": int(amount) if (amount := _before_and_after(was, files).get("cap_hit")) else None,
             "state": kept["state"],
-            "source": _written(was).get("checking") or _row_before(was, files)["checking"],
+            "source": _before_and_after(was, files)["checking"],
             "notes": [kept["note"]] if kept.get("note") else [],
         }
         for pay in new.about["pay"]:
@@ -311,6 +356,12 @@ def _row_before(fact: dict, files: dict[str, str]) -> dict[str, str]:
     """The row that a change started from."""
     (row,) = rows(files, "salaries.csv", **{column: str(value) for column, value in fact["change"].items()})
     return row
+
+
+def _before_and_after(fact: dict, files: dict[str, str]) -> dict[str, str]:
+    """His row after this fact. A change only has the cells that aren't what they were, so a player who is owed exactly
+    what he was paid has no amount in it."""
+    return _written(fact) if "add" in fact else _row_before(fact, files) | _written(fact)
 
 
 def _once_cleared(was: dict, files: dict[str, str], sure: bool, new: Done) -> dict:
@@ -395,10 +446,20 @@ def as_record(moves: list[dict]) -> str:
     return json.dumps({"moves": moves}, indent=2, ensure_ascii=False) + "\n"
 
 
+def _same(old: dict, new: dict) -> bool:
+    ours, theirs = (
+        sorted(
+            json.dumps([fact["state"], _changes(fact), waivers_end.DISPUTED in fact.get("note", "")], sort_keys=True)
+            for fact in move["facts"]
+        )
+        for move in (old, new)
+    )
+    return ours == theirs
+
+
 def _better(old: dict, new: dict) -> bool:
-    ours, theirs = ([_changes(fact) for fact in move["facts"]] for move in (old, new))
-    if ours == theirs and [fact["state"] for fact in old["facts"]] == [fact["state"] for fact in new["facts"]]:
-        return False
+    """Is there nothing in the old one that the new one lacks or is less sure of? They aren't the same."""
+    ours = [_changes(fact) for fact in old["facts"]]
     sure, unsure = ([fact for fact in new["facts"] if (fact["state"] == CHECKING) == open_] for open_ in (False, True))
     for fact in old["facts"]:
         if fact["state"] != CHECKING:

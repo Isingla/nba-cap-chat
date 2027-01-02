@@ -5,11 +5,14 @@ from datetime import date
 from functools import cache
 from pathlib import Path
 
-# The line each rule can lock a team under, from rule M4. Two lines means it depends on the move: M4 itself stands for
-# sending cash, T3 depends on how the trade exception was made, and S16 on which exception paid for the claim.
 DAYS_ON_WAIVERS = 2  # by-laws 5.04: other teams have 48 hours to claim him
+LATE_DAYS = 3  # if he was waived after 5 PM ET (rule S17)
+# How `cleared` in free_agents.csv ends while that isn't known. Then a claim on the third day can be in time.
+HOUR_NOT_KNOWN = ", and nobody says if he was waived by 5 PM ET"
 FIRST, SECOND = "first_apron", "second_apron"
 MOST_UNLIKELY = 15  # percent of his salary (rule S11, CBA Article VII 5(b))
+# The line each rule can lock a team under, from rule M4. Two lines means it depends on the move: M4 itself stands for
+# sending cash, T3 depends on how the trade exception was made, and S16 on which exception paid for the claim.
 LOCKS = {
     **dict.fromkeys(["L4", "S4", "S7", "S13", "T1", "T8"], (FIRST,)),
     **dict.fromkeys(["P6", "S5", "T4"], (SECOND,)),

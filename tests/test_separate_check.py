@@ -20,7 +20,7 @@ from conftest import LEAGUE
 from nba_cap.collect import Ids, update
 from nba_cap.data import load
 from nba_cap.links import COLUMNS
-from nba_cap.separate_check import compare, fetch, run, sites
+from nba_cap.separate_check import compare, fetch, hours, run, sites
 from nba_cap.separate_check.exceptions import Books, Coming, after_move, most_back
 from nba_cap.separate_check.gather import LOG, MOVES, said_of
 
@@ -30,6 +30,8 @@ NUMBERS = {"HCG": "1", "HCM": "2", "LKF": "3", "RDG": "4", "PNH": "5"}
 TEAMS = {code: {"league": n, "balldontlie": f"1{n}", "news": f"{code.lower()}/news"} for code, n in NUMBERS.items()}
 NAMES = {row.id: f"{row.city} {row.name}" for row in load(LEAGUE).teams.values()}
 STORY = "https://www.nba.com/pnh/news/one"
+HERONS = "https://www.nba.com/pnh/news"
+IN_TIME = ("Herons waive Montague Saltmarsh", "https://www.nba.com/pnh/news/saltmarsh", "2026-12-28")  # at 10 AM ET
 OWED = 1_458_254
 LEFT = "Made by trading Abner Whitlock to HCG"
 
@@ -121,6 +123,8 @@ PAGES = {
     at("RDG"): sheet("RDG", **GOATS, exceptions=[NEW]),
     at("HCG"): sheet("HCG", **GULLS),
     **{f"https://www.nba.com/{ids['news']}": team_news() for ids in TEAMS.values()},
+    HERONS: team_news(IN_TIME),
+    IN_TIME[1]: text_of("The Herons have waived guard Montague Saltmarsh."),
 }
 
 
@@ -128,6 +132,7 @@ PAGES = {
 def start():
     files = {path.name: path.read_text(encoding="utf-8") for path in LEAGUE.iterdir()}
     files["games.csv"] = "day,home,away,winner,source\n"
+    files["waivers_end.csv"] = "team,player_id,waived,ends,link\n"  # what people looked up
     row, about = "PNH,2026-27,9073,active,2449421,0,0,,", "9073,yes,0,0,no,none,,none,no,none,none,,,,"
     files["salaries.csv"] = files["salaries.csv"].replace(row + "yes", row + "no")
     files["trade_facts.csv"] = files["trade_facts.csv"].replace(about, about + "9")
@@ -141,6 +146,7 @@ def world(tmp_path, start):
     class World:
         mine, practice, pages, asked = tmp_path / "separate-check", tmp_path / "practice", dict(PAGES), []
         now = NOW
+        told_the_job = f"PNH,{SALTMARSH},2026-12-28,2026-12-30,{STORY}\n"  # the check reads it in the Herons' news
 
         def read(self, url):
             self.asked.append(url)
@@ -173,7 +179,18 @@ def world(tmp_path, start):
             years = {SALTMARSH: 9, WHITLOCK: 5, FAIRWEATHER: 5}
             links = ",".join(COLUMNS) + "\n"
             text = "day,kind,team,player_id,name,text,link\n" + "".join(f"{one}\n" for one in announced)
-            return update(self.practice, self.now, start, {}, links, years, read, ids, text if announced else None)
+            return update(
+                self.practice,
+                self.now,
+                start,
+                {},
+                links,
+                years,
+                read,
+                ids,
+                text if announced else None,
+                ends=start["waivers_end.csv"] + self.told_the_job,
+            )
 
         def compare(self, mine=None):
             mine = mine or run.newest(self.mine)
@@ -389,7 +406,7 @@ def test_none_of_the_jobs_code_is_loaded():
     )
     loaded = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.split()
     mine = {name for name in loaded if name.startswith("nba_cap.separate_check")}
-    assert set(loaded) - mine == {"nba_cap", "nba_cap.facts"} and len(mine) == 15
+    assert set(loaded) - mine == {"nba_cap", "nba_cap.facts"} and len(mine) == 16
 
 
 # Moves that aren't in the log, and pages that can't be used
@@ -882,6 +899,10 @@ HE_IS_WAIVED = (
 def test_a_right_move_that_a_person_added_is_not_called_wrong(both, log_day, caught_up):
     """The Herons waived Winterbourne, and the log didn't have it. Later it does, sometimes on another day."""
     both.now = NOW.replace(hour=14)
+    both.start["waivers_end.csv"] += "".join(
+        f"PNH,{WINTERBOURNE},{day},{ends},{STORY}\n"
+        for day, ends in (("2026-12-29", "2026-12-31"), ("2026-12-30", "2027-01-01"))
+    )
     both.job(HE_IS_WAIVED)
     if log_day:
         waived = line("Waive 9", WINTERBOURNE, "emeric-winterbourne", "PNH", day=log_day)
@@ -991,3 +1012,79 @@ def test_dead_money_from_before_that_is_called_confirmed_is_listed(both):
 )
 def test_what_a_title_says_about_one_player(title, said):
     assert said_of(title, "Emeric Winterbourne") == {said}
+
+
+# A late waiver (#263). With three days on waivers it's 73 days, $1,478,508, and December 31
+
+LATE, THIRD = 1_478_508, "2026-12-31"
+THREE_MORE = "Saltmarsh spent 70 days on the roster and will be on waivers for three more."
+HIS_PAGE = "https://www.hoopsrumors.com/players/montague-saltmarsh"
+
+
+@pytest.fixture
+def late(world):
+    """The check finds it in a story on his own page. Somebody looked it up for the job."""
+    world.pages[HERONS] = team_news()
+    world.pages[HIS_PAGE] = rumors("Herons Waive Montague Saltmarsh", "2026-12-28", ["Montague Saltmarsh"], THREE_MORE)
+    world.pages[at("PNH")] = sheet("PNH", out=(SALTMARSH,), dead=[("Montague Saltmarsh", LATE)])
+    world.told_the_job = world.told_the_job.replace("2026-12-30", THIRD)
+    world.now = NOW.replace(day=2)
+    return world
+
+
+def test_three_days_are_the_same_in_both(late):
+    late.job()
+    answers = {tuple(fact["about"]): fact.get("value") for fact in late.answers()["facts"]}
+    assert answers[("waivers end", SALTMARSH)] == THIRD and answers[("owed", "PNH", SALTMARSH, "2026-27")] == LATE
+    found = late.compare()
+    assert found["serious"] == []
+    for about in (("waivers end", SALTMARSH), ("owed", "PNH", SALTMARSH, "2026-27"), ("cleared", SALTMARSH)):
+        assert status(found, *about) == "same"
+
+
+def test_a_day_too_few_in_the_job_is_found(late):
+    late.told_the_job = late.told_the_job.replace(THIRD, "2026-12-30")
+    late.job()
+    late.check()
+    assert serious(late.compare()) == [(["waivers end", SALTMARSH], "different")]  # and its amount isn't confirmed
+    late.pages[at("PNH")] = sheet("PNH", out=(SALTMARSH,), dead=[("Montague Saltmarsh", OWED)])
+    late.now = NOW.replace(day=2, hour=14)
+    late.plant("salaries.csv", f",waived,{OWED},0,0,,yes,our estimate,", f",waived,{OWED},0,0,,yes,,")
+    late.check()
+    assert (["owed", "PNH", SALTMARSH], "different") in serious(late.compare())
+
+
+def test_a_day_too_few_in_the_check_is_found(late):
+    """Its page has nothing about three days, and the Herons' announcement came early by mistake."""
+    late.pages[HERONS] = team_news(IN_TIME)
+    late.pages[HIS_PAGE] = rumors()
+    late.job()
+    late.check()
+    assert (["waivers end", SALTMARSH], "different") in serious(late.compare())
+
+
+def test_without_the_hour_the_day_is_not_checked(world):
+    world.pages[HERONS] = team_news()
+    world.told_the_job = ""
+    world.job()
+    world.check()
+    found = world.compare()
+    assert found["serious"] == [] and status(found, "waivers end", SALTMARSH) == "not checked"
+    world.plant("free_agents.csv", ",2026-12-28,2026-12-30,", ",2026-12-28,2027-01-02,")
+    assert serious(world.compare()) == [(["waivers end", SALTMARSH], "different")]
+
+
+@pytest.mark.parametrize(
+    ("day", "text", "days"),
+    [
+        ("2026-12-28", THREE_MORE, 3),
+        ("2026-12-28", "Saltmarsh will spend two days on waivers.", None),
+        ("2026-12-29", "Saltmarsh will spend two days on waivers.", 2),
+        ("2026-12-29", "Saltmarsh has three years left. He is on waivers.", None),
+        ("2026-12-29", "Winterbourne and Saltmarsh are on waivers for three days.", None),
+        ("2027-01-20", THREE_MORE, None),
+    ],
+)
+def test_what_the_check_reads_out_of_a_story(day, text, days):
+    story = {"day": day, "text": text, "players": ["Montague Saltmarsh", "Emeric Winterbourne"]}
+    assert hours.counted(story, {"day": "2026-12-28"}, "Montague Saltmarsh") == days

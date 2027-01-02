@@ -25,6 +25,7 @@ from . import (
     league_days,
     rosters,
     team_news,
+    waivers_end,
 )
 from .assets import CLEARED as CLEARED_WAIVERS
 from .assets import LOCKED_UNDER, UNUSED_OPTION, WAIVED, TradeFacts, in_a_cell
@@ -44,12 +45,13 @@ from .day import (
     Rosters,
     Said,
     Term,
+    Waiver,
     pay_report,
     rows,
     without_later,
 )
-from .dead_money import DAYS_ON_WAIVERS, NOT_CLEARED, dead_money
-from .facts import day_in_words, figures, season_of
+from .dead_money import NOT_CLEARED, dead_money
+from .facts import DAYS_ON_WAIVERS, LATE_DAYS, day_in_words, figures, season_of
 from .judge import ROUNDING, SITES, STORY, Claim, Judged, Limits, judge, site
 from .pages import CLEARED, DEAD_MONEY, KINDS, LOCKS, PICK, SALARY, TERMS, TOTAL, TRADE_EXCEPTION, is_term
 from .records import build, league_of
@@ -118,12 +120,12 @@ def run(
         for x in seen.lines
     ]
     records = announced.caught_up(records, [one for one in logged if not announced.ID.fullmatch(one["id"])])
-    seen = replace(seen, lengths=_lengths(seen, records))
+    seen = replace(seen, lengths=_lengths(seen, records), recorded_ends=waivers_end.recorded(records))
     for line in [one for one in seen.lines if one.id in seen.lengths and seen.lengths[one.id].read]:
         files, records = _new_end(line, start, files, records, seen, day, report)
-    again = evidence.get("again", [])
-    for one in daily_again.still_open(files, records):
-        if set(one.log) & set(again):
+    again, corrected = evidence.get("again", []), waivers_end.corrected(records, seen.waivers_end, _free_now(files))
+    for one in daily_again.still_open(files, records, corrected):
+        if set(one.log) & {*again, *corrected}:
             files, records = _look_again(one, start, files, records, seen, day, report)
 
     is_new = new_since(start, records, day)
@@ -156,6 +158,11 @@ def run(
             report["needs_owner"].append(f"{line.id}, {line.day}: {line.text} {why}")
         except BadData as error:
             report["failed"] += [f"{line.id}, {line.day}: {line.text} {problem}" for problem in error.problems]
+    for id_, ends in waivers_end.corrected(records, seen.waivers_end, _free_now(files)).items():
+        report["to_check"].append(
+            f"{id_}: {waivers_end.FILE} says his waivers end on {ends}. If this is still here once his sources can be "
+            "read, change his record by hand"
+        )
     left = {one.id for one in new.values()} - _known(records)
     unsure = {one.player for one in seen.lines if one.id in left}
     for when, move, about in league_days.guaranteed(league_of(files), files, records, day, unsure, seen.log_link):
@@ -248,6 +255,10 @@ def _new_end(
         report["to_check"].append(f"{about}{deal} ends on {now.ends}, and we ended it on another day (rule L14)")
     report["to_check"] += [about + one for one in asked]
     return new_files, after
+
+
+def _free_now(files: dict[str, str]) -> str:
+    return files["free_agents.csv"] + files.get("let_go.csv", "")
 
 
 def _look_again(
@@ -453,14 +464,17 @@ def _waiver(line: Line, now: Now) -> Done | None:
         raise AskOwner("It's from another season than our data")
     if any(s.player == line.player and s.team == line.team and s.status == "waived" for s in league.salaries):
         raise AskOwner("They already have dead money for him, and a site can't show which deal a number is for")
-    facts, pay, cleared = [], [], _cleared(line, now)
+    ends = waivers_end.of(line, seen, today)
+    facts, pay, cleared = [], [], _cleared(line, now, ends)
+    this_season, day_matters = (None, None), False
     checked = {"sources": [seen.log_link], "checked": today}
     if contract[0].status == "two-way":
         for row in contract:
             gone = {"team": line.team, "season": row.season, "player_id": line.player, "status": "two-way"}
             facts.append({"file": "salaries.csv", "remove": gone, "state": "confirmed", "rule": "M2"} | checked)
     else:
-        for season, row, judged in _judged(line, contract, now):
+        found, this_season, day_matters = _judged(line, contract, now, ends)
+        for season, row, judged in found:
             guaranteed = "yes"
             if cleared is None and judged.amount:
                 guaranteed = UNLESS_CLAIMED if judged.confirmed else UNSURE_UNLESS_CLAIMED
@@ -478,8 +492,8 @@ def _waiver(line: Line, now: Now) -> Done | None:
     for bonus in (bonus for bonus in league.bonuses if bonus.player == line.player):
         gone = {"player_id": line.player, "season": bonus.season, "amount": bonus.amount, "condition": bonus.condition}
         facts.append({"file": "bonuses.csv", "remove": gone, "state": "confirmed", "rule": "S17"} | checked)
-    clears = (date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
-    facts.append(_can_be_signed(line, now, contract[0], clears, cleared))
+    clears = ends.first
+    facts.append(_can_be_signed(line, now, contract[0], ends, cleared))
     about = {"state": "confirmed", "rule": "S16"} | checked
     facts += [{"file": "on_waivers.csv", "remove": row} | about for row in off_waivers(line.player, now)]
     for row in _on_waivers(line, now):
@@ -497,7 +511,13 @@ def _waiver(line: Line, now: Now) -> Done | None:
         last = {"team": line.team, "player_id": line.player, "ended": clears}
         last["deal_ends"] = deal_ends(contract) or contract[-1].season + UNUSED_OPTION
         last |= dict.fromkeys(("stretched", "bought_out", "going_by"), "")
-        facts.append({"file": "let_go.csv", "add": last} | about)
+        state = "confirmed" if ends.confirmed else CHECKING
+        facts.append({"file": "let_go.csv", "add": last} | about | {"state": state})
+        if not ends.known and day_matters:
+            to_check.append(
+                f"If he was waived after 5 PM ET. Then his waivers end on {ends.last}, not {ends.first}, and what he "
+                f"is owed changes. A line in {waivers_end.FILE} settles it (rule S17)"
+            )
         ask = (
             f"Did the {league.teams[line.team].name} buy {league.players[line.player].name} out, or stretch what they "
         )
@@ -507,21 +527,28 @@ def _waiver(line: Line, now: Now) -> Done | None:
         to_check.append("whether the team that traded him away has to wait to get him back (rule L13)")
     what = f"The {league.teams[line.team].name} waived {league.players[line.player].name}"
     move = {"what": what, "log": [line.id], "official": [seen.log_link], "facts": facts}
-    if pay and today <= clears:
-        move["note"] = f"He is on waivers until {clears}. If a team claims him, his old team owes nothing"
+    if pay and today <= ends.last:
+        until = clears if ends.known else f"{clears}, or {ends.last} if he was waived after 5 PM ET"
+        move["note"] = f"He is on waivers until {until}. If a team claims him, his old team owes nothing"
     about = {"what": what, "day": line.day, "team": line.team, "player": line.player, "pay": pay}
     if cleared:
         about["parts"] = [{"what": "He cleared waivers", "amount": None, "state": "confirmed"}]
-    return Done(move, about, to_check, cleared)
+    return Done(
+        move,
+        about,
+        to_check,
+        cleared,
+        Waiver(ends.first, ends.last, ends.links, this_season, day_matters, ends.confirmed),
+    )
 
 
-def _cleared(line: Line, now: Now) -> tuple[str, ...] | None:
+def _cleared(line: Line, now: Now, ends: waivers_end.Ends) -> tuple[str, ...] | None:
     """The links that show nobody claimed him, or None if we don't know that yet. A source says so, he signs as a free
     agent, or the log stays quiet."""
     for one in now.seen.terms:
         if (one.player, one.team, one.what, one.says) == (line.player, line.team, CLEARED, line.day):
             return (one.claim.link,)
-    quiet = date.fromisoformat(line.day) + timedelta(days=DAYS_ON_WAIVERS + QUIET_DAYS)
+    quiet = date.fromisoformat(line.day) + timedelta(days=ends.days(line.day)[1] + QUIET_DAYS)
     if now.today >= quiet.isoformat():  # _waiver has looked for a claim
         return (now.seen.log_link,)
     after = [one for one in now.seen.lines if one.player == line.player and one.id != line.id]
@@ -529,7 +556,7 @@ def _cleared(line: Line, now: Now) -> tuple[str, ...] | None:
     return (now.seen.log_link,) if signed else None
 
 
-def _can_be_signed(line: Line, now: Now, row: Salary, clears: str, cleared: tuple[str, ...] | None) -> dict:
+def _can_be_signed(line: Line, now: Now, row: Salary, ends: waivers_end.Ends, cleared: tuple[str, ...] | None) -> dict:
     """His new row in the list of players who can be signed. What the day's sources don't say stays empty. Until it's
     confirmed that nobody claimed him, signing him is only "likely legal", so the row says what we go by."""
     league = now.league
@@ -539,13 +566,16 @@ def _can_be_signed(line: Line, now: Now, row: Salary, clears: str, cleared: tupl
         "years": now.years(line.player),
         "pay_last_season": "" if last is None else last,
     }
-    about |= {"waived": line.day, "free_from": clears}
+    about |= {"waived": line.day, "free_from": ends.first}
     about["old_salary"] = "two-way" if row.status == "two-way" else "" if row.cap_hit is None else row.cap_hit
     about["traded_away_by"] = in_a_cell(traded_away_once_waived(now, line, line.team, now.files))
     today = day_in_words(date.fromisoformat(now.today))
-    about["cleared"] = CLEARED_WAIVERS if cleared else f"the NBA's log, with no claim on {today}"
-    fact = {"file": "free_agents.csv", "add": about, "state": "confirmed" if cleared else CHECKING, "rule": "S16"}
-    return fact | {"sources": list(dict.fromkeys([now.seen.log_link, *(cleared or ())])), "checked": now.today}
+    so_far = waivers_end.goes_by(f"the NBA's log, with no claim on {today}", ends.known)
+    about["cleared"] = CLEARED_WAIVERS if cleared else so_far
+    sure = cleared and ends.confirmed
+    fact = {"file": "free_agents.csv", "add": about, "state": "confirmed" if sure else CHECKING, "rule": "S16"}
+    links = list(dict.fromkeys([now.seen.log_link, *ends.links, *(cleared or ())]))
+    return fact | {"sources": links, "checked": now.today, "note": ends.note}
 
 
 def _on_waivers(line: Line, now: Now) -> list[dict]:
@@ -565,8 +595,11 @@ def _on_waivers(line: Line, now: Now) -> list[dict]:
     ]
 
 
-def _judged(line: Line, contract: list[Salary], now: Now) -> list[tuple]:
-    """What he counts in each season: the season, his row, the limits and the judged amount."""
+def _judged(
+    line: Line, contract: list[Salary], now: Now, ends: waivers_end.Ends
+) -> tuple[list[tuple], tuple[int | None, int | None], bool]:
+    """What he counts in each season: the season, his row and the judged amount. And what this season comes to with two
+    and with three days on waivers, where the pay rules leave one amount, and if the days matter for it."""
     league, seen = now.league, now.seen
     trade_facts = league.trade_facts.get(line.player, TradeFacts())
     waived = date.fromisoformat(line.day)
@@ -574,14 +607,19 @@ def _judged(line: Line, contract: list[Salary], now: Now) -> list[tuple]:
     for bonus in league.bonuses:
         if bonus.player == line.player and bonus.counts:
             later[bonus.season] = later.get(bonus.season, 0) + bonus.amount
-    limits = dead_money(
-        contract,
-        trade_facts,
-        waived,
-        signed=_signed(line, seen.lines),
-        years=now.sure_years(line.player),
-        later_bonuses=later,
+    early, late = (
+        dead_money(
+            contract,
+            trade_facts,
+            waived,
+            signed=_signed(line, seen.lines),
+            years=now.sure_years(line.player),
+            later_bonuses=later,
+            days=days,
+        )
+        for days in (DAYS_ON_WAIVERS, LATE_DAYS)
     )
+    limits = early
     rows = {salary.season: salary for salary in contract}
     said: dict[str, list[Claim]] = {}
     for one in seen.said:
@@ -589,10 +627,62 @@ def _judged(line: Line, contract: list[Salary], now: Now) -> list[tuple]:
             said.setdefault(one.season, []).append(one.claim)
     found = []
     for season in sorted(rows.keys() | said.keys()):
-        claims, limit = said.get(season, []), limits.get(season, Limits())
+        claims, limit, notes = said.get(season, []), limits.get(season, Limits()), ()
+        if season == league.season:
+            limit, claims, notes = _by_the_hour(line, ends, limit, late[season], claims)
         least = limit.least if season == league.season else None
-        found.append((season, rows.get(season), judge(claims, limit, least)))
-    return found
+        judged = judge(claims, limit, least)
+        if (
+            season == league.season
+            and judged.confirmed
+            and _rests_on_the_hour(line, judged, ends, early[season], late[season])
+        ):
+            judged = replace(judged, confirmed=False, by_rule=False)
+        found.append((season, rows.get(season), replace(judged, notes=(*judged.notes, *notes))))
+    now_early, now_late = early[league.season], late[league.season]
+    return found, (now_early.only, now_late.only), _day_matters(now_early, now_late)
+
+
+def _day_matters(early: Limits, late: Limits) -> bool:
+    """Does what he counts depend on how long he was on waivers? Not if more than that was guaranteed."""
+    return early != late and (early.most is None or early.most != late.most)
+
+
+def _rests_on_the_hour(line: Line, judged: Judged, ends: waivers_end.Ends, early: Limits, late: Limits) -> bool:
+    """Is this amount only right for one number of days, and doesn't anything but the same story say which? Two sites
+    that print it don't settle that, because both can have counted two days by habit."""
+    if not _day_matters(early, late):
+        return False
+    if not ends.known:
+        return True
+    if late.only is None and ends.days(line.day)[0] == LATE_DAYS:  # we can't tell if they counted the third day
+        return True
+    return judged.by_rule and ends.one_site and {*map(site, judged.links)} <= {*map(site, ends.links)}
+
+
+def _by_the_hour(
+    line: Line, ends: waivers_end.Ends, early: Limits, late: Limits, claims: list[Claim]
+) -> tuple[Limits, list[Claim], tuple[str, ...]]:
+    """What the pay rules allow this season, the amounts that can be right, and what to say about the others."""
+    if (early.least, early.most) == (late.least, late.most):
+        return early, claims, ()
+    if not ends.known:  # no single amount follows from the rules, so one source is never enough
+        notes = ()
+        if early.only is not None and late.most is not None:
+            or_else = f"${late.only:,}" if late.only is not None else f"up to ${late.most:,}"
+            notes = (f"It's ${early.only:,}, or {or_else} if he was waived after 5 PM ET, and we don't know",)
+        return replace(early, most=late.most, slack=0), claims, notes
+    days = ends.days(line.day)[0]
+    his, other = (early, late) if days == DAYS_ON_WAIVERS else (late, early)
+    his, wrong_days = replace(his, slack=0), DAYS_ON_WAIVERS + LATE_DAYS - days
+    wrong = [
+        one for one in claims if other.only is not None and not his.allow(one.amount) and other.settles(one.amount)
+    ]
+    notes = tuple(
+        f"{one.named} says ${one.amount:,}, which is for {wrong_days} days on waivers, and he has {days}"
+        for one in wrong
+    )
+    return his, [one for one in claims if one not in wrong], tuple(dict.fromkeys(notes))
 
 
 def _signed(line: Line, lines: Sequence[Line]) -> date | None:
@@ -815,6 +905,7 @@ def _read(evidence: dict) -> Evidence:
         rights_trades=tuple(
             map(_rights_trade, _list(evidence, "rights_trades") if "rights_trades" in evidence else [])
         ),
+        waivers_end=_looked_up(evidence),
         news=_news(evidence["team_news"]) if "team_news" in evidence else {},
         schedules={team: tuple(one["games"]) for team, one in schedules.items()},
         schedule_links={team: one["link"] for team, one in schedules.items()},
@@ -831,6 +922,16 @@ def _schedules(evidence: dict) -> dict[str, dict]:
             raise _Unusable("a schedule needs team, link and games, a list of days like 2026-12-26")
         found[one["team"]] = one
     return found
+
+
+def _looked_up(evidence: dict) -> tuple[dict[str, str], ...]:
+    found = _list(evidence, "waivers_end") if "waivers_end" in evidence else []
+    for one in found:
+        good = isinstance(one, dict) and all(isinstance(one.get(part), str) for part in waivers_end.COLUMNS)
+        good = good and _is_day(one["waived"]) and one["ends"] in waivers_end.both(one["waived"]) and _link(one["link"])
+        if not good:
+            raise _Unusable(f"waivers_end needs {', '.join(waivers_end.COLUMNS)}, and ends two or three days later")
+    return tuple(found)
 
 
 def _is_day(text: str) -> bool:

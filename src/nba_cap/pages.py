@@ -17,7 +17,7 @@ from .facts import season_from
 NEW_YORK = ZoneInfo("America/New_York")
 
 SALARY, DEAD_MONEY, TOTAL = "salary", "dead money", "total"
-CLEARED = "cleared waivers"
+CLEARED, WAIVERS_END = "cleared waivers", "waivers end"
 PAID_WITH = (
     *("minimum", "full mid-level", "taxpayer mid-level", "room mid-level", "bi-annual", "disabled player", "trade"),
     *("cap room", "bird rights"),
@@ -26,6 +26,7 @@ TERMS = {  # what a source can say about a deal in words, and how it has to be w
     "exception": "|".join(PAID_WITH),
     "option": "none|(player|team|mutual) option",
     CLEARED: r"\d{4}-\d{2}-\d{2}",  # he has cleared waivers. says is the day he was waived
+    WAIVERS_END: r"\d{4}-\d{2}-\d{2}",  # says is the day they end
     "guaranteed": r"(yes|no|partly, \$[\d,]+)(, until \d{4}-\d{2}-\d{2})?",
 }
 USED = {  # BALLDONTLIE's names for what a team used, and ours. It has more, such as the second-round exception
