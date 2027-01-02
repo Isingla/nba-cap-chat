@@ -7,9 +7,9 @@ Updated: 2027-01-02
   second day, or a row a person adds to `waivers_end.csv` in the private repo. Otherwise it says "being checked" and asks, with both amounts, even if
   two sites print one of them, and a claim on the third day is "can't tell". A day that only one site's stories give is used and stays being checked. A row
   added or changed later redoes the waiver, also if it was settled. A player counts as cleared two days after the later of the two days.
-- Done: a source that is down no longer stops the job for a player owed all his pay, and a record without `log` is read.
 - This season's waivers since opening night were looked at once. One was late, Orlando Robinson's (one source, Hoops Rumors, and the amount we already had fits
   it). His day moved from November 25 to 26. No amount changed. For 13 others nobody says the hour, and for three of
   them (Terry, Bradley, Plumlee) a third day would add a day's pay. Our amounts for them match Capsheets, and we left them.
-- Next: #59. Waits on Ishaan: nothing.
-- Out of date in STATUS.md: nothing.
+- The log can have a late waiver a day after his team announced it, as with two of the Wizards' on December 31. Both programs then count from the
+  announcement: January 2 or 3, never 4. If only Hoops Rumors has the earlier day, or the team's own stories are from both days, the job goes by the log and asks.
+- Next: #59. Waits on Ishaan: nothing. Out of date in STATUS.md: nothing.

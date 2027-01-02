@@ -37,13 +37,15 @@ def check(
     folder: Path, start: Files, now: datetime, read: Callable[[str], str], teams: Mapping[str, Mapping[str, str]]
 ) -> Path:
     """Read the sources, work everything out and save it. Gives back the folder of this time."""
-    size, today = 0, now.astimezone(NEW_YORK).date().isoformat()
+    size, earlier, today = 0, {}, now.astimezone(NEW_YORK).date().isoformat()
     for path in folder.glob(f"*/*/{SOURCES}"):
         try:
-            size = max(size, json.loads(path.read_text(encoding="utf-8"))["log_size"])
+            before = json.loads(path.read_text(encoding="utf-8"))
+            size = max(size, before["log_size"])
+            earlier |= before.get("earlier", {})
         except (ValueError, KeyError):  # a run that was stopped while it saved
             continue
-    return keep(folder, start, now, gather.read_all(today, start, read, teams, log_size=size))
+    return keep(folder, start, now, gather.read_all(today, start, read, teams, log_size=size, earlier=earlier))
 
 
 def keep(folder: Path, start: Files, now: datetime, found: dict) -> Path:

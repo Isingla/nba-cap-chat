@@ -149,7 +149,9 @@ def in_story(story: dict, name: str, waived: str, others: Sequence[str]) -> str 
 
 
 def _announced_in_time(line: Line, seen: Evidence) -> list[str]:
-    """His team's own announcements from that day before 5 PM ET."""
+    """His team's own announcements from that day before 5 PM ET. They show nothing if the log has a later day."""
+    if line.logged:
+        return []
     return [
         story["link"]
         for story in seen.news.get("stories", [])
@@ -210,6 +212,17 @@ def corrected(moves: Mapping[str, str], rows: Collection[Mapping[str, str]], now
                 still = any(old in line and row["player_id"] in line.split(",")[:2] for line in now.splitlines())
                 if day and (unknown or day != row["free_from"]) and still:
                     found |= dict.fromkeys(move.get("log", []), day)
+    return found
+
+
+def days(records: Mapping[str, str]) -> dict[str, str]:
+    """The day each recorded waiver counts from, by its name in the log."""
+    found = {}
+    for text in records.values():
+        for move in json.loads(text)["moves"]:
+            for row in (fact.get("add", {}) for fact in move["facts"] if fact["file"] == "free_agents.csv"):
+                if row.get("waived", "none") != "none":
+                    found |= dict.fromkeys(move.get("log", []), row["waived"])
     return found
 
 

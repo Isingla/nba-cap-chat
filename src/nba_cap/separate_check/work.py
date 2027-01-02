@@ -651,7 +651,8 @@ def work_out(start: Files, read: dict) -> dict:
                     "players": [],
                     "teams": [],
                     "where": ["the NBA's log"],
-                },
+                }
+                | {part: line[part] for part in ("logged",) if part in line},
             )
             one["words"].append(line["words"])
             one["players"].append(line["player"])

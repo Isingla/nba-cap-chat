@@ -174,6 +174,10 @@ def _moves(table: Table, answers: dict) -> dict[str, str]:
                 continue
             claims |= {one.day for one in _added(job) if one.kind == "claim" and one.player in move["players"]}
             right = day == move["day"] or move["kind"] == "waive" and day > move["day"] and day in claims
+            if day == move.get("logged"):  # the days in his rows are compared by themselves
+                note = "the job has it under the log's day, and his team announced it earlier"
+                table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", note)
+                continue
             table.add(about, words, SAME if right else DIFFERENT, f"on {day}", f"on {move['day']}", serious=not right)
             continue
         if day := _by_hand(job, move):

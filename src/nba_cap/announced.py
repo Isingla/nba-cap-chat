@@ -77,7 +77,7 @@ def _is_only_reported(link: str) -> bool:
     return path.startswith("/news") or is_reported(path)
 
 
-def _same(id_: str, line: dict[str, str], log: list[dict[str, str]]) -> bool:
+def is_same(id_: str, line: dict[str, str], log: list[dict[str, str]]) -> bool:
     """Is this line of the log the announced move? Not if he did something else in between."""
     kind, day, team, player, deal = ID.fullmatch(id_).groups()
     if (kind, team, player, deal) != (line["kind"], line["team"], line["player_id"], _deal(line["text"])):
@@ -90,7 +90,7 @@ def _same(id_: str, line: dict[str, str], log: list[dict[str, str]]) -> bool:
 
 def not_in_log(announced: Iterable[dict[str, str]], log: list[dict[str, str]]) -> list[dict[str, str]]:
     """The announced moves that the log still doesn't have. Where it has one, only the log's line counts."""
-    return [one for one in announced if not any(_same(one["id"], line, log) for line in log)]
+    return [one for one in announced if not any(is_same(one["id"], line, log) for line in log)]
 
 
 def caught_up(records: dict[str, str], log: list[dict[str, str]]) -> dict[str, str]:
@@ -101,7 +101,7 @@ def caught_up(records: dict[str, str], log: list[dict[str, str]]) -> dict[str, s
         record, added = json.loads(text), False
         for move in record["moves"]:
             for id_ in filter(ID.fullmatch, list(move.get("log", []))):
-                late = [line["id"] for line in log if line["id"] not in known and _same(id_, line, log)]
+                late = [line["id"] for line in log if line["id"] not in known and is_same(id_, line, log)]
                 move["log"] += late[:1]
                 known.update(late[:1])
                 added = added or bool(late)

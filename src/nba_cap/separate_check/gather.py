@@ -4,6 +4,8 @@ import json
 import re
 from collections.abc import Callable, Mapping
 from datetime import date
+from functools import cache
+from types import MappingProxyType
 
 from . import hours, sites, trades
 from .fetch import Unread
@@ -67,8 +69,10 @@ def read_all(
     *,
     log_size: int = 0,
     stories_since: str = "",
+    earlier: Mapping[str, list[str]] = MappingProxyType({}),
 ) -> dict:
-    """What each site says on this day. start is the data from before the moves, and teams is team_ids.json."""
+    """What each site says on this day. start is the data from before the moves, and teams is team_ids.json. earlier has
+    the waivers that a team announced before the log's day, as an earlier check found them: the story can be gone."""
     league, not_read = json.loads(start["league.json"]), []
     since, season = league["as_of"], _season(league["as_of"])
     pages: dict[str, str] = {}
@@ -103,6 +107,31 @@ def read_all(
     known = players(start, found["log"])
     first = stories_since or max(since, after(day, -LOOK_BACK))
     found["stories"] = _from_teams(page, teams, names, known, found["log"], first) + _from_rumors(page, known, first)
+
+    @cache
+    def of_team(team: str) -> list[dict]:
+        """Every story on its page. A title such as "Roster update" doesn't say what it's about."""
+        where = teams[team].get("news")
+        stories = (
+            page(f"The {names[team]}' news", f"https://www.nba.com/{where}", sites.team_stories) if where else None
+        )
+        return [{"where": "team", "team": team} | story for story in stories or []]
+
+    found["earlier"] = dict(earlier)
+    for line in (line for line in lines if line["kind"] == "waive"):
+        if line["id"] not in earlier and (
+            told := hours.announced_earlier(
+                of_team(line["team"]),
+                line,
+                found["log"],
+                known[line["player"]],
+                names[line["team"]],
+                lambda story: page(f'"{story["title"]}"', story["link"], sites.team_story) or [],
+            )
+        ):
+            found["earlier"][line["id"]] = list(told)
+        if line["id"] in found["earlier"] and since <= (day_told := found["earlier"][line["id"]][0]) < line["day"]:
+            line |= {"logged": line["day"], "day": day_told}
     moved = [line for line in lines if line["kind"] in ("trade", "waive", "claim")]
     sheets = {line[side] for line in moved for side in ("team", "from") if side in line}
     # A team's own story about a move that the log lacks. Once a person adds that move, the team's page settles it.
