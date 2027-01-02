@@ -420,6 +420,58 @@ def test_someone_claimed_with_cap_room_can_be_combined_at_once(start):
     assert rows(result, "9005", "trade_facts.csv")[0].split(",")[7] == "none"
 
 
+@pytest.mark.parametrize(
+    ("pay", "sources", "sure"),
+    [(3_000_000, 2, True), (3_030_000, 1, True), (3_044_000, 2, True), (3_044_000, 1, False)],
+)
+def test_cap_room_that_needs_a_smaller_hold_takes_two_sources(start, pay, sources, sure):
+    """Rule M6. The Herons can open $4,000,000 less a pick's hold of $960,000, so $3,040,000. It's more if that hold has
+    got smaller since January 10, and only we say it has."""
+    start = edited(start, "9005,active,15000000", f"9005,active,{pay}")
+    held = f"PNH,{NOW},9074,first-round pick,800000,,,,,made up"
+    start = edited(start, f"PNH,{NOW},,none,,,,,,made up", held, "holds.csv")
+    start = edited(start, "2026-12-26", "2027-01-20", "league.json")
+    said = [says("exception", player="9005", says="cap room")]
+    lines = [
+        moved("waive", "HCG", "2027-01-23", "9005", "Waive 11"),
+        moved("claim", "PNH", "2027-01-25", "9005", "A 12"),
+    ]
+    more = {"caps": said} if sources == 1 else {"caps": said, "story": said}
+    result = run(*day_of(*lines, today="2027-01-27", **more), start, {})
+    (mid,) = [r for r in result.files["exceptions.csv"].splitlines() if r.startswith(f"PNH,{NOW},full mid-level")]
+    assert mid.split(",")[3] == "not available"
+    (move,) = [m for m in json.loads(result.records["2027-01-25"])["moves"]]
+    (fact,) = [f for f in move["facts"] if f["file"] == "exceptions.csv" and "full mid-level" in str(f)]
+    assert fact["state"] == ("confirmed" if sure else "being checked")
+
+
+@pytest.mark.parametrize(("pay", "asks"), [(500_000, False), (650_000, True), (900_000, False)])
+def test_cap_room_is_settled_when_the_team_could_also_give_up_rights(start, pay, asks):
+    """The Herons can open $4,000,000 less $960,000 for a pick and $2,400,000 for a free agent, so $640,000 if they
+    keep his rights. Either way the mid-level is gone, and only whether they still hold his rights is a question."""
+    start = edited(start, "9005,active,15000000", f"9005,active,{pay}")
+    held = f"PNH,{NOW},9074,first-round pick,800000,,,,,made up\nPNH,{NOW},9102,non-bird,2000000,1,0,,,made up"
+    start = edited(start, f"PNH,{NOW},,none,,,,,,made up", held, "holds.csv")
+    start = edited(start, "2026-12-26", "2027-01-20", "league.json")
+    said = [says("exception", player="9005", says="cap room")]
+    lines = [
+        moved("waive", "HCG", "2027-01-23", "9005", "Waive 11"),
+        moved("claim", "PNH", "2027-01-25", "9005", "A 12"),
+    ]
+    result = run(*day_of(*lines, today="2027-01-27", caps=said, story=said), start, {})
+    (mid,) = [r for r in result.files["exceptions.csv"].splitlines() if r.startswith(f"PNH,{NOW},full mid-level")]
+    assert mid.split(",")[3] == "not available"
+    assert any("may have had to give up its rights" in line for line in result.report["to_check"]) == asks
+
+
+def test_a_person_is_asked_when_what_the_stories_name_does_not_fit(start):
+    """The Herons can only have used cap room, because $3,600,000 is more than their bi-annual exception could hold."""
+    start = edited(start, "9005,active,15000000", "9005,active,3600000")
+    said = [says("exception", player="9005", says="bi-annual")]
+    result = fine(run(*claimed("9005", by="PNH", of="HCG", story=said, caps=said), start, {}))
+    assert any("by our data that doesn't fit" in line for line in result.report["to_check"])
+
+
 def test_a_trade_exception_that_locks_under_the_second_apron_is_no_use_above_it(start):
     """The Goats are over the second apron, so one from a sign-and-trade can't bring them Winterbourne."""
     old = f"RDG,{NOW},trade,available,2000000,2027-01-20,first apron"

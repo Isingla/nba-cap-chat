@@ -518,7 +518,7 @@
       "description": "Whether his old team can match an offer sheet.",
       "type": "object",
       "required": [
-        "rule", "team", "can", "way", "lock_if_off", "way_if_off", "one_source", "waives_first", "not_shrunk",
+        "rule", "team", "can", "way", "lock_if_off", "way_if_off", "by_the_cba", "waives_first", "not_shrunk",
         "until", "unclear", "rests_on", "also_unconfirmed", "ban"
       ],
       "properties": {
@@ -528,7 +528,7 @@
         "way": {"oneOf": [{"$ref": "#/$defs/way"}, {"type": "null"}]},
         "lock_if_off": {"oneOf": [{"$ref": "shared.json#/$defs/lock"}, {"type": "null"}]},
         "way_if_off": {"oneOf": [{"$ref": "#/$defs/way"}, {"type": "null"}]},
-        "one_source": {"description": "True if only the CBA's text says it can pay this way.", "type": "boolean"},
+        "by_the_cba": {"type": "array", "items": {"$ref": "shared.json#/$defs/by_the_cba"}},
         "waives_first": {"type": "boolean"},
         "not_shrunk": {"type": "boolean"},
         "until": {
@@ -715,7 +715,7 @@
       "required": [
         "kind", "team", "player", "deal", "way", "other_ways", "more_ways", "tried", "counted_as", "checks",
         "conditions", "fix", "first_day", "after", "lock", "lock_if_off", "way_if_off", "match", "most_offer",
-        "from_two_way", "rests_on", "also_unconfirmed", "notes", "not_counted_yet"
+        "from_two_way", "rests_on", "by_the_cba", "also_unconfirmed", "notes", "not_counted_yet"
       ],
       "properties": {
         "kind": {"const": "sign"},
@@ -832,6 +832,7 @@
           ]
         },
         "rests_on": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
+        "by_the_cba": {"type": "array", "items": {"$ref": "shared.json#/$defs/by_the_cba"}},
         "also_unconfirmed": {"type": "array", "items": {"$ref": "shared.json#/$defs/unconfirmed"}},
         "notes": {"type": "array", "items": {"$ref": "#/$defs/note"}},
         "not_counted_yet": {

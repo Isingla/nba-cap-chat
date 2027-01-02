@@ -15,12 +15,12 @@ from .dates import open_option
 from .limits import current_exceptions
 from .matching import NO_LIMIT_KNOWN, Amount, Doubt, HeldException, Range
 from .parcels import Deal
-from .unconfirmed import Fact, exception_can_be_used, exception_is_open
+from .unconfirmed import Fact, exception_can_be_used, exception_is_open, settled_by_the_cba
 
 OPTION, SAME_TRADE = "L15-open-option", "L15-same-trade"  # the questions in rules.json
-BONUSES, HIS_PAY = "L15-unlikely-bonuses", "L15-pay-of-the-injured"
-# Not in rules.json: a gap in our data, and a rule that only the CBA states
-WHO, EXTRA = "L15-who", "L15-extra-over-the-apron"
+# What the CBA says outright, in rules.json too
+BONUSES, HIS_PAY, EXTRA = "L15-unlikely-bonuses", "L15-pay-of-the-injured", "L15-extra-over-the-apron"
+WHO = "who the injured player is"  # a gap in our data
 NOT_SAID = "Our data doesn't say who he is"
 MAY_BE_KEPT = "The team could also have matched salaries in an earlier move here, and then it still has it"
 NOT_THE_PLAYER = "It is lost if the player it's for was in an earlier trade, and our data doesn't say who that is"
@@ -61,6 +61,9 @@ def facts(league: League, deal: Deal) -> list[Fact]:
     def add(question: str, player: str, what: str, team: str = "") -> None:
         found.append(Fact(_key(question, player, team), "L15", what, None, "", (), question=question))
 
+    def by_the_cba(point: str, player: str, team: str = "") -> None:
+        found.append(settled_by_the_cba(_key(point, player, team), point))
+
     for team in deal.teams:
         sends = {player for parcel in deal.out_of(team) for player in parcel.players}
         gets = [player for parcel in deal.into(team) for player in parcel.players]
@@ -72,22 +75,19 @@ def facts(league: League, deal: Deal) -> list[Fact]:
             what = f"that the {name} don't send the player they used an injured player exception for"
             found.append(Fact(_key(WHO, "", team), "L15", what, None, "", (), why=NOT_SAID))
         if gets and ours:
-            what = "that a team over the first apron gets the extra $100,000 in an injured player exception"
-            only = "The CBA says so, and no other source we found does"
-            found.append(Fact(_key(EXTRA, "", team), "L15", what, None, "", (), why=only))
+            by_the_cba(EXTRA, "", team)
         for player in gets if ours else ():
             who = league.players[player].name
             if open_option(league, player):
                 add(OPTION, player, f"that {who}'s deal counts as running past this season while his option is open")
             if league.contract(player).unlikely_bonus != 0 or any(b.player == player for b in league.bonuses):
-                add(BONUSES, player, f"that {who}'s unlikely bonuses don't have to fit in an injured player exception")
+                by_the_cba(BONUSES, player)
         could_use = {e.injured_player for _, e in ours} if gets else set()
         for player in sorted(sends & could_use):
             what = f"that the {name} can use the exception for {league.players[player].name} in the trade he leaves in"
             add(SAME_TRADE, player, what, team)
         for player in sorted(sends & (could_use | {e.injured_player for e in _used(league, team)})):
-            what = f"that {league.players[player].name}'s pay can't bring anyone back once the exception for his "
-            add(HIS_PAY, player, what + "injury is used", team)
+            by_the_cba(HIS_PAY, player, team)
     return found
 
 

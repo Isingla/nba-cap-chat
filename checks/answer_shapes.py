@@ -29,6 +29,8 @@ LIST = ROOT / "checks" / "answer_shapes.txt"
 NEVER_SEEN = {
     # Sending one more player who is paid enough has always been a way to fix it.
     "trade.json#/$defs/team/properties/fix/oneOf/0/properties/or_send_more is empty",
+    # A bigger offer that we say isn't legal. None of today's own calls on signings says no.
+    "signing.json#/$defs/not_sure/properties/leans/items",
 }
 
 

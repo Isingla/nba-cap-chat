@@ -20,18 +20,20 @@ from .awards import Higher, higher_maximum
 from .certainty import Tried, weigh
 from .data import HardCap, League, Salary
 from .dead_money import part_of
-from .facts import FIRST, MOST_UNLIKELY, SECOND, figures, last_day, season_after
+from .facts import FIRST, MOST_UNLIKELY, SECOND, all_cited, figures, last_day, season_after
 from .matching import Amount, Doubt, Range
 from .own import Standing
-from .room import empty_spots, left_after_shrinking, maximum
+from .room import empty_spots, hold_facts, hold_ranges, left_after_shrinking, maximum
 from .sheet import DISPUTED_PAY, cap_sheet
 from .unconfirmed import (
+    Fact,
     also_unconfirmed,
     cleared_fact,
     exception_can_be_used,
     exception_is_open,
     facts_for,
     ranges_on,
+    settled_by_the_cba,
     trusting,
     years_fact,
 )
@@ -42,14 +44,11 @@ MID_LEVELS = {"full mid-level": "S4", "taxpayer mid-level": "S5", "room mid-leve
 SIZES = {"S4": "full_mid_level", "S5": "taxpayer_mid_level", "S6": "room_mid_level", "S7": "bi_annual"}
 LOCKED_BY = {"S4": FIRST, "S5": SECOND, "S7": FIRST}
 FIRST_CHOICES = ("S8", "S3", "S1", "S6", "S4", "S7", "S5", "L15")  # when two ways limit the team as much as each other
-MATCHES_BY_TEXT_ONLY = "S7"  # rule S14: only the CBA's own text says a team can match with it
+# What an offer sheet can't use, and what his old team can match it with (rules S12 and S14), as keys in League.trusted
+SHRINKS_FOR_A_SHEET, NO_MINIMUM_SHEET, BI_ANNUAL_MATCH = ("offer sheet in full",), ("minimum sheet",), ("S7 match",)
 TAXPAYER = Doubt("S5", "whether it used the taxpayer mid-level, which rules out its first-apron tools", missing=True)
-FULL_AMOUNT = Doubt(
-    "S12",
-    "whether an exception that has shrunk still has its full amount for a new offer sheet",
-    missing=True,
-    question="S12-full-amount-for-an-offer-sheet",
-)
+FULL_AMOUNT = Doubt("S12", "whether an exception that has shrunk is still whole for a new offer sheet", missing=True)
+WITH_A_BI_ANNUAL = Doubt("S14", "whether a team can match with a bi-annual exception", missing=True)
 NO_EXCEPTIONS_KNOWN = Doubt("S4", "which exceptions it has left", missing=True)
 
 
@@ -103,7 +102,7 @@ class _Tool:
     doubts: tuple[Doubt, ...] = ()
     barred_by: str | None = None
     shrunk: bool = False  # rule S12 has taken something off it
-    maybe_in_full: float = 0  # what it held before that, while it's open whether an offer sheet can still use it all
+    maybe_in_full: float = 0  # what it held before that, while we look at what the CBA says on a new offer sheet
     whole: float = inf  # the most it could ever hold, when we don't know how much is left
     rights: str | None = None  # rule S3: which Bird rights it uses
     steps_down: bool = False  # and whether the team first gives up early Bird rights for them
@@ -236,7 +235,7 @@ def _rooms(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
     fills = _fill_room(league, offer.team)
     own = sum(h["amount"] or 0 for h in held if h["player"] == offer.player)  # his own hold goes when he signs
     gap = amounts["cap"] - sheet["team_salary"]["at_least"] + own + (sheet["empty_spots"]["amount"] or 0)
-    unconfirmed = ranges_on(league, offer.team)
+    unconfirmed = ranges_on(league, offer.team) + hold_ranges(league, sheet, but=[offer.player])
     up, down = (sum(getattr(r, way) for r in unconfirmed) for way in ("up", "room"))
 
     def empty(renounced: Sequence[str]) -> int:
@@ -325,9 +324,9 @@ def _tools(league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_To
 
 
 def _in_full(tools: list[_Tool], league: League, sheet: dict, offer: Offer, amounts: dict) -> list[_Tool]:
-    """Rule S12: the tools for an offer sheet, if one can use what an exception held before it shrank."""
-    our_call = leans.settled(league, FULL_AMOUNT.question)
-    if our_call == leans.NOT_LEGAL or not any(tool.shrunk for tool in tools):
+    """Rule S12: the tools for an offer sheet, as if nothing said whether it can use what one held before it shrank.
+    The CBA says it can't, and this shows when that is what decides it."""
+    if SHRINKS_FOR_A_SHEET in league.trusted or not any(tool.shrunk for tool in tools):
         return tools
     deadline = replace(league, day=date.fromisoformat(amounts["trade_deadline"]))
     held = {(t.rule, t.key, t.renounces): t.limit for t in _tools(deadline, sheet, offer, amounts)}
@@ -335,7 +334,7 @@ def _in_full(tools: list[_Tool], league: League, sheet: dict, offer: Offer, amou
     for tool in tools:
         if tool.shrunk and tool.limit != inf:
             full = held.get((tool.rule, tool.key, tool.renounces), tool.limit)
-            tool = replace(tool, limit=full, shrunk=False) if our_call else replace(tool, maybe_in_full=full)
+            tool = replace(tool, maybe_in_full=full)
         found.append(tool)
     return found
 
@@ -354,11 +353,13 @@ def _with_rights(
     """The tools once we know what the team is to him. most is his maximum.
 
     Rule S14: an offer sheet needs what the CBA calls "Room". By its text the minimum exception isn't that, but a real
-    one was reported as paid with it, so that stays unclear. Rule S3: his own team keeps its longer deals and bigger
+    one was reported as paid with it, so it likely can't. Rule S3: his own team keeps its longer deals and bigger
     raises when it pays him from cap room, and its rights are one more tool.
     """
     if standing.restricted_by:
         tools = _in_full(tools, league, sheet, offer, amounts)
+        if NO_MINIMUM_SHEET in league.trusted:
+            return [replace(tool, barred_by="S14") if tool.rule == "S8" else tool for tool in tools]
         doubt = Doubt("S14", "whether an offer sheet can be paid with the minimum exception", missing=True)
         return [replace(tool, doubts=(*tool.doubts, doubt)) if tool.rule == "S8" else tool for tool in tools]
     if not standing.hold and not standing.maybe:
@@ -924,7 +925,7 @@ def _blank(league: League, team_id: str, player: str | None, name: str) -> dict:
         "counted_as",
     )
     move |= dict.fromkeys(empty)
-    move |= {"rests_on": [], "also_unconfirmed": [], "leans": []}
+    move |= {"rests_on": [], "by_the_cba": [], "also_unconfirmed": [], "leans": []}
     return move | {"other_ways": [], "more_ways": 0, "tried": [], "notes": [], "not_counted_yet": []}
 
 
@@ -1021,7 +1022,8 @@ def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, L
         return found, league
     years_known = free.years is not None
     free = replace(free, years=years, pay_last_season=own.last_pay(his_hold, free.pay_last_season))
-    facts = facts_for(league, [offer.team])
+    facts = facts_for(league, [offer.team]) + hold_facts(league, [offer.team], amounts)
+    facts += _offer_sheet_facts(league, offer)
     weighed = weigh(league, facts, lambda one: _work_out(one, offer, free, years_known, move, all_ways))
     rests_on = weighed.rests_on["way"]
     # If there is a way that only depends on the unconfirmed amounts we name, show that one
@@ -1030,6 +1032,7 @@ def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, L
     result = limits.how_sure(found.way, rests_on=bool(rests_on), our_call=weighed.is_our_call("way"))
     move = found.move | {"leans": [leans.plain(question) for question in weighed.leans]}
     named = [fact.plain() for fact in rests_on] if result != limits.UNCLEAR else []
+    move["by_the_cba"] = all_cited(move["checks"], weighed.by_the_cba["way"] if result != limits.UNCLEAR else ())
     move |= {"rests_on": named + [fact for check in move["checks"] for fact in check.get("rests_on", ())]}
     if move["way"]:
         move |= limits.if_pay_is_off(move, weighed.if_off("way").move)
@@ -1041,6 +1044,17 @@ def _sign(league: League, offer: Offer, all_ways: bool = False) -> tuple[dict, L
         move |= {"first_day": _first_day(league, offer, move)}
         return move | {"after": None, "conditions": [], "match": None, "counted_as": None}, league
     return move, replace(found.after, trusted=league.trusted, leaning=league.leaning)
+
+
+def _offer_sheet_facts(league: League, offer: Offer) -> list[Fact]:
+    """What decides if another team's restricted free agent can sign an offer sheet, besides the amounts."""
+    if not own.standing(league, offer.team, offer.player).restricted_by:
+        return []
+    what = "that a team can't pay for an offer sheet with only the minimum exception"
+    return [
+        settled_by_the_cba(SHRINKS_FOR_A_SHEET, "S12-new-offer-sheet"),
+        Fact(NO_MINIMUM_SHEET, "S14", what, None, "", (), question="S14-minimum-for-an-offer-sheet"),
+    ]
 
 
 def _first_day(league: League, offer: Offer, move: dict) -> dict | None:
@@ -1209,7 +1223,7 @@ def turning_points(league: League, team: str, player: str, seasons: int) -> set[
     amounts, free, hold = figures(league.season), league.free_agents[player], own.hold_on(league, player)
     years = hold.years if free.years is None and hold else free.years
     any_years = _years_he_may_have(league, player, amounts) if years is None else [years]
-    league = trusting(league, facts_for(league, [team]))
+    league = trusting(league, facts_for(league, [team]) + hold_facts(league, [team], amounts))
     points = set().union(*(_turning_points(league, team, replace(free, years=n), seasons, amounts) for n in any_years))
     return points | (set(amounts["maximum_by_years"].values()) if years is None else set())
 
@@ -1247,7 +1261,8 @@ def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | N
         found = _can_match(one, offer, deal, hold, years, most, amounts, until)
         return Tried(found, limits.LEGAL, {"can": found["can"]})  # it's a note, so it has no verdict of its own
 
-    facts = facts_for(league, [hold.team])
+    facts = facts_for(league, [hold.team]) + hold_facts(league, [hold.team], amounts)
+    facts.append(settled_by_the_cba(BI_ANNUAL_MATCH, "S14-bi-annual-match"))
     weighed = weigh(league, facts, look)
     found = weighed.surest("can") if weighed.best["can"] == "yes" else weighed.best
     rests_on = weighed.rests_on["can"] if found["can"] != "not sure" else []
@@ -1255,7 +1270,9 @@ def _match(league: League, offer: Offer, deal: _Deal, hold: Hold, years: int | N
     if found["way"]:
         ours, other = (one | {"lock": _lock_of(one["way"])} for one in (found, weighed.if_off("can")))
         found = found | (limits.if_pay_is_off(ours, other) if other["way"] else {})
-    return found | {"ban": ban, "rests_on": [fact.plain() for fact in rests_on], "also_unconfirmed": also}
+    by_the_cba = weighed.by_the_cba["can"] if found["can"] != "not sure" else []
+    found |= {"ban": ban, "rests_on": [fact.plain() for fact in rests_on], "by_the_cba": by_the_cba}
+    return found | {"also_unconfirmed": also}
 
 
 def _ban_on_matching(league: League, team: str, player: str, until: dict[str, str]) -> dict | None:
@@ -1271,9 +1288,9 @@ def _ban_on_matching(league: League, team: str, player: str, until: dict[str, st
 def _blank_match(league: League, team: str, until: dict[str, str]) -> dict:
     """The answer about matching with nothing worked out yet. It says no, as for a team that is barred."""
     about = {"rule": "S14", "team": {"id": team, "name": league.teams[team].full_name}, "until": until, "can": "no"}
-    about |= {"ban": None, "way": None, "lock_if_off": None, "way_if_off": None, "one_source": False}
+    about |= {"ban": None, "way": None, "lock_if_off": None, "way_if_off": None}
     about |= {"waives_first": False, "not_shrunk": False}
-    return about | {"unclear": [], "rests_on": [], "also_unconfirmed": []}
+    return about | {"unclear": [], "rests_on": [], "by_the_cba": [], "also_unconfirmed": []}
 
 
 def _lock_of(way: dict | None) -> dict | None:
@@ -1293,21 +1310,24 @@ def _can_match(
     """Rule S14: whether his old team could match the offer sheet, as things stand. until is how long it has.
 
     It can use its rights, the minimum exception or what the CBA calls "Room" (XI 5(c)): cap room, a mid-level or a
-    bi-annual (Article I). Only the CBA's text says that about a bi-annual, so that comes last. None of it has shrunk
-    (VII 6(n)(4)), so its tools are read as they were on the trade deadline. years is None if we don't know them.
+    bi-annual (Article I). None of it has shrunk (VII 6(n)(4)), so its tools are read as they were on the trade
+    deadline. The holds of its first-round picks have, so they are read as they are today. years is None if we don't
+    know them.
     """
     team, theirs = league.teams[hold.team], replace(offer, team=hold.team)
-    whole = replace(league, day=min(league.day, date.fromisoformat(amounts["trade_deadline"])))
+    whole = replace(league, day=min(league.day, date.fromisoformat(amounts["trade_deadline"])), holds_on=league.day)
     sheet, standing = cap_sheet(whole, team), Standing(hold=hold)
     tools = [tool for tool in _tools(whole, sheet, theirs, amounts) if tool.rule != "L15"]
     tools = _with_rights(
         tools, whole, sheet, theirs, standing, 2 if years is None else years, most, amounts, matching=True
     )
+    if BI_ANNUAL_MATCH not in league.trusted:
+        tools = [replace(t, doubts=(*t.doubts, WITH_A_BI_ANNUAL)) if t.rule == "S7" else t for t in tools]
     before = _without_offer(_apron(whole, sheet), sheet, offer.player)
     ways = [
         _try(whole, sheet, tool, deal, False, before, amounts, limits.used_taxpayer(whole, sheet)) for tool in tools
     ]
-    ways.sort(key=lambda way: (way.tool.rule == MATCHES_BY_TEXT_ONLY, _limits_least(whole, way)))
+    ways.sort(key=lambda way: _limits_least(whole, way))
     best = next((way for way in ways if way.result == "works"), None)
     can = own.can_match([way.result for way in ways])
     doubts = [doubt for way in ways if way.result == "unclear" for doubt in way.doubts]
@@ -1325,7 +1345,6 @@ def _can_match(
     return _blank_match(league, team.id, until) | {
         "can": can,
         "way": _said(whole, best, deal, years is not None) if can == "yes" else None,
-        "one_source": can == "yes" and best.tool.rule == MATCHES_BY_TEXT_ONLY,
         "waives_first": roster["result"] == "waive first" and can != "no",
         "not_shrunk": whole.day != league.day and can != "no",
         "unclear": limits.plain(doubts if can == "not sure" else []),
@@ -1375,7 +1394,8 @@ def let_go_from_a_big_deal(league: League, player: str, amounts: dict) -> bool:
 
 def rules_in(move: dict) -> set[str]:
     """Every rule the answer rests on."""
-    rules = {part["rule"] for key in ("unclear", "rests_on", "leans", "conditions", "notes") for part in move[key]}
+    about = "unclear", "rests_on", "by_the_cba", "leans", "conditions", "notes"
+    rules = {part["rule"] for key in about for part in move[key]}
     rules |= {check["rule"] for check in move["checks"] if check["result"] != "pass" or check.get("note")}
     for way in filter(None, [move["way"], *move["other_ways"], *move["tried"]]):
         rules |= {"S2"} if way["rule"] == "S3" else set()

@@ -33,6 +33,7 @@ def combine(moves: Sequence[dict]) -> dict | None:
         if not any(salary["what"] in fact["what"] and salary["figure"] == fact["figure"] for fact in rests_on)
     ]
     found |= {"rests_on": rests_on, "also_unconfirmed": also, "leans": leans}
+    found["by_the_cba"] = _every(moves, "by_the_cba")
     found |= {part: _shared(moves, part) for part in ("unclear", "notes", "other_ways")}
     found["more_ways"] = found["more_ways"] or 0
     found["deal"] = {

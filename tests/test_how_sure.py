@@ -726,7 +726,7 @@ def test_two_of_our_own_calls_in_one_trade_give_cant_tell(needs, one_side, words
 def test_every_call_in_the_list_is_one_the_code_asks_about():
     asked = {"T19-pick-that-might-not-go", *QUESTIONS.values()}
     on_claims = {"S13-waiver-claim", "S16-unlikely-bonuses"}  # tests/test_waivers.py switches these on and off
-    on_signings = {"S3-step-down-while-restricted", "S12-full-amount-for-an-offer-sheet"}  # tests/test_signing_own.py
+    on_signings = {"S3-step-down-while-restricted"}  # tests/test_signing_own.py
     on_cash = {"M4-promised-cash", "T19-promised-cash"}  # tests/test_trade_promised_cash.py
     on_picks = {"P6-first-back-and-cash"}  # tests/test_trade_picks.py
     assert set(facts.questions()) == asked | on_claims | on_signings | on_cash | on_picks and all(

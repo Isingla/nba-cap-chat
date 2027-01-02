@@ -38,7 +38,7 @@
     "check": {
       "description": "What every check on a team has.",
       "type": "object",
-      "required": ["result", "rests_on", "leans"],
+      "required": ["result", "rests_on", "by_the_cba", "leans"],
       "properties": {
         "result": {"$ref": "shared.json#/$defs/result"},
         "rests_on": {
@@ -46,6 +46,7 @@
           "type": "array",
           "items": {"$ref": "shared.json#/$defs/fact"}
         },
+        "by_the_cba": {"type": "array", "items": {"$ref": "shared.json#/$defs/by_the_cba"}},
         "leans": {
           "type": "array",
           "items": {"description": "The id of our own call that it needs.", "type": "string"}
@@ -803,7 +804,7 @@
       "type": "object",
       "required": [
         "team", "broken", "other_teams", "sends", "gets", "sends_assets", "gets_assets", "checks", "counts",
-        "rests_on", "also_unconfirmed", "unclear", "fix", "locks", "lock_if_off", "way_if_off", "gives_up_if_off",
+        "rests_on", "by_the_cba", "also_unconfirmed", "unclear", "fix", "locks", "lock_if_off", "way_if_off", "gives_up_if_off",
         "cash_lock", "without_trade_bonuses", "after", "next_season", "after_season"
       ],
       "properties": {
@@ -898,6 +899,7 @@
           "type": "array",
           "items": {"$ref": "shared.json#/$defs/fact"}
         },
+        "by_the_cba": {"type": "array", "items": {"$ref": "shared.json#/$defs/by_the_cba"}},
         "also_unconfirmed": {"type": "array", "items": {"$ref": "shared.json#/$defs/unconfirmed"}},
         "unclear": {"type": "array", "items": {"$ref": "shared.json#/$defs/fact"}},
         "fix": {

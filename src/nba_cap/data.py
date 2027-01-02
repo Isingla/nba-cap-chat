@@ -137,6 +137,9 @@ class League:
     # Only set while a move is being worked out (certainty.py): unconfirmed facts taken as right, and our own calls.
     # Only ask if something is in them, or add to them: remember.py puts its own kind here, which does nothing else
     trusted: frozenset[tuple[str, ...]] = frozenset()
+    holds_on: date | None = (
+        None  # the day first-round picks' holds are read on, while `day` is moved for something else
+    )
     leaning: frozenset[str] = frozenset()
     # Only set between made-up moves: teams one of them leaves with too many players, until they waive someone (T15)
     owes_waivers: frozenset[str] = frozenset()

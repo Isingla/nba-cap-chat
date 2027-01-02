@@ -1,6 +1,8 @@
 """Fail if the rules list in rules/rules.json is incomplete, or a quote was never matched to its source.
 
-It also checks our own calls on unclear rules (each rule's "leans") and how they turned out (rules/scorecard.json).
+It also checks our own calls on unclear rules (each rule's "leans") and how they turned out (rules/scorecard.json), and
+what the official CBA settles by itself (each rule's "outright"). That needs a second reader who called the passage
+outright too. Without one it fails, so nothing in the code can be firm on the CBA alone without it.
 
 python3 checks/rules.py                  check the list
 python3 checks/rules.py --page           rewrite rules/README.md after changing the list
@@ -41,6 +43,8 @@ LINK = re.compile(r"https://[\w.-]+\.\w+/\S*")
 LEAN_LINK = re.compile(r"https?://[\w.-]+\.\w+/\S*")  # one old guide only answers without the s
 LEANS = {"legal", "not legal"}
 CALLS = {f"we say {lean}" for lean in LEANS}
+THE_CBA = "https://atlhawksfanatic.github.io/"  # a public copy of it. Guides, by-laws and the NBA's summaries aren't it
+QUESTION_ID = re.compile(r"\"([A-Z]\d{1,2}(?:-[a-z0-9]+)+)\"")
 RULE_ID = re.compile(r"\b[A-Z]\d{1,2}\b")
 
 
@@ -87,10 +91,50 @@ def likely_problems(rule_id: str, likely: dict) -> list[str]:
     return [f"likely {likely.get('id')}: {problem}" for problem in found]
 
 
+def outright_problems(rule_id: str, point: dict, matched: set[str], copied: set[str]) -> list[str]:
+    """What the CBA says outright, which is enough for a firm answer by itself. It needs the article, its exact words,
+    and a second reader who hadn't seen our answer and called it outright too."""
+    found = [f"{part} is missing" for part in ("question", "says") if not str(point.get(part) or "").strip()]
+    if not re.fullmatch(rf"{re.escape(rule_id)}(-[a-z0-9]+)+", str(point.get("id"))):
+        found.append(f"id must look like {rule_id}-unused-option")
+    if not str(point.get("article") or "").startswith("Article "):
+        found.append("article must name where the CBA says it, such as Article VII 6(j)(7)")
+    quotes = point.get("quotes") or []
+    if not quotes:
+        found.append("quotes is missing: give the CBA's exact words")
+    if not all(str(link).startswith(THE_CBA) for link in [point.get("url"), *(q.get("url") for q in quotes)]):
+        found.append("every link has to be to the CBA itself. Nothing else is enough alone")
+    found += [problem for quote in quotes if (problem := quote_problem(quote, matched, copied))]
+    second = point.get("second_reader") or {}
+    if second.get("result") != "outright" or not is_day(str(second.get("date") or "")):
+        found.append("no second reader called it outright, with a date. Then it can only be likely")
+    return [f"outright {point.get('id')}: {problem}" for problem in found]
+
+
+def quote_problem(quote: dict, matched: set[str], copied: set[str]) -> str | None:
+    text = (quote.get("text") or "").strip()
+    if not text:
+        return "a quote is empty"
+    if quote.get("unmatched") and quote["url"] in copied:
+        return f'the quote "{text[:50]}" has a saved copy, so it must be matched. Remove "unmatched"'
+    if not quote.get("unmatched") and fingerprint(quote) not in matched:
+        return f'the quote "{text[:50]}" was not matched to its source. Run --match'
+    return None
+
+
+def code_problems(root: Path, listed: list[dict]) -> list[str]:
+    """Every question the code names has to be on the list, and everything the CBA settles has to be used in it."""
+    asked = {name for file in (root / "src").rglob("*.py") for name in QUESTION_ID.findall(file.read_text())}
+    known = {one["id"] for rule in listed for kind in ("leans", "likely", "outright") for one in rule.get(kind, [])}
+    settled = {one["id"] for rule in listed for one in rule.get("outright", [])}
+    found = [f"{name}: the code names this question, but rules.json doesn't have it" for name in sorted(asked - known)]
+    return found + [f"outright {name}: nothing in the code uses it" for name in sorted(settled - asked)]
+
+
 def side_problems(rule_id: str, lean: dict, field: str) -> list[str]:
     """What is wrong with either kind. field is where it says which way it goes."""
     found = [f"{part} is missing" for part in ("question", "would_settle") if not str(lean.get(part) or "").strip()]
-    if not re.fullmatch(rf"{re.escape(rule_id)}(-[a-z]+)+", str(lean.get("id"))):
+    if not re.fullmatch(rf"{re.escape(rule_id)}(-[a-z0-9]+)+", str(lean.get("id"))):
         found.append(f"id must look like {rule_id}-two-groups")
     if lean.get(field) not in LEANS:
         found.append(f"{field} must be one of: {', '.join(sorted(LEANS))}")
@@ -146,14 +190,10 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str], copied: set[str]
         found.append("quotes is missing: give an exact quote, or say why there is none in no_quote, not both")
     for quote in quotes:
         text = (quote.get("text") or "").strip()
-        if not text:
-            found.append("a quote is empty")
-        elif quote.get("url") not in [s.get("url") for s in sources]:
+        if text and quote.get("url") not in [s.get("url") for s in sources]:
             found.append(f'the link of the quote "{text[:50]}" isn\'t in its sources')
-        elif quote.get("unmatched") and quote["url"] in copied:
-            found.append(f'the quote "{text[:50]}" has a saved copy, so it must be matched. Remove "unmatched"')
-        elif not quote.get("unmatched") and fingerprint(quote) not in matched:
-            found.append(f'the quote "{text[:50]}" was not matched to its source. Run --match')
+        elif problem := quote_problem(quote, matched, copied):
+            found.append(problem)
 
     second = rule.get("second_check") or {}
     if second.get("result") not in RESULTS:
@@ -167,6 +207,8 @@ def rule_problems(rule: dict, ids: set[str], matched: set[str], copied: set[str]
         found += lean_problems(str(rule.get("id")), lean)
     for likely in rule.get("likely", []):
         found += likely_problems(str(rule.get("id")), likely)
+    for point in rule.get("outright", []):
+        found += outright_problems(str(rule.get("id")), point, matched, copied)
     mentioned = set(RULE_ID.findall(re.sub(r"https?://[^\s)]+", "", json.dumps({**rule, "quotes": [], "sources": []}))))
     found += [f"mentions {other}, which isn't on the list" for other in sorted(mentioned - ids)]
     return [f"{rule.get('id') or rule.get('name') or 'a rule'}: {problem}" for problem in found]
@@ -185,8 +227,11 @@ def problems(root: Path = ROOT) -> list[str]:
         found.append(f"the list has {say_counts(counts)}. It should have {say_counts(COUNTS)}")
     for rule in listed:
         found += rule_problems(rule, set(ids), matched, copied)
-    leans = [lean.get("id") for rule in listed for lean in rule.get("leans", [])]
-    found += [f"lean {i}: this id is used twice" for i in sorted({i for i in leans if i and leans.count(i) > 1})]
+    asked = [one.get("id") for rule in listed for kind in ("leans", "likely", "outright") for one in rule.get(kind, [])]
+    found += [
+        f"{i}: this id is used twice under leans, likely or outright"
+        for i in sorted({i for i in asked if i and asked.count(i) > 1})
+    ]
     card = root / "rules" / "scorecard.json"
     found += scorecard_problems(json.loads(card.read_text())) if card.exists() else ["rules/scorecard.json is missing"]
     page = root / "rules" / "README.md"
@@ -202,7 +247,9 @@ def say_counts(counts: dict) -> str:
 def record(root: Path, copies: Path) -> list[str]:
     """Write rules/matched.json and return the quotes that weren't found."""
     missing, sources = [], []
-    quotes = [(rule["id"], quote) for rule in load(root) for quote in rule.get("quotes") or []]
+    listed = load(root)
+    quotes = [(rule["id"], quote) for rule in listed for quote in rule.get("quotes") or []]
+    quotes += [(one["id"], quote) for rule in listed for one in rule.get("outright", []) for quote in one["quotes"]]
     for url, entry in sorted(json.loads((copies / "copies.json").read_text()).items()):
         raw = (copies / entry["file"]).read_bytes()
         source = plain(raw.decode())
@@ -241,6 +288,16 @@ def render_lean(lean: dict) -> list[str]:
     ]
 
 
+def render_outright(point: dict) -> list[str]:
+    second = point["second_reader"]
+    words = "; ".join(f'"{quote["text"]}" ([source]({quote["url"]}))' for quote in point["quotes"])
+    return [
+        f"- **Settled by the CBA itself:** {point['says']}. {point['article']}",
+        f"  - **Its words:** {words}",
+        f"  - **Blind second reader:** called it {second['result']} too. {second['date']}. {second['note']}",
+    ]
+
+
 def render_rule(rule: dict) -> str:
     lines = [f"### {rule['id']}. {rule['name']}", "", rule["summary"], ""]
     lines.append(f"- **Kind:** {rule['kind']}. **Season:** {rule['season']}")
@@ -262,6 +319,7 @@ def render_rule(rule: dict) -> str:
     lines.append(f"- **Source:** {links(rule['sources'])}")
     if rule.get("second_sources"):
         lines.append(f"- **Second source:** {links(rule['second_sources'])}")
+    lines += [line for point in rule.get("outright", []) for line in render_outright(point)]
     lines += [f"- **Not confirmed:** {text}" for text in rule.get("not_confirmed") or []]
     lines += [line for lean in (*rule.get("leans", []), *rule.get("likely", [])) for line in render_lean(lean)]
     second = rule["second_check"]
@@ -284,6 +342,8 @@ def render(listed: list[dict]) -> str:
         "Quotes were compared word for word with a saved copy, ignoring only capitals, "
         'spaces, dashes and the style of quote marks. "Blind second answer" means that someone who had not seen ours '
         "worked the rule out again.",
+        "What the CBA itself says outright is enough for a firm answer, once a second reader who hadn't seen ours has "
+        "called the passage outright too. Those points are marked. Anything we had to interpret is at most likely.",
         "The CBA links go to a public web copy of the CBA, not an official site. On 2026-12-29 every quote "
         "from it but one, a table row in T4, was also found in the official PDF. The by-laws are the June 2024 ones.",
         "## Not fully confirmed",
@@ -309,7 +369,7 @@ def main(args: list[str]) -> int:
         print(__doc__)
         return 2
     else:
-        found = problems()
+        found = problems() + code_problems(ROOT, load(ROOT))
         for rule in load(ROOT):
             if (rule.get("second_check") or {}).get("result") == "disagrees":
                 print(f"NEEDS PERSON: {rule['id']}: {rule['second_check'].get('note', 'the two answers disagree')}")

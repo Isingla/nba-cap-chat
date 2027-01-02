@@ -1,6 +1,7 @@
 """Facts from the repo's rules folder: cap figures by season, and the rules an answer cites."""
 
 import json
+from collections.abc import Iterable
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -51,6 +52,28 @@ def both_sides(question: str) -> dict:
     """What is for and against an unclear reading of a rule that we call likely, and what would settle it."""
     found = next(q for rule in _rules().values() for q in rule.get("likely", []) if q["id"] == question)
     return {key: found[key] for key in ("question", "for", "against", "would_settle", "sure_way", "second_check")}
+
+
+@cache
+def _outright() -> dict:
+    return {one["id"]: one | {"rule": id_} for id_, rule in _rules().items() for one in rule.get("outright", [])}
+
+
+def by_the_cba(point: str) -> dict:
+    """What the official CBA says outright, which is enough for a firm answer by itself, and the article it's in."""
+    found = _outright()[point]
+    return {key: found[key] for key in ("id", "rule", "says", "article", "url")}
+
+
+def cited(points: Iterable[str]) -> list[dict]:
+    """What the CBA says outright on each of these points, once each."""
+    return [by_the_cba(point) for point in dict.fromkeys(points)]
+
+
+def all_cited(checks: Iterable[dict], others: Iterable[dict] = ()) -> list[dict]:
+    """The same for a whole move: what its checks cite, and the others, once each."""
+    found = [*others, *(point for check in checks for point in check.get("by_the_cba", ()))]
+    return list({point["id"]: point for point in found}.values())
 
 
 def is_rule(rule_id: object) -> bool:

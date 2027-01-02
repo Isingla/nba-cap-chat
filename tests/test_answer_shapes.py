@@ -143,12 +143,6 @@ def test_a_signings_lock_that_may_be_avoided(ask_after):
     assert (move["lock"]["rule"], move["lock"]["may_be_avoided_by"]) == ("S4", ["S3"])
 
 
-def test_the_most_it_can_offer_when_a_dollar_more_is_our_own_call(ask_after):
-    edits = [RESTRICTED, ("league.json", '"2026-12-26"', '"2027-02-15"')]
-    (move,) = ask_after("sign", "Gulls", "Dovetail", "most", 2, edits=edits)["moves"]
-    assert [call["rule"] for call in move["most_offer"]["above"]["leans"]] == ["S12"]
-
-
 # A field that changes
 
 

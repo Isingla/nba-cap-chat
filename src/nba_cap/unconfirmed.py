@@ -10,7 +10,7 @@ from math import inf
 
 from .assets import DISABLED, CapException, FreeAgent, LetGo
 from .data import UNLESS_CLAIMED, League, Salary
-from .facts import both_sides, day_in_words, figures, season_after, season_of
+from .facts import both_sides, by_the_cba, day_in_words, figures, season_after, season_of
 from .judge import MINIMUM, SITES, site
 from .matching import Doubt, Range
 
@@ -40,12 +40,18 @@ class Fact:
     whose: str = ""  # what the number is, such as "Ann's salary"
     question: str | None = None  # an unclear rule, with both sides in rules.json
     why: str = ""  # why it isn't confirmed, in place of whose number it is
+    outright: str | None = None  # a point the CBA settles by itself (facts.by_the_cba), so nothing is open
 
     def plain(self) -> dict:
         figure = {"amount": self.amount, "source": self.source, "links": list(self.links), "off_by": self.off_by}
         about = {"rule": self.rule, "what": self.what, "missing_fact": True, "link": None, "question": self.question}
         about |= {"why": self.why} if self.why else {}
         return about | {"figure": figure} | ({"both_sides": both_sides(self.question)} if self.question else {})
+
+
+def settled_by_the_cba(key: tuple[str, ...], point: str) -> Fact:
+    """A point of a rule that the CBA says outright, so that an answer which needs it can name the article."""
+    return Fact(key, by_the_cba(point)["rule"], "", None, "", (), outright=point)
 
 
 def links_in(source: str) -> tuple[str, ...]:
@@ -64,13 +70,6 @@ def let_go_fact(league: League, one: LetGo, did: str) -> Fact:
     """That a team bought a player out or stretched him, when that isn't confirmed. did is which, in words."""
     what = f"that the {league.teams[one.team].name} {did}"
     return Fact(("let go", one.team, one.player), "L9", what, None, one.going_by, links_in(one.source))
-
-
-def unused_option_fact(league: League, one: LetGo) -> Fact:
-    """That the CBA's "any Option Year" also means one nobody picked up. No second source says so (rule L9)."""
-    what = "that an option year nobody used counts as the last season of the deal "
-    what += f"{league.players[one.player].name} had with the {league.teams[one.team].name}"
-    return Fact(("unused option", one.team, one.player), "L9", what, None, "our own reading of the CBA", ())
 
 
 def _two_way_end_key(player: str) -> tuple[str, ...]:

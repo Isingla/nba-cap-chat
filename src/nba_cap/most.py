@@ -8,7 +8,7 @@ from functools import cache
 
 from . import two_way
 from .data import League
-from .facts import figures
+from .facts import all_cited, figures
 from .limits import CANT_TELL, LEGAL_VERDICTS
 from .own import BIGGER_RAISE, LONGER, RAISE
 from .signing import MINIMUM, Offer, sign, turning_points
@@ -71,6 +71,9 @@ def most_offer(league: League, asked: AskedMost, all_ways: bool = False) -> tupl
     found["later"] = _later(league, asked, tried, best[0] if best else 0)
     if best:
         move, after = sign(league, Offer(asked.team, asked.player, *best), all_ways)
+        more = check(best[0] + 1, best[1])
+        if more["verdict"] == "not legal":  # what the CBA alone settles there is why this is the most
+            move["by_the_cba"] = all_cited([more], move["by_the_cba"])
         return move | {"most_offer": found}, after
     found["up_to"] = _above(tried, check, 0)
     # An offer that wasn't worked out, because of his years, says no more than the minimum does

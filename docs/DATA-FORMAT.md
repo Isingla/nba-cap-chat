@@ -218,8 +218,8 @@ in the last year whom the team owes nothing only shows if he is here, so a missi
 | `ended` | The day his deal ended: when he cleared waivers, or the last day of a 10-day deal. The first day that can be if nobody knows the hour he was waived |
 | `stretched` | `yes` if the team spread what it owes him over more years, `no`, or empty when we don't know |
 | `bought_out` | `yes` if he gave up pay to be let go, `no`, or empty when we don't know |
-| `deal_ends` | The last season of that deal. Write `2026-27, an unused option` if that is an option year nobody had picked up: after a stretch the answer is then "likely not legal", and after a buyout "can't tell" once a year has passed. Can be empty if he was neither |
-| `going_by` | Whose word it is that he was bought out or stretched, while that isn't confirmed. Empty when it is, and when nobody has said anything |
+| `deal_ends` | The last season of that deal. Write `2026-27, an unused option` if that is an option year nobody had picked up: after a stretch the answer is then "not legal", because the CBA counts that year too, and after a buyout "can't tell" once a year has passed. Can be empty if he was neither |
+| `going_by` | Whose word it is that he was bought out or stretched, or how long that deal ran, while that isn't confirmed. Empty when it is, and when nobody has said anything |
 | `source` | Never empty |
 
 ## awards.csv

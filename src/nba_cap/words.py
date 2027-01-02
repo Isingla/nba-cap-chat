@@ -108,7 +108,9 @@ def _hard_cap(hard_cap: dict, rules: dict) -> list[str]:
 
 def _hold_note(hold: dict) -> str:
     offer = f", {_money(hold['offer'])} offer counts toward the aprons" if hold["offer"] else ""
-    return f"unsigned, {hold['kind']}{offer}"
+    whole = hold["if_not_smaller"]
+    less = f", likely smaller each day since January 10. If not, {_money(whole)} (rule M6)" if whole is not None else ""
+    return f"unsigned, {hold['kind']}{offer}{less}"
 
 
 def _holds(sheet: dict) -> list[str]:
@@ -638,6 +640,14 @@ def _both_sides(fact: dict, both: dict) -> str:
     return "\n  ".join(said)
 
 
+def _by_the_cba(points: list[dict]) -> list[str]:
+    """What only the official CBA settles, with the article. That is enough, because it says it outright."""
+    return [
+        f"The CBA itself settles this: {one['says']} (rule {one['rule']}, CBA {one['article']}). {one['url']}"
+        for one in points
+    ]
+
+
 def _reasons(side: list[dict]) -> str:
     return "; ".join(f"{one['text']}{f' ({url})' if (url := one.get('url')) else ''}" for one in side)
 
@@ -987,7 +997,7 @@ def _trade_date(check: dict) -> str:
         until = _day(check["first_day"]) if check["first_day"] else f"the day after {whose} last Finals game"
         return f"NOT LEGAL: The {check['by']} traded {name} away {when}. They can't get him back until {until} {rule}."
     if check["why"] == "has to wait":
-        return f"NOT LEGAL: {name} can't be traded until {_day(check['first_day'])} {rule}."
+        return f"{_not_legal(check)}: {name} can't be traded until {_day(check['first_day'])} {rule}."
     if check["why"] == "still in the playoffs":
         return f"NOT LEGAL: {name} can't be traded while the {check['team_name']} are still in the playoffs {rule}."
     if check["why"] == "deal could end":
@@ -1098,7 +1108,7 @@ def _move(move: dict) -> list[str]:
         lines += _picks_and_cash(team)
         lines += _counts(team) + _after_season(team["after_season"])
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
-        lines += [_basis(fact) for fact in team["rests_on"] if fact["figure"]]
+        lines += [_basis(fact) for fact in team["rests_on"] if fact["figure"]] + _by_the_cba(team["by_the_cba"])
         lines += _also_unconfirmed(team["also_unconfirmed"]) + _gives_up_if_off(team["gives_up_if_off"])
         lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]

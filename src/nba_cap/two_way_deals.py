@@ -14,7 +14,7 @@ from . import dates, draft_rights, limits, own, two_way_seasons
 from .assets import NO_OFFER, TRADED, WAIVED, Departure, FreeAgent, RequiredOffer, TradeFacts, TwoWaySeason
 from .certainty import named
 from .data import HardCap, League, Salary
-from .facts import FIRST, day_in_words, figures, last_day, season_after, season_start
+from .facts import FIRST, all_cited, cited, day_in_words, figures, last_day, season_after, season_start
 from .matching import Doubt
 from .sheet import cap_sheet
 from .signing import _blank, _buyout, _holds_without, _notes, _status_doubts, who_traded_him_away
@@ -23,6 +23,7 @@ from .unconfirmed import Fact, cleared_fact, links_in, salary_facts, salary_key,
 LONGEST = 2  # seasons, II 11(d)
 YEARS = 4  # he needs fewer than this many in the league for the whole deal, II 11(e)(ii)
 WAIT = 30  # days before he can be traded, rule T11
+TWO_WAY_TOO = "S13-two-way-deals"  # what the CBA says outright, in rules.json
 OUR_READING = "our own reading of the CBA"
 GUESS = "our own guess, because our data doesn't say if he signed such an offer"
 DID = {WAIVED: "waived him", TRADED: "traded him away"}
@@ -84,6 +85,7 @@ def sign_two_way(league: League, offer: TwoWayOffer, all_ways: bool = False) -> 
     rests_on = [fact.plain() for fact in found.facts]
     rests_on += [f for check in checks for f in check.get("rests_on", ())] if verdict != "not legal" else []
     move |= {"verdict": verdict, "checks": checks, "unclear": limits.plain(found.doubts), "rests_on": rests_on}
+    move["by_the_cba"] = all_cited(checks, cited(found.by_the_cba))
     move |= {"notes": [*(n for n in _notes(league, free, amounts) if n["note"] == "clears waivers"), *found.notes]}
     tradeable = after.trade_facts[offer.player].tradeable_from
     move["deal"] = {"two_way": True, "pays": pay(league, amounts), "counts": 0, "unlikely_bonuses": 0, "top_up": 0}
@@ -102,7 +104,7 @@ def sign_two_way(league: League, offer: TwoWayOffer, all_ways: bool = False) -> 
     move["after"] |= {"lines": sheet["lines"], "apron_salary": sheet["apron_salary"]}
     if found.lock:
         new = before_sheet["hard_cap"]["line"] != FIRST
-        about = limits.plain([found.lock])[0]
+        about = next(iter(limits.plain([found.may_lock] if found.may_lock else [])), None)
         lock = {"line": FIRST, "rule": "S13", "may_be_avoided_by": [], "depends_on": about}
         move["lock"] = lock if new else None
         after = _locked(after, offer, name) if new else after
@@ -110,14 +112,17 @@ def sign_two_way(league: League, offer: TwoWayOffer, all_ways: bool = False) -> 
 
 
 class _Found:
-    """What the rules came to so far. facts are the unconfirmed ones a yes rests on, and lock why it may bring one."""
+    """What the rules came to so far. facts are the unconfirmed ones a yes rests on, and by_the_cba the points only the
+    CBA settles. lock is whether it brings one, and may_lock what isn't known about that."""
 
     def __init__(self) -> None:
         self.checks: list[dict] = []
         self.doubts: list[Doubt] = []
         self.facts: list[Fact] = []
         self.notes: list[dict] = []
-        self.lock: Doubt | None = None
+        self.by_the_cba: list[str] = []
+        self.lock = False
+        self.may_lock: Doubt | None = None
 
     def broken(self, rule: str, why: str, facts: tuple[Fact, ...] = (), **more: object) -> None:
         check = {"about": "two-way deal", "rule": rule, "why": why, "result": "likely broken" if facts else "broken"}
@@ -336,8 +341,8 @@ def _other_teams(league: League, signed: RequiredOffer, free: FreeAgent, found: 
 
 
 def _big_deal(league: League, offer: TwoWayOffer, free: FreeAgent, sheet: dict, amounts: dict, found: _Found) -> None:
-    """Rule S13, for a two-way deal by our reading: a team over the first apron can't sign someone let go this season
-    from a deal bigger than the full mid-level, and one that does is locked under it."""
+    """Rule S13, which names every kind of contract (VII 2(e)(4), Article I): a team over the first apron can't sign
+    someone let go this season from a deal bigger than the full mid-level, and one that does is locked under it."""
     big = _buyout(league, free, amounts)
     if big is False:
         return
@@ -349,18 +354,18 @@ def _big_deal(league: League, offer: TwoWayOffer, free: FreeAgent, sheet: dict, 
         keys = {fact.key for fact in some}
         return sum(getattr(r, way) for s in ours if salary_key(s) in keys for r in salary_ranges(league, s))
 
-    reading = "that the rule on players let go from a big deal covers two-way deals too"
     if big is True and (apron.usual > line or taxpayer is True):
         under = [] if taxpayer is True else named(facts, lambda some: apron.usual - off(some, "down") <= line)
-        reads = Fact(("reading", "S13"), "S13", reading, None, OUR_READING, ())
-        found.broken("S13", "big deal", (reads, *under))
+        found.broken("S13", "big deal", tuple(under))
+        found.by_the_cba.append(TWO_WAY_TOO)
     elif apron.high > line or taxpayer is not False:
         found.doubts += [big] if isinstance(big, Doubt) else [r.doubt for r in apron.ranges]
         found.doubts += [taxpayer] if isinstance(taxpayer, Doubt) else []
     else:
         found.facts += named(facts, lambda some: apron.usual + off(some, "up") > line)
-        what = "whether the rule on players let go from a big deal covers two-way deals too. By our reading it does"
-        found.lock = big if isinstance(big, Doubt) else Doubt("S13", what, missing=True)
+        found.lock, found.may_lock = True, big if isinstance(big, Doubt) else None
+        if not found.may_lock and sheet["hard_cap"]["line"] != FIRST:
+            found.by_the_cba.append(TWO_WAY_TOO)
 
 
 def _first_day(league: League, offer: TwoWayOffer, checks: list[dict]) -> dict | None:
