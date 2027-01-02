@@ -88,6 +88,12 @@ def cite(rule_id: str) -> dict:
     }
 
 
+def screen_name(rule_id: str) -> str:
+    """The rule's name in the words the site uses. Some names say "exception" or "hard cap", which it never does."""
+    rule = _rules()[rule_id]
+    return rule.get("screen_name") or rule["name"]
+
+
 def explain(rule_id: str, season: str) -> str | None:
     """The rule in plain words, with this season's amounts. None if we have none, or one of its figures isn't out."""
     said = _rules()[rule_id].get("explanation")

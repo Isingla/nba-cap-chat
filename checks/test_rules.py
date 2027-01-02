@@ -259,6 +259,15 @@ class RulesTest(unittest.TestCase):
         self.assertIn("T65: explanation is missing", found)
         self.assertNotIn("T66: explanation", found)
 
+    def test_a_name_on_the_site_never_uses_our_own_words(self):
+        said = self.problems_after(lambda r: r[0].update(name="Hard caps"))
+        self.assertIn('T1: its name says "Hard caps"', said)
+        fixed = self.problems_after(lambda r: r[0].update(name="Hard caps", screen_name="Hard spending limits"))
+        self.assertNotIn("its name says", fixed)
+        self.assertIn(
+            "its name says", self.problems_after(lambda r: r[0].update(name="Trades", screen_name="Trade exception"))
+        )
+
     def test_an_explanation_is_short_plain_and_honest(self):
         (self.root / "rules").mkdir(exist_ok=True)
         (self.root / "rules" / "figures.json").write_text(json.dumps({"2026-27": {"cap": 1_000_000}}))

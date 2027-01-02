@@ -243,6 +243,11 @@ def explained_ids(root: Path, listed: list[dict]) -> set[str]:
     return {str(rule.get("id")) for rule in listed if rule.get("status") == "now" or rule.get("id") in named | rests}
 
 
+def on_screen(rule: dict) -> str:
+    """The name the site shows, as facts.screen_name() gives it."""
+    return str(rule.get("screen_name") or rule.get("name") or "")
+
+
 def explanation_problems(rule: dict, amounts: dict | None) -> list[str]:
     """What is wrong with the plain words an answer shows for this rule."""
     explanation = rule["explanation"]
@@ -291,6 +296,8 @@ def problems(root: Path = ROOT) -> list[str]:
             found += [f"{name}: {problem}" for problem in explanation_problems(rule, amounts.get(rule.get("season")))]
         elif rule.get("id") in needed:
             found.append(f"{name}: explanation is missing: say the rule in plain words, because answers name it")
+        if rule.get("id") in needed and (said := NEVER_ON_SCREEN.search(on_screen(rule))):
+            found.append(f'{name}: its name says "{said[0]}", which we never say on screen. Give it a screen_name')
     asked = [one.get("id") for rule in listed for kind in ("leans", "likely", "outright") for one in rule.get(kind, [])]
     found += [
         f"{i}: this id is used twice under leans, likely or outright"

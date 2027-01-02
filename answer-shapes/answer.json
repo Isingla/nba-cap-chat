@@ -70,11 +70,15 @@
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["id", "kind", "name", "link", "explanation", "not_confirmed"],
+        "required": ["id", "kind", "name", "screen_name", "link", "explanation", "not_confirmed"],
         "properties": {
           "id": {"$ref": "shared.json#/$defs/rule"},
           "kind": {"type": "string"},
           "name": {"type": "string"},
+          "screen_name": {
+            "description": "The name to show on the page. It never says exception or hard cap, which some names do.",
+            "type": "string"
+          },
           "link": {"type": "string"},
           "explanation": {
             "description": "The rule in one to three plain sentences. Empty if an amount in it isn't out yet for the season.",
