@@ -185,6 +185,48 @@ class RulesTest(unittest.TestCase):
             with self.subTest(message):
                 self.assertIn(message, self.problems_after(likely(**change)))
 
+    def test_what_the_cba_settles_needs_its_words_and_a_second_reader(self):
+        self.addCleanup(setattr, rules, "THE_CBA", rules.THE_CBA)
+        rules.THE_CBA = URL
+        good = {
+            "id": "T1-half-days",
+            "question": "Does half a day count?",
+            "says": "half a day counts",
+            "article": "Article VII 1",
+            "url": URL,
+            "quotes": [self.good[0]["quotes"][0]],
+            "second_reader": {"result": "outright", "date": "2027-01-01", "note": "It says so"},
+        }
+
+        def outright(**change):
+            return lambda listed: listed[0].update(outright=[good | change])
+
+        self.assertNotIn("outright", self.problems_after(outright()))
+        by = "no second reader called it outright"
+        for change, message in [
+            ({"second_reader": None}, by),
+            ({"second_reader": {"result": "a reading", "date": "2027-01-01"}}, by),
+            ({"second_reader": {"result": "outright"}}, by),
+            ({"article": "cbaguide"}, "article must name"),
+            ({"quotes": []}, "give the CBA's exact words"),
+            ({"quotes": [{"text": "something else", "url": URL}]}, "not matched to its source"),
+            ({"url": "https://cbaguide.com/signings/"}, "has to be to the CBA itself"),
+            ({"says": ""}, "says is missing"),
+        ]:
+            with self.subTest(message):
+                self.assertIn(message, self.problems_after(outright(**change)))
+
+    def test_the_code_only_names_questions_that_are_on_the_list(self):
+        code = self.root / "src"
+        code.mkdir()
+        (code / "one.py").write_text('SETTLED = "T1-half-days"\n')
+        listed = copy.deepcopy(self.good)
+        self.assertIn("T1-half-days: the code names this", "\n".join(rules.code_problems(self.root, listed)))
+        listed[0]["outright"] = [{"id": "T1-half-days"}]
+        self.assertEqual(rules.code_problems(self.root, listed), [])
+        listed[1]["outright"] = [{"id": "T2-never-used"}]
+        self.assertIn("nothing in the code uses it", "\n".join(rules.code_problems(self.root, listed)))
+
     def test_the_scorecard_starts_empty_and_every_call_in_it_is_whole(self):
         good = {
             "question": "Can it be done twice?",

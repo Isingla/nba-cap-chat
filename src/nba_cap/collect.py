@@ -7,16 +7,17 @@ docs/DATA-FORMAT.md, "The practice copy", says what is in it.
 import json
 import re
 import shutil
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import NamedTuple
 from urllib.parse import quote
 
 from . import announced as announcements
-from . import daily, daily_again, message, pages, records, results, rosters, team_news
+from . import daily, daily_again, message, pages, records, results, rosters, team_news, waivers_end
 from .cleared import may_be_someone_else, says_he_cleared
 from .data import BadData, League
 from .facts import last_day, season_start
@@ -24,7 +25,7 @@ from .judge import BALLDONTLIE, CAPSHEETS
 from .links import FILE as LINKS
 from .links import Links
 from .names import exact, is_named, other_endings, slug, without_ending
-from .pages import CLEARED, NEW_YORK
+from .pages import CLEARED, NEW_YORK, WAIVERS_END
 from .standings import FILE as GAMES
 from .ten_days import is_ten_day, length
 from .web import BALLDONTLIE_HOST, CAPSHEETS_HOST, LOG_HOST, NEWS_HOST, TEAMS_HOST, Moved, NotFound, NotRead
@@ -126,6 +127,8 @@ def collect(
     read_before: dict[str, dict] | None = None,
     missing_before: Collection[str] = (),
     games: str | None = None,
+    counted: Mapping[str, str] = MappingProxyType({}),
+    begins: str = "",
 ) -> Day:
     """Read the log, the teams' news, and then only the pages about the teams and players in moves that are new, or in
     again: the league's names for moves with something that is still being checked.
@@ -133,7 +136,8 @@ def collect(
     announced is the moves the log missed. different is what the last comparison of every roster found. None means that
     another one isn't due. read_before has the teams' stories from the last run, by their links, and missing_before has
     the announced moves that weren't in the log on an earlier day. games is the text of games.csv.
-    Without it no results are read.
+    Without it no results are read. counted is the day each recorded waiver counts from,
+    and begins the day our data starts.
     """
     reader = _Reader(read, sizes, league.season)
     evidence = {"log": None, "stories": [], "pages": [], "experience": {}, "again": []}
@@ -152,6 +156,21 @@ def collect(
         for line in every:
             links.names.setdefault(line["player_id"], line["slug"])  # someone who isn't in our data yet
             links.teams.setdefault(line["player_id"], set()).update({line["team"], line.get("from", line["team"])})
+        if any(ids.news for ids in teams.values()):
+            evidence["team_news"] = _team_news(
+                reader, league, links, teams, day, [*log.lines, *announced], read_before or {}, missing_before
+            )
+        told = evidence.get("team_news", {}).get("stories", [])
+        for line in (line for line in log.lines if line["kind"] == "waive"):
+            if "" < counted.get(line["id"], "") < line["day"]:
+                line["waived"] = counted[line["id"]]
+                continue
+            earlier, clear = team_news.waived_on(line, log.lines, announced, told)
+            # With another move of his on the log's day, such as the trade that brought him, the order isn't clear.
+            others = [one for one in log.lines if one["player_id"] == line["player_id"] and one["id"] != line["id"]]
+            clear = clear and earlier >= begins and not any(one["day"] == line["day"] for one in others)
+            if earlier:
+                line["waived" if clear else "announced"] = earlier
         theirs: dict[str, str] = {}  # BALLDONTLIE's id for each player on these teams
         for team in dict.fromkeys(team for line in new for team in _teams(line)):
             before = len(reader.not_read)
@@ -177,9 +196,16 @@ def collect(
             for story in stories:
                 story["claims"] = [
                     {"player_id": one["player_id"], "team": one["team"], "season": league.season}
-                    | {"what": CLEARED, "says": one["day"]}
+                    | {"what": CLEARED, "says": one.get("waived", one["day"])}
                     for one in waived
-                    if says_he_cleared(story, called, one["day"], others)
+                    if says_he_cleared(story, called, one.get("waived", one["day"]), others)
+                    and not may_be_someone_else(story, in_a_link, _called(league, one["team"]))
+                ]
+                story["claims"] += [
+                    {"player_id": one["player_id"], "team": one["team"], "season": league.season}
+                    | {"what": WAIVERS_END, "says": ends}
+                    for one in waived
+                    if (ends := waivers_end.in_story(story, called, one.get("waived", one["day"]), others))
                     and not may_be_someone_else(story, in_a_link, _called(league, one["team"]))
                 ]
             evidence["stories"] += stories
@@ -190,10 +216,6 @@ def collect(
         if different is not None and (found := _every_roster(reader, league, links, teams)):
             evidence["rosters"] = found | _compare(
                 reader, league, links, found, _moves(every, evidence["schedules"]), day, different
-            )
-        if any(ids.news for ids in teams.values()):
-            evidence["team_news"] = _team_news(
-                reader, league, links, teams, day, [*log.lines, *announced], read_before or {}, missing_before
             )
     new_games = None
     if log and games is not None:
@@ -538,12 +560,14 @@ def update(
     teams: dict[str, tuple[str, str]] = TEAMS,
     announced: str | None = None,
     rights_trades: Sequence[dict[str, str]] = (),
+    ends: str | None = None,
 ) -> dict:
     """Save today's evidence, run the job on it and give back the report, with what to tell the owner in news.
 
     start is the starting point's files, and real is every record in the real data. Those only fill a practice copy that
     is new. links is the real player_links.csv, and the links made by hand there count in every run. announced is the
-    real announced.csv. rights_trades are the trades of draft rights that a person wrote down.
+    real announced.csv, and ends the real waivers_end.csv.
+    rights_trades are the trades of draft rights that a person wrote down.
     """
     day, start = today(now), _with_games(start, practice)
     known = records.read(practice / "moves") if (practice / "moves").is_dir() else dict(real)
@@ -555,11 +579,13 @@ def update(
         linked.settle(links)
         told = _kept(practice / TOLD)
         missed = announcements.lines(announced, league.teams, day) if announced else []
+        looked_up = waivers_end.by_hand(ends, league.teams) if ends else []
     except BadData as error:  # the data was broken before today, so there is nothing to read for
         report = {"day": day} | {part: [] for part in daily.PARTS} | {"failed": error.problems}
         return report | {"news": [[message.WRONG, error.problems]]}
 
     is_new, last = daily.new_since(start, known, day, undone), _last_comparison(practice)
+    corrected = waivers_end.corrected(known, looked_up, files["free_agents.csv"] + files.get("let_go.csv", ""))
     found = collect(
         day,
         league,
@@ -569,15 +595,19 @@ def update(
         sizes=_last_sizes(practice),
         experience=experience,
         teams=teams,
-        again={id_ for one in daily_again.still_open(files, known) for id_ in one.log},
+        again={id_ for one in daily_again.still_open(files, known, corrected) for id_ in one.log},
         announced=missed,
         different=(last.different if last else set()) if rosters.is_due(day, last) else None,
         read_before=_last_stories(practice, day),
         missing_before=_missing_before(practice, day),
         games=start[GAMES],
+        counted=waivers_end.days(known),
+        begins=json.loads(start["league.json"])["as_of"],
     )
     if found.games:
         start = start | {GAMES: found.games}
+    if looked_up:
+        found.evidence["waivers_end"] = looked_up
     if rights_trades:
         found.evidence["rights_trades"] = list(rights_trades)
     folder = practice / "saved-days" / day / now.astimezone(NEW_YORK).strftime("%H%M%S")

@@ -10,13 +10,13 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from fractions import Fraction
 
+from . import waivers_end
 from .assets import CLEARED, FreeAgent, in_a_cell
 from .awards import higher_maximum
 from .daily_deals import PAID_BY, Deal, end_holds, off_waivers, traded_away_by
 from .data import League
 from .dates import a_year_on, signing_wait, trade_facts_of
 from .day import AskOwner, Done, Line, Now, Said, pay_report
-from .dead_money import DAYS_ON_WAIVERS
 from .facts import season_from, season_of
 from .judge import MINIMUM, Judged, Limits, judge
 from .limits import MOST_STANDARD
@@ -86,7 +86,8 @@ def signing(line: Line, now: Now) -> Done:
     name, deal = _read_text(line)
     if deal not in DEALS or (line.kind == "conversion") != (deal == STANDARD):
         todo = (
-            ". Add his row in two_way_seasons.csv too (rule L19)"
+            ". Add his row in two_way_seasons.csv too (rule L19), and if he is new to the league one in "
+            "required_offers.csv (rule L14)"
             if (line.kind, deal) == ("conversion", TWO_WAY)
             else ""
         )
@@ -182,7 +183,7 @@ def _last_waiver(line: Line, now: Now) -> dict:
     if not past:
         return {"waived": "none", "free_from": "", "old_salary": "", "cleared": ""}
     last = max(past, key=lambda one: one.day)
-    clears = (date.fromisoformat(last.day) + timedelta(days=DAYS_ON_WAIVERS)).isoformat()
+    clears = waivers_end.of(last, now.seen, now.today).first
     # A two-way deal leaves no pay behind. Any other old deal's full pay isn't in the data any more.
     paid = now.rows("salaries.csv", player_id=line.player, team=last.team, season=now.league.season, status="waived")
     row = {"waived": last.day, "free_from": clears, "old_salary": "" if paid else "two-way"}

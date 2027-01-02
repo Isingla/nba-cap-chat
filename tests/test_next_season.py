@@ -299,6 +299,19 @@ def test_a_trade_bonus_counts_in_next_seasons_total_too(after, pay):
     assert then(move, "HCG")["apron_salary"]["amount"] == 50_400_000 + GULLS_OTHERS + 13 * M + 650_000
 
 
+@pytest.mark.parametrize(("under", "verdict"), [(3_300_000, "legal"), (3_299_999, "likely legal"), (-1, "not legal")])
+def test_what_his_maximum_cuts_from_a_trade_bonus_is_only_likely_gone_next_season(after, pay, words, under, verdict):
+    """15% of $44,000,000 is $6,600,000, half of it each season. He is at his maximum, so this season gets nothing, and
+    that next season gets nothing either is only our reading. Applewhite goes the other way for the same pay."""
+    pay("9053", 42 * M, 44 * M)
+    edits = [facts("9053", trade_bonus="15", max_percent="25", pay_last_season="13000000")]
+    edits += [("salaries.csv", "HCG,2026-27,9001,active,48000000", "HCG,2026-27,9001,active,40000000")]
+    edits += [next_pay("9002", "HCG", 37_800_000, FIRST_LINE - under - 44 * M - 37 * M)]
+    move = after("Gulls", "9001", "Goats", "9053", edits=edits)
+    assert move["verdict"] == verdict
+    assert ("that his maximum cuts is gone for later seasons too" in words(*after.args)) == (verdict == "likely legal")
+
+
 # After the lock
 
 

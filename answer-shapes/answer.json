@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What every answer has around its moves and questions. Each move fits the file whose kind is the move's own, and each question fits question.json.",
+  "type": "object",
+  "required": ["data", "moves", "scenario", "started_from", "cap_sheets", "reported", "questions", "rules"],
+  "properties": {
+    "data": {"$ref": "shared.json#/$defs/data"},
+    "moves": {
+      "description": "In the order they happen. It can be empty if there is a question.",
+      "type": "array",
+      "items": {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string"}}}
+    },
+    "scenario": {
+      "description": "How the whole row of moves came out.",
+      "type": "object",
+      "required": ["moves", "stopped_at", "still_to_waive", "started_on", "ended_on"],
+      "properties": {
+        "moves": {"description": "How many were asked for.", "type": "integer"},
+        "stopped_at": {
+          "description": "The move it stopped at. Later ones weren't checked.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["move", "why"],
+              "properties": {
+                "move": {"type": "integer"},
+                "why": {"type": "string", "enum": ["question", "we say not legal", "likely not legal", "not legal"]}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "still_to_waive": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["team", "rule", "players", "two_way"],
+            "properties": {
+              "team": {"$ref": "shared.json#/$defs/team"},
+              "rule": {"$ref": "shared.json#/$defs/rule"},
+              "players": {"type": "integer"},
+              "two_way": {"type": "integer"}
+            }
+          }
+        },
+        "started_on": {"$ref": "shared.json#/$defs/day"},
+        "ended_on": {"$ref": "shared.json#/$defs/day"}
+      }
+    },
+    "started_from": {
+      "description": "The teams in the moves, before any of them.",
+      "type": "array",
+      "items": {"$ref": "shared.json#/$defs/sheet"}
+    },
+    "cap_sheets": {
+      "description": "The same teams after the moves. A move that isn't legal changes nothing.",
+      "type": "array",
+      "items": {"$ref": "shared.json#/$defs/sheet"}
+    },
+    "reported": {
+      "description": "Trades and signings in the news that these players are in. They aren't counted.",
+      "type": "array",
+      "items": {
+        "oneOf": [{"$ref": "shared.json#/$defs/reported_trade"}, {"$ref": "shared.json#/$defs/reported_signing"}]
+      }
+    },
+    "questions": {"type": "array", "items": {"type": "object"}},
+    "rules": {
+      "description": "Every rule the answer names, by its id.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "kind", "name", "link", "explanation", "not_confirmed"],
+        "properties": {
+          "id": {"$ref": "shared.json#/$defs/rule"},
+          "kind": {"type": "string"},
+          "name": {"type": "string"},
+          "link": {"type": "string"},
+          "explanation": {
+            "description": "The rule in one to three plain sentences. Empty if an amount in it isn't out yet for the season.",
+            "type": ["string", "null"]
+          },
+          "not_confirmed": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

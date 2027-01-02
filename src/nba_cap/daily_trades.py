@@ -25,6 +25,7 @@ from .assets import (
     CapException,
     Pick,
     bonus_cell,
+    bonus_size,
     in_a_cell,
     once_owned_cell,
 )
@@ -237,23 +238,25 @@ def _pay_limits(full: Arrival, season: str, his_pay: Sequence[Range] = ()) -> Li
 
 
 def _with_bonus_of(league: League, player: str, team: str, amount: int, amounts: dict) -> League:
-    """His trade bonus made as big as this pay says. Its share is in proportion to the percent (T9)."""
+    """His trade bonus made as big as this pay says. Its share is in proportion to the percent and its limit (T9)."""
     facts = dates.trade_facts_of(league, player)
     if facts.trade_bonus == 0:
         return league
     percent = Fraction(MOST_TRADE_BONUS) if facts.trade_bonus is None else facts.trade_bonus
 
-    def at(percent: Fraction) -> tuple[League, Arrival]:
-        changed = league.trade_facts | {player: replace(facts, trade_bonus=percent)}
+    def at(part: Fraction) -> tuple[League, Arrival]:
+        limit = facts.bonus_limit
+        his = replace(facts, trade_bonus=percent * part, bonus_limit=None if limit is None else limit * part)
+        changed = league.trade_facts | {player: his}
         changed = replace(league, trade_facts=changed)
         return changed, arrives(changed, player, team, amounts)
 
     without, base = at(Fraction(0))
-    whole = at(percent)[1].trade_bonus.uncut
+    whole = at(Fraction(1))[1].trade_bonus.uncut
     adds = amount - (base.rows[0].cap_hit or 0)
     if adds <= 0 or not whole:
         return without
-    return at(min(percent, percent * adds / whole))[0]
+    return at(min(Fraction(1), Fraction(adds, whole)))[0]
 
 
 def _pays(
@@ -338,7 +341,7 @@ def _player(move: _Move, player: str, parcel: Parcel, pay: _Pay) -> None:
         return
     about = {"player_id": player}
     if facts.trade_bonus != 0:
-        old = "" if facts.trade_bonus is None else _percent(facts.trade_bonus)
+        old = "" if facts.trade_bonus is None else bonus_size(facts.trade_bonus, facts.bonus_limit)
         _change(move, "trade_facts.csv", about, {"trade_bonus": old}, {"trade_bonus": 0}, True, "T9")
     _extension_bonus(move, player)
     old = in_a_cell(facts.traded_away_by)
@@ -404,11 +407,6 @@ def _cell(known: bool | None) -> str:
     return "" if known is None else "yes" if known else "no"
 
 
-def _percent(percent: Fraction) -> str:
-    """The way trade_facts.csv has it, such as 7.5."""
-    return str(percent.numerator) if percent.denominator == 1 else str(float(percent))
-
-
 def _change(
     move: _Move,
     file: str,
@@ -455,8 +453,9 @@ def _side(move: _Move, league: League, team: dict, pays: dict[str, _Pay]) -> _Si
     page = {one.player for one in theirs}
     up_to_date = bool(page) and set(got) <= page and not set(sent) & page
     printed = _printed(move, id_, sent, got, up_to_date)
-    # A way that needs our own call, or an amount for an exception that sources disagree on, is for a person to look at
-    ours = match["leans"] or any(fact["rule"] in ("T3", "T8", "L15") for fact in match["rests_on"])
+    # A way that needs our own call, a pick's hold to have got smaller, or an amount for an exception that sources
+    # disagree on, is for a person to look at
+    ours = match["leans"] or any(fact["rule"] in ("T3", "T8", "L15", "M6") for fact in match["rests_on"])
     ways = [match, *match["other_ways"]] if match["result"] == "pass" and not ours else []
     pages, contradicted = (), False
     if up_to_date:  # a way that locks the team tighter than the page shows isn't the one it used

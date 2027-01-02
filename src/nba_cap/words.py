@@ -108,7 +108,9 @@ def _hard_cap(hard_cap: dict, rules: dict) -> list[str]:
 
 def _hold_note(hold: dict) -> str:
     offer = f", {_money(hold['offer'])} offer counts toward the aprons" if hold["offer"] else ""
-    return f"unsigned, {hold['kind']}{offer}"
+    whole = hold["if_not_smaller"]
+    less = f", likely smaller each day since January 10. If not, {_money(whole)} (rule M6)" if whole is not None else ""
+    return f"unsigned, {hold['kind']}{offer}{less}"
 
 
 def _holds(sheet: dict) -> list[str]:
@@ -638,6 +640,14 @@ def _both_sides(fact: dict, both: dict) -> str:
     return "\n  ".join(said)
 
 
+def _by_the_cba(points: list[dict]) -> list[str]:
+    """What only the official CBA settles, with the article. That is enough, because it says it outright."""
+    return [
+        f"The CBA itself settles this: {one['says']} (rule {one['rule']}, CBA {one['article']}). {one['url']}"
+        for one in points
+    ]
+
+
 def _reasons(side: list[dict]) -> str:
     return "; ".join(f"{one['text']}{f' ({url})' if (url := one.get('url')) else ''}" for one in side)
 
@@ -987,7 +997,7 @@ def _trade_date(check: dict) -> str:
         until = _day(check["first_day"]) if check["first_day"] else f"the day after {whose} last Finals game"
         return f"NOT LEGAL: The {check['by']} traded {name} away {when}. They can't get him back until {until} {rule}."
     if check["why"] == "has to wait":
-        return f"NOT LEGAL: {name} can't be traded until {_day(check['first_day'])} {rule}."
+        return f"{_not_legal(check)}: {name} can't be traded until {_day(check['first_day'])} {rule}."
     if check["why"] == "still in the playoffs":
         return f"NOT LEGAL: {name} can't be traded while the {check['team_name']} are still in the playoffs {rule}."
     if check["why"] == "deal could end":
@@ -1024,7 +1034,13 @@ def _counts(team: dict) -> list[str]:
             )
         if bonus := player["trade_bonus"]:
             most, uncut = bonus["adds"] + bonus["gives_up"], _money(bonus["before_maximum"])
-            if not most:
+            if not most and not bonus["size_known"] and bonus["unclear"]:
+                line = f"We don't know what {name}'s trade bonus adds this season"
+            elif not most and not bonus["size_known"] and not bonus["at_maximum"]:
+                line = f"{name} has a trade bonus, and none of it counts this season"
+            elif not most and not bonus["size_known"]:
+                line = f"{name}'s trade bonus adds nothing, because he is already at his maximum salary"
+            elif not most:
                 line = (
                     f"{name}'s trade bonus would be {uncut} this season, but he is at his maximum, so it adds nothing"
                 )
@@ -1034,13 +1050,16 @@ def _counts(team: dict) -> list[str]:
             else:
                 adds = _money(bonus["adds"]) if bonus["adds"] else "nothing"
                 line = f"{name}'s trade bonus adds {adds} to his salary this season, only on the {here}"
-                if most < bonus["before_maximum"]:
+                if most < bonus["before_maximum"] and not bonus["size_known"]:
+                    line += ". It would be more without his maximum salary"
+                elif most < bonus["before_maximum"]:
                     line += f". It is cut from {uncut} to {_money(most)} by his maximum salary"
                 if bonus["gives_up"]:
                     line += f". This is after giving up {_money(bonus['gives_up'])}"
             said.append(f"{line} (rule T9).")
-            if bonus["unclear"] and most:
-                said.append(f"The size of that bonus is our best figure. {' '.join(map(_doubt, bonus['unclear']))}")
+            if bonus["unclear"] and (most or not bonus["size_known"]):
+                best = "The size of that bonus is our best figure. " if most else ""
+                said.append(f"{best}{' '.join(map(_doubt, bonus['unclear']))}")
         for part in player["bonuses"]:
             would, does = ("would", "counts") if part["counts"] else ("wouldn't", "doesn't count")
             said.append(
@@ -1089,7 +1108,7 @@ def _move(move: dict) -> list[str]:
         lines += _picks_and_cash(team)
         lines += _counts(team) + _after_season(team["after_season"])
         lines += _matching(checks["salary matching"], len(team["sends"]) < 2)
-        lines += [_basis(fact) for fact in team["rests_on"] if fact["figure"]]
+        lines += [_basis(fact) for fact in team["rests_on"] if fact["figure"]] + _by_the_cba(team["by_the_cba"])
         lines += _also_unconfirmed(team["also_unconfirmed"]) + _gives_up_if_off(team["gives_up_if_off"])
         lines += [_trade_date(check) for check in team["checks"] if check["about"] == "trade date"]
         lines += [line for about in ("hard cap", "roster") if about in checks for line in _limits(checks[about])]

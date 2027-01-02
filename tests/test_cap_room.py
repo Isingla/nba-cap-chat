@@ -173,6 +173,29 @@ def test_what_an_unsigned_player_is_held_at(herons, hold, amount):
     assert sheet["tax_salary"]["amount"] == 160_961_000  # the tax ignores holds
 
 
+@pytest.mark.parametrize(
+    ("day", "amount"),
+    [
+        ("2027-01-09", 6_000_000),
+        ("2027-01-10", 5_965_517),  # 173/174
+        ("2027-02-11", 4_862_069),  # 141/174: unlike an exception, it isn't kept whole until the deadline
+        ("2027-04-11", 2_827_586),  # 82/174, the last day of the regular season
+        ("2027-04-20", 2_827_586),
+    ],
+)
+def test_a_first_round_picks_hold_likely_gets_smaller_from_january_10(herons, words, league, day, amount):
+    """120% of a rookie scale amount that "shall be reduced daily" (VII 4(e)(1), VIII 1(b)(i)). The two together are our
+    reading, so the whole amount is there too."""
+    sheet = herons(
+        ("league.json", "2026-12-26", day),
+        ("holds.csv", HOLD, "PNH,2026-27,9074,first-round pick,5000000,,,,,made up"),
+    )
+    (held,) = sheet["holds"]["list"]
+    assert (held["amount"], held["if_not_smaller"]) == (amount, None if amount == 6_000_000 else 6_000_000)
+    said = words("sheet", "Herons", "--data", league.folder)
+    assert ("If not, $6,000,000 (rule M6)" in said) is (amount != 6_000_000)
+
+
 def test_a_hold_uses_up_room(herons):
     sheet = herons(("holds.csv", HOLD, "PNH,2026-27,9074,minimum,2000000,5,0,,,made up"))
     # $4,000,000 less $2,449,421

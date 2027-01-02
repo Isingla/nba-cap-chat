@@ -32,6 +32,7 @@ Where we are right now, loaded into every session:
 - Look up cap figures by season. Don't hard-code a season anywhere else.
 - Every CBA number and rule needs a source with a link: the CBA text, the NBA, or cbaguide.com.
 - Never rest a conclusion on one source. Have at least two independent sources or checks agree, or say it isn't confirmed.
+  One exception: a rule the CBA itself states outright, once a second blind reader calls it outright too (`outright` in `rules/rules.json`).
 - Every rating or stat carries the season and date it came from.
 - Join players on ids, never on names.
 - Tests use saved data, never live data. New behaviour gets a test.

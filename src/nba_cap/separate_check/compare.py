@@ -9,10 +9,25 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import partial
 
+from ..facts import HOUR_NOT_KNOWN
 from .compare_rest import OURS, compare_rest, not_looked_at
 from .gather import NEAR
 from .plain import Files, after, apart, dollars, plain, rows
-from .table import CHECKING, DIFFERENT, NOT_CHECKED, ONLY_CHECK, ONLY_JOB, PERSON, SAME, STATUSES, Job, Table, team_of
+from .table import (
+    ASKED,
+    BY_A_PERSON,
+    CHECKING,
+    DIFFERENT,
+    NOT_CHECKED,
+    ONLY_CHECK,
+    ONLY_JOB,
+    PERSON,
+    SAME,
+    STATUSES,
+    Job,
+    Table,
+    team_of,
+)
 from .work import GOES, SECOND, TERMS, work_out
 
 MONEY = ("cap_hit", "unlikely_bonus", "min_top_up")
@@ -57,8 +72,10 @@ def _values(table: Table, about: list) -> tuple[object, bool]:
     if what == "team":
         return team_of(files, about[1], table.season), False
     if what == "waivers end":
-        free = [row["free_from"] for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
-        return (free[0] if free else "nothing"), False
+        free = [row for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
+        if not free:
+            return "nothing", False
+        return free[0]["free_from"], free[0].get("cleared", "").endswith(HOUR_NOT_KNOWN)
     if what == "cleared":
         free = [row.get("cleared", "") for row in rows(files, "free_agents.csv") if row["player_id"] == about[1]]
         return ("nothing" if not free or not free[0] else "yes" if free[0] == "yes" else "not yet"), False
@@ -97,7 +114,9 @@ def _judge(table: Table, fact: dict, missed: dict[str, str]) -> None:
         outside = (
             isinstance(job, int) and least is not None and (job < least - 1 or most is not None and job > most + 1)
         )
-        if outside and not checking:
+        if "one_of" in fact and job not in fact["one_of"]:
+            add(DIFFERENT, f"it can only be {' or '.join(fact['one_of'])}", serious=True)
+        elif outside and not checking:
             add(DIFFERENT, f"it can only be from {least:,} to {most:,}", serious=True)
         else:
             add(NOT_CHECKED, why)
@@ -152,19 +171,25 @@ def _moves(table: Table, answers: dict) -> dict[str, str]:
                 one["day"] for one in answers["moves"] if one["kind"] == "claim" and one["players"] == move["players"]
             }
             if _by_hand(job, move) == day != move["day"]:
-                table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", "a person added it with another day")
+                table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", f"{BY_A_PERSON} with another day")
                 continue
             claims |= {one.day for one in _added(job) if one.kind == "claim" and one.player in move["players"]}
             right = day == move["day"] or move["kind"] == "waive" and day > move["day"] and day in claims
-            table.add(about, words, SAME if right else DIFFERENT, f"on {day}", f"on {move['day']}", serious=not right)
+            if day == move.get("logged"):  # the days in his rows are compared by themselves
+                note = "the job has it under the log's day, and his team announced it earlier"
+                table.add(about, words, PERSON, f"on {day}", f"on {move['day']}", note)
+                continue
+            note, state = BY_A_PERSON if _by_hand(job, move) == day else "", SAME if right else DIFFERENT
+            table.add(about, words, state, f"on {day}", f"on {move['day']}", note, serious=not right)
             continue
         if day := _by_hand(job, move):
             right = day == move["day"]
-            note = "a person added it" + ("" if right else ", and the log has another day")
+            note = BY_A_PERSON + ("" if right else ", and the log has another day")
             table.add(about, words, SAME if right else PERSON, f"on {day}", f"on {move['day']}", note)
             continue
         asked = any(re.match(rf"{re.escape(move['id'])}\b", one) for one in job.asked)
-        new = job.log and f'"{move["id"]}"' not in job.log and job.day and move["day"] >= after(job.day, -LATE)
+        # An empty log is one that the job couldn't read.
+        new = job.day and f'"{move["id"]}"' not in job.log and move["day"] >= after(job.day, -LATE)
         why = (
             "the job left this move to a person" if asked
             else "the log didn't have it yet when the job ran" if new
@@ -175,7 +200,7 @@ def _moves(table: Table, answers: dict) -> dict[str, str]:
             about,
             words,
             ONLY_CHECK,
-            "asked a person" if asked else "nothing",
+            ASKED if asked else "nothing",
             "in the log",
             why,
             serious=not asked and not new,

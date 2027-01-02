@@ -14,9 +14,10 @@ from ..facts import figures
 from .besides import Besides, name_of
 from .exceptions import Books, Coming, TooMany, after_move
 from .gather import NEAR, TEN_DAY, in_log, players, said_of
+from .hours import NOBODY_SAYS, THREE, TWO, days_on_waivers
 from .plain import Files, after, apart, dollars, plain, rows
 
-WAIVERS, QUIET = 2, 2  # days on waivers (rule S16), and days without a claim before he counts as cleared (#159)
+QUIET = 2  # days without a claim before he counts as cleared (#159)
 ORDER = ("trade", "waive", "claim", "conversion", "signing")
 UNLESS = "if a team claims him, his old team owes $0"
 SECOND = "what a new deal pays is for the second trial (#187)"
@@ -177,7 +178,7 @@ class Work:
             return
         self.besides.gone(line, team)
         self.waived[player] = (line, deal)
-        self.fact(line, ("waivers end", player), value=after(line["day"], WAIVERS), how="two days (rule S16)")
+        self.fact(line, ("waivers end", player), **self._waivers_end(line))
         if deal.kind == "10-day":
             self.fact(line, ("owed", team, player, self.season), not_checked=TEN_DAY_PAY)
         elif deal.kind == "regular":
@@ -185,6 +186,12 @@ class Work:
                 about = ("owed", team, player, season)
                 found = {"not_checked": TWICE} if about in self.facts else self.owed(line, deal, season)
                 self.fact(line, about, **found)
+
+    def _waivers_end(self, line: dict) -> dict:
+        days, why = days_on_waivers(self.start, self.read, line)
+        if days is None:
+            return {"not_checked": why, "one_of": [after(line["day"], one) for one in (TWO, THREE)]}
+        return {"value": after(line["day"], days), "how": f"{days} days (rule S16), because {why}"}
 
     def claim(self, line: dict) -> None:
         player, (old, deal) = line["player"], self.waived.pop(line["player"], ({}, None))
@@ -312,10 +319,10 @@ class Work:
     # What a waived player is owed (rule S17)
 
     def owed(self, line: dict, deal: Deal, season: str) -> dict:
-        row = deal.pay.get(season, {})
+        row, on_waivers = deal.pay.get(season, {}), days_on_waivers(self.start, self.read, line)[0]
         if season > self.season:
             until = re.search(r"until (\d{4}-\d\d-\d\d)", row["guaranteed"])
-            if until and line["day"] >= after(until[1], -WAIVERS):
+            if until and line["day"] >= after(until[1], -(on_waivers or THREE)):
                 return {"not_checked": "that season may have become guaranteed by the day he was waived"}
             option = row["option"].startswith("team") and "picked up" not in row["option"]
             if option or re.match(r"no\b(?! reported)", row["guaranteed"]):
@@ -328,9 +335,7 @@ class Work:
         opens, ends = self.money["regular_season_starts"], self.money["regular_season_ends"]
         begins = max(opens, deal.began)
         whole, length = apart(ends, opens) + 1, apart(ends, begins) + 1
-        days = min(
-            max((date.fromisoformat(after(line["day"], WAIVERS)) - date.fromisoformat(begins)).days + 1, 0), length
-        )
+        days = min(max((date.fromisoformat(after(line["day"], TWO)) - date.fromisoformat(begins)).days + 1, 0), length)
         minimums, years = self.money["full_minimum_by_years"], deal.about.get("years", "")
         own = minimums[min(int(years), 10)] if years.isdecimal() else None
         charge = dollars(row["cap_hit"]) if row else None
@@ -349,32 +354,46 @@ class Work:
                 return {"not_checked": "we don't know his years in the league, which his minimum goes by"}
             # On a one-season minimum deal the league pays what is over two years' minimum, and the days go by his own.
             pay = round_half(max(own, minimums[2]) * length, whole) if short else charge
-        # Someone waived after 5 p.m. ET spends a third day on waivers, and the log has no hours.
+        # Someone waived after 5 p.m. ET spends a third day on waivers.
         earned, late = (min(round_half(pay * min(n, length), length), charge) for n in (days, days + 1))
-        sure = self._guaranteed(row, charge, line["day"]) if known else None
+        sure = self._guaranteed(row, charge, line["day"], on_waivers) if known else None
         printed = self._printed(deal.team, line["player"])
         if sure is not None and max(sure, late) == earned:  # he had been paid all of it
             return {"value": earned, "how": "he had been paid all of it"}
+        if on_waivers:
+            days, other = (days, late) if on_waivers == TWO else (days + 1, earned)
+            earned = late = earned if on_waivers == TWO else late
+            fits = printed is not None and any(abs(printed - amount) <= 1 for amount in (earned, other))
+            if sure is not None and max(sure, earned) == earned and fits:  # only the days count, and they are known
+                return {"value": earned, "how": f"{days} of {length} days, and nothing else was guaranteed"}
         most = charge if sure is None else max(sure, late)
-        ways = (earned, f"{days} of {length} days"), (late, f"{days + 1} of {length} days, if it was after 5 p.m.")
+        day_matters = not on_waivers and earned != late
+        ways = [(earned, f"{days} of {length} days")]
+        if not on_waivers:
+            ways.append((late, f"{days + 1} of {length} days, if it was after 5 p.m."))
         for amount, how in (*ways, (most, "all that was guaranteed")):
             if printed is not None and abs(printed - amount) <= 1:
+                if day_matters and amount < max(late, most):  # both of them may count two days by habit
+                    return {"not_checked": f"{how}, by Capsheets, and {NOBODY_SAYS}", "could_be": [earned, most]}
                 return {"value": amount, "how": f"{how}, and Capsheets prints the same"}
         found = {"could_be": [earned, most]} if known else {}
         if printed is None:
             return found | {"not_checked": "it could be more than one amount, and Capsheets doesn't print any"}
         return found | {"not_checked": f"only Capsheets has an amount, ${printed:,}, and our own math doesn't give it"}
 
-    def _guaranteed(self, row: dict, charge: int, waived: str) -> int | None:
-        """How much of this season was guaranteed on the day he was waived. None if nobody has said, or if it's too
+    def _guaranteed(self, row: dict, charge: int, waived: str, on_waivers: int | None) -> int | None:
+        """How much of this season was guaranteed on the day he was waived. Everyone's pay is once he is still on
+        waivers on January 10, and full_pay_counts_from is for two days on them. None if nobody has said, or if it's too
         close to a date in his deal: "if he isn't waived by" and "from" a day aren't the same, and stories mix them."""
         text = row["guaranteed"]
-        if waived >= self.money["full_pay_counts_from"]:
+        if after(waived, (on_waivers or TWO) - TWO) >= self.money["full_pay_counts_from"]:
             return charge
+        if not on_waivers and after(waived, THREE - TWO) >= self.money["full_pay_counts_from"]:
+            return None
         if until := re.search(r"until (\d{4}-\d\d-\d\d)", text):
             if waived >= after(until[1], 1):
                 return charge
-            if waived >= after(until[1], -WAIVERS):
+            if waived >= after(until[1], -(on_waivers or THREE)):
                 return None
         if part := re.match(r"partly, \$([\d,]+)", text):
             return min(int(part[1].replace(",", "")), charge)
@@ -400,7 +419,8 @@ class Work:
                 for one in self.read["log"]
             )
             said = self.read["cleared"].get(line["id"])
-            sure = signed or self.today >= after(line["day"], WAIVERS + QUIET)
+            most = days_on_waivers(self.start, self.read, line)[0] or THREE
+            sure = signed or self.today >= after(line["day"], most + QUIET)
             story = f"a story may say that he cleared waivers, and a person has to read it: {said}"
             if player not in self.deals:
                 how = "another signing, or no claim in the log two days after his waivers ended (#159)"
@@ -607,6 +627,7 @@ def outside_log(read: dict, names: dict[str, str]) -> list[dict]:
             found.append(
                 about
                 | {"players": {one: sorted(said[one]) for one in missing}, "names": [names[one] for one in missing]}
+                | {"unknown": bool(nobody or story.get("unknown"))}  # does it have someone we can't name?
             )
     return found
 
@@ -630,7 +651,8 @@ def work_out(start: Files, read: dict) -> dict:
                     "players": [],
                     "teams": [],
                     "where": ["the NBA's log"],
-                },
+                }
+                | {part: line[part] for part in ("logged",) if part in line},
             )
             one["words"].append(line["words"])
             one["players"].append(line["player"])

@@ -114,12 +114,19 @@ SIGNING_REPORT = {
         # Nobody in the made-up league has said how long these two have been in it (#137)
         "Signing 12, 2026-12-31: How long Nolan Ashgrove has been in the league. Without that, nobody "
         "can sign him in our answers once he is let go (rule S8)",
+        "Signing 14, 2026-12-31: If Cormac Thistlewood's extension has a trade bonus. Put it in trade_bonus in "
+        "trade_facts.csv right away, with its limit in dollars if it has one. He gets it in the first trade from today "
+        "on, even before the extension starts. If he signed it as part of a trade, it's the next trade (rule T9)",
         "ConvertedSigning 17, 2027-01-04: What Ignatius Birdsong adds for the tax. It's 0 if the Gulls held his draft "
         "rights when he first signed",
         "Signing 15, 2027-01-04: What the Miners used to sign Fergus Quimby. It could be the taxpayer mid-level, so "
         "the team could be locked under an apron",
         "AwardOnWaivers 19, 2027-01-06: How long Montague Saltmarsh has been in the league. Without that, nobody "
         "can sign him in our answers once he is let go (rule S8)",
+        # So he could be new, and his deal is for one season, as that offer is (rule L14)
+        "AwardOnWaivers 19, 2027-01-06: If Montague Saltmarsh is a second-round pick who signed the one-season offer a "
+        "team had to make him this season. Until required_offers.csv says so, or says none, a two-way deal with him is "
+        "only likely legal (rule L14)",
     ],
     "needs_owner": [],
     "failed": [],

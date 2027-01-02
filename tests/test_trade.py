@@ -654,6 +654,23 @@ def test_cap_room_is_counted_after_its_own_players_leave(trade):
     assert (check(move, "PNH")["way"], team(move, "PNH")["locks"]["line"]) == (["T1"], FIRST)
 
 
+@pytest.mark.parametrize(
+    ("pay", "verdict"), [(3_455_517, "likely legal"), (3_455_518, "can't tell"), (3_290_000, "legal")]
+)
+def test_room_that_needs_a_picks_hold_to_be_smaller_is_likely(trade, pay, verdict):
+    """$4,000,000 less a hold of $960,000, or $794,483 after 30 of 174 days on February 8 (M6), and $250,000 (T6). Past
+    that the team could first give up its rights to him."""
+    edits = [
+        ("holds.csv", "PNH,2026-27,,none,,,,,,made up", "PNH,2026-27,9074,first-round pick,800000,,,,,made up"),
+        ("salaries.csv", "RDG,2026-27,9055,active,4000000", f"RDG,2026-27,9055,active,{pay}"),
+        ("league.json", "2026-12-26", "2027-02-08"),
+    ]
+    move = trade("Goats", "9055", "Herons", "2028 second", edits=edits)
+    assert move["verdict"] == verdict
+    if verdict == "likely legal":
+        assert [fact["rule"] for fact in team(move, "PNH")["rests_on"]] == ["M6"]
+
+
 def test_using_cap_room_gives_up_the_other_exceptions(ask):
     answer = ask("trade", *ROOM)
     (move,), sheets = answer["moves"], {s["team"]["id"]: s for s in answer["cap_sheets"]}

@@ -19,8 +19,9 @@ _Avoid_: Invalid, fails, rejected
 
 **Likely legal**, **likely not legal**:
 The verdict when the evidence is strong but not confirmed: our best figure for a fact, when another figure it
-could be would change the answer, or a rule that only one side states outright, a source or the official text. It says what it rests on.
+could be would change the answer, or a rule we had to interpret, or that only a source other than the CBA states. It says what it rests on.
 So is trading a player on after a sign-and-trade with a big raise (rule T11), though a few good sources disagree (#149).
+A rule the CBA itself states outright isn't one of these: that is plain legal or not legal, with the article named.
 _Avoid_: Probably, should be fine
 
 **We say legal**, **we say not legal**:
@@ -77,6 +78,14 @@ Dealing with another team in a trade with three or more: sending it something th
 touch two others. Sending something and getting something is a separate check, and less is enough for it.
 _Avoid_: Link, connection
 
+**Main data**:
+The real teams that every answer comes from. Nothing gets in without a yes, until the daily update's trial is over.
+_Avoid_: Real copy, live data
+
+**Practice copy**:
+A whole league of its own that the daily update saves to while it's on trial. No answer comes from it.
+_Avoid_: Test data, sandbox
+
 **Record**:
 One day's official moves as we saved them: each fact they changed, with its sources, its state and the day it was checked.
 _Avoid_: Update, patch, change log
@@ -84,6 +93,14 @@ _Avoid_: Update, patch, change log
 **Saved day**:
 What each source said on one day, kept so the daily job can be run on it again.
 _Avoid_: Snapshot, scrape
+
+**Trial**:
+Two weeks in which the daily update saves only to the practice copy, and each move is also worked out separately and compared.
+_Avoid_: Test period, beta
+
+**Practice run**:
+A morning like one of the trial's that counts for nothing, because the trial hasn't begun.
+_Avoid_: Dry run
 
 **Starting point**:
 The league we worked out by hand on one day. The league today is the starting point plus every record since.

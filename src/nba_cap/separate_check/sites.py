@@ -119,10 +119,14 @@ def game_days(text: str, team: str, season: str) -> list[str]:
 
 
 def _day(stamp: str) -> str:
+    return _new_york(stamp).date().isoformat()
+
+
+def _new_york(stamp: str) -> datetime:
     when = datetime.fromisoformat(stamp)
     if when.tzinfo is None:
         raise ValueError(f"{stamp} has no time zone")
-    return when.astimezone(NEW_YORK).date().isoformat()
+    return when.astimezone(NEW_YORK)
 
 
 def _next_data(text: str) -> object:
@@ -151,6 +155,7 @@ def team_stories(text: str) -> list[dict]:
         try:
             title = " ".join(html.unescape(one["title"]).split())
             found[one["permalink"]] = {"title": title, "link": one["permalink"], "day": _day(one["date"])}
+            found[one["permalink"]]["at"] = _new_york(one["date"]).strftime("%H:%M")
         except (KeyError, TypeError, ValueError) as error:
             raise Unread(f"a story isn't written the way it was: {error!r}") from None
     if not found:

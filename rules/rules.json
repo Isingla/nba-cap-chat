@@ -279,8 +279,8 @@
       "season": "2026-27",
       "summary": "An unsigned first-rounder counts at 120% of his scale pay, for whichever team holds his draft rights. In the offseason, each spot below 12 players costs the rookie minimum.",
       "explanation": {
-        "text": "A first-round pick who hasn't signed has a hold of 120% of his set rookie pay. It counts against the cap room of the team that has his draft rights. Whether the hold gets smaller after {exceptions_shrink_from} isn't confirmed.",
-        "compared": "2027-01-01"
+        "text": "A first-round pick who hasn't signed has a hold of 120% of his set rookie pay. It counts against the cap room of the team that has his draft rights. From {exceptions_shrink_from} the hold likely gets smaller every day, but that isn't confirmed.",
+        "compared": "2027-01-02"
       },
       "figures": "$1,357,763 per empty spot",
       "quotes": [
@@ -297,12 +297,21 @@
           "text": "be excluded from the Team Salary of the Team that holds his draft rights beginning on the date he signs such non-NBA contract or the first day of the Regular Season, whichever is later",
           "about": "abroad",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "shall be reduced daily through the end of the Regular Season",
+          "about": "from January 10",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 4(e), 4(f)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article VIII 1(b)(i)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html"
         }
       ],
       "second_sources": [
@@ -322,6 +331,7 @@
       },
       "details": [
         "**Traded:** the hold goes with the rights and counts for the new team.",
+        "**From January 10:** it likely shrinks by 1/174 of its full amount a day until the regular season ends. Unlike for exceptions (S12), the days through the deadline aren't an exception to that.",
         "**Under contract abroad:** it stops counting from the day he signs there or opening day, whichever is later. It counts again on July 1, or when that deal ends if that is sooner.",
         "**Team's choice:** before opening day a team can also take it off by promising not to sign him that season.",
         "**Second-round picks:** they have no hold.",
@@ -329,7 +339,36 @@
       ],
       "not_confirmed": [
         "Whether a team's promise not to sign him goes on after it trades his rights. We found nothing on it.",
-        "Whether the hold gets smaller after January 10, as exceptions do. We found nothing that says so, and keep it whole."
+        "Whether the hold gets smaller each day from January 10. We say it likely does. Both sides are below."
+      ],
+      "likely": [
+        {
+          "id": "M6-hold-after-january-10",
+          "question": "Does the hold of an unsigned first-round pick get smaller from January 10?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "The hold is 120% of his \"applicable Rookie Scale Amount\" (Article VII 4(e)(1))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "For a first-round pick who hasn't signed by January 10, the CBA takes a share off that same amount every day (Article VIII 1(b)(i))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/rookie-scale.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "That line is about what he can sign for. The one on holds doesn't say that they follow it, and no cap site we found says so"
+            }
+          ],
+          "would_settle": "A real team with such a hold after January 10 and a cap sheet or move that shows its size. None was found",
+          "sure_way": "leave enough cap room for the whole hold",
+          "second_check": {
+            "likely": "legal",
+            "date": "2027-01-01",
+            "note": "It put the two lines together the same way, and said that is a reading"
+          }
+        }
       ]
     },
     {
@@ -931,18 +970,35 @@
       "summary": "Some players earn a bonus when traded. It raises their cap number for the new team, so it can break a match. The player can agree to shrink it. It is cut if it would push him over his maximum.",
       "explanation": {
         "text": "Some players get a bonus when they're traded, up to 15% of the base pay left on their deal. It makes the player count for more on his new team, so he may have to give up part of it for the trade to work. Whether an option season counts toward it, if the option is picked up in the same trade, isn't confirmed.",
-        "compared": "2027-01-01"
+        "compared": "2027-01-02"
       },
       "figures": "Up to 15% of the base pay left on the deal, without option years nobody has picked up. This season's part is by days left, counting the day of the trade",
       "details": [
         "**How it counts:** the bonus is spread over the seasons left, by how much of each one's pay is guaranteed. It counts only for the team that gets him.",
+        "**A bonus that came with an extension** is owed on the first trade after he signs it, even before the extension starts. If he signed it as part of a trade (an extend-and-trade), it's owed on the next trade instead. What is left of this season and the extension's seasons count together, and it's spread over all of them. The CBA says so outright, and the Third Apron counted it that way for Mikal Bridges before the February 2026 deadline: $6.7 million over four seasons, without his option year. We found no real trade of such a player. A new extension of a rookie deal has more to it (L12).",
         "**Seasons that aren't guaranteed:** their pay counts in the size of the bonus, but they take no share of it. A July 2026 trade, Houston to Charlotte, shows it: the published bonus is the size that counts such a season, twice what guaranteed pay alone gives. cbaguide words it as guaranteed pay only, and that doesn't fit this trade.",
+        "**A limit in dollars**, such as 15% or $1 million, whichever is less, is for the whole bonus and not for each season.",
         "**Maximum:** his salary, unlikely bonuses and this season's part can't go over his maximum (25%, 30% or 35% of the cap by years in the league) or 105% of last season's salary, whichever is more. The later parts shrink with it.",
         "**Trap:** he can give up all or part of it to make a trade work. We say the least he has to give up, never whether he would."
       ],
       "quotes": [
         {
           "text": "A trade bonus shall not exceed fifteen percent (15%) of the Base Compensation remaining to be earned by the player pursuant to the Contract at the time of the trade",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
+        },
+        {
+          "text": "payable only the first time that the Contract is traded following the signing of the Extension",
+          "about": "a bonus that came with an extension",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
+        },
+        {
+          "text": "For purposes of calculating the signing bonus and allocating the signing bonus to the applicable Salary Cap Year(s), the Base Compensation in the extended term of the Contract shall be the Base Compensation as set forth in the Contract",
+          "about": "when that extension hasn't started",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "a specified dollar amount not to exceed a specified percentage of Base Compensation remaining to be earned",
+          "about": "a limit in dollars",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/prohibition-of-no-trade-contracts.html"
         },
         {
@@ -968,7 +1024,7 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/uniform-player-contract.html"
         },
         {
-          "name": "CBA Article VII 3(b)(2) and 7",
+          "name": "CBA Article VII 3(b)(2), 3(b)(3)(iv) and 7",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
         }
       ],
@@ -992,16 +1048,50 @@
         {
           "name": "Sports Business Classroom, Irving trade",
           "url": "https://sportsbusinessclassroom.com/understanding-the-salary-cap-nuances-of-the-irving-trade/"
+        },
+        {
+          "name": "The Third Apron, Bridges before his extension started",
+          "url": "https://www.thirdapron.com/p/the-mikal-bridges-extension-and-the"
+        }
+      ],
+      "likely": [
+        {
+          "id": "T9-cut-by-maximum",
+          "question": "When his maximum salary cuts a trade bonus this season, is that part gone for the later seasons too?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "cbaguide says a bonus that is cut by the maximum is cut by the same share in the later seasons",
+              "url": "https://cbaguide.com/transactions/trades/tradebonus/"
+            },
+            {
+              "text": "The bonus is one amount, spread over the seasons by how much of each is guaranteed (Article VII 3(b)(2)). So less of it now is less of it later",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA's line on the maximum names only the season of the trade. It doesn't say what happens to the rest"
+            }
+          ],
+          "would_settle": "A real trade of a player at his maximum with a trade bonus, with his pay in the later seasons printed",
+          "sure_way": "trade him after July 1, or have him give up the bonus",
+          "second_check": {
+            "likely": "legal",
+            "date": "2027-01-01",
+            "note": "It was about 86% sure"
+          }
         }
       ],
       "not_confirmed": [
         "Our reading: a player on a higher maximum, such as a designated veteran, also gets the 105% limit. The CBA sentence can be read both ways, and we found no real trade or ruling that settles it. The blind check leaned towards no 105% for them. It can only matter when his pay rose less than 5% from last season. Checked 2026-12-30: it changes nothing for anyone with a trade bonus this season.",
-        "Whether an option year counts toward the bonus when the option is picked up in the trade itself. The CBA leaves out an option year \"if not yet exercised\" and doesn't cover this case. A blind second answer leaned only slightly towards counting it, so when it matters we say \"can't tell\"."
+        "Whether an option year counts toward the bonus when the option is picked up in the trade itself. The CBA leaves out an option year \"if not yet exercised\" and doesn't cover this case. A blind second answer leaned only slightly towards counting it, so when it matters we say \"can't tell\".",
+        "Whether the part of a bonus that his maximum cuts this season is gone for the later seasons too. It only changes an answer from the day after the regular season to June 30, when next season's total counts (rule L1), and then it's \"likely\". Both sides are below."
       ],
       "second_check": {
         "result": "agrees",
-        "date": "2026-12-30",
-        "note": "Asked again for the size, the spread, the maximum and giving part of it up. It also agrees on seasons that aren't guaranteed"
+        "date": "2027-01-01",
+        "note": "Asked again for a bonus in an extension that hasn't started: it's owed, on both deals' pay, spread over both (95% sure or more), with a limit in dollars for the whole bonus. On 2026-12-30 it agreed on the size, the spread, the maximum, giving part of it up, and seasons that aren't guaranteed"
       }
     },
     {
@@ -1012,15 +1102,15 @@
       "season": "2026-27",
       "summary": "From the day after the regular season to June 30, a player being sent counts at the lower of two numbers: his salary this season, or the guaranteed part of his salary next season. The team getting him still counts his full salary for this season.",
       "explanation": {
-        "text": "From the day after the regular season to June 30, a player counts for the team that sends him at his salary this season or his guaranteed pay next season, whichever is lower. For the team that gets him, this season's salary counts. How much of an option season is guaranteed isn't confirmed if nobody has reported it.",
-        "compared": "2027-01-01"
+        "text": "From the day after the regular season to June 30, a player counts for the team that sends him at his salary this season or his guaranteed pay next season, whichever is lower. For the team that gets him, this season's salary counts. Two details aren't confirmed, such as how much of the third season of a first-round pick's rookie deal is guaranteed if nobody has reported it.",
+        "compared": "2027-01-02"
       },
       "figures": "April 12 to June 30, 2027. $20M now and $15M guaranteed next season counts as $15M. $20M now and $25M next season with $5M guaranteed counts as $5M",
       "details": [
         "**Conflict, settled:** Hoops Rumors counted Chris Paul at next season's salary for the team getting him. No Trade Clause counted [Alex Caruso](https://notradeclause.com/caruso-for-giddey-the-trade-mechanics-and-assessing-the-market-under-the-new-cba/) at the current season's. The CBA text says current.",
         "**Goes with:** L1 (next season's aprons count too) and L2 (non-guaranteed pay before January 8).",
         "**Expiring deals:** they can't be traded in this window at all, so what they would count for never comes up (T10). With an option picked up, before the trade or in it, he counts like anyone else.",
-        "**Option years:** as much of one is guaranteed as of the season before it (Article XII 1 and 2), so when nobody has reported it we go by that and say \"likely\". A deal from the second-round pick exception doesn't have to follow that, so for a player on the minimum we say we don't know.",
+        "**Option years:** as much of one is guaranteed as of the season before it (Article XII 1 and 2), so when nobody has reported it we go by that. Two kinds are different. The third season of a first-round pick's rookie deal only has to guarantee 80% of the rookie scale (Article VIII 1), so that one is \"likely\". A deal from the second-round pick exception doesn't have to follow it at all, so for a player on the minimum we say we don't know.",
         "**Bonuses:** only base pay that isn't guaranteed is left out. A bonus he is expected to earn next season stays in.",
         "**New trade exceptions:** they are as big as the lower number."
       ],
@@ -1063,13 +1153,33 @@
       ],
       "not_confirmed": [
         "That expected bonuses stay in when next season's base pay isn't guaranteed. It is the CBA's wording, and a blind second answer read it the same way, but no cap site gives an example.",
-        "How much of an option year is guaranteed when nobody has reported it. Going by the season before is our reading of the CBA, a blind second answer read it the same way, and an older RealGM guide says a team's option year is always fully guaranteed."
+        "How much of the third season of a first-round pick's rookie deal is guaranteed when nobody has reported it. We take it to be like the season before, and the CBA only asks for 80% of the rookie scale."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-31",
         "note": "Asked again blind for what both sides count, new trade exceptions and expiring deals. All agreed"
-      }
+      },
+      "outright": [
+        {
+          "id": "T20-option-year",
+          "question": "How much of an option year is guaranteed when nobody has reported it?",
+          "says": "as much of an option year is guaranteed as of the season before it",
+          "article": "Article XII 1(v) and 2(a)(v)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/option-clauses.html",
+          "quotes": [
+            {
+              "text": "shall be unchanged from those that applied to the last year of the stated term of such Contract (including, but not limited to, the percentage of Base Compensation that is protected)",
+              "url": "https://atlhawksfanatic.github.io/research/CBA/2023-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+            }
+          ],
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
+        }
+      ]
     },
     {
       "id": "T10",
@@ -1396,27 +1506,69 @@
       "kind": "trade",
       "status": "now",
       "season": "2026-27",
-      "summary": "A few players can block a trade. Written clauses need 8 years in the league and 4 with the team. Many players who re-signed for one year get an automatic veto unless they gave it up. After a matched offer sheet, the player has a veto for a year and cannot go to the team that made the offer.",
+      "summary": "A few players can block a trade. Written clauses need 8 years in the league and 4 with the team. Many players who re-signed for one year get an automatic veto unless they gave it up. After a matched offer sheet, the player has a veto for a year and cannot be traded to the team that made the offer. Once that player has been traded with his yes, his new team likely doesn't need his yes for the next.",
       "explanation": {
-        "text": "A few players can say no to a trade. Some have that in their contract, and many others get it when they sign again with their team for one year, unless they gave it up. A player whose offer sheet was matched has it for a year, and in that year he can't go to the team that made the offer at all.",
-        "compared": "2027-01-01"
+        "text": "A few players can say no to a trade, because it's in their contract or because they signed again with their team for one year and didn't give up that right. A player whose offer sheet was matched can too for a year, and in that year no team can trade him to the team that made the offer. Once he has been traded with his yes, a matched player likely can't block the next trade that year, but that isn't confirmed.",
+        "compared": "2027-01-02"
       },
       "quotes": [
         {
           "text": "would be a Qualifying Veteran Free Agent or an Early Qualifying Veteran Free Agent upon completing the playing services called for under his Contract cannot be traded without the player’s consent",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "text": "the ROFR Team may not trade the Restricted Free Agent for one (1) year, without the player’s consent",
+          "about": "after a matched offer sheet",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+        },
+        {
+          "text": "For clarity, for any player who did not agree at the time of signing to eliminate his right to consent, such right under this Section 8(b) shall continue following the initial trade of the player’s Contract and any proposed subsequent trade of such Contract during the term thereof (not including any Option Year).",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+          "about": "a player who signed again for one year"
         }
       ],
       "sources": [
         {
           "name": "CBA Article VII 8(b); XXIV 2(b); XI 5(j)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+        },
+        {
+          "name": "CBA Article XI 5(j)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         }
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-26"
-      }
+      },
+      "not_confirmed": [
+        "Whether a player whose offer sheet was matched still has to agree once he has been traded. Both sides are below."
+      ],
+      "likely": [
+        {
+          "id": "T14-next-trade-after-a-match",
+          "question": "After a matched offer sheet and one trade he agreed to, does he have to agree to the next trade too?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "The CBA only says that the team that matched can't trade him without his consent. In the next sentence, on the team that made the offer, it names \"any other Team\" too (Article XI 5(j))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA never says that his say ends with the first trade, and no other source we found takes it up"
+            }
+          ],
+          "would_settle": "A real second trade of such a player within the year. None was found",
+          "sure_way": "have him agree to it",
+          "second_check": {
+            "likely": "legal",
+            "date": "2027-01-01",
+            "note": "It read the consent as being for the team that matched only, and said the CBA doesn't state the rest outright"
+          }
+        }
+      ]
     },
     {
       "id": "T15",
@@ -1516,10 +1668,10 @@
       "kind": "trade date",
       "status": "now",
       "season": "2026-27",
-      "summary": "A player claimed off waivers can't be traded for 30 days. The day of the claim doesn't count and day 30 is still blocked, so the first day is the 31st day after the claim. If day 30 is a weekend or a holiday, he waits through the next business day too. If he was claimed between seasons, the 30 days start on opening night, and that night counts as day 1.",
+      "summary": "A player claimed off waivers can't be traded for 30 days. The day of the claim doesn't count and day 30 is likely still blocked, so the first sure day is the 31st day after the claim. If day 30 is a weekend or a holiday, he likely waits through the next business day too. If he was claimed between seasons, the 30 days start on opening night, and that night counts as day 1.",
       "explanation": {
-        "text": "A player claimed off waivers can't be traded for 30 days. If he was claimed before the season, the days start on opening night. The exact day he can be traded isn't confirmed, so we use the later one.",
-        "compared": "2027-01-01"
+        "text": "A player claimed off waivers can't be traded for 30 days, which start on opening night if he was claimed before the season. For a claim during the season, whether he can already be traded on day 30 isn't confirmed, but he likely can't. If day 30 is a weekend or a holiday, he likely waits through the next business day too.",
+        "compared": "2027-01-02"
       },
       "figures": "The last claim that can still be traded at the February 11 deadline is January 11. Claimed January 12, he is free February 12, a day too late. Claimed before the season, he was free November 19",
       "details": [
@@ -1567,12 +1719,38 @@
         }
       ],
       "not_confirmed": [
-        "The exact day, for a claim during the season. Hoops Rumors frees a player on day 30 itself: claimed November 6, 2025, free December 6, a Saturday. The league's own text points to a day later, and later still after a weekend. No ruling or real trade we found settles it: in the NBA's log since July 2015, nobody was traded sooner than 59 days after a claim. We use the later day because it is safe either way."
+        "The exact day, for a claim during the season. Hoops Rumors frees a player on day 30 itself, and the league's own text points to a day later. We use the later day, and say \"likely\" in between. Both sides are below."
       ],
       "second_check": {
         "result": "agrees",
         "date": "2026-12-30"
-      }
+      },
+      "likely": [
+        {
+          "id": "T16-day-30",
+          "question": "Can a claimed player be traded on the 30th day after the claim?",
+          "likely": "not legal",
+          "for": [
+            {
+              "text": "The by-laws bar it \"for a period of thirty (30) days after\" the claim, and when they count days they leave the first one out. A last day on a weekend or a holiday moves to the next business day (by-laws 5.06, constitution Article 40(b))",
+              "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/06/NBA-Consitution-By-Laws-June-2024.pdf"
+            }
+          ],
+          "against": [
+            {
+              "text": "Hoops Rumors frees a player on day 30 itself: claimed November 6, 2025, free December 6, a Saturday",
+              "url": "https://www.hoopsrumors.com/2025/11/special-trade-eligibility-dates-for-2025-26.html"
+            }
+          ],
+          "would_settle": "A real trade on that day, or the league saying it outright. In the NBA's log since July 2015 nobody was traded sooner than 59 days after a claim",
+          "sure_way": "wait one more day, or through the next business day if that is a weekend or a holiday",
+          "second_check": {
+            "likely": "not legal",
+            "date": "2026-12-30",
+            "note": "It counted day 30 as still blocked too"
+          }
+        }
+      ]
     },
     {
       "id": "T17",
@@ -2659,8 +2837,8 @@
       "season": "2026-27",
       "summary": "From January 10 unused mid-level, room and bi-annual exceptions, and full, early and non-Bird rights, lose value daily, but the full amount can still be used through the day of the deadline, February 11. After it, the whole reduction since January 10 lands at once. It goes by what was unused on January 10, even if some was used later. Nothing shrinks for a team that is matching an offer sheet. Trade exceptions, disabled player exceptions and minimum deals do not shrink.",
       "explanation": {
-        "text": "From {exceptions_shrink_from} most free agent money a team hasn't used shrinks every day, and so do Bird rights. The full amount can still be used through the trade deadline, {trade_deadline}, and after that all of the cut counts at once. Whether a new offer sheet can still use the full amount after it isn't confirmed, but we say it can't.",
-        "compared": "2027-01-01"
+        "text": "From {exceptions_shrink_from} most free agent money a team hasn't used shrinks every day, and so do Bird rights. The full amount can still be used through the trade deadline, {trade_deadline}, and after that all of the cut counts at once, except when a team matches an offer sheet. How the league rounds the smaller amounts isn't confirmed.",
+        "compared": "2027-01-02"
       },
       "figures": "1/174 a day. 34/174 is gone on February 12",
       "quotes": [
@@ -2699,36 +2877,30 @@
       },
       "not_confirmed": [
         "How the league rounds is not published. We round to the nearest dollar.",
-        "Whether an exception used to sign an offer sheet, not to match one, also keeps its full amount. It matters from February 12 to March 1. Our own call is below."
+        "The CBA Guide says the full amount counts for a new offer sheet too. The CBA itself says otherwise, so we go by the CBA."
       ],
-      "leans": [
+      "outright": [
         {
-          "id": "S12-full-amount-for-an-offer-sheet",
-          "question": "After the trade deadline, can a new offer sheet use the full amount an exception had before it shrank?",
-          "leans": "not legal",
-          "for": [
+          "id": "S12-new-offer-sheet",
+          "question": "After the deadline, can a new offer sheet use what an exception held before it shrank?",
+          "says": "only a team that matches an offer sheet keeps what an exception held before it shrank, not one that signs a new one",
+          "article": "Article VII 6(n)(4)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+          "quotes": [
             {
-              "text": "The CBA keeps the full amount only for matching an offer sheet, and doesn’t name signing one (Article VII 6(n)(4))",
+              "text": "the foregoing reduction shall not apply in the event a Team is using the applicable Exception",
               "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
             },
             {
-              "text": "The NBA’s own summary has the same two exceptions, the days through the deadline and matching. It comes from the league, like the CBA",
-              "url": "https://cms.nba.com/wp-content/uploads/sites/4/2024/11/2024-25-CBA-101.pdf"
+              "text": "For purposes of matching an Offer Sheet",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
             }
           ],
-          "against": [
-            {
-              "text": "The CBA Guide says the full amount counts for an offer sheet too",
-              "url": "https://cbaguide.com/thresholds/salarycap/"
-            }
-          ],
-          "would_settle": "A real offer sheet after the deadline for more than the shrunken amount, or the league saying it outright",
-          "second_check": {
-            "leans": "not legal",
-            "date": "2026-12-31",
-            "note": "It said a new offer sheet likely has to fit the shrunken amount, and called it a clear lean"
-          },
-          "agreed": "2026-12-31"
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
         }
       ]
     },
@@ -2741,7 +2913,7 @@
       "summary": "During the regular season, a team over the first apron cannot sign a player waived since opening night if his old salary was above the full mid-level. That includes minimum deals. A team under it can, and is then hard-capped there (M4). A player waived after March 1 cannot play in the playoffs for a new team.",
       "explanation": {
         "text": "During the season, a team over the first apron ({first_apron}) can't sign a player who was waived since opening night from a salary above {full_mid_level}, even for the minimum. A team under that line can, but then has a hard spending limit there. Whether a team over it can claim him off waivers isn't confirmed, but we say it can.",
-        "compared": "2027-01-01"
+        "compared": "2027-01-02"
       },
       "figures": "Old salary above $15,044,000. March 1, 11:59 pm ET",
       "quotes": [
@@ -2801,6 +2973,30 @@
           },
           "agreed": "2026-12-31"
         }
+      ],
+      "outright": [
+        {
+          "id": "S13-two-way-deals",
+          "question": "Does the rule on players let go from a big deal cover two-way deals?",
+          "says": "the rule on players let go from a big deal covers every contract, a two-way one too",
+          "article": "Article VII 2(e)(4) row D and Article I 1(yyy)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+          "quotes": [
+            {
+              "text": "signs a Contract during the Regular Season with a player",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "“Two-Way Contract” means a Contract",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+            }
+          ],
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
+        }
       ]
     },
     {
@@ -2811,8 +3007,8 @@
       "season": "2026-27",
       "summary": "A team can keep the right to match offers for players finishing rookie deals, players with 3 or fewer years, and two-way players. It must make a qualifying offer by June 29. An offer sheet needs two seasons without an option, can be signed from July 1, in the freeze too, until March 1, and can’t start above the full mid-level for a player with one or two years in the league. An offer the old team gets before noon ET has to be matched by 11:59 p.m. the next day, one from noon on by the day after that, and one in the July freeze by July 7. It can match with its rights, cap room, a mid-level, a bi-annual or the minimum exception.",
       "explanation": {
-        "text": "When a player is a restricted free agent, his team can keep him by matching another team's offer sheet. An offer sheet has to cover at least two seasons, without counting an option, and can be signed until {offer_sheets_until}. Whether the minimum alone is enough to make one isn't confirmed.",
-        "compared": "2027-01-01"
+        "text": "When a player is a restricted free agent, his team can keep him by matching another team's offer sheet. An offer sheet has to cover at least two seasons, without counting an option, and can be signed until {offer_sheets_until}. A team that has only the minimum to offer likely can't make one, but that isn't confirmed.",
+        "compared": "2027-01-02"
       },
       "figures": "Offer sheet: at least 2 years, not counting an option. 3 if his old team also offered the maximum after a rookie deal",
       "quotes": [
@@ -2866,8 +3062,57 @@
         }
       ],
       "not_confirmed": [
-        "Whether a team can sign an offer sheet with only the minimum exception. The CBA’s meaning of “Room” leaves it out, but Hoops Rumors says the Knicks’ offer to Moussa Cisse in July 2026 used it. They also had their taxpayer mid-level then. We say “can’t tell”.",
-        "Whether a team can match with a bi-annual exception. The CBA’s meaning of “Room” says yes, and no second source does, so we say “likely”. For a mid-level Hoops Rumors agrees with the CBA, though we found no real case of it."
+        "Whether a team can sign an offer sheet with only the minimum exception. We say it likely can't. Both sides are below."
+      ],
+      "outright": [
+        {
+          "id": "S14-bi-annual-match",
+          "question": "Can his old team match an offer sheet with its bi-annual exception?",
+          "says": "a team can match an offer sheet with its bi-annual exception",
+          "article": "Article XI 5(c) and Article I 1(kkk)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html",
+          "quotes": [
+            {
+              "text": "The ROFR Team may match an Offer Sheet by using, as applicable, Room, a Veteran Free Agent Exception set forth in Article VII, Section 6(b), or the Minimum Player Salary Exception",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
+            },
+            {
+              "text": "a Team is entitled to use one of the Salary Cap Exceptions set forth in Article VII, Sections 6(c), (d), (e), (f), (g), and (j)",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+            }
+          ],
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
+        }
+      ],
+      "likely": [
+        {
+          "id": "S14-minimum-for-an-offer-sheet",
+          "question": "Can a team pay for an offer sheet with only the minimum exception?",
+          "likely": "not legal",
+          "for": [
+            {
+              "text": "An offer sheet needs what the CBA calls \"Room\" (Article XI 5(b)), and its meaning of that word lists the other exceptions and leaves the minimum out (Article I 1(kkk))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "Hoops Rumors says the Knicks' offer sheet to Moussa Cisse in July 2026 used the minimum exception. They also had their taxpayer mid-level then",
+              "url": "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-new-york-knicks.html"
+            }
+          ],
+          "would_settle": "A real offer sheet by a team with nothing but the minimum exception, or the league saying it outright",
+          "sure_way": "pay for it with cap room, a mid-level or a bi-annual exception",
+          "second_check": {
+            "likely": "not legal",
+            "date": "2027-01-01",
+            "note": "It read the CBA's text as leaving the minimum exception out"
+          }
+        }
       ]
     },
     {
@@ -3047,7 +3292,7 @@
       "summary": "If nobody claims a waived player, his team keeps counting what it still owes him: his pay for the days so far or the guaranteed part of his pay, whichever is bigger. The days run from opening night, or the day he signed if that is later, through the two days he spends on waivers, or three if he is waived after 5 PM ET. If he is still under contract on January 10, his whole pay for the season counts.",
       "explanation": {
         "text": "If nobody claims a waived player, what his team still owes him keeps counting as dead money. That is his pay for the days so far or his guaranteed pay, whichever is more, and all of this season's pay if he's still under contract on {pay_guaranteed_from}. When an expected bonus stops counting isn't confirmed.",
-        "compared": "2027-01-01"
+        "compared": "2027-01-02"
       },
       "figures": "174 days, October 20 to April 11. The last day to waive a player before his pay is guaranteed is January 7",
       "details": [
@@ -3147,7 +3392,7 @@
       ],
       "not_confirmed": [
         "The day a bonus he was expected to earn comes off. The contract ends when he clears waivers, so most likely then, but no real case was found.",
-        "Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. One day either way is allowed.",
+        "Whether a player was waived after 5 PM ET, because the NBA's log has no time of day. Unless his team's announcement, a story, a signing or a person shows it, the answer says so and what he is owed isn't called confirmed if the day changes it.",
         "Whether a player option counts. It depends on the contract's own words."
       ],
       "second_check": {
@@ -3536,8 +3781,8 @@
       "season": "2026-27",
       "summary": "A team can spread a waived player’s pay over twice the years left, plus one. Dead money cannot pass 15% of the cap ($24,744,000). A team that bought a player out or stretched him has to wait before it can get him back.",
       "explanation": {
-        "text": "A team can spread a waived player's pay over more seasons, but then can't get him back until the July 1 after his old deal would have ended. A team that bought him out can't sign or claim him until then, or for one year if that's longer. That it can still trade for him after a buyout is our reading, and isn't confirmed.",
-        "compared": "2027-01-01"
+        "text": "A team can spread a waived player's pay over more seasons, but then can't get him back until the July 1 after his old deal would have ended. A team that bought him out can't sign or claim him until then, or for one year if that's longer. It likely can still trade for him after a buyout, but that isn't confirmed.",
+        "compared": "2027-01-02"
       },
       "why": "Contracts stretched in the past already show up as dead money. Spreading the money is for \"what if\" questions. The ban on getting him back is built, for signings, claims and trades (#109)",
       "quotes": [
@@ -3581,10 +3826,58 @@
         "**When we don't know:** If nobody has said yet whether he was bought out or stretched, his old team getting him back is \"can't tell\". If only one source says he was, it is \"likely not legal\" and names the source. Other teams are never affected."
       ],
       "not_confirmed": [
-        "Whether a buyout alone stops a trade. The CBA names signings and claims for a buyout, and \"sign or acquire\" for a stretch, so we say it does not. That is our reading, and the answer says so.",
+        "Whether a buyout alone stops a trade. The CBA names signings and claims for a buyout, and \"sign or acquire\" for a stretch, so we say it likely doesn't. Both sides are below.",
         "The first day he can come back after a buyout. We use the same day a year later.",
-        "A stretch when the deal had an option nobody had picked up. The CBA counts \"any Option Year\", so we count it and say \"likely not legal\". We found no outside source that applies it to an unused option.",
         "A buyout when the deal had such an option. The CBA doesn't say if that year counts, so once a year has passed we say \"can't tell\"."
+      ],
+      "outright": [
+        {
+          "id": "L9-unused-option",
+          "question": "After a stretch, does an option year nobody used count as the deal's last season?",
+          "says": "an option year counts as the last season of a stretched deal, also if nobody used it",
+          "article": "Article VII 7(d)(6)(iii)(B) and Article I 1(tt)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+          "quotes": [
+            {
+              "text": "prior to the July 1 following the end of the last Season of the player’s Contract (including, for clarity, any Option Year)",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "“Option Year” means the year that would be added to a Player Contract if an Option were exercised",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+            }
+          ],
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
+        }
+      ],
+      "likely": [
+        {
+          "id": "L9-trade-after-a-buyout",
+          "question": "Can a team trade for a player it bought out, while it can't sign or claim him yet?",
+          "likely": "legal",
+          "for": [
+            {
+              "text": "For a buyout the CBA only stops signing him or claiming him off waivers. For a stretch it says \"sign or acquire\", which covers a trade too (Article VII 7(d)(5) and 7(d)(6))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "The CBA never says that a trade is fine, and it would bring back the same player the rule keeps away. No other source we found takes it up"
+            }
+          ],
+          "would_settle": "A real trade for a player the team bought out less than a year before, or the league saying it outright. None was found",
+          "sure_way": "wait until the day he could sign with that team again",
+          "second_check": {
+            "likely": "legal",
+            "date": "2027-01-01",
+            "note": "It said the text leaves a trade out, and that this is a reading, not something the CBA says outright"
+          }
+        }
       ]
     },
     {
@@ -3901,8 +4194,8 @@
       "season": "2026-27",
       "summary": "Until July 1, a player who was just given an extension of his rookie deal counts as two numbers. His old team sends what he is paid this season. His new team has to fit the average of this season and every season of the extension. Every total after the trade uses what he is paid this season.",
       "explanation": {
-        "text": "Until July 1, a player who just got an extension of his rookie deal counts as two numbers in a trade. For his old team it's this season's pay, and for his new team it's the average of this season and the extension. How a trade bonus in the extension counts isn't confirmed.",
-        "compared": "2027-01-01"
+        "text": "Until July 1, a player who just got an extension of his rookie deal counts as two numbers in a trade: this season's pay for his old team, and the average of this season and every season of the extension to fit on his new team. If he already earns the most a rookie deal can pay, a trade bonus in the extension likely adds nothing. That and two smaller points aren't confirmed.",
+        "compared": "2027-01-02"
       },
       "figures": "$43,096,000 for the first season of a maximum extension, which is 25% of a cap 4.5% above this season's",
       "details": [
@@ -3993,12 +4286,39 @@
             "date": "2027-01-01",
             "note": "It was about 96% sure for this season and 85% for the later ones"
           }
+        },
+        {
+          "id": "L12-bonuses-on-top",
+          "question": "In a full mid-level, room or bi-annual exception, do his unlikely bonuses have to fit on top of the average?",
+          "likely": "not legal",
+          "for": [
+            {
+              "text": "Those exceptions take in a player's salary and his unlikely bonuses together (Article VII 6(e)(1))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "The average only takes the place of his salary, and the CBA counts unlikely bonuses apart from that (Article VII 8(g))",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "against": [
+            {
+              "text": "The line on the average says what he counts as for room, and never mentions bonuses. It could be meant to be all that has to fit"
+            }
+          ],
+          "would_settle": "A real trade of such a player with unlikely bonuses into one of those exceptions. None was found",
+          "sure_way": "have room for the average and his unlikely bonuses together",
+          "second_check": {
+            "likely": "not legal",
+            "date": "2027-01-01",
+            "note": "It was about 70% sure"
+          }
         }
       ],
       "not_confirmed": [
         "That a trade bonus in the extension comes to nothing when he is already at 120% of his rookie scale amount. Both sides are below.",
         "How much a saved exception shrinks when he is taken into it: by what he is paid, or by the average. The CBA doesn't say, so the answer gives the lower amount and says it isn't sure.",
-        "That this season's unlikely bonuses are added to the average in a full mid-level, room or bi-annual exception. That is our reading."
+        "That this season's unlikely bonuses are added to the average in a full mid-level, room or bi-annual exception. We say they likely are. Both sides are below."
       ],
       "second_sources": [
         {
@@ -4105,7 +4425,7 @@
       "summary": "Two-way: one or two seasons without an option, for a player with fewer than four years in the league for the whole deal. The last day is March 4. It needs no cap room and no exception, and a team can have three such players. 10-day: from January 5, or any time with a hardship spot, two per player. It lasts ten days, or until the team has played three games if that is longer. It then ends without waivers, and what it paid still counts.",
       "explanation": {
         "text": "A two-way deal is for one or two seasons, needs no cap room and can't be signed after {two_way_until}. The player must have fewer than four years in the league for the whole deal, and a team can have three such players. A team that let him go with too much pay guaranteed can't give him one until July 1, but the exact limit isn't confirmed.",
-        "compared": "2027-01-01"
+        "compared": "2027-01-02"
       },
       "quotes": [
         {
@@ -4136,6 +4456,11 @@
           "text": "shall have exclusive rights to negotiate with and sign (or convert) the player to a Two-Way Contract for the Season covered by the Required Tender",
           "about": "a second-round pick who was waived",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
+        },
+        {
+          "text": "(B) has a stated term of one (1) Season, and (C) calls for at least the Minimum Player Salary then applicable to the player",
+          "about": "the offer a team has to make a second-round pick, the Required Tender",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
         },
         {
           "text": "The Offer Sheet cannot be for a Two-Way Contract.",
@@ -4192,6 +4517,10 @@
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/player-eligibility-and-nba-draft.html"
         },
         {
+          "name": "CBA Article I 1, Required Tender",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+        },
+        {
           "name": "CBA Article XI 5(b)",
           "url": "https://atlhawksfanatic.github.io/NBA-CBA/free-agency.html"
         }
@@ -4225,7 +4554,7 @@
       "details": [
         "**His years:** someone with three years in the league can only get one season. Someone with exactly four can too, but only if he spent one of them on a roster for the whole regular season without playing a game. We don't have that, so the answer is \"can't tell\".",
         "**Too much guaranteed pay:** a team that waived a player or traded him away, with more than the limit guaranteed for that season and later ones together, can't give him a two-way deal until the next July 1. Other teams can.",
-        "**A second-round pick** who signed the one-season offer his team had to make him, and was then waived, can only get a two-way deal from that team that season. We don't know who signed such an offer, so for a newcomer who was waived the answer is \"likely\".",
+        "**A second-round pick** who signed the one-season offer his team had to make him, and was then waived, can only get a two-way deal from that team that season. The data says who did (`required_offers.csv`). For a newcomer who was waived and isn't in it, the answer is \"likely\".",
         "**A restricted free agent** can't get a two-way deal from another team, because an offer sheet can't be one (S14).",
         "**Goes with:** T11 (no trade for 30 days), T15 (three two-way players), L19 (three seasons with one team), S18 (moving him to a regular deal).",
         "**What `cap sign` can't do yet:** 10-day deals, and turning a training camp deal into a two-way one. The daily update knows how a 10-day deal ends and what it counts for.",
@@ -4239,7 +4568,8 @@
         "That only pay the contract itself guarantees counts toward the limit, and not what a player is owed because he was waived after January 10. This is our reading, from one real case: the Pistons waived [Isaac Jones](https://www.hoopsrumors.com/2026/02/pistons-to-sign-isaac-jones-to-two-way-contract.html) in February 2026, owed him the season, and signed him to a two-way deal six days later.",
         "The limit to the dollar. We haven't seen the league print it, so between the two numbers we say \"can't tell\".",
         "That the bans on getting a player back (L9, L13, L18) and the rule on players let go from a big deal (S13) reach two-way deals. This is our reading: the CBA's word \"Contract\" covers both kinds. No outside source says it either way. For S13 we say \"likely\".",
-        "The rule about a waived second-round pick is only in the CBA's own text.",
+        "The rule about a waived second-round pick is only in the CBA's own text. On January 1, 2027 we had found nobody who signed such an offer in 2026-27, so no real case has tested it.",
+        "What a waiver claim or a trade changes, when a later team waives him. The CBA doesn't say. After a claim the team that made the offer did waive him, so we say another team is \"likely not legal\". After a trade it didn't, so we say \"likely legal\". A second reader agreed with both, but was only 65% and 60% sure.",
         "Whether a first-round pick who hasn't signed yet can take a two-way deal from his own team. We say \"can't tell\".",
         "Whether a game on the day he signs counts when he signs after it. The CBA doesn't say. We count it, as Hoops Rumors does in its example, but Hoops Rumors [left one out for Jaylen Nowell](https://www.hoopsrumors.com/2025/02/checking-in-on-active-10-day-contracts-4.html) in February 2025, who signed after that night's game. The daily update asks a person when it matters.",
         "Whether the end moves when a game is moved after he signed. The CBA says \"games played by such Team\", and we found no real case. We move it, and the daily update says so."
@@ -4257,12 +4587,12 @@
       "summary": "A team that loses a player for the season can get half his salary, up to the mid-level, to replace him. In a trade it takes in one player who is paid up to that and $100,000 more, if his deal ends this season. Nothing is left of it after that.",
       "explanation": {
         "text": "A team that loses a player for the season can get free agent money worth half his salary, up to {full_mid_level}. In a trade it can take in one player paid up to {injured_player_extra} more than that, if his deal ends this season. A few details aren't confirmed, such as whether a player fits if his deal has an option for next season.",
-        "compared": "2027-01-01"
+        "compared": "2027-01-02"
       },
       "figures": "$100,000 more in a trade",
       "details": [
         "**Who fits:** one player, with no season after this one on his deal, guaranteed or not. His trade bonus counts.",
-        "**The $100,000** is still there for a team over the first apron, unlike the $250,000 in T2 and T3. Only the CBA itself says so, so if it turns on that we say \"likely\".",
+        "**The $100,000** is still there for a team over the first apron, unlike the $250,000 in T2 and T3.",
         "**No hard cap:** using it locks a team under no apron. A team that is locked already still can't go over its line.",
         "**In the same trade** other players can come in by matching salaries. One player's pay can't be split over two ways.",
         "**The injured player:** if the team trades him first, or he plays again, the exception is gone. Our data can't see that he plays again, so a person changes it. Once it's used, trading him later that season makes no trade exception.",
@@ -4375,57 +4705,10 @@
             "date": "2027-01-01",
             "note": "It was 87% sure"
           }
-        },
-        {
-          "id": "L15-unlikely-bonuses",
-          "question": "Can a traded player go into the exception if only his salary fits, and not his unlikely bonuses too?",
-          "likely": "legal",
-          "for": [
-            {
-              "text": "For a trade the CBA names only his salary, which by its own definition leaves out unlikely bonuses. For a signing, in the line before, it names both (Article VII 6(c))",
-              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
-            }
-          ],
-          "against": [
-            {
-              "text": "The difference could be an oversight, and no other source mentions it"
-            }
-          ],
-          "would_settle": "A real trade where only the bonuses are over the limit. None was found",
-          "sure_way": "take a player whose salary and unlikely bonuses fit together",
-          "second_check": {
-            "likely": "legal",
-            "date": "2027-01-01",
-            "note": "It was 88% sure"
-          }
-        },
-        {
-          "id": "L15-pay-of-the-injured",
-          "question": "Once the exception for an injured player is used, can his own pay still bring someone back in a trade that season?",
-          "likely": "not legal",
-          "for": [
-            {
-              "text": "The CBA says no Traded Player Exception arises from trading him, and in the CBA that name covers matching salaries in the same trade too (Article VII 6(j))",
-              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
-            }
-          ],
-          "against": [
-            {
-              "text": "Most guides use that name only for a saved trade exception, and none we found says he can't be matched"
-            }
-          ],
-          "would_settle": "A real trade of such a player later that season. None was found",
-          "sure_way": "match with other players' pay, or trade him before using the exception, which then is lost",
-          "second_check": {
-            "likely": "not legal",
-            "date": "2027-01-01",
-            "note": "It read it the same way without being asked, and gave no number"
-          }
         }
       ],
       "not_confirmed": [
-        "The four questions below.",
-        "That the $100,000 stays for a team over the first apron. Only the CBA's text says so: the line that takes the $250,000 away doesn't name it.",
+        "The two questions below.",
         "Whether a team can still use it after it waives the injured player. The CBA doesn't name that, and Hoops Rumors says he has to be on the roster. We say \"can't tell\".",
         "That a trade bonus counts against it. That follows from the CBA's words on a player's pay after the trade, and no other source says it."
       ],
@@ -4445,6 +4728,70 @@
         {
           "name": "Spotrac, disabled player exception",
           "url": "https://www.spotrac.com/news/_/id/1670/what-is-the-nba-disabled-player-exception"
+        }
+      ],
+      "outright": [
+        {
+          "id": "L15-extra-over-the-apron",
+          "question": "Does a team over the first apron still get the extra $100,000 in a trade?",
+          "says": "a team over the first apron still gets the extra $100,000 in an injured player exception",
+          "article": "Article VII 6(c)(1)(iii) and 6(j)(3)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+          "quotes": [
+            {
+              "text": "plus, in either case, $100,000",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "then the $250,000 allowance referenced in each of Sections 6(j)(1)(i)-(v) above shall be reduced to $0",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
+        },
+        {
+          "id": "L15-unlikely-bonuses",
+          "question": "Do a traded player's unlikely bonuses have to fit too?",
+          "says": "in a trade only his salary has to fit in an injured player exception, not his unlikely bonuses",
+          "article": "Article VII 6(c)(1)(iii) and Article I 1(lll)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+          "quotes": [
+            {
+              "text": "the Replacement Player’s post-assignment Salary for the Salary Cap Year in which the Replacement Player is acquired may be up to",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            },
+            {
+              "text": "is deemed to constitute Salary in accordance with the terms of this Agreement, not including Unlikely Bonuses",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/definitions.html"
+            }
+          ],
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
+        },
+        {
+          "id": "L15-pay-of-the-injured",
+          "question": "Once the exception is used, can the injured player's own pay still bring someone back that season?",
+          "says": "once the exception for an injured player is used, his own pay brings nobody back that season",
+          "article": "Article VII 6(j)(7)",
+          "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html",
+          "quotes": [
+            {
+              "text": "no Traded Player Exception shall arise from trading a player during a Salary Cap Year if the Team has previously used (or simultaneously uses) a Disabled Player Exception in respect of such player during such Salary Cap Year",
+              "url": "https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html"
+            }
+          ],
+          "second_reader": {
+            "result": "outright",
+            "date": "2027-01-01",
+            "note": "A reader with none of our notes found that the CBA says it outright"
+          }
         }
       ]
     },

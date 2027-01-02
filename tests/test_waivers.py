@@ -393,6 +393,15 @@ def test_unlikely_bonuses_that_fit_are_not_counted_twice(move):
     assert result(said) == ("legal", "S4")
 
 
+def test_room_for_a_claim_that_needs_a_picks_hold_to_be_smaller_is_likely(move):
+    """$4,000,000 less a hold of $960,000, or $954,483 on January 10 (rule M6)."""
+    hold = ("holds.csv", "PNH,2026-27,,none,,,,,,made up", "PNH,2026-27,9074,first-round pick,800000,,,,,made up")
+    until = ("league.json", "2026-12-26", "2027-01-10")
+    waived = ("free_agents.csv", "9104,5,4000000,2026-12-26,2026-12-28", "9104,5,4000000,2027-01-09,2027-01-11")
+    said = move("claim", "Herons", "Quimby", edits=[quimby(3_293_000), hold, until, waived])
+    assert said["verdict"] == "likely legal" and "M6" in {fact["rule"] for fact in said["rests_on"]}
+
+
 def test_an_unknown_total_does_not_take_the_extra_250_000_away(move):
     """Nobody knows the Herons' holds, so nobody knows if $4,100,000 into $4,000,000 of room is allowed."""
     said = move(

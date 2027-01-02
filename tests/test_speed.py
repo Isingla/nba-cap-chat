@@ -5,7 +5,7 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-from test_trade_options import option  # noqa: F401
+from test_trade_options import in_the_league, option  # noqa: F401
 from test_trade_promised_cash import THREE
 
 from nba_cap import matching
@@ -67,7 +67,7 @@ def test_a_hard_trade_gets_the_answer_from_working_everything_out_each_time(spee
 
 
 def test_so_does_one_with_an_option_that_we_guess_is_guaranteed(option, same_every_time):  # noqa: F811
-    move = option(kind="team option", sure="no")
+    move = option(kind="team option", sure="no", edits=in_the_league("1"))
     assert {"T10", "T20"} <= {fact["rule"] for team in move["teams"] for fact in team["rests_on"]}
     assert same_every_time(*option.args)
 

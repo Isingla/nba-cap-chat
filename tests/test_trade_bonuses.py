@@ -64,6 +64,107 @@ def test_how_a_trade_bonus_is_spread_over_the_seasons_left(trade, rows, this_sea
     assert adds(trade(*SWAP, edits=[later(*rows), PAID, facts("9053", trade_bonus="10")])) == this_season
 
 
+@pytest.mark.parametrize(
+    ("bonus", "this_season"),
+    [
+        ("10", 1_690_000),  # 10% of $50,700,000, a third of it each season
+        ("15, up to 1000000", 333_333),  # 15% is $7,605,000
+        ("10, up to 6000000", 1_690_000),  # the limit isn't reached
+    ],
+)
+def test_a_bonus_added_with_an_extension_counts_before_the_extension_starts(trade, bonus, this_season):
+    """CBA VII 3(b)(3)(iv): what is left of this season and the new seasons together, spread over all of them. The
+    Third Apron counted the same way for Mikal Bridges, whose extension hadn't started."""
+    extension = later(("2027-28", 20 * M, "", "yes"), ("2028-29", 20 * M, "", "yes"))
+    move = trade(*SWAP, edits=[extension, PAID, facts("9053", trade_bonus=f'"{bonus}"')])
+    assert (adds(move), salaries(move)) == (this_season, (17_400_000, 17_400_000 + this_season))
+
+
+PARTLY = '"at least $3,500,000"'
+
+
+@pytest.mark.parametrize(
+    ("rows", "usual"),
+    [
+        # 10% of $28,200,000. By 100% and 20% this season gets $2,350,000, and less if more is guaranteed by now
+        ([("2027-28", 17_500_000, "", PARTLY)], 2_350_000),
+        # 10% of $48,200,000. It's a third if all of it is guaranteed, and half if next to nothing of the last season is
+        ([("2027-28", 20 * M, "", "yes"), ("2028-29", 17_500_000, "", "partly")], 1_606_667),
+    ],
+)
+def test_a_season_partly_guaranteed_only_leaves_open_what_it_can_change(trade, rows, usual):
+    move = trade(*SWAP, edits=[later(*rows), PAID, facts("9053", trade_bonus="10")])
+    assert (move["verdict"], move["conditions"], adds(move)) == ("legal", [], usual)  # there is room for $2,523,342
+    (one,) = team(move, "HCG")["counts"]
+    assert "how much of Abner Whitlock's pay is guaranteed" in str(one["trade_bonus"]["unclear"])
+
+
+def test_a_season_partly_guaranteed_can_still_decide_it(trade):
+    edits = [later(("2027-28", 17_500_000, "", "partly")), PAID, facts("9053", trade_bonus="10")]
+    move = trade(*SWAP, edits=edits)  # $1,410,000, or up to $2,820,000
+    (condition,) = move["conditions"]
+    assert (condition["amount"], adds(move) + condition["amount"]) == (2_820_000 - 2_523_342, 1_410_000)
+
+
+def test_a_bonus_that_his_maximum_leaves_nothing_of_says_no_size_we_do_not_know(trade, words, league):
+    """Like a star whose new deal is a share of a cap that isn't out yet: what the bonus would be rests on that pay."""
+    edits = [later(("2027-28", "35%", "", "yes"), ("2028-29", "", "", "yes")), PAID]
+    edits += [facts("9053", trade_bonus="15", max_percent="25", pay_last_season="13000000")]
+    edits += [("salaries.csv", "9053,active,17400000", "9053,active,42000000")]
+    move = trade("Gulls", "nothing", "Goats", "9053", edits=edits)
+    assert adds(move) == 0
+    said = words("trade", "Gulls", "nothing", "Goats", "9053", "--data", league.folder)
+    assert "Abner Whitlock's trade bonus adds nothing, because he is already at his maximum salary (rule T9)." in said
+    after = words("trade", "Gulls", "nothing", "Goats", "9053", "--on", "2027-06-25", "--data", league.folder)
+    assert "Abner Whitlock's trade bonus adds nothing, because he is already at his maximum salary (rule T9)." in after
+
+
+SAME_PAY = (
+    "salaries.csv",
+    "2026-27,9001,active,48000000",
+    "2026-27,9001,active,40900000",
+)  # Applewhite, so that the salaries match
+
+
+def test_a_bonus_that_leaves_this_season_out_does_not_blame_his_maximum(trade, words, league):
+    """This season isn't guaranteed and the next one is, so all of it goes there (VII 3(b)(2))."""
+    edits = [later(("2027-28", "", "", "yes")), facts("9053", trade_bonus="10")]
+    edits += [("salaries.csv", "9053,active,13000000,0,0,,yes", "9053,active,13000000,0,0,,no")]
+    trade("Gulls", "nothing", "Goats", "9053", edits=edits)
+    said = words("trade", "Gulls", "nothing", "Goats", "9053", "--data", league.folder)
+    assert "Abner Whitlock has a trade bonus, and none of it counts this season (rule T9)." in said
+
+
+def test_a_bonus_his_maximum_cuts_says_no_full_size_we_do_not_know(trade, words, league):
+    edits = [later(("2027-28", "35%", "", "yes"), ("2028-29", "", "", "yes")), PAID]
+    edits += [facts("9053", trade_bonus="15", max_percent="25", pay_last_season="13000000")]
+    edits += [("salaries.csv", "9053,active,17400000", "9053,active,41000000"), SAME_PAY]
+    move = trade("Gulls", "9001", "Goats", "9053", edits=edits)
+    said = words("trade", "Gulls", "9001", "Goats", "9053", "--data", league.folder)
+    assert adds(move) == 240_250 and "It would be more without his maximum salary" in said
+    assert "cut from" not in said
+
+
+def test_later_pay_stays_open_when_only_this_seasons_part_is_sure(trade, ask, league):
+    """His maximum leaves $240,250 this season however it's spread. Next season's part depends on what gets guaranteed,
+    and on whether what the maximum cuts is gone then too."""
+    edits = [later(("2027-28", 42 * M, "", '"at least $8,400,000"')), PAID]
+    edits += [facts("9053", trade_bonus="15", max_percent="25", pay_last_season="13000000")]
+    edits += [("salaries.csv", "9053,active,17400000", "9053,active,41000000"), SAME_PAY]
+    move = trade("Gulls", "9001", "Goats", "9053", edits=edits)
+    assert adds(move) == 240_250
+    (gulls,) = [
+        s
+        for s in ask("trade", "Gulls", "9001", "Goats", "9053", "--data", league.folder)["cap_sheets"]
+        if s["team"]["id"] == "HCG"
+    ]
+    (season,) = [s for s in gulls["later_seasons"] if s["season"] == "2027-28"]
+    (him,) = [p for p in season["players"] if p["player"] == "9053"]
+    assert him["being_checked"]
+    (now,) = [p for p in gulls["players"] if p["player"] == "9053"]
+    assert not now["being_checked"]
+
+
 def test_the_later_seasons_get_their_share_too(ask, league):
     for edit in (later(("2027-28", 20 * M, "", "yes")), PAID, facts("9053", trade_bonus="10")):
         league(*edit)

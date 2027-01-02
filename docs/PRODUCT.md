@@ -54,8 +54,14 @@ Decided by Ishaan. Add a date when something changes.
   - A second check that can't see our answer has to lean the same way. If it doesn't, the answer stays "can't tell".
   - We keep a scorecard. When a real trade or an official text settles one, we record if we were right. If we miss too often,
     we go back to "can't tell". How many misses is too many isn't set.
-  - The line between the two, our pick: "likely" when a source states the rule outright and nothing clearly says otherwise, or
-    for a fact with a best figure. "We say" when no source settles this exact case, or good sources disagree.
+  - What the official CBA says outright is enough by itself for a firm "legal" or "not legal", and the answer names the article
+    (Ishaan, 2027-01-01, #265). A second reader who can't see our answer has to call the passage outright too. If the NBA or a
+    real move points the other way, it's "likely" with both sides. This is for rules only: salaries, picks, and who was traded or let
+    go still need two sources. Guides, the by-laws and the NBA's own summaries aren't the CBA. `rules/rules.json` lists each
+    point under `outright`, and `checks/rules.py` fails without the second reader.
+  - The line between the two, our pick: "likely" when we had to interpret the CBA and one reading is clearly the better one, when
+    another source states the rule outright and nothing clearly says otherwise, or for a fact with a best figure. "We say" when no
+    source settles this exact case, or good sources disagree.
   - Two separate "we say legal" leans in one move make it "can't tell", because two leans together can be worse than even
     odds (Ishaan, 2026-12-30).
   - How the rest combine, our pick: "not legal" wins, then "likely not legal", then "we say not legal". If nothing leans
@@ -66,8 +72,10 @@ Decided by Ishaan. Add a date when something changes.
     agreed, and the code reads them from there.
   - Two more on waiver claims, both we say legal (#27, agreed by Ishaan 2026-12-31): the buyout rule doesn't stop a claim (S13), and
     unlikely bonuses don't have to fit when cap room or a trade exception pays for him (S16). A claim that needs both is "can't tell".
-  - Two on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
-    ones (S3). We say not legal: a new offer sheet after the deadline that only fits what an exception had before it shrank (S12).
+  - One on restricted free agents (agreed by Ishaan 2026-12-31). We say legal: his team giving up early Bird rights for non-Bird
+    ones (S3).
+  - No longer one: a new offer sheet after the deadline that only fits what an exception had before it shrank. It's "not legal",
+    because the CBA says so outright (S12, 2027-01-01).
   - Two more, both we say legal (agreed by Ishaan 2026-12-31): a pick that might not go counts as dealing with a second team when $1.1 million
     or more goes if it stays (T19), and a first can go for another first, or a first-round swap, plus cash with no player (P6). A first for only
     seconds and cash stays "can't tell". Our own limits on that one, not decided by Ishaan: a first or swap has to come back for each first given
@@ -221,7 +229,7 @@ Decided by Ishaan. Add a date when something changes.
 - The site shows the real salaries, picks, hard caps and exceptions. If a source objects, we deal with it then (Ishaan, 2026-12-31). The raw data stays private.
 
 ## Daily updates (interview 2026-12-30)
-- After a two-week trial that changes nothing, a confirmed change saves by itself. Confirmed means the NBA log shows the
+- After a two-week trial that changes nothing (there are two since 2027-01-01, see below), a confirmed change saves by itself. Confirmed means the NBA log shows the
   move, two independent sources agree on the amount, and our checks pass. Ishaan gets one short message, and any day can be
   undone. Anything else is marked "being checked", and the old number is never shown as current. If the trial gets
   something wrong, Ishaan approves every change until that's fixed (2026-12-30).
@@ -267,6 +275,12 @@ Decided by Ishaan. Add a date when something changes.
 - The job messages Ishaan in the project chat when something changed, needs Ishaan or failed, plus a short Monday summary of
   runs and what's still being checked. In the trial it messages every day. A separate check looks for a missed run and says
   so the same day (2026-12-30).
+- There are two trials (split 2027-01-01). The first tests moves: who is on which team, waivers, claims, what a team owes a waived player, and
+  trade exceptions when no trade bonus is involved (#59). The second tests dollar amounts from news stories, once the job can read those (#187).
+  Moves can save by themselves after the first. An amount from a story stays "being checked" until the second is passed. Each has its own two weeks.
+- The first trial doesn't test amounts from stories, trade bonuses, or hard caps that go to a person. During its two
+  weeks both programs run from one fixed version of the code. Details of our own: only a day that was saved and compared counts, so a missed day
+  makes the trial longer, and anything that looks like a serious mistake counts as one until a person has looked at it, with a link.
 - To pass the trial, the job never calls a wrong amount or fact confirmed, never misses an official move, and never misses a
   run without saying so. A separate check works out each move without seeing the job's answer. "Being checked" isn't a
   failure. It needs at least 10 moves, so a quiet trial runs longer. After a serious mistake we fix the cause and the two

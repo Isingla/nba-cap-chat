@@ -12,6 +12,7 @@ from .judge import Limits
 
 NOT_CLEARED = "We're waiting for him to clear waivers. If a team claims him, his old team owes $0"
 PART = re.compile(r"partly, \$([\d,]+)")
+AT_LEAST = re.compile(r"at least \$([\d,]+)")  # his contract says that the guaranteed part can grow
 UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 
 
@@ -28,29 +29,36 @@ def dead_money(
     signed: date | None = None,
     years: int | None = None,
     later_bonuses: Mapping[str, int] | None = None,
+    days: int = DAYS_ON_WAIVERS,
 ) -> dict[str, Limits]:
     """What he can count in each season of his contract, if nobody claims him.
 
     contract is his rows, the current season's first. signed is the day his deal began, if that was during the season,
     and years is how long he has been in the league. later_bonuses is the part of each later season's pay that is
-    bonuses he was expected to earn. A deal that isn't guaranteed usually leaves one amount. A guaranteed one leaves a
-    range, because he may have given some up, and best is then all of it.
+    bonuses he was expected to earn. days is how long he is on waivers. A deal that isn't guaranteed usually
+    leaves one amount. A guaranteed one leaves a range, because he may have given some up, and best is then all of it.
     Spreading later seasons over more years (rule L9) isn't worked out here.
     """
     now, *later = contract
-    return {now.season: _this_season(now, bool(later), facts, waived, signed, years)} | {
+    return {now.season: _this_season(now, bool(later), facts, waived, signed, years, days)} | {
         salary.season: _later(salary, waived, (later_bonuses or {}).get(salary.season, 0)) for salary in later
     }
 
 
 def _this_season(
-    salary: Salary, goes_on: bool, facts: TradeFacts, waived: date, signed: date | None, years: int | None
+    salary: Salary,
+    goes_on: bool,
+    facts: TradeFacts,
+    waived: date,
+    signed: date | None,
+    years: int | None,
+    days: int,
 ) -> Limits:
     amounts = figures(salary.season)
     if not amounts:
         return Limits()
     opens, ends = (date.fromisoformat(amounts[f"regular_season_{part}"]) for part in ("starts", "ends"))
-    begins, clears = max(opens, signed or opens), waived + timedelta(days=DAYS_ON_WAIVERS)
+    begins, clears = max(opens, signed or opens), waived + timedelta(days=days)
     season, deal = (ends - opens).days + 1, (ends - begins).days + 1
     if deal <= 0:
         return Limits()
@@ -69,7 +77,9 @@ def _this_season(
         if facts.minimum_deal is None:
             lowest = charge
     least, earned = (min(_share(pay, past, deal), charge) for pay in (lowest, highest))
-    sure = _guaranteed(salary, charge, waived, date.fromisoformat(amounts["full_pay_counts_from"]))
+    # All of it counts if he is still under contract on January 10. full_pay_counts_from is that less two days.
+    all_from = date.fromisoformat(amounts["full_pay_counts_from"]) - timedelta(days=days - DAYS_ON_WAIVERS)
+    sure = _guaranteed(salary, charge, waived, all_from)
     most = max(earned, sure)
     if facts.likely_bonus is None:  # some of his pay could be bonuses that no longer count
         return Limits(0, most, most)
@@ -105,6 +115,12 @@ def part_of(guaranteed: str) -> int | None:
     return int(part[1].replace(",", "")) if part else None
 
 
+def at_least(guaranteed: str) -> int:
+    """The dollars in "at least $1,000,000", a guaranteed part that can still grow. 0 if it isn't one."""
+    part = AT_LEAST.match(guaranteed)
+    return int(part[1].replace(",", "")) if part else 0
+
+
 def guaranteed_in_writing(
     contract: Sequence[Salary], waived: date, as_of: date, amounts: dict, guessed: Collection[str]
 ) -> tuple[float, float]:
@@ -126,7 +142,7 @@ def guaranteed_in_writing(
         if row.season in guessed or terms == "yes" and now and not until and as_of >= date.fromisoformat(by_league):
             terms = "unknown"
         sure = {"no": 0, "partly": part_of(row.guaranteed) or 0, "yes": whole}.get(terms)
-        least += 0 if sure in (None, inf) else sure
+        least += at_least(row.guaranteed) if sure is None else 0 if sure == inf else sure
         most += whole if sure is None else sure
     return least, most
 
@@ -139,4 +155,5 @@ def _later(salary: Salary, waived: date, bonus: int) -> Limits:
     sure = {"no": 0, "partly": part_of(salary.guaranteed)}.get(
         terms, None if salary.cap_hit is None else salary.cap_hit - bonus
     )
-    return Limits(0, sure, sure)
+    grows = terms == "unknown" and at_least(salary.guaranteed)  # then nobody knows how much of it, so none is best
+    return Limits(0, sure, None if grows else sure)

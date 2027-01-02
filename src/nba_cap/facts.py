@@ -2,15 +2,19 @@
 
 import json
 import re
+from collections.abc import Iterable
 from datetime import date
 from functools import cache
 from pathlib import Path
 
-# The line each rule can lock a team under, from rule M4. Two lines means it depends on the move: M4 itself stands for
-# sending cash, T3 depends on how the trade exception was made, and S16 on which exception paid for the claim.
 DAYS_ON_WAIVERS = 2  # by-laws 5.04: other teams have 48 hours to claim him
+LATE_DAYS = 3  # if he was waived after 5 PM ET (rule S17)
+# How `cleared` in free_agents.csv ends while that isn't known. Then a claim on the third day can be in time.
+HOUR_NOT_KNOWN = ", and nobody says if he was waived by 5 PM ET"
 FIRST, SECOND = "first_apron", "second_apron"
 MOST_UNLIKELY = 15  # percent of his salary (rule S11, CBA Article VII 5(b))
+# The line each rule can lock a team under, from rule M4. Two lines means it depends on the move: M4 itself stands for
+# sending cash, T3 depends on how the trade exception was made, and S16 on which exception paid for the claim.
 LOCKS = {
     **dict.fromkeys(["L4", "S4", "S7", "S13", "T1", "T8"], (FIRST,)),
     **dict.fromkeys(["P6", "S5", "T4"], (SECOND,)),
@@ -49,6 +53,28 @@ def both_sides(question: str) -> dict:
     """What is for and against an unclear reading of a rule that we call likely, and what would settle it."""
     found = next(q for rule in _rules().values() for q in rule.get("likely", []) if q["id"] == question)
     return {key: found[key] for key in ("question", "for", "against", "would_settle", "sure_way", "second_check")}
+
+
+@cache
+def _outright() -> dict:
+    return {one["id"]: one | {"rule": id_} for id_, rule in _rules().items() for one in rule.get("outright", [])}
+
+
+def by_the_cba(point: str) -> dict:
+    """What the official CBA says outright, which is enough for a firm answer by itself, and the article it's in."""
+    found = _outright()[point]
+    return {key: found[key] for key in ("id", "rule", "says", "article", "url")}
+
+
+def cited(points: Iterable[str]) -> list[dict]:
+    """What the CBA says outright on each of these points, once each."""
+    return [by_the_cba(point) for point in dict.fromkeys(points)]
+
+
+def all_cited(checks: Iterable[dict], others: Iterable[dict] = ()) -> list[dict]:
+    """The same for a whole move: what its checks cite, and the others, once each."""
+    found = [*others, *(point for check in checks for point in check.get("by_the_cba", ()))]
+    return list({point["id"]: point for point in found}.values())
 
 
 def is_rule(rule_id: object) -> bool:

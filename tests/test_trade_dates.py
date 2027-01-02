@@ -115,7 +115,7 @@ def day_by_day(limit):
 
 @pytest.mark.parametrize(
     ("rule", "first"),
-    [("T11", "2027-01-15"), ("T12", "2027-01-08"), ("T16", "2027-02-04"), ("T17", "2027-01-31")],
+    [("T11", "2027-01-15"), ("T12", "2027-01-08"), ("T17", "2027-01-31")],
 )
 def test_a_player_who_has_to_wait_cannot_be_traded_until_that_day(trade, rule, first):
     edits = [facts("9053", tradeable_from=first, wait_rule=rule)]
@@ -128,6 +128,30 @@ def test_a_player_who_has_to_wait_cannot_be_traded_until_that_day(trade, rule, f
         assert move["first_day"] == (
             None if allowed else {"day": first, "verdict": "legal", "because": [], "rule": None, "conditions": []}
         )
+
+
+@pytest.mark.parametrize(
+    ("first", "blocked", "day_30"),
+    [
+        ("2027-02-04", "2027-02-02", ["2027-02-03"]),  # a Wednesday
+        # A last day on a Saturday or Sunday moves to Monday, and we can't see which of the three was the 30th
+        ("2027-02-02", "2027-01-29", ["2027-01-30", "2027-01-31", "2027-02-01"]),
+    ],
+)
+def test_on_day_30_after_a_claim_he_likely_cannot_be_traded(trade, words, league, first, blocked, day_30):
+    """The by-laws say "for a period of thirty (30) days", and Hoops Rumors frees him on day 30 itself (rule T16)."""
+    edits = [facts("9053", tradeable_from=first, wait_rule="T16")]
+    assert trade(*SWAP, on=blocked, edits=edits)["verdict"] == "not legal"
+    for day in day_30:
+        move = trade(*SWAP, on=day)
+        assert (move["verdict"], waits(move, "RDG")) == ("likely not legal", {"9053": ("T16", first)})
+        assert move["first_day"]["day"] == first
+    (fact,) = team(move, "RDG")["rests_on"]
+    assert fact["both_sides"]["for"] and "Hoops Rumors" in fact["both_sides"]["against"][0]["text"]
+    said = words("trade", *SWAP, "--on", day_30[0], "--data", league.folder)
+    assert "LIKELY NOT LEGAL: Abner Whitlock can't be traded until" in said and "\nNOT LEGAL" not in said
+    assert "  Against: Hoops Rumors frees a player on day 30 itself" in said
+    assert trade(*SWAP, on=first)["verdict"] == "legal"
 
 
 def test_when_several_days_apply_the_last_one_is_given(trade):
@@ -381,6 +405,36 @@ def test_after_a_matched_offer_he_cannot_go_to_the_team_that_made_it_even_if_he_
     )
     move = trade("Herons", "9068", "Goats", "9053")
     assert (move["verdict"], len(move["conditions"])) == ("legal", 1)
+
+
+MATCHED = facts("9053", can_veto="yes", cannot_go_to="PNH")
+FIRST_TRADE = ("trade", "Gulls", "9006", "Goats", "9053", "--on", "2026-12-28")
+SECOND_TRADE = ("trade", "Gulls", "9053", "Goats", "9006", "--on", "2026-12-29")
+
+
+def test_after_a_match_and_one_trade_he_likely_does_not_have_to_agree_to_the_next(plan, words, league):
+    """ "the ROFR Team may not trade the Restricted Free Agent ... without the player's consent" (XI 5(j))."""
+    away = ("trade", "Gulls", "9053", "Foxes", "9037", "--on", "2026-12-29")
+    first, second = plan(FIRST_TRADE, away, edits=[MATCHED])["moves"]
+    assert (first["verdict"], [c["rule"] for c in first["conditions"]]) == ("legal", ["T14"])
+    assert (second["verdict"], second["conditions"]) == ("likely legal", []), broken(second, "HCG")
+    (fact,) = [f for f in team(second, "HCG")["rests_on"] if f["rule"] == "T14"]
+    assert fact["both_sides"]["for"] and fact["both_sides"]["against"]
+    said = words("scenario", *FIRST_TRADE, "then", *away, "--data", league.folder)
+    assert "his old team matched an offer to him and has traded him since" in said
+
+
+def test_after_that_trade_he_still_cannot_go_to_the_team_that_made_the_offer(plan):
+    away = ("trade", "Gulls", "9053", "Herons", "2028 second", "--on", "2026-12-29")
+    (_, second) = plan(FIRST_TRADE, away, edits=[MATCHED])["moves"]
+    assert (second["verdict"], waits(second, "HCG")["9053"]) == ("not legal", ("T14", None))
+
+
+def test_a_trade_before_his_team_matched_changes_nothing(trade, league):
+    with (league.folder / "last_trades.csv").open("a") as file:
+        file.write("9053,LKF,RDG,2026-02-01,,,made up\n")
+    move = trade(*SWAP, edits=[MATCHED])
+    assert (move["verdict"], [c["rule"] for c in move["conditions"]]) == ("legal", ["T14"])
 
 
 def test_not_knowing_which_team_he_cannot_go_to_gives_cant_tell(trade):

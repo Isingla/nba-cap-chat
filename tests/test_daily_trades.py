@@ -161,6 +161,21 @@ def test_trading_the_injured_player_ends_the_exception_for_him(start, status):
     assert new_exceptions(result, "RDG")["Made by trading Abner Whitlock to HCG"] == ("1000000", "2027-12-28", False)
 
 
+@pytest.mark.parametrize(("pay", "sure"), [(3_290_000, True), (3_455_517, False)])
+def test_room_that_needs_a_smaller_hold_is_for_a_person(start, pay, sure):
+    """Rule M6. With the pick's whole hold of $960,000 the Herons can take $3,290,000 on February 8."""
+    start = edited(start, "league.json", "2026-12-26", "2027-02-07")
+    start = edited(start, "salaries.csv", "RDG,2026-27,9055,active,4000000", f"RDG,2026-27,9055,active,{pay}")
+    held = "PNH,2026-27,9074,first-round pick,800000,,,,,made up"
+    start = edited(start, "holds.csv", "PNH,2026-27,,none,,,,,,made up", held)
+    log = got("9055", "RDG", "PNH", day="2027-02-08"), got(PICK, "PNH", "RDG", day="2027-02-08")
+    result = run(*saved(*log, day="2027-02-09"), start, {})
+    found = rows(result, "exceptions.csv", team="PNH", exception="full mid-level")
+    assert [(row["status"], bool(row["unclear"])) for row in found] == [
+        ("not available", False) if sure else ("available", True)
+    ]
+
+
 def test_one_that_took_a_player_in_is_used_up_whole(start):
     """Fairweather goes into it, so the Goats keep all of Whitlock's $13,000,000, as the site prints."""
     caps = {"RDG": ([GOATS_GOT, exception("RDG", WHITLOCK, 13_000_000)], "none")}
@@ -426,6 +441,17 @@ def test_pay_after_a_trade_bonus_is_marked_until_it_is_confirmed(start, percent,
     two = run(*saved(*SWAP, story=[paid], caps={"RDG": ([paid], "none")}), files, {})
     (row,) = rows(two, "salaries.csv", player_id=FAIRWEATHER)
     assert bool(row["just_changed"]) == bool(row["checking"]) and (percent == "0" or not row["checking"])
+
+
+@pytest.mark.parametrize(("now", "settled"), [(12_500_000, True), (12_300_000, True), (12_600_000, False)])
+def test_a_trade_bonus_with_a_limit_in_dollars(start, now, settled):
+    """10% is $724,138, but his deal says $500,000 at most. He can give some of it up, and never gets more."""
+    files = edited(start, "trade_facts.csv", "9006,no,0,0,", '9006,no,0,"10, up to 500000",')
+    paid = pay("RDG", FAIRWEATHER, now)
+    result = run(*saved(*SWAP, story=[paid], caps={"RDG": ([paid], "none")}), files, {})
+    (row,) = rows(result, "salaries.csv", player_id=FAIRWEATHER)
+    assert (row["cap_hit"] == str(now), row["checking"] == "") == (True, settled)
+    assert rows(result, "trade_facts.csv", player_id=FAIRWEATHER)[0]["trade_bonus"] == "0"
 
 
 def test_his_next_season_is_settled_once_this_one_is(bonus):

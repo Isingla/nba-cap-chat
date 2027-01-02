@@ -163,6 +163,39 @@ def test_the_mid_level_is_used_at_the_average(fits):
     assert team["checks"][0]["result"] == "broken"
 
 
+@pytest.fixture
+def with_bonuses(fits, league, one_side, ask):
+    """The Goats take him into a mid-level that has this much left, for a second-round pick. He averages $10,000,000,
+    and has $1,000,000 in unlikely bonuses on top."""
+
+    def run(has):
+        fits(190_000_000, [], f"full mid-level,available,{has},2027-04-11,,", seasons=3, total=32_000_000)
+        league("salaries.csv", "9063,active,8000000,0,", "9063,active,8000000,1000000,")
+        path = league.folder / "bonuses.csv"
+        path.write_text(path.read_text() + "9063,2026-27,1000000,no,yes,finals,yes,a made-up bonus,made up\n")
+        run.sides = "Goats", "2028 second", "Herons", "9063", "--data", league.folder
+        (move,) = ask("trade", *run.sides)["moves"]
+        return move
+
+    return run
+
+
+def test_unlikely_bonuses_likely_have_to_fit_on_top_of_the_average(with_bonuses, words):
+    """Our reading of VII 8(g) and 6(e)(1). Without them he would fit."""
+    move = with_bonuses(10_500_000)
+    assert (move["verdict"], match(move, "RDG")["result"]) == ("likely not legal", "likely broken")
+    (fact,) = [f for f in side(move, "RDG")["rests_on"] if f["rule"] == "L12"]
+    assert fact["both_sides"]["for"] and fact["both_sides"]["against"]
+    assert "have to fit too, on top of his average" in words("trade", *with_bonuses.sides)
+
+
+@pytest.mark.parametrize(("has", "result"), [(11_000_000, "pass"), (9_999_999, "broken")])
+def test_where_those_bonuses_change_nothing_the_answer_stays_firm(with_bonuses, has, result):
+    move = with_bonuses(has)
+    assert match(move, "RDG")["result"] == result
+    assert not [fact for fact in side(move, "RDG")["rests_on"] if fact["rule"] == "L12"]
+
+
 # What is left of an exception isn't settled
 
 

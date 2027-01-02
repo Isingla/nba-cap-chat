@@ -273,6 +273,19 @@ def test_using_cap_room_gives_up_the_exceptions_that_fill_it(sign):
     assert {"M7", "S1"} <= set(move["rules"])
 
 
+@pytest.mark.parametrize(
+    ("salary", "verdict"), [(3_371_034, "likely legal"), (3_371_035, "not legal"), (3_040_000, "legal")]
+)
+def test_room_that_is_only_there_if_a_picks_hold_gets_smaller_is_likely(sign, words, league, salary, verdict):
+    """$4,000,000 of room less a hold of $960,000, or $628,966 after 60 of 174 days on March 10 (rule M6)."""
+    hold = ("holds.csv", "PNH,2026-27,,none,,,,,,made up", "PNH,2026-27,9074,first-round pick,800000,,,,,made up")
+    move = sign("Herons", "Dovetail", salary, 4, "--on", "2027-03-10", edits=[hold])
+    assert move["verdict"] == verdict
+    if verdict == "likely legal":
+        (fact,) = move["rests_on"]
+        assert fact["rule"] == "M6" and fact["both_sides"]["for"] and fact["both_sides"]["against"]
+
+
 def test_cap_room_counts_the_players_a_team_holds(sign, league):
     """A $1,506,253 player and a hold of $2,449,421 for Quimby. Giving up its rights to him opens that much again."""
     hold = ("holds.csv", "PNH,2026-27,,none,,,,,,made up", "PNH,2026-27,9104,minimum,4000000,5,0,,,made up")

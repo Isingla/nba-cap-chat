@@ -12,7 +12,7 @@ from datetime import date, datetime, time, timedelta
 from . import trade_back, two_way_seasons
 from .assets import CapException, LetGo, TradeFacts
 from .data import League, Salary
-from .facts import FIRST, last_day, season_after, season_of, season_start
+from .facts import FIRST, cited, last_day, season_after, season_of, season_start
 from .matching import Doubt
 from .unconfirmed import (
     Fact,
@@ -20,7 +20,6 @@ from .unconfirmed import (
     second_day_fact,
     second_day_is_open,
     two_way_end_is_open,
-    unused_option_fact,
 )
 
 
@@ -116,6 +115,19 @@ def claim_wait(day: date, amounts: dict) -> date:
     return last + timedelta(days=1)
 
 
+def _day_30(day: date, free_from: date) -> bool:
+    """Whether that is the 30th day after a claim, which isn't settled (rule T16). A last day on a weekend or a holiday
+    moves to the next business day, and from free_from alone we can't tell which of those days was the 30th."""
+    last = free_from - timedelta(days=1)
+    while last > day and (last - timedelta(days=1)) in _holidays(last.year) | _weekend(last - timedelta(days=1)):
+        last -= timedelta(days=1)
+    return last <= day < free_from
+
+
+def _weekend(day: date) -> set[date]:
+    return {day} if day.weekday() >= 5 else set()
+
+
 def league_checks(day: date, amounts: dict) -> list[dict]:
     """The weeks with no trades at all, rules T10 and L17. They stop a trade of only picks or draft rights too."""
     found = []
@@ -193,7 +205,12 @@ def player_checks(league: League, sent: Sequence[Salary], to: str, amounts: dict
         check = {"about": "trade date", "result": "broken", "player": salary.player, "name": name}
         if own.tradeable_from and own.tradeable_from > league.day:
             day = own.tradeable_from.isoformat()
-            found.append(check | {"rule": own.wait_rule, "why": "has to wait", "first_day": day})
+            wait = check | {"rule": own.wait_rule, "why": "has to wait", "first_day": day}
+            if own.wait_rule == "T16" and _day_30(league.day, own.tradeable_from):
+                what = f"that {name} can't be traded yet on the 30th day after he was claimed"
+                fact = Fact(("day 30", salary.player), "T16", what, None, "", (), question="T16-day-30")
+                wait |= {"result": "likely broken", "rests_on": [fact.plain()]}
+            found.append(wait)
         if late and could_end(league, salary.player):
             option = open_option(league, salary.player)
             found.append(
@@ -229,6 +246,9 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
         elif own.can_veto and "cannot_go_to" in own.unknown:
             what = f"whether {name}'s team matched an offer the {league.teams[to].name} made him"
             doubts.append(Doubt("T14", what, missing=True))
+        elif _moved_since_a_match(league, salary.player) and _second_trade_key(salary.player) not in league.trusted:
+            what = f"whether {name} has to agree to another trade after his first one"
+            doubts.append(Doubt("T14", what, missing=True))
         if "traded_away_by" in own.unknown:
             what = f"whether the {league.teams[to].name} already traded {name} away this season"
             doubts.append(Doubt("L13", what, missing=True))
@@ -238,15 +258,41 @@ def player_doubts(league: League, sent: Sequence[Salary], to: str, amounts: dict
     return doubts
 
 
+def _second_trade_key(player: str) -> tuple[str, ...]:
+    return "second trade", player
+
+
+def _moved_since_a_match(league: League, player: str) -> bool:
+    """Was he traded after his team matched an offer sheet to him? Only that team needs his yes, by our reading of rule
+    T14. Offer sheets start in July, so a trade this season came after it."""
+    own, his = trade_facts_of(league, player), league.contract(player)
+    return bool(own.can_veto and own.cannot_go_to and his) and any(
+        trade.player == player and trade.to == his.team and not trade.waived
+        for trade in league.last_trades
+        if trade.day >= season_start(league.season)
+    )
+
+
+def second_trade_fact(league: League, player: str) -> Fact | None:
+    """That he doesn't have to agree to his second trade after a matched offer sheet (rule T14)."""
+    if not _moved_since_a_match(league, player):
+        return None
+    name = league.players[player].name
+    what = f"that {name} doesn't have to agree, because his old team matched an offer to him and has traded him since"
+    return Fact(_second_trade_key(player), "T14", what, None, "", (), question="T14-next-trade-after-a-match")
+
+
 def conditions(league: League, sent: Sequence[Salary], to: str) -> list[dict]:
     """Rule T14: the players who have to agree. We never guess whether they would.
 
-    One who can't go to that team even if he agrees isn't listed.
+    One who can't go to that team even if he agrees isn't listed. Nor is one who was traded since his team matched an
+    offer to him: he likely doesn't have to.
     """
     return [
         {"rule": "T14", "player": s.player, "name": league.players[s.player].name, "what": "agrees to it"}
         for s in sent
         if trade_facts_of(league, s.player).can_veto
+        and not _moved_since_a_match(league, s.player)
         and to not in trade_facts_of(league, s.player).cannot_go_to
         and not league_ban(league, to, s.player)
     ]
@@ -311,13 +357,14 @@ def return_ban(league: League, team: str, player: str) -> dict | Doubt | None:
 @dataclass(frozen=True)
 class _Ban:
     """Rule L9: what stops the team, and the first day it no longer does. at_least means it could be later still.
-    facts are the ones it rests on that aren't confirmed."""
+    facts are the ones it rests on that aren't confirmed, and by_the_cba the points only the CBA settles."""
 
     row: LetGo
     why: str
     first: date
     at_least: bool = False
     facts: tuple[Fact, ...] = ()
+    by_the_cba: tuple[str, ...] = ()
 
 
 def _return_days(one: LetGo) -> tuple[date, date | None, date | None]:
@@ -334,12 +381,10 @@ def _bans(league: League, one: LetGo, *, trade: bool) -> list[_Ban]:
     name = league.players[one.player].name
     found = []
     if one.stretched and july:
-        # The CBA counts "any Option Year". That this holds for one nobody used is only our reading
-        by_option = sure <= league.day and one.unused_option
-        facts = (unused_option_fact(league, one),) if by_option else ()
-        facts += (let_go_fact(league, one, f"stretched what they owe {name}"),) if one.going_by else ()
-        first = july if by_option else sure
-        found.append(_Ban(one, "stretched him", first, first < july, facts))
+        what = f"stretched what they owe {name}" + ", on a deal with an unused option year" * one.unused_option
+        facts = (let_go_fact(league, one, what),) if one.going_by else ()
+        option_counts = ("L9-unused-option",) * one.unused_option  # only the CBA says that year counts too
+        found.append(_Ban(one, "stretched him", july, facts=facts, by_the_cba=option_counts))
     if one.bought_out and not trade:
         facts = (let_go_fact(league, one, f"bought {name} out"),) if one.going_by else ()
         first = max(year, sure or year)
@@ -384,6 +429,7 @@ def getting_back(league: League, team: str, player: str, *, trade: bool = False)
         check |= {
             "result": "likely broken" if ban.facts else "broken",
             "rests_on": [fact.plain() for fact in ban.facts],
+            "by_the_cba": cited(ban.by_the_cba),
         }
         check |= {"first_day": ban.first.isoformat(), "at_least": ban.at_least, "ended": ban.row.ended.isoformat()}
         return check | {"player": player, "name": league.players[player].name, "by": league.teams[team].name}
@@ -392,8 +438,29 @@ def getting_back(league: League, team: str, player: str, *, trade: bool = False)
         (s.team, s.player, s.status) == (team, player, "waived") and s.season >= league.season for s in league.salaries
     )
     if unsure is None and (rows or not owed):
+        if trade and _buyout_trade_key(team, player) not in league.trusted and buyout_trade_fact(league, team, player):
+            return Doubt("L9", "whether a buyout stops a trade too", missing=True)
         return None
     return Doubt("L9", _not_known(league, unsure, team, player, trade=trade), missing=True)
+
+
+def _buyout_trade_key(team: str, player: str) -> tuple[str, ...]:
+    return "trade after a buyout", team, player
+
+
+def buyout_trade_fact(league: League, team: str, player: str) -> Fact | None:
+    """Rule L9: that a team can trade for a player it bought out, or may have, while it can't sign him yet. The CBA only
+    names signing and claiming him."""
+    now = getting_back(league, team, player)
+    rows = [one for one in league.let_go if (one.team, one.player) == (team, player)]
+    bought = isinstance(now, dict) and now["why"] == "bought him out"
+    maybe = isinstance(now, Doubt) and any("bought out" in _still_open(one, league.day, trade=False) for one in rows)
+    if not bought and not maybe:
+        return None
+    what = f"that the {league.teams[team].name} can trade for {league.players[player].name}"
+    what += " though they bought him out" if bought else ", also if they bought him out"
+    question = "L9-trade-after-a-buyout"
+    return Fact(_buyout_trade_key(team, player), "L9", what, None, "", (), question=question)
 
 
 def league_ban(league: League, team: str, player: str) -> dict | None:
@@ -413,12 +480,6 @@ def return_bans(league: League, team: str, player: str) -> list[dict | Doubt | N
     """What stops a team from signing or claiming someone it let go or traded away (rules L9 and L13), or whom the
     league barred it from getting (L18)."""
     return [getting_back(league, team, player), return_ban(league, team, player), league_ban(league, team, player)]
-
-
-def bought_out_only(league: League, team: str, player: str) -> bool:
-    """Whether a buyout would stop the team from signing him today. That it doesn't stop a trade is our reading (L9)."""
-    ban = getting_back(league, team, player)
-    return isinstance(ban, dict) and ban["why"] == "bought him out"
 
 
 def combine_days(league: League, sent: Sequence[Salary]) -> dict[str, date]:

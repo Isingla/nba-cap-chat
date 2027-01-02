@@ -11,7 +11,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
-from .announced import FILE, KINDS, SAME_MOVE, is_reported
+from .announced import FILE, ID, KINDS, SAME_MOVE, is_reported, is_same
 from .names import exact, slug, without_ending
 from .pages import NEW_YORK
 
@@ -126,6 +126,35 @@ def called(city: str, name: str) -> tuple[str, ...]:
 def day_of(published: str) -> str:
     """The day it was in New York. The pages give the universal time, which is a day ahead in the evening."""
     return datetime.fromisoformat(published).astimezone(NEW_YORK).date().isoformat()
+
+
+def waived_on(
+    line: dict[str, str], log: list[dict[str, str]], rows: Iterable[dict], stories: Iterable[dict]
+) -> tuple[str, bool]:
+    """The day a player was waived, if that is before the log's day. The log can have a late waiver a day later than his
+    team announced it. rows are from announced.csv and count first, and stories are the teams' own. It's empty
+    if he was waived another time within those days. And if that is clear: with a story on the log's day as well, the
+    earlier one can be about somebody else's waiver, or the later one can repeat it."""
+    if line["kind"] != "waive":
+        return "", False
+
+    def first(ids: Iterable[str]) -> tuple[str, bool]:
+        days = {ID.fullmatch(id_)[2] for id_ in ids if is_same(id_, line, log)}
+        return min((day for day in days if day < line["day"] and not is_another(day)), default="")
+
+    def is_another(day: str) -> bool:
+        his = (one for one in log if one["player_id"] == line["player_id"] and one["id"] != line["id"])
+        return any(one["kind"] == "waive" and day <= one["day"] <= line["day"] for one in his)
+
+    told = [
+        f"Announced waive {one['day'] or day_of(story['published'])} {story['team']} {one['player']}"
+        for story in stories
+        for one in story["moves"]
+        if one["kind"] == "waive" and one["player"]
+    ]
+    by_hand = first(row["id"] for row in rows if row["kind"] == "waive")
+    that_day = f"Announced waive {line['day']} {line['team']} {line['player_id']}" in told
+    return by_hand or first(told), bool(by_hand) or not that_day
 
 
 def is_recent(published: str, today: str) -> bool:

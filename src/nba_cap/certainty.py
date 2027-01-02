@@ -9,6 +9,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass, replace
 
 from .data import League
+from .facts import cited
 from .leans import lean
 from .limits import CANT_TELL, LEGAL
 from .unconfirmed import Fact, trusting
@@ -32,7 +33,8 @@ class Tried[Result]:
 @dataclass(frozen=True)
 class Weighed[Result]:
     """best is the answer to give, and plain is the same without any of our calls, for the parts that don't need one.
-    rests_on has the facts that could change each part. leans are the calls it needs, and our_calls the parts they
+    rests_on has the facts that could change each part, and by_the_cba what would change it if the CBA didn't settle it
+    outright, in the words of facts.by_the_cba. leans are the calls it needs, and our_calls the parts they
     settle.
 
     surest gives the answer with every fact that could be any amount left open, unless that part rests on it, so how the
@@ -44,6 +46,7 @@ class Weighed[Result]:
     surest: Callable[[Hashable], Result]
     if_off: Callable[[Hashable], Result]
     rests_on: dict[Hashable, list[Fact]]
+    by_the_cba: dict[Hashable, list[dict]]
     leans: tuple[str, ...]
     our_calls: frozenset[Hashable]
 
@@ -56,11 +59,12 @@ def weigh[Result](
     league: League, facts: Sequence[Fact], work_out: Callable[[League], Tried[Result]]
 ) -> Weighed[Result]:
     seen: dict[tuple, Tried[Result]] = {}
+    settled, facts = [f for f in facts if f.outright], [f for f in facts if not f.outright]
 
     def look(still_open: Sequence[Fact] = (), leans: Sequence[str] = ()) -> Tried[Result]:
         key = frozenset(still_open), frozenset(leans)
         if key not in seen:
-            trusted = trusting(league, [fact for fact in facts if fact not in key[0]])
+            trusted = trusting(league, [fact for fact in (*facts, *settled) if fact not in key[0]])
             seen[key] = work_out(replace(trusted, leaning=key[1]))
         return seen[key]
 
@@ -70,12 +74,13 @@ def weigh[Result](
     best = look((), used)
     ours = frozenset(part for part in best.parts if used and best.parts[part] != plain.parts.get(part))
 
-    def could_change(part: Hashable) -> list[Fact]:
+    def could_change(part: Hashable, these: Sequence[Fact] = facts) -> list[Fact]:
         return named(
-            facts, lambda some: look(some, used if part in ours else ()).parts.get(part) != best.parts.get(part)
+            these, lambda some: look(some, used if part in ours else ()).parts.get(part) != best.parts.get(part)
         )
 
     rests_on = {part: could_change(part) for part in best.parts}
+    by_itself = {part: cited(fact.outright for fact in could_change(part, settled)) for part in best.parts}
 
     def with_open(part: Hashable, some: Sequence[Fact]) -> Result:
         others = [fact for fact in some if fact not in rests_on[part]]
@@ -87,7 +92,7 @@ def weigh[Result](
     def if_off(part: Hashable) -> Result:
         return with_open(part, facts)
 
-    return Weighed(best.result, plain.result, surest, if_off, rests_on, leans, ours)
+    return Weighed(best.result, plain.result, surest, if_off, rests_on, by_itself, leans, ours)
 
 
 def _leans_needed(plain: Tried, look: Callable[[Sequence[str]], Tried]) -> tuple[tuple[str, ...], bool]:

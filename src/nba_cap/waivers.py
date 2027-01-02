@@ -16,9 +16,10 @@ from .certainty import Tried, weigh
 from .data import HardCap, League, Salary, Waived
 from .dead_money import DAYS_ON_WAIVERS, UNTIL, dead_money
 from .departures import claimed, with_departure
-from .facts import FIRST, SECOND, figures, season_after
+from .facts import FIRST, HOUR_NOT_KNOWN, LATE_DAYS, SECOND, all_cited, figures, season_after
 from .judge import Limits
 from .matching import Amount, Doubt, Range
+from .room import hold_facts
 from .sheet import DISPUTED_PAY, cap_sheet
 from .signing import (
     MOST_SEASONS,
@@ -55,6 +56,7 @@ def _blank(kind: str, league: League, team: str, player: str) -> dict:
         "other_ways": [],
         "tried": [],
         "rests_on": [],
+        "by_the_cba": [],
         "also_unconfirmed": [],
         "leans": [],
         "not_counted_yet": [DISPUTED_PAY],
@@ -410,6 +412,10 @@ def _not_on_waivers(league: League, team: str, player: str) -> dict | Doubt | No
     free = league.free_agents.get(player)
     if not free or "waived" in free.unknown:
         return Doubt("S16", f"whether {name} is on waivers", missing=True)
+    third_day = free.waived and league.day == free.waived + timedelta(days=LATE_DAYS)
+    if third_day and free.not_cleared.endswith(HOUR_NOT_KNOWN):
+        what = f"whether {name} is still on waivers today, because nobody says if he was waived by 5 PM ET"
+        return Doubt("S16", what, missing=True)
     if not free.waived or free.free_from and league.day > free.free_from:
         ended = free.free_from.isoformat() if free.free_from else None
         return check | {"why": "not on waivers", "ended": ended, "cleared": not free.not_cleared}
@@ -464,12 +470,14 @@ def claim(league: League, team: str, player: str, all_ways: bool = False) -> tup
         "tradeable_from": dates.claim_wait(clears, amounts).isoformat(),
     }
     facts = facts_for(replace(waived, salaries=(*others, *his_rows)), [team], [player])
+    facts += hold_facts(league, [team], amounts)
     weighed = weigh(waived, facts, lambda one: _work_out(one, team, held, clears, move, all_ways))
     # If there is a way that only depends on the unconfirmed amounts we name, show that one
     surest, rests_on = weighed.surest("way"), weighed.rests_on["way"]
     found = surest if surest.way == "pass" and surest.move["way"] else weighed.best
     result = limits.how_sure(found.way, rests_on=bool(rests_on), our_call=weighed.is_our_call("way"))
     move = found.move | {"leans": [leans.plain(question) for question in weighed.leans]}
+    move["by_the_cba"] = all_cited(move["checks"])
     readings = move["rests_on"]
     if fact := two_way_seasons.only_if_it_ends(waived, team, player):
         readings = [*readings, fact.plain()]
@@ -670,7 +678,8 @@ def rules_in(move: dict) -> set[str]:
         | ({move["wait_rule"]} if move["tradeable_from"] else set())
         | ({"T13"} if move["combine_from"] else set())
     )
-    rules |= {part["rule"] for key in ("unclear", "rests_on", "leans", "conditions", "notes") for part in move[key]}
+    about = "unclear", "rests_on", "by_the_cba", "leans", "conditions", "notes"
+    rules |= {part["rule"] for key in about for part in move[key]}
     rules |= {check["rule"] for check in move["checks"] if check["result"] != "pass" or check.get("note")}
     rules |= {"L1"} if (move["next_season"] or {}).get("line") else set()
     for way in filter(None, [move["way"], *move["other_ways"], *move["tried"]]):

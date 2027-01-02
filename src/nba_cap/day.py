@@ -4,6 +4,7 @@ import csv
 import io
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import date
 
 from .data import League, Salary, layout
 from .judge import MINIMUM, Claim, Judged
@@ -22,6 +23,7 @@ class Line:
     text: str
     giver: str = ""  # the team that sent him, or the pick. Only a trade has one
     link: str = ""  # the announcement, for a move the log missed
+    logged: str = ""  # the log's day, if he was waived before it
 
 
 @dataclass(frozen=True)
@@ -101,6 +103,9 @@ class Evidence:
     picks: tuple[PickSaid, ...] = ()
     locks: tuple[tuple[str, str, str], ...] = ()  # a site, a team, and the apron the site says it is locked under
     rosters: Rosters | None = None
+    waivers_end: tuple[dict[str, str], ...] = ()  # what a person looked up, as in waivers_end.csv
+    # Each recorded waiver's last day as its record has it: the day, the link, and if it was confirmed.
+    recorded_ends: dict[str, tuple[tuple[str, str, bool], ...]] = field(default_factory=dict)
     rights_trades: tuple[RightsTrade, ...] = ()  # each player's in the order they happened
     news: dict = field(default_factory=dict)  # what teams announced, as it was saved
     schedules: dict[str, tuple[str, ...]] = field(default_factory=dict)  # the days each team plays, if it was read
@@ -162,6 +167,27 @@ class Done:
     about: dict
     to_check: list[str] = field(default_factory=list)
     cleared: tuple[str, ...] | None = None  # links that show he cleared waivers. None if we don't know
+    waiver: "Waiver | None" = None
+
+
+@dataclass(frozen=True)
+class Waiver:
+    """When the waivers of a player who was just waived end, and what that decides."""
+
+    first: str
+    last: str  # the same day, if it's known
+    links: tuple[str, ...]  # that show it
+    # What he counts by the pay rules with two and with three days, if that's one amount.
+    this_season: tuple[int | None, int | None]
+    day_matters: bool  # does what he counts this season depend on the days?
+    confirmed: bool  # is the day confirmed?
+
+    @property
+    def known(self) -> bool:
+        return self.first == self.last
+
+    def days(self, waived: str) -> int:
+        return (date.fromisoformat(self.first) - date.fromisoformat(waived)).days
 
 
 class AskOwner(Exception):

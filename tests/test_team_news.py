@@ -461,3 +461,117 @@ def test_a_hoops_rumors_move_the_log_has_is_not_reported(news):
 
 def test_a_team_can_use_its_nickname():
     assert team_news.called("Philadelphia", "76ers") == ("76ers", "Philadelphia", "Sixers")
+
+
+# The log can have a waiver a day later than the team announced it
+
+LATE = move(7, "2026-12-29", 9073, "montague-saltmarsh")
+
+
+def waiver(job, day="2026-12-28"):  # noqa: F811
+    """His waiver in the practice copy: the day it counts from, the first day it can end, and our note on that."""
+    (path,) = [path for path in (job.practice / "moves").glob("*.json") if "Waive 7" in path.read_text()]
+    assert path.stem == day
+    (made,) = json.loads(path.read_text())["moves"]
+    (fact,) = [fact for fact in made["facts"] if fact["file"] == "free_agents.csv" and "add" in fact]
+    return fact["add"]["waived"], fact["add"]["free_from"], fact.get("note", "")
+
+
+@pytest.mark.parametrize("at", ["2026-12-28T18:00:00Z", "2026-12-28T23:10:00Z", "2026-12-29T02:00:00Z"])
+def test_a_waiver_counts_from_the_day_the_team_announced_it(news, at):
+    """He can be free on December 30 or 31. Three days from the log's December 29 would be January 1."""
+    news(sites={LOG: log(LATE)}, at=at, days=[30], ends=None)
+    waived, free, note = waiver(news.job)
+    assert (waived, free) == ("2026-12-28", "2026-12-30") and note.endswith("his waivers end on 2026-12-31")
+    told = saved(news.job, "report.json")["to_check"]
+    assert any("The log has this waiver on 2026-12-29, and it was announced on 2026-12-28" in one for one in told)
+
+
+def test_it_still_does_once_the_story_is_gone(news):
+    news(sites={LOG: log(LATE)}, days=[30], ends=None)
+    for day in (31, 2, 3):
+        report = news.job(on(day), more=news.job.more | {PAGE: page(GAME)}, ends=None)
+        assert report["failed"] == []
+    waived, free, note = waiver(news.job)
+    assert (waived, free) == ("2026-12-28", "2026-12-30") and "2027-01-01" not in note
+    assert ",yes" in next(row for row in (news.job.practice / "free_agents.csv").open() if row.startswith("9073,"))
+
+
+def test_a_person_can_settle_it_by_the_day_of_the_announcement(news):
+    news(sites={LOG: log(LATE)}, days=[30], ends=None)
+    row = f"team,player_id,waived,ends,link\nPNH,9073,2026-12-28,2026-12-31,{PAGE}/move\n"
+    news.job(on(31), more=news.job.more, ends=row)
+    assert waiver(news.job)[:2] == ("2026-12-28", "2026-12-31")
+
+
+def test_a_story_that_is_read_a_day_late_still_moves_it(news):
+    news(sites={LOG: log(LATE), PAGE: NotRead("it's down")}, days=[30], ends=None)
+    assert waiver(news.job, "2026-12-29")[:2] == ("2026-12-29", "2026-12-31")
+    news(days=[31], ends=None)
+    assert waiver(news.job, "2026-12-29")[:2] == ("2026-12-28", "2026-12-30")
+
+
+def test_the_log_catching_up_with_a_move_a_person_added_does_not_keep_it_open(news):
+    row = f"{HEAD}2026-12-28,waive,PNH,9073,Montague Saltmarsh,Pinewood Herons waived him.,{PAGE}/move\n"
+    news(announced=row, days=[29], ends=None)
+    for day in (30, 2):
+        news.job(on(day), more=news.job.more | {LOG: log(LATE), PAGE: page(GAME)}, announced=row, ends=None)
+    waived, free, note = waiver(news.job)
+    assert (waived, free) == ("2026-12-28", "2026-12-30") and "2027-01-01" not in note
+    assert ",yes" in next(row for row in (news.job.practice / "free_agents.csv").open() if row.startswith("9073,"))
+
+
+@pytest.mark.parametrize(
+    ("change", "day"),
+    [
+        ({}, "2026-12-28"),
+        ({"team": "RDG"}, ""),
+        ({"kind": "claim"}, ""),
+        ({"day": "2026-12-28"}, ""),
+        ({"day": "2027-01-02"}, ""),  # too long after it to be the same waiver
+    ],
+)
+def test_which_announcement_moves_a_waiver(change, day):
+    one = {"id": "Waive 7", "day": "2026-12-29", "kind": "waive", "team": "PNH", "player_id": "9073", "text": "x."}
+    told = {"kind": "waive", "player": "9073", "day": ""}
+    story = {"team": "PNH", "published": "2026-12-29T01:00:00+00:00", "moves": [told]}
+    assert team_news.waived_on(one | change, [one | change], [], [story])[0] == day
+    same_day = story | {"published": "2026-12-29T18:00:00+00:00"}
+    assert team_news.waived_on(one, [one], [], [story, same_day]) == ("2026-12-28", False)
+    signed = one | {"id": "Signing 1", "kind": "signing", "day": "2026-12-28"}
+    later = one | {"day": "2026-12-30"}
+    between = signed | {"day": "2026-12-29"}
+    assert team_news.waived_on(later, [later, between], [], [story])[0] == ""
+    again = one | {"id": "Waive 6", "day": "2026-12-28"}
+    assert team_news.waived_on(one, [one, again], [], [story])[0] == ""  # it's about that one
+    assert team_news.waived_on(one, [one, signed], [], [story])[0] == "2026-12-28"  # signed and waived on one day
+
+
+def test_a_day_that_was_counted_from_the_log_goes_once_the_announcement_is_read(news):
+    """By the log's December 29 a third day would be January 1, which no longer fits."""
+    row = "team,player_id,waived,ends,link\nPNH,9073,2026-12-29,2027-01-01,https://x.example/a\n"
+    news(sites={LOG: log(LATE), PAGE: NotRead("it's down")}, days=[30], ends=row)
+    assert waiver(news.job, "2026-12-29")[1] == "2027-01-01"
+    news(days=[31], ends=row)
+    waived, free, note = waiver(news.job, "2026-12-29")
+    assert (waived, free) == ("2026-12-28", "2026-12-30") and note.endswith("his waivers end on 2026-12-31")
+    told = saved(news.job, "report.json")["to_check"]
+    assert any("has the log's day, so it isn't used. Change it to 2026-12-28" in one for one in told)
+
+
+def test_with_another_late_move_of_his_it_goes_to_a_person(news):
+    """He was signed and waived on one evening, and the log has both a day late."""
+    signed = move(9, "2026-12-29", 9073, "montague-saltmarsh", "Signing")
+    news(sites={LOG: log(LATE, signed)}, days=[30], ends=None)
+    (one,) = [one for one in saved(news.job)["log"]["lines"] if one["id"] == "Waive 7"]
+    assert one["announced"] == "2026-12-28" and "waived" not in one
+
+
+def test_stories_from_both_days_leave_it_to_a_person(news):
+    """The second can repeat the first, or the first can be about someone else. The job goes by the log and says so."""
+    both = page(post("Herons Waive Montague Saltmarsh"), post("Waived Yesterday", "again", at="2026-12-29T18:00:00Z"))
+    more = {LOG: log(LATE), f"{PAGE}/move": words(WAIVES), f"{PAGE}/again": words(WAIVES.replace("Dec. 28", "Dec. 29"))}
+    news.job(on(30), more=news.job.more | more | {PAGE: both}, ends=None)
+    assert waiver(news.job, "2026-12-29")[:2] == ("2026-12-29", "2026-12-31")
+    told = saved(news.job, "report.json")["to_check"]
+    assert any("it was announced on 2026-12-28" in one and "a day too late" in one for one in told)

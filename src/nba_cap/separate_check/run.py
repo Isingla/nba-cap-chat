@@ -6,6 +6,7 @@ answers that are already saved. Both only write in the folder they're given, one
 
 import hashlib
 import json
+import subprocess
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -17,19 +18,34 @@ from .sites import NEW_YORK
 from .work import work_out
 
 ANSWERS, SOURCES, COMPARED = "answers.json", "sources.json", "compared.json"
+CODE = Path(__file__).resolve().parents[3]
+
+
+def version(code: Path = CODE) -> str:
+    """Which saved version of this code runs. "changed" after it means that a file isn't what was saved."""
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=code, check=True, capture_output=True, text=True).stdout.strip()
+
+    try:
+        return git("rev-parse", "HEAD") + (" changed" if git("status", "--porcelain") else "")
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
 
 
 def check(
     folder: Path, start: Files, now: datetime, read: Callable[[str], str], teams: Mapping[str, Mapping[str, str]]
 ) -> Path:
     """Read the sources, work everything out and save it. Gives back the folder of this time."""
-    size, today = 0, now.astimezone(NEW_YORK).date().isoformat()
+    size, earlier, today = 0, {}, now.astimezone(NEW_YORK).date().isoformat()
     for path in folder.glob(f"*/*/{SOURCES}"):
         try:
-            size = max(size, json.loads(path.read_text(encoding="utf-8"))["log_size"])
+            before = json.loads(path.read_text(encoding="utf-8"))
+            size = max(size, before["log_size"])
+            earlier |= before.get("earlier", {})
         except (ValueError, KeyError):  # a run that was stopped while it saved
             continue
-    return keep(folder, start, now, gather.read_all(today, start, read, teams, log_size=size))
+    return keep(folder, start, now, gather.read_all(today, start, read, teams, log_size=size, earlier=earlier))
 
 
 def keep(folder: Path, start: Files, now: datetime, found: dict) -> Path:
@@ -41,6 +57,7 @@ def keep(folder: Path, start: Files, now: datetime, found: dict) -> Path:
     _save(mine / SOURCES, found)
     about = {
         "saved_at": now.isoformat(timespec="seconds"),
+        "code": version(),
         "season": found["season"],
         "shared_with_the_job": list(SHARED),
     }
@@ -67,6 +84,8 @@ def job_in(folder: Path) -> Job:
         asked = json.loads(report.read_text(encoding="utf-8"))["needs_owner"]  # it asks again in every run
         day, raw = report.parts[-3], report.with_name("nba-log.json")
         log = raw.read_text(encoding="utf-8") if raw.is_file() else ""
+        if not log.lstrip().startswith("["):  # an error page that it saved and didn't use
+            log = ""
     return Job(files, recorded, tuple(asked), log, day)
 
 
