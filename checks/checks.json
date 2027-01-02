@@ -250,7 +250,7 @@
       "slow": true,
       "what": "A fixed list of questions with known answers, including trick ones. Every number in an answer matches what the command line gives",
       "starts_with": ["src/**/chat*"],
-      "commands": []
+      "commands": [["uv", "run", "python", "checks/chat.py"]]
     },
     {
       "id": "site",
@@ -258,7 +258,7 @@
       "slow": true,
       "what": "In a real browser, at desktop and phone size: ask a question, get the same answer as the command line, open the linked team page, hit the daily limit, turn chat off",
       "starts_with": ["site/*", "web/*"],
-      "commands": []
+      "commands": [["uv", "run", "python", "checks/site.py"]]
     }
   ]
 }

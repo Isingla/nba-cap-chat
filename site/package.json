@@ -1,0 +1,30 @@
+{
+  "name": "askgm-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "types": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "test": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@ai-sdk/react": "4.0.219",
+    "@fontsource-variable/geist": "6.0.2",
+    "@fontsource-variable/geist-mono": "6.0.2",
+    "ai": "7.1.23",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

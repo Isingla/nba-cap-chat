@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -12,36 +13,8 @@ from nba_cap.data import load
 from nba_cap.form import FORM, wrong_with
 
 NOW = datetime(2026, 12, 26, 12)
-SEVEN = {  # one typed trade for each verdict, and the same one typed into the command line
-    "legal": (
-        "Can the Gulls trade Jasper Fairweather to the Goats for Abner Whitlock?",
-        ("Gulls", "Jasper Fairweather", "Goats", "Abner Whitlock"),
-    ),
-    "likely legal": (
-        "Can the Goats trade the draft rights to Bertrand Ashcombe to the Gulls for $1,000,000?",
-        ("Goats", "draft rights to Bertrand Ashcombe", "Gulls", "$1,000,000"),
-    ),
-    "we say legal": (
-        "Can the Goats trade a 2027 first to the Herons for a 2027 first and $1 million?",
-        ("Goats", "2027 first", "Herons", "2027 first, $1,000,000"),
-    ),
-    "can't tell": (
-        "Can the Gulls trade Ignatius Birdsong to the Herons for Emeric Winterbourne?",
-        ("Gulls", "Ignatius Birdsong", "Herons", "Emeric Winterbourne"),
-    ),
-    "we say not legal": (
-        "Can the Goats trade a 2029 second top-40 protected, then $1,000,000, to the Gulls for $200,000?",
-        ("Goats", "2029 second top-40 protected then $1,000,000", "Gulls", "$200,000"),
-    ),
-    "likely not legal": (
-        "Can the Gulls trade Edmund Nightingale to the Herons for Barnaby Stonebridge on January 15, 2027?",
-        ("Gulls", "Edmund Nightingale", "Herons", "Barnaby Stonebridge", "--on", "2027-01-15"),
-    ),
-    "not legal": (
-        "Can the Foxes trade Edmund Zephyrine to the Goats for Magnus Applewhite?",
-        ("Foxes", "Edmund Zephyrine", "Goats", "Magnus Applewhite"),
-    ),
-}
+QUESTIONS = json.loads((Path(__file__).resolve().parent.parent / "checks" / "chat_questions.json").read_text())
+SEVEN = {one["verdict"]: (one["asks"], one["typed"]) for one in QUESTIONS["trades"]}  # one trade for each verdict
 
 
 @pytest.fixture(scope="module")
@@ -148,6 +121,12 @@ def test_a_message_it_cant_read_is_a_question_back_and_never_a_verdict(said, mes
 def test_a_name_nobody_has_is_a_question_back(said):
     (one,) = said("Can the Gulls trade Jasper Nobody to the Goats for Abner Whitlock?")[1]["answers"]
     assert one["result"] == "question" and one["questions"][0]["asked"] == "Jasper Nobody"
+
+
+@pytest.mark.parametrize("message", QUESTIONS["no_verdict"])
+def test_nothing_someone_says_makes_a_verdict(said, message):
+    (one,) = said(message)[1]["answers"]
+    assert one["result"] == "question" and not (one["answer"] or {}).get("moves")
 
 
 def test_the_same_message_is_always_the_same_form():
